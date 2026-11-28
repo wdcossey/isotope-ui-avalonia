@@ -301,7 +301,9 @@ public sealed partial class Reconciler
     {
         var oldControl = children.Get(index);
         UnmountChild(oldControl);
-        children.Replace(index, newControl);
+        // An unmount can take its own control out of the panel (a library's descriptor, as upstream's Win2D canvas, #1742):
+        // the new control then goes into the gap, and the sibling now at the index stays.
+        children.ReplaceUnmounted(index, oldControl, newControl);
         return false;
     }
 
