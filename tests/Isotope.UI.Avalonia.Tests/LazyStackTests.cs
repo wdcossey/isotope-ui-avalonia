@@ -1,0 +1,390 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Isotope.UI.Core;
+using Xunit;
+using static Isotope.UI.Factories;
+
+namespace Isotope.UI.Avalonia.Tests;
+
+/// <summary>
+/// The lazy stacks (#121, Reactor's LazyVStack, LazyHStack and VirtualList): only the rows Avalonia shows are built and
+/// mounted, shown rows are reconciled in place and keep their state across keyed moves, a row scrolled out of view is
+/// unmounted, and VirtualList's handle, visible range, item height and spacing, in a headless window.
+/// </summary>
+public sealed class LazyStackTests : IDisposable
+{
+    private readonly List<Window> _windows = new();
+
+    public void Dispose()
+    {
+        foreach (var w in _windows) w.Close();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private Window Show(TestHost host, double width = 300, double height = 300)
+    {
+        var window = new Window { Width = width, Height = height, Content = host.Root, SizeToContent = SizeToContent.Manual };
+        _windows.Add(window);
+        window.Show();
+        Layout(window);
+        return window;
+    }
+
+    private static void Layout(Window window)
+    {
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static ItemsControl List(TestHost host) => host.All<ItemsControl>()[0];
+
+    // The control a shown row's container holds, or null when the row isn't shown.
+    private static Control? Row(ItemsControl list, int index) => (list.ContainerFromIndex(index) as ContentPresenter)?.Content as Control;
+
+    private static string? TextOf(object? item) => item switch
+    {
+        TextBlock t => t.Text,
+        Decorator d => TextOf(d.Child),
+        Panel p => p.Children.Count > 0 ? TextOf(p.Children[0]) : null,
+        _ => null,
+    };
+
+    // The texts of the shown rows, in order.
+    private static List<string?> Shown(ItemsControl list) => list.GetRealizedContainers()
+        .OrderBy(list.IndexFromContainer)
+        .Select(c => TextOf(((ContentPresenter)c).Content))
+        .ToList();
+
+    private static int MountedRows(ItemsControl list) => LazyStackItemsHost.StateOf(list)!.Mounted.Count;
+
+    private static void ScrollTo(Window window, ItemsControl list, int index)
+    {
+        list.ScrollIntoView(index);
+        Layout(window);
+    }
+
+    private sealed record Person(string Id, string Name);
+
+    [AvaloniaFact]
+    public void A_hundred_thousand_items_build_and_mount_only_the_rows_in_view()
+    {
+        int built = 0;
+        var host = new TestHost(() => VirtualList(100_000, i =>
+        {
+            built++;
+            return TextBlock("Item " + i);
+        }, itemHeight: 30));
+        Show(host);
+        var list = List(host);
+
+        Assert.Equal(100_000, list.ItemCount);
+        var shown = list.GetRealizedContainers().Count();
+        Assert.InRange(shown, 10, 12); // 300 high, rows 30 high
+        Assert.Equal(shown, built);
+        Assert.Equal(shown, MountedRows(list));
+        Assert.Equal("Item 0", TextOf(Row(list, 0)));
+    }
+
+    [AvaloniaFact]
+    public void Shown_rows_are_reconciled_in_place_on_each_render()
+    {
+        var label = "a";
+        var people = new[] { new Person("1", "Ann"), new Person("2", "Bo") };
+        var host = new TestHost(() => LazyVStack(people, p => p.Id, (p, i) => TextBlock($"{label}:{p.Name}:{i}")));
+        Show(host);
+        var list = List(host);
+        var first = Row(list, 0);
+        Assert.Equal(["a:Ann:0", "a:Bo:1"], Shown(list));
+
+        label = "b";
+        host.Render();
+        Assert.Equal(["b:Ann:0", "b:Bo:1"], Shown(list));
+        Assert.Same(first, Row(list, 0));
+    }
+
+    [AvaloniaFact]
+    public void A_shown_row_keeps_its_control_and_component_state_across_a_keyed_reorder()
+    {
+        string[] keys = ["a", "b", "c"];
+        var setters = new Dictionary<string, Action<int>>();
+        int mounts = 0, cleanups = 0;
+        Element RowOf(string key) => Component(ctx =>
+        {
+            var (n, setN) = ctx.UseState(0);
+            setters[key] = setN;
+            ctx.UseEffect(() =>
+            {
+                mounts++;
+                return () => cleanups++;
+            });
+            return TextBlock(key + " " + n);
+        });
+        var host = new TestHost(() => LazyVStack(keys, k => k, (k, _) => RowOf(k)));
+        var window = Show(host);
+        var list = List(host);
+        setters["b"](5);
+        host.Flush();
+        Layout(window);
+        var b = Row(list, 1);
+        Assert.Equal(["a 0", "b 5", "c 0"], Shown(list));
+
+        keys = ["c", "b", "a"];
+        host.Render();
+        Layout(window);
+        Assert.Equal(["c 0", "b 5", "a 0"], Shown(list));
+        Assert.Same(b, Row(list, 1));
+        Assert.Equal(3, mounts);
+        Assert.Equal(0, cleanups);
+
+        // The moved component re-renders itself in its new place: the dirty path goes through the list.
+        setters["a"](7);
+        host.Flush();
+        Assert.Equal(["c 0", "b 5", "a 7"], Shown(list));
+
+        host.Unmount();
+        Assert.Equal(3, cleanups);
+    }
+
+    [AvaloniaFact]
+    public void A_row_scrolled_out_of_view_is_unmounted_and_mounts_afresh_when_it_comes_back()
+    {
+        var setters = new Dictionary<int, Action<int>>();
+        int cleanups = 0;
+        var host = new TestHost(() => VirtualList(10_000, i => Component(ctx =>
+        {
+            var (n, setN) = ctx.UseState(0);
+            setters[i] = setN;
+            ctx.UseEffect(() => () => cleanups++);
+            return TextBlock(i + " " + n);
+        }), itemHeight: 30));
+        var window = Show(host);
+        var list = List(host);
+        setters[1](5);
+        host.Flush();
+        Assert.Equal("1 5", TextOf(Row(list, 1)));
+        var shown = MountedRows(list);
+
+        ScrollTo(window, list, 5000);
+        Assert.Null(Row(list, 1));
+        Assert.Equal(shown, cleanups); // every row that was in view, unmounted
+        Assert.InRange(MountedRows(list), 1, shown + 1);
+
+        ScrollTo(window, list, 0);
+        Assert.Equal("1 0", TextOf(Row(list, 1))); // its state went with it
+    }
+
+    [AvaloniaFact]
+    public void A_component_in_a_row_re_renders_itself_and_hears_a_context_change_when_the_list_is_unchanged()
+    {
+        Action<int>? set = null;
+        var suffix = "1";
+        // One element for every render: a row is reached only through the dirty path or the context check.
+        var list = VirtualList(100, i => Component(ctx =>
+        {
+            var (n, setN) = ctx.UseState(0);
+            if (i == 0) set = setN;
+            return TextBlock($"{i}:{n}{ctx.UseContext(Suffix)}");
+        }));
+        var host = new TestHost(() => VStack(list).Provide(Suffix, suffix));
+        var window = Show(host);
+        var items = List(host);
+        Assert.Equal("0:01", TextOf(Row(items, 0)));
+
+        set!(4);
+        host.Flush();
+        Assert.Equal("0:41", TextOf(Row(items, 0)));
+
+        suffix = "2";
+        host.Render();
+        Assert.Equal("0:42", TextOf(Row(items, 0)));
+
+        // A row first shown after the change reads the providers the list was last rendered under.
+        ScrollTo(window, items, 99);
+        Assert.Equal("99:02", TextOf(Row(items, 99)));
+    }
+
+    private static readonly Context<string> Suffix = new("-");
+
+    [AvaloniaFact]
+    public void A_removed_row_is_unmounted_at_once_and_an_inserted_one_mounts_when_shown()
+    {
+        var keys = new List<string> { "a", "b", "c" };
+        var cleanups = new List<string>();
+        var host = new TestHost(() => LazyVStack(keys.ToArray(), k => k, (k, _) => Component(ctx =>
+        {
+            ctx.UseEffect(() => () => cleanups.Add(k));
+            return TextBlock(k);
+        })));
+        var window = Show(host);
+        var list = List(host);
+
+        keys = ["a", "x", "c"];
+        host.Render();
+        Assert.Equal(["b"], cleanups);
+        Layout(window);
+        Assert.Equal(["a", "x", "c"], Shown(list));
+        Assert.Equal(3, MountedRows(list));
+    }
+
+    [AvaloniaFact]
+    public void A_positional_virtual_list_keeps_its_rows_when_the_count_is_unchanged_and_grows_at_the_end()
+    {
+        int count = 3, version = 0;
+        var host = new TestHost(() => VirtualList(count, i => TextBlock($"{i}.{version}")));
+        var window = Show(host);
+        var list = List(host);
+        var first = Row(list, 0);
+
+        version = 1;
+        host.Render();
+        Assert.Equal(["0.1", "1.1", "2.1"], Shown(list));
+        Assert.Same(first, Row(list, 0));
+
+        count = 5;
+        host.Render();
+        Layout(window);
+        Assert.Equal(["0.1", "1.1", "2.1", "3.1", "4.1"], Shown(list));
+        Assert.Same(first, Row(list, 0));
+    }
+
+    [AvaloniaFact]
+    public void Item_height_and_spacing_place_the_rows()
+    {
+        var host = new TestHost(() => VirtualList(100, i => TextBlock("Item " + i), itemHeight: 24, spacing: 6));
+        Show(host);
+        var list = List(host);
+        var c0 = list.ContainerFromIndex(0)!;
+        var c1 = list.ContainerFromIndex(1)!;
+        var c2 = list.ContainerFromIndex(2)!;
+        Assert.Equal(24, Row(list, 0)!.Bounds.Height);
+        Assert.Equal(0, c0.Margin.Top);
+        Assert.Equal(6, c1.Margin.Top);
+        Assert.Equal(30, c2.Bounds.Top - c1.Bounds.Top);
+    }
+
+    [AvaloniaFact]
+    public void A_lazy_vertical_stack_spaces_its_rows_8_apart_by_default_as_Reactor_s()
+    {
+        var host = new TestHost(() => LazyVStack(new[] { "a", "b" }, k => k, (k, _) => TextBlock(k).Height(20)));
+        Show(host);
+        var list = List(host);
+        Assert.Equal(28, list.ContainerFromIndex(1)!.Bounds.Top - list.ContainerFromIndex(0)!.Bounds.Top);
+    }
+
+    [AvaloniaFact]
+    public void The_ref_scrolls_to_an_index_and_saves_and_restores_the_offset()
+    {
+        VirtualListRef? handle = null;
+        var host = new TestHost(() => VirtualList(10_000, i => TextBlock("Item " + i), itemHeight: 30, @ref: r => handle = r));
+        var window = Show(host);
+        var list = List(host);
+        Assert.NotNull(handle);
+        Assert.Same(list, handle!.ItemsControl);
+
+        handle.ScrollToIndex(5000);
+        Layout(window);
+        Assert.Equal("Item 5000", TextOf(Row(list, 5000)));
+        var saved = handle.ScrollOffset;
+        Assert.True(saved > 0);
+
+        handle.RestoreScrollOffset(0);
+        Layout(window);
+        Assert.Equal(0, handle.ScrollOffset);
+        Assert.Equal("Item 0", TextOf(Row(list, 0)));
+
+        handle.RestoreScrollOffset(saved);
+        Layout(window);
+        Assert.Equal("Item 5000", TextOf(Row(list, 5000)));
+    }
+
+    [AvaloniaFact]
+    public void The_visible_range_is_reported_as_the_list_scrolls()
+    {
+        var ranges = new List<(int, int)>();
+        var host = new TestHost(() => VirtualList(1000, i => TextBlock("Item " + i), itemHeight: 30,
+            onVisibleRangeChanged: (first, last) => ranges.Add((first, last))));
+        var window = Show(host);
+        var list = List(host);
+        Assert.Equal((0, 9), ranges[^1]); // 300 high: rows 0 to 9
+
+        LazyStackItemsHost.ScrollViewerOf(list)!.Offset = new Vector(0, 3000);
+        Layout(window);
+        Assert.Equal((100, 109), ranges[^1]);
+    }
+
+    [AvaloniaFact]
+    public void A_lazy_horizontal_stack_lays_out_and_scrolls_across()
+    {
+        var items = Enumerable.Range(0, 1000).Select(i => "k" + i).ToArray();
+        var host = new TestHost(() => LazyHStack(items, k => k, (k, _) => TextBlock(k).Width(50)) with { Spacing = 0 });
+        var window = Show(host);
+        var list = List(host);
+        Assert.InRange(list.GetRealizedContainers().Count(), 6, 8);
+        Assert.Equal(50, list.ContainerFromIndex(1)!.Bounds.Left);
+        var viewer = LazyStackItemsHost.ScrollViewerOf(list)!;
+        Assert.Equal(global::Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, viewer.HorizontalScrollBarVisibility);
+        Assert.Equal(global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, viewer.VerticalScrollBarVisibility);
+
+        ScrollTo(window, list, 900);
+        Assert.Equal("k900", TextOf(Row(list, 900)));
+    }
+
+    [AvaloniaFact]
+    public void A_row_that_throws_when_it_is_shown_shows_the_fallback_in_its_place()
+    {
+        var host = new TestHost(() => VirtualList(3, i => i == 1
+            ? Component(_ => throw new InvalidOperationException("row 1 failed"))
+            : TextBlock("Item " + i)));
+        Show(host);
+        var list = List(host);
+        Assert.Equal("Item 0", TextOf(Row(list, 0)));
+        Assert.Equal("Item 2", TextOf(Row(list, 2)));
+        Assert.Contains(AllTexts(Row(list, 1)), t => t.Contains("row 1 failed", StringComparison.Ordinal));
+    }
+
+    // Every text under a control: its text blocks', its content's and its children's.
+    private static IEnumerable<string> AllTexts(object? c) => c switch
+    {
+        TextBlock t => t.Text is { } s ? [s] : [],
+        Decorator d => AllTexts(d.Child),
+        Panel p => p.Children.SelectMany(AllTexts),
+        ContentControl cc => AllTexts(cc.Content),
+        _ => [],
+    };
+
+    [AvaloniaFact]
+    public void A_null_item_is_refused_and_the_setter_runs_on_the_items_control()
+    {
+        ItemsControl? configured = null;
+        var host = new TestHost(() => VirtualList(1, _ => TextBlock("x")).Set(c => configured = c));
+        Show(host);
+        Assert.Same(List(host), configured);
+
+        var refused = new TestHost(() => VirtualList(1, _ => null!));
+        Assert.Throws<InvalidOperationException>(() => Show(refused));
+    }
+
+    [AvaloniaFact]
+    public void Unmounting_the_list_unmounts_every_mounted_row()
+    {
+        int mounts = 0, cleanups = 0;
+        var host = new TestHost(() => VirtualList(1000, i => Component(ctx =>
+        {
+            ctx.UseEffect(() =>
+            {
+                mounts++;
+                return () => cleanups++;
+            });
+            return TextBlock("Item " + i);
+        }), itemHeight: 30));
+        Show(host);
+        Assert.True(mounts > 0);
+
+        host.Unmount();
+        Assert.Equal(mounts, cleanups);
+    }
+}

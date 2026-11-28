@@ -1,0 +1,410 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.Layout;
+using Isotope.UI.Core.Internal;
+using Isotope.UI.Core.V1Protocol;
+
+namespace Isotope.UI.Core;
+
+// A lazy stack's items (#121). Upstream's LazyVStack binds an ItemsRepeater to its keyed rows (ReactorListState, edited
+// by KeyedListDiff on each render) and builds a row's element in its element factory when the repeater realises the
+// row; a recycled container is reused for the next row by reconciling the old row's element against the new one's.
+// Here the same keyed rows are an ItemsControl's ItemsSource, over a VirtualizingStackPanel: a row's element is built
+// and mounted when Avalonia prepares a container for it (PreparingContainer), reconciled in place on each render while
+// it is shown, and unmounted when Avalonia recycles its container (ContainerClearing). The unmount waits for the end of
+// the layout pass: Avalonia recycles a moved row's container and prepares one for it again in the next measure, so a
+// shown row that moves (a keyed reorder) keeps its controls and state, and only the rows still not shown after the pass
+// are unmounted.
+
+/// <summary>A row of a lazy stack that is mounted: shown, or recycled and waiting for the end of the layout pass.</summary>
+internal sealed class LazyStackMountedRow
+{
+    /// <summary>The element the control was last reconciled to.</summary>
+    public required Element Element;
+
+    /// <summary>The list's element it was built from: a row realised again in the same render isn't built again.</summary>
+    public required LazyStackElementBase BuiltFrom;
+
+    /// <summary>The mounted control; null for an element that mounts nothing.</summary>
+    public UIElement? Control;
+
+    /// <summary>The container that shows it, or null once Avalonia has recycled the container.</summary>
+    public ContentPresenter? Container;
+}
+
+/// <summary>What a lazy stack keeps between renders (<see cref="Reconciler.ReactorState.LazyStack"/>).</summary>
+internal sealed class LazyStackState
+{
+    /// <summary>The keyed rows: the items control's ItemsSource.</summary>
+    public ReactorListState List { get; } = new();
+
+    /// <summary>The rows that are mounted.</summary>
+    public Dictionary<ReactorRow, LazyStackMountedRow> Mounted { get; } = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>The row each realised container shows.</summary>
+    public Dictionary<ContentPresenter, ReactorRow> Realised { get; } = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Mounted rows whose container was recycled, to unmount after the layout pass unless they were shown again.</summary>
+    public HashSet<ReactorRow> Parked { get; } = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>The providers the list was last reconciled under, which a row mounted during layout reads.</summary>
+    public ContextCapture Context { get; } = new();
+
+    public LazyStackElementBase Element { get; set; } = null!;
+
+    public Reconciler Reconciler { get; set; } = null!;
+
+    public Action RequestRerender { get; set; } = null!;
+
+    public ScrollViewer? Viewer { get; set; }
+
+    /// <summary>The visible range last reported to OnVisibleRangeChanged.</summary>
+    public (int First, int Last)? ReportedRange { get; set; }
+
+    /// <summary>The pending end-of-layout sweep's handler, if one is scheduled.</summary>
+    public EventHandler? Sweep { get; set; }
+}
+
+/// <summary>
+/// The lazy stacks' items (#121): upstream's keyed rows, each row's element built and mounted when Avalonia realises a
+/// container for it, and unmounted after the layout pass that recycled its container. See the file's comment.
+/// </summary>
+internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBase, ItemsControl>, IItemsBinderStrategy
+{
+    internal static readonly LazyStackItemsHost Instance = new();
+
+    private static FuncControlTemplate<ItemsControl> Template(Orientation orientation) => new((owner, scope) =>
+    {
+        var presenter = new ItemsPresenter { Name = "PART_ItemsPresenter" };
+        presenter[!ItemsPresenter.ItemsPanelProperty] = owner[!ItemsControl.ItemsPanelProperty];
+        var viewer = new ScrollViewer
+        {
+            Name = "PART_ScrollViewer",
+            Content = presenter,
+            HorizontalScrollBarVisibility = orientation == Orientation.Horizontal ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled,
+            VerticalScrollBarVisibility = orientation == Orientation.Vertical ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled,
+        };
+        presenter.RegisterInNameScope(scope);
+        viewer.RegisterInNameScope(scope);
+        return viewer;
+    });
+
+    private static readonly FuncControlTemplate<ItemsControl> s_vertical = Template(Orientation.Vertical);
+    private static readonly FuncControlTemplate<ItemsControl> s_horizontal = Template(Orientation.Horizontal);
+
+    private static readonly FuncTemplate<Panel?> s_verticalPanel = new(static () => new VirtualizingStackPanel { Orientation = Orientation.Vertical });
+    private static readonly FuncTemplate<Panel?> s_horizontalPanel = new(static () => new VirtualizingStackPanel { Orientation = Orientation.Horizontal });
+
+    private static readonly EventHandler<ContainerPreparedEventArgs> s_preparing = static (sender, e) =>
+    {
+        var list = (ItemsControl)sender!;
+        if (StateOf(list) is not { } state || e.Container is not ContentPresenter container) return;
+        if ((uint)e.Index >= (uint)state.List.Source.Count) return;
+        Realise(list, state, state.List.Source[e.Index], container, e.Index);
+    };
+
+    // Avalonia makes a container's item (the internal row) its data context once PreparingContainer has run: a row keeps
+    // the list's, as a panel's child does.
+    private static readonly EventHandler<ContainerPreparedEventArgs> s_prepared = static (_, e) =>
+    {
+        if (e.Container.DataContext is ReactorRow) e.Container.ClearValue(StyledElement.DataContextProperty);
+    };
+
+    private static readonly EventHandler<ContainerIndexChangedEventArgs> s_indexChanged = static (sender, e) =>
+    {
+        if (StateOf((ItemsControl)sender!) is { } state && e.Container is ContentPresenter container)
+            SetSpacing(state.Element, container, e.NewIndex);
+    };
+
+    private static readonly EventHandler<ContainerClearingEventArgs> s_clearing = static (sender, e) =>
+    {
+        var list = (ItemsControl)sender!;
+        if (StateOf(list) is not { } state || e.Container is not ContentPresenter container) return;
+        if (!state.Realised.Remove(container, out var row)) return;
+        if (state.Mounted.TryGetValue(row, out var mounted) && ReferenceEquals(mounted.Container, container))
+        {
+            mounted.Container = null;
+            state.Parked.Add(row);
+            ScheduleSweep(list, state);
+        }
+        // Avalonia clears the container's content after this; the row's control stays mounted until the sweep.
+        container.ClearValue(ContentPresenter.ContentProperty);
+    };
+
+    private static readonly EventHandler<TemplateAppliedEventArgs> s_templateApplied = static (sender, e) =>
+    {
+        var list = (ItemsControl)sender!;
+        if (StateOf(list) is not { } state) return;
+        if (state.Viewer is { } old) old.ScrollChanged -= s_scrollChanged;
+        state.Viewer = e.NameScope.Find<ScrollViewer>("PART_ScrollViewer");
+        if (state.Viewer is { } viewer) viewer.ScrollChanged += s_scrollChanged;
+    };
+
+    private static readonly EventHandler<ScrollChangedEventArgs> s_scrollChanged = static (sender, _) =>
+    {
+        if (((ScrollViewer)sender!).TemplatedParent is ItemsControl list && StateOf(list) is { } state) ReportVisibleRange(state);
+    };
+
+    internal static LazyStackState? StateOf(ItemsControl list) =>
+        list.GetValue(Reconciler.ReactorAttached.StateProperty)?.LazyStack;
+
+    /// <summary>The scroll viewer in <paramref name="list"/>'s template, once it has been applied.</summary>
+    internal static ScrollViewer? ScrollViewerOf(ItemsControl list) => StateOf(list)?.Viewer;
+
+    void IItemsBinderStrategy.Bind(FrameworkElement control, Element? oldElement, Element element, Reconciler reconciler,
+        Action requestRerender, bool isMount)
+    {
+        var list = (ItemsControl)control;
+        var el = (LazyStackElementBase)element;
+        var reactorState = Reconciler.GetOrCreateReactorState(list);
+        var state = reactorState.LazyStack;
+        if (isMount || state is null)
+        {
+            state = reactorState.LazyStack = new LazyStackState();
+            reactorState.Element = element;
+            var vertical = el.Orientation == Orientation.Vertical;
+            list.Template = vertical ? s_vertical : s_horizontal;
+            list.ItemsPanel = vertical ? s_verticalPanel : s_horizontalPanel;
+            list.PreparingContainer += s_preparing;
+            list.ContainerPrepared += s_prepared;
+            list.ContainerIndexChanged += s_indexChanged;
+            list.ContainerClearing += s_clearing;
+            list.TemplateApplied += s_templateApplied;
+        }
+        state.Element = el;
+        state.Reconciler = reconciler;
+        state.RequestRerender = requestRerender;
+        reconciler.RefreshContextCapture(state.Context);
+
+        if (isMount || list.ItemsSource is null)
+        {
+            state.List.Reset(KeyedListDiff.SeedKeys(el, el.RowCount, static (l, i) => l.GetKeyAt(i),
+                reconciler._logger, nameof(ItemsControl), list, default));
+            state.List.HasDefaultPositionalKeys = el.PositionalKeys;
+            list.ItemsSource = state.List.Source;
+        }
+        else
+        {
+            ApplyKeyedDiff(list, state, el, reconciler);
+            RefreshShownRows(list, state, el, reconciler, requestRerender);
+        }
+
+        if (el.RefCallback is { } refCallback) refCallback(new VirtualListRef(list));
+        if (el.VisibleRangeCallback is null) state.ReportedRange = null;
+    }
+
+    void IItemsBinderStrategy.Unbind(FrameworkElement control, Reconciler reconciler)
+    {
+        var list = (ItemsControl)control;
+        list.PreparingContainer -= s_preparing;
+        list.ContainerPrepared -= s_prepared;
+        list.ContainerIndexChanged -= s_indexChanged;
+        list.ContainerClearing -= s_clearing;
+        list.TemplateApplied -= s_templateApplied;
+        var reactorState = Reconciler.GetOrCreateReactorState(list);
+        if (reactorState.LazyStack is not { } state) return;
+        reactorState.LazyStack = null;
+        if (state.Viewer is { } viewer) viewer.ScrollChanged -= s_scrollChanged;
+        if (state.Sweep is { } sweep) list.LayoutUpdated -= sweep;
+        foreach (var mounted in state.Mounted.Values)
+            if (mounted.Control is { } row) reconciler.UnmountChild(row);
+        state.Mounted.Clear();
+        state.Parked.Clear();
+        state.Realised.Clear();
+        list.ItemsSource = null;
+        reactorState.Element = null;
+    }
+
+    // The rows' new order (inserted, removed, moved: Avalonia recycles the containers of rows that leave or move), then
+    // the rows that left are unmounted at once.
+    private static void ApplyKeyedDiff(ItemsControl list, LazyStackState state, LazyStackElementBase el, Reconciler reconciler)
+    {
+        var listState = state.List;
+        // VirtualList with no key function and the same count: the same rows, in the same places.
+        if (el.PositionalKeys && listState.HasDefaultPositionalKeys && listState.LastKeys.Count == el.RowCount) return;
+        listState.HasDefaultPositionalKeys = false;
+        KeyedListDiff.Apply(listState, new KeyAdapter(el), static (item, _) => item.Key!, reconciler._logger,
+            nameof(ItemsControl), controlInstance: list);
+        listState.HasDefaultPositionalKeys = el.PositionalKeys;
+
+        List<ReactorRow>? gone = null;
+        foreach (var row in state.Mounted.Keys)
+            if (!listState.ByKey.TryGetValue(row.Key, out var current) || !ReferenceEquals(current, row))
+                (gone ??= new()).Add(row);
+        if (gone is null) return;
+        foreach (var row in gone) Unmount(state, row, reconciler);
+    }
+
+    // The rows still shown are built again from a new element and reconciled in place; a recycled row waiting for the
+    // sweep is built again only if it is shown again.
+    private static void RefreshShownRows(ItemsControl list, LazyStackState state, LazyStackElementBase el, Reconciler reconciler,
+        Action requestRerender)
+    {
+        if (state.Realised.Count == 0) return;
+        // Copied: a row's reconcile can run app code, which doesn't change the realised set, but stay safe.
+        foreach (var (container, row) in state.Realised.ToArray())
+        {
+            if (!state.Mounted.TryGetValue(row, out var mounted) || !ReferenceEquals(mounted.Container, container)) continue;
+            Update(list, state, row, mounted, el, reconciler, requestRerender);
+        }
+    }
+
+    private static void Update(ItemsControl list, LazyStackState state, ReactorRow row, LazyStackMountedRow mounted,
+        LazyStackElementBase el, Reconciler reconciler, Action requestRerender)
+    {
+        // The same list element (a component in a row re-renders itself, or reads a context value that changed): the
+        // row's element is reconciled against itself, so the reconciler descends only where it must.
+        var next = ReferenceEquals(mounted.BuiltFrom, el) ? mounted.Element : Build(el, row.Index);
+        var old = mounted.Element;
+        mounted.Element = next;
+        mounted.BuiltFrom = el;
+        var existing = mounted.Control;
+        var value = reconciler.ReconcileV1Child(old, next, existing, requestRerender);
+        if (ReferenceEquals(existing, value)) return;
+        mounted.Control = value;
+        value?.SetValue(Reconciler.ItemsOwnerProperty, list);
+        if (mounted.Container is { } shownIn) shownIn.Content = value;
+    }
+
+    // A row's container is being prepared: the row is mounted (or, mounted and recycled, taken back from the sweep and
+    // brought up to date), and its control becomes the container's content before Avalonia's preparation, which then
+    // leaves the content alone.
+    private static void Realise(ItemsControl list, LazyStackState state, ReactorRow row, ContentPresenter container, int index)
+    {
+        if (state.Realised.TryGetValue(container, out var shown) && !ReferenceEquals(shown, row)
+            && state.Mounted.TryGetValue(shown, out var previous) && ReferenceEquals(previous.Container, container))
+        {
+            previous.Container = null;
+            state.Parked.Add(shown);
+            ScheduleSweep(list, state);
+        }
+        state.Realised[container] = row;
+        SetSpacing(state.Element, container, index);
+        var reconciler = state.Reconciler;
+        if (state.Mounted.TryGetValue(row, out var mounted))
+        {
+            state.Parked.Remove(row);
+            if (mounted.Container is { } other && !ReferenceEquals(other, container) && ReferenceEquals(other.Content, mounted.Control))
+                other.ClearValue(ContentPresenter.ContentProperty);
+            mounted.Container = container;
+            if (!ReferenceEquals(mounted.BuiltFrom, state.Element))
+            {
+                using (reconciler.EnterRealization(state.Context))
+                    Update(list, state, row, mounted, state.Element, reconciler, state.RequestRerender);
+            }
+        }
+        else
+        {
+            var element = Build(state.Element, row.Index);
+            mounted = new LazyStackMountedRow { Element = element, BuiltFrom = state.Element, Container = container };
+            // Recorded first, so a mount that leaves (an exception the app asked to propagate) isn't tried again on every
+            // layout pass: the row is mounted, with nothing to show.
+            state.Mounted[row] = mounted;
+            using (reconciler.EnterRealization(state.Context))
+                mounted.Control = reconciler.MountItem(element, state.RequestRerender);
+            mounted.Control?.SetValue(Reconciler.ItemsOwnerProperty, list);
+        }
+        container.Content = mounted.Control;
+    }
+
+    private static Element Build(LazyStackElementBase el, int index)
+    {
+        var element = el.BuildItemView(index);
+        switch (element)
+        {
+            case null:
+                throw new InvalidOperationException($"The item template returned null for the item at {index}: return an element, Empty() for none.");
+            case GroupElement:
+                throw new InvalidOperationException($"The item template returned a Group for the item at {index}: return one element per item (a VStack or HStack for several).");
+        }
+        if (el.FixedItemSize is { } size)
+            element = el.Orientation == Orientation.Vertical ? element.Height(size) : element.Width(size);
+        return element;
+    }
+
+    // StackPanel's spacing, as a margin before every item but the first.
+    private static void SetSpacing(LazyStackElementBase el, ContentPresenter container, int index)
+    {
+        var gap = index > 0 ? el.Spacing : 0;
+        container.Margin = el.Orientation == Orientation.Vertical ? new Thickness(0, gap, 0, 0) : new Thickness(gap, 0, 0, 0);
+    }
+
+    private static void ScheduleSweep(ItemsControl list, LazyStackState state)
+    {
+        if (state.Sweep is not null) return;
+        EventHandler sweep = null!;
+        sweep = (_, _) =>
+        {
+            list.LayoutUpdated -= sweep;
+            if (!ReferenceEquals(state.Sweep, sweep)) return;
+            state.Sweep = null;
+            SweepParked(state);
+        };
+        state.Sweep = sweep;
+        list.LayoutUpdated += sweep;
+    }
+
+    // The recycled rows that weren't shown again in the layout pass: unmounted.
+    private static void SweepParked(LazyStackState state)
+    {
+        if (state.Parked.Count == 0) return;
+        var parked = state.Parked.ToArray();
+        state.Parked.Clear();
+        foreach (var row in parked)
+            if (state.Mounted.TryGetValue(row, out var mounted) && mounted.Container is null)
+                Unmount(state, row, state.Reconciler);
+    }
+
+    private static void Unmount(LazyStackState state, ReactorRow row, Reconciler reconciler)
+    {
+        if (!state.Mounted.Remove(row, out var mounted)) return;
+        state.Parked.Remove(row);
+        if (mounted.Container is { } container)
+        {
+            state.Realised.Remove(container);
+            if (ReferenceEquals(container.Content, mounted.Control)) container.ClearValue(ContentPresenter.ContentProperty);
+        }
+        if (mounted.Control is { } control) reconciler.UnmountChild(control);
+    }
+
+    // The first and last item at least partly in the viewport, reported when they change.
+    private static void ReportVisibleRange(LazyStackState state)
+    {
+        if (state.Element.VisibleRangeCallback is not { } callback || state.Viewer is not { } viewer) return;
+        var vertical = state.Element.Orientation == Orientation.Vertical;
+        double start = vertical ? viewer.Offset.Y : viewer.Offset.X;
+        double end = start + (vertical ? viewer.Viewport.Height : viewer.Viewport.Width);
+        int first = int.MaxValue, last = -1;
+        foreach (var (container, row) in state.Realised)
+        {
+            var bounds = container.Bounds;
+            double lo = vertical ? bounds.Top : bounds.Left, hi = vertical ? bounds.Bottom : bounds.Right;
+            if (hi <= start || lo >= end) continue;
+            first = Math.Min(first, row.Index);
+            last = Math.Max(last, row.Index);
+        }
+        if (last < 0) return;
+        if (state.ReportedRange == (first, last)) return;
+        state.ReportedRange = (first, last);
+        callback(first, last);
+    }
+
+    private readonly struct KeyAdapter(LazyStackElementBase el) : IReadOnlyList<KeyAdapter.KeyOnly>
+    {
+        public KeyOnly this[int index] => new(el.GetKeyAt(index));
+
+        public int Count => el.RowCount;
+
+        public IEnumerator<KeyOnly> GetEnumerator()
+        {
+            for (int i = 0; i < el.RowCount; i++) yield return this[i];
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+        public readonly record struct KeyOnly(string? Key);
+    }
+}

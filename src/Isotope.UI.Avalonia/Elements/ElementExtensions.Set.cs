@@ -142,6 +142,13 @@ public static partial class ElementExtensions
     public static EllipseElement Set(this EllipseElement el, Action<global::Avalonia.Controls.Shapes.Ellipse> configure) =>
         el with { Setters = [.. el.Setters, configure] };
 
+    /// <summary>
+    /// Runs <paramref name="configure"/> on a lazy stack's or virtual list's <see cref="global::Avalonia.Controls.ItemsControl"/>
+    /// after every mount and update.
+    /// </summary>
+    public static T Set<T>(this T el, Action<global::Avalonia.Controls.ItemsControl> configure) where T : LazyStackElementBase =>
+        el with { Setters = [.. el.Setters, configure] };
+
     /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.ListBox"/> after every mount and update.</summary>
     public static T Set<T>(this T el, Action<global::Avalonia.Controls.ListBox> configure) where T : ListBoxElement =>
         el with { Setters = [.. el.Setters, configure] };
