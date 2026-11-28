@@ -212,19 +212,19 @@ public sealed class VirtualListRef
     /// <summary>The Avalonia items control the list is (Reactor's <c>Repeater</c>, an ItemsRepeater).</summary>
     public ItemsControl ItemsControl => _list;
 
-    /// <summary>Scrolls the item at <paramref name="index"/> into view: mounts it first if it isn't shown.</summary>
-    public void ScrollToIndex(int index)
-    {
-        if (index < 0 || index >= _list.ItemCount) return;
-        _list.ScrollIntoView(index);
-    }
+    /// <summary>
+    /// Scrolls the item at <paramref name="index"/> into view, and mounts it: with an <c>ItemHeight</c> to the top of the
+    /// list, as Reactor's does, else as little as brings it in. Called from the <c>Ref</c> callback before the list is laid
+    /// out (its first render), it scrolls once it is.
+    /// </summary>
+    public void ScrollToIndex(int index) => LazyStackItemsHost.ScrollToIndex(_list, index);
 
     /// <summary>How far the list is scrolled, in DIPs, along its orientation.</summary>
     public double ScrollOffset => LazyStackItemsHost.ScrollViewerOf(_list) is { } viewer ? viewer.Offset.Y : 0;
 
-    /// <summary>Scrolls the list to <paramref name="offset"/> DIPs, as <see cref="ScrollOffset"/> read it.</summary>
-    public void RestoreScrollOffset(double offset)
-    {
-        if (LazyStackItemsHost.ScrollViewerOf(_list) is { } viewer) viewer.Offset = viewer.Offset.WithY(offset);
-    }
+    /// <summary>
+    /// Scrolls the list to <paramref name="offset"/> DIPs, as <see cref="ScrollOffset"/> read it; called before the list is
+    /// laid out, once it is.
+    /// </summary>
+    public void RestoreScrollOffset(double offset) => LazyStackItemsHost.RestoreScrollOffset(_list, offset);
 }

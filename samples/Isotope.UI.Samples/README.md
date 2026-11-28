@@ -147,8 +147,8 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 
 - [ ] The hundred thousand rows scroll smoothly with the mouse wheel and by dragging the scroll bar's thumb, all the way
   to "99,999"; "Showing ... of 100,000" follows the rows in view as they scroll.
-- [ ] **Middle** → the rows around "50,000" show; **End** → the last row, "99,999", shows at the bottom; **Top** → back to
-  "0".
+- [ ] **Middle** → "50,000" is the first row shown; **End** → the last row, "99,999", shows at the bottom; **Top** → back
+  to "0".
 - [ ] Tick the box on a row, scroll far away and back → it is still ticked, and the line above counts it as starred.
 - [ ] **+1** on Task 1 → "counted 1". **Swap the first two** → Task 2 is first and Task 1 second, still "counted 1".
   Scroll the tasks down past Task 1 and back → Task 1 says "counted 0" (a row out of view is unmounted).

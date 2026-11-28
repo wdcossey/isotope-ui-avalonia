@@ -69,11 +69,14 @@ internal sealed class LazyStackState
     /// <summary>The visible range last reported to OnVisibleRangeChanged.</summary>
     public (int First, int Last)? ReportedRange { get; set; }
 
-    /// <summary>The pending end-of-layout sweep's handler, if one is scheduled.</summary>
-    public EventHandler? Sweep { get; set; }
+    /// <summary>The pending end-of-layout handler (the sweep, the visible-range report, a scroll), if one is scheduled.</summary>
+    public EventHandler? AfterLayout { get; set; }
 
-    /// <summary>The pending end-of-layout visible-range report's handler, if one is scheduled.</summary>
-    public EventHandler? RangeReport { get; set; }
+    /// <summary>Whether the end-of-layout handler reports the visible range.</summary>
+    public bool RangeReportPending { get; set; }
+
+    /// <summary>A scroll asked for before the list could scroll (its template not applied, or not laid out yet).</summary>
+    public Action? PendingScroll { get; set; }
 }
 
 /// <summary>
@@ -160,6 +163,12 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
         if (state.Viewer is { } viewer) viewer.ScrollChanged += s_scrollChanged;
     };
 
+    // A list taken out of the window lays out no more until it is back: its recycled rows are unmounted now.
+    private static readonly EventHandler<VisualTreeAttachmentEventArgs> s_detached = static (sender, _) =>
+    {
+        if (StateOf((ItemsControl)sender!) is { } state) SweepParked(state);
+    };
+
     private static readonly EventHandler<ScrollChangedEventArgs> s_scrollChanged = static (sender, _) =>
     {
         if (((ScrollViewer)sender!).TemplatedParent is ItemsControl list && StateOf(list) is { } state) ReportVisibleRange(state);
@@ -190,6 +199,7 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
             list.ContainerIndexChanged += s_indexChanged;
             list.ContainerClearing += s_clearing;
             list.TemplateApplied += s_templateApplied;
+            list.DetachedFromVisualTree += s_detached;
         }
         state.Element = el;
         state.Reconciler = reconciler;
@@ -226,14 +236,19 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
         list.ContainerIndexChanged -= s_indexChanged;
         list.ContainerClearing -= s_clearing;
         list.TemplateApplied -= s_templateApplied;
+        list.DetachedFromVisualTree -= s_detached;
         var reactorState = Reconciler.GetOrCreateReactorState(list);
         if (reactorState.LazyStack is not { } state) return;
         reactorState.LazyStack = null;
         if (state.Viewer is { } viewer) viewer.ScrollChanged -= s_scrollChanged;
-        if (state.Sweep is { } sweep) list.LayoutUpdated -= sweep;
-        if (state.RangeReport is { } report) list.LayoutUpdated -= report;
+        if (state.AfterLayout is { } after) list.LayoutUpdated -= after;
+        // Each row's control leaves its container too, so the recycled containers don't hold it.
         foreach (var mounted in state.Mounted.Values)
+        {
+            if (mounted.Container is { } container && ReferenceEquals(container.Content, mounted.Control))
+                container.ClearValue(ContentPresenter.ContentProperty);
             if (mounted.Control is { } row) reconciler.UnmountChild(row);
+        }
         state.Mounted.Clear();
         state.Parked.Clear();
         state.Realised.Clear();
@@ -248,8 +263,16 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
         var rows = state.Rows;
         // VirtualList with no key function and the same count: the same rows, in the same places.
         if (el.PositionalKeys && rows.Positional && rows.Count == el.RowCount) return;
-        if (SameKeys(rows, el)) return;
-        var gone = rows.Apply(Keys(el, list, reconciler));
+        List<ReactorRow>? gone;
+        if (el.PositionalKeys && rows.Positional)
+            gone = rows.ResizePositional(el.RowCount); // a new count: rows added or taken at the end, with no keys to build
+        else if (SameKeys(rows, el))
+        {
+            rows.Positional = el.PositionalKeys;
+            return;
+        }
+        else
+            gone = rows.Apply(Keys(el, list, reconciler));
         rows.Positional = el.PositionalKeys;
         if (gone is null) return;
         foreach (var row in gone)
@@ -351,8 +374,11 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
         if (state.Mounted.TryGetValue(row, out var mounted))
         {
             state.Parked.Remove(row);
-            if (mounted.Container is { } other && !ReferenceEquals(other, container) && ReferenceEquals(other.Content, mounted.Control))
-                other.ClearValue(ContentPresenter.ContentProperty);
+            if (mounted.Container is { } other && !ReferenceEquals(other, container))
+            {
+                if (state.Realised.TryGetValue(other, out var shownThere) && ReferenceEquals(shownThere, row)) state.Realised.Remove(other);
+                if (ReferenceEquals(other.Content, mounted.Control)) other.ClearValue(ContentPresenter.ContentProperty);
+            }
             mounted.Container = container;
             if (!mounted.IsBuiltFrom(state.Element, row.Index))
             {
@@ -388,7 +414,7 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
-            return reconciler.FailedItem(ex);
+            return Sized(el, reconciler.FailedItem(ex));
         }
         switch (element)
         {
@@ -397,10 +423,13 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
             case GroupElement:
                 throw new InvalidOperationException($"The item template returned a Group for the item at {index}: return one element per item (a VStack or HStack for several).");
         }
-        if (el.FixedItemSize is { } size)
-            element = el.Orientation == Orientation.Vertical ? element.Height(size) : element.Width(size);
-        return element;
+        return Sized(el, element);
     }
+
+    // A fixed item size (VirtualList's ItemHeight) on the row's element, as upstream's.
+    private static Element Sized(LazyStackElementBase el, Element element) => el.FixedItemSize is { } size
+        ? el.Orientation == Orientation.Vertical ? element.Height(size) : element.Width(size)
+        : element;
 
     // StackPanel's spacing, as a margin before every item but the first.
     private static void SetSpacing(LazyStackElementBase el, ContentPresenter container, int index)
@@ -411,32 +440,77 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
 
     private static void ScheduleRangeReport(ItemsControl list, LazyStackState state)
     {
-        if (state.RangeReport is not null) return;
-        EventHandler report = null!;
-        report = (_, _) =>
-        {
-            list.LayoutUpdated -= report;
-            if (!ReferenceEquals(state.RangeReport, report)) return;
-            state.RangeReport = null;
-            ReportVisibleRange(state);
-        };
-        state.RangeReport = report;
-        list.LayoutUpdated += report;
+        state.RangeReportPending = true;
+        ScheduleAfterLayout(list, state);
     }
 
-    private static void ScheduleSweep(ItemsControl list, LazyStackState state)
+    private static void ScheduleSweep(ItemsControl list, LazyStackState state) => ScheduleAfterLayout(list, state);
+
+    // One handler for the end of the next layout pass: the sweep of recycled rows, the visible-range report and a scroll
+    // asked for before the list could scroll. A pass is queued (the arrange invalidated), as a render that changes nothing
+    // the layout reads would queue none.
+    private static void ScheduleAfterLayout(ItemsControl list, LazyStackState state)
     {
-        if (state.Sweep is not null) return;
-        EventHandler sweep = null!;
-        sweep = (_, _) =>
+        if (state.AfterLayout is not null) return;
+        EventHandler after = null!;
+        after = (_, _) =>
         {
-            list.LayoutUpdated -= sweep;
-            if (!ReferenceEquals(state.Sweep, sweep)) return;
-            state.Sweep = null;
+            list.LayoutUpdated -= after;
+            if (!ReferenceEquals(state.AfterLayout, after)) return;
+            state.AfterLayout = null;
             SweepParked(state);
+            if (state.PendingScroll is { } scroll && state.Viewer is not null && list.ItemsPanelRoot is not null)
+            {
+                state.PendingScroll = null;
+                scroll();
+            }
+            if (state.RangeReportPending)
+            {
+                state.RangeReportPending = false;
+                ReportVisibleRange(state);
+            }
+            if (state.PendingScroll is not null) ScheduleAfterLayout(list, state);
         };
-        state.Sweep = sweep;
-        list.LayoutUpdated += sweep;
+        state.AfterLayout = after;
+        list.LayoutUpdated += after;
+        list.InvalidateArrange();
+    }
+
+    /// <summary>
+    /// Scrolls the item at <paramref name="index"/> into view: with a fixed item size to the top, as upstream's VirtualList
+    /// does (index × (size + spacing)), else as little as brings it in (Avalonia's ScrollIntoView). Asked before the list
+    /// can scroll (a Ref callback on the first render), it scrolls after the next layout.
+    /// </summary>
+    internal static void ScrollToIndex(ItemsControl list, int index)
+    {
+        if (StateOf(list) is not { } state || index < 0 || index >= state.Rows.Count) return;
+        if (state.Viewer is not { } viewer || list.ItemsPanelRoot is null)
+        {
+            state.PendingScroll = () => ScrollToIndex(list, index);
+            ScheduleAfterLayout(list, state);
+            return;
+        }
+        var el = state.Element;
+        if (el.FixedItemSize is { } size)
+        {
+            var offset = index * (size + el.Spacing);
+            viewer.Offset = el.Orientation == Orientation.Vertical ? viewer.Offset.WithY(offset) : viewer.Offset.WithX(offset);
+        }
+        else
+            list.ScrollIntoView(index);
+    }
+
+    /// <summary>Scrolls to <paramref name="offset"/> DIPs along the list; asked before the list can scroll, after the next layout.</summary>
+    internal static void RestoreScrollOffset(ItemsControl list, double offset)
+    {
+        if (StateOf(list) is not { } state) return;
+        if (state.Viewer is not { } viewer || list.ItemsPanelRoot is null)
+        {
+            state.PendingScroll = () => RestoreScrollOffset(list, offset);
+            ScheduleAfterLayout(list, state);
+            return;
+        }
+        viewer.Offset = state.Element.Orientation == Orientation.Vertical ? viewer.Offset.WithY(offset) : viewer.Offset.WithX(offset);
     }
 
     // The recycled rows that weren't shown again in the layout pass: unmounted.

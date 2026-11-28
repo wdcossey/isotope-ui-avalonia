@@ -465,7 +465,7 @@ public sealed class LazyStackTests : IDisposable
         Layout(window);
         host.Flush();
         Assert.Equal("Row 50,000", TextOf(Row(lists[1], 50_000)));
-        Assert.Contains(host.Texts(), t => t is not null && t.StartsWith("Showing 4", StringComparison.Ordinal));
+        Assert.Contains("Showing 50,000 to 50,008", host.Texts()); // a fixed height: to the top, as Reactor's
     }
 
     [AvaloniaFact]
@@ -561,6 +561,86 @@ public sealed class LazyStackTests : IDisposable
         Layout(window);
         Assert.Equal(reported, logger.Entries.Count);
         Assert.Equal(["a0.3", "a1.3", "b2.3"], Shown(list));
+    }
+
+    [AvaloniaFact]
+    public void The_ref_scrolls_from_the_first_render_and_a_fixed_height_scrolls_an_item_to_the_top()
+    {
+        bool restored = false;
+        var host = new TestHost(() => VirtualList(10_000, i => TextBlock("Item " + i), itemHeight: 30, spacing: 2, @ref: r =>
+        {
+            if (restored) return;
+            restored = true;
+            r.RestoreScrollOffset(32 * 100); // before the list is laid out
+        }));
+        var window = Show(host);
+        var list = List(host);
+        Layout(window);
+        Assert.Equal(3200, LazyStackItemsHost.ScrollViewerOf(list)!.Offset.Y);
+        Assert.Equal("Item 100", TextOf(Row(list, 100)));
+
+        new VirtualListRef(list).ScrollToIndex(5000);
+        Layout(window);
+        Assert.Equal(5000 * 32, LazyStackItemsHost.ScrollViewerOf(list)!.Offset.Y);
+    }
+
+    [AvaloniaFact]
+    public void A_render_that_adds_the_range_callback_queues_a_layout_pass_for_its_report()
+    {
+        bool listen = false;
+        var host = new TestHost(() => VirtualList(100, i => TextBlock("Item " + i), itemHeight: 30,
+            onVisibleRangeChanged: listen ? (_, _) => { } : null));
+        Show(host);
+        var list = List(host);
+        Assert.True(list.IsArrangeValid);
+
+        listen = true;
+        host.Render();
+        Assert.False(list.IsArrangeValid); // nothing else changed: the report asked for the pass
+    }
+
+    [AvaloniaFact]
+    public void A_failed_row_keeps_the_fixed_height_and_a_list_turned_positional_takes_the_fast_path()
+    {
+        Func<int, string>? key = i => "k" + i;
+        var host = new TestHost(() => VirtualList(5, i => i == 1 ? throw new InvalidOperationException("no") : TextBlock("Item " + i),
+            getItemKey: key is null ? null : i => i.ToString(System.Globalization.CultureInfo.InvariantCulture), itemHeight: 24));
+        var window = Show(host);
+        var list = List(host);
+        Assert.Equal(24, Row(list, 1)!.Bounds.Height);
+        Assert.False(LazyStackItemsHost.StateOf(list)!.Rows.Positional);
+
+        key = null; // the same keys, "0" to "4", now by position
+        host.Render();
+        Assert.True(LazyStackItemsHost.StateOf(list)!.Rows.Positional);
+    }
+
+    [AvaloniaFact]
+    public void A_detached_list_unmounts_its_recycled_rows_and_an_unmounted_list_leaves_no_row_in_a_container()
+    {
+        int cleanups = 0;
+        var keys = Enumerable.Range(0, 1000).Select(i => "k" + i).ToArray();
+        var host = new TestHost(() => LazyVStack(keys, k => k, (k, _) => Component(ctx =>
+        {
+            ctx.UseEffect(() => () => cleanups++);
+            return TextBlock(k);
+        })) with { Spacing = 0 });
+        var window = Show(host);
+        var list = List(host);
+        var shown = MountedRows(list);
+
+        keys = [.. Enumerable.Reverse(keys)]; // a Reset: every container recycled, the rows parked
+        host.Render();
+        Assert.Equal(0, cleanups);
+        window.Content = null; // detached before any layout
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(shown, cleanups);
+
+        window.Content = host.Root;
+        Layout(window);
+        var rows = list.GetRealizedContainers().Select(c => ((ContentPresenter)c).Content as Control).ToList();
+        host.Unmount();
+        Assert.All(rows, r => Assert.Null(r!.Parent));
     }
 
     [AvaloniaFact]

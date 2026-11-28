@@ -6,8 +6,8 @@ namespace Isotope.UI.Core;
 
 // A lazy stack's rows (#121): the ItemsSource of its ItemsControl, one upstream ReactorRow (an index and a key) per item.
 // Upstream's lazy stack edits an ObservableCollection<ReactorRow> with KeyedListDiff, one Insert, RemoveAt or Move per
-// change; each Move shifts the rows between, so a keyed reverse of 100,000 rows took 30 s headless (LazyStackMeasurements,
-// three invocations). Here a render's new order is reached by the same edits when there are a few (Avalonia then
+// change; each Move shifts the rows between, so a keyed reverse of 100,000 rows took 29.6 to 49.7 s headless
+// (LazyStackMeasurements, three invocations of three runs; FINDINGS, #121). Here a render's new order is reached by the same edits when there are a few (Avalonia then
 // recycles only the containers they touch), and past EditLimit by one Reset with the rows in their new order: Avalonia
 // recycles every container and prepares the shown ones again, and as the rows are the same objects, a row still shown
 // finds its mounted control and keeps its state.
@@ -40,6 +40,41 @@ internal sealed class LazyStackRows : IList, IReadOnlyList<ReactorRow>, INotifyC
         _byKey.Clear();
         foreach (var (_, key) in keys) Add(new ReactorRow { Index = _rows.Count, Key = key });
         CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+    }
+
+    /// <summary>
+    /// A positional list (keys "0", "1", ...) to <paramref name="count"/> rows: rows added or taken at the end, with no key
+    /// array built. Returns the rows that left.
+    /// </summary>
+    public List<ReactorRow>? ResizePositional(int count)
+    {
+        int old = _rows.Count;
+        if (count == old) return null;
+        List<ReactorRow>? gone = null;
+        bool oneAtATime = Math.Abs(count - old) <= EditLimit;
+        if (count > old)
+        {
+            for (int i = old; i < count; i++)
+            {
+                var row = new ReactorRow { Index = i, Key = i.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+                Add(row);
+                if (oneAtATime) CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, row, i));
+            }
+        }
+        else
+        {
+            gone = _rows.GetRange(count, old - count);
+            for (int i = old - 1; i >= count; i--)
+            {
+                var row = _rows[i];
+                _rows.RemoveAt(i);
+                _byKey.Remove(row.Key);
+                if (oneAtATime) CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, row, i));
+            }
+        }
+        if (!oneAtATime) CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+        Reconciler.CountPerfChanges(oneAtATime ? (uint)Math.Abs(count - old) : 1u);
+        return gone;
     }
 
     /// <summary>
