@@ -504,10 +504,11 @@
       "tier": 2,
       "lastChanged": "90598cb39b6ce0be276ae149d18c1d699c7d302c",
       "transforms": [
-        "winui-qualified-panel",
+        "winui-global-controls",
+        "winui-global-rich-text-block",
         "namespace-isotope"
       ],
-      "sha256": "2c48cfb2a3256070d591cd4e0c1e5b52cd007f01d4976855138be2abb8b68c48"
+      "sha256": "5b33598856d56d711faf5c567d4b6906186bb80de810c1b66a4321be887fb38c"
     },
     {
       "path": "src/Reactor/Core/Diagnostics/AppliedModifierMap.cs",

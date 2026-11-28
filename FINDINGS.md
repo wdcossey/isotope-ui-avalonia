@@ -152,7 +152,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `docs/sync/561c5573-93ecabb7.md`.
 - **What failed loudly, and the fixes:**
   - **The sync:** transform `winui-alias-panel` no longer matched `AppliedModifierMap.cs`. Upstream's #1738 moved the
-    map's table into a generated file; that file is vendored in tier 2, with `winui-qualified-panel`. Found by the
+    map's table into a generated file; that file is vendored in tier 2, with two new rules that map its
+    `global::`-qualified WinUI controls to Avalonia's (no using alias reaches a `global::` name). Found by the
     upstream-sync workflow's `prepare` job on #123.
   - **The library build:** upstream moved its Reconciler's statics into static classes (#1712, #1725). Our
     `Seam/ModifierStatics.cs` gives `GestureDispatch` and `ModifierEvents` upstream's names and forwards to our
@@ -168,7 +169,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   checked against our code).
   - **Ported:** #1742. A replace after an unmount that took its own control out of the panel (as a Win2D canvas does)
     now goes into the gap, through the vendored `ChildCollection.ReplaceUnmounted`, instead of replacing the next
-    sibling or throwing. Two tests, red before the fix.
+    sibling or throwing. Three tests (first, last and keyed), red with the fix removed. They reach our own replace;
+    upstream's vendored sites run only when an in-place update returns a new control, which no element of ours does,
+    as far as I found.
   - **Filed as #125:** #1755, a contrast switch rendering every host past memoized components. It is real here too (a
     brush read with `ThemeRef.Resolve` in a render keeps its old value), but it changes what five existing tests pin
     about subscriptions and renders, so it is its own change.
@@ -178,7 +181,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
     agent checked by extracting them. #1686 (stale ItemsRepeater rows) can't happen in our lazy stacks, which track
     rows by identity, not by index.
 - **Samples migration:** the same counts at the new upstream commit (the baseline records it).
-- **Tests:** library 1,418 → 1,421 (one new upstream `ReactorListState` test, two of ours).
+- **Tests:** library 1,418 → 1,422 (one new upstream `ReactorListState` test, three of ours).
 
 ## Lazy stacks and VirtualList (issue #121, 2026-11-28)
 
