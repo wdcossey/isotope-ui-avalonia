@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Isotope.UI.Core;
@@ -465,6 +466,96 @@ public sealed class LazyStackTests : IDisposable
         host.Flush();
         Assert.Equal("Row 50,000", TextOf(Row(lists[1], 50_000)));
         Assert.Contains(host.Texts(), t => t is not null && t.StartsWith("Showing 4", StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
+    public void A_new_spacing_reaches_the_rows_shown_and_the_chrome_modifiers_show_on_its_border()
+    {
+        double spacing = 4;
+        var host = new TestHost(() => VirtualList(100, i => TextBlock("Item " + i), itemHeight: 20, spacing: spacing)
+            .Background("White").Padding(6).WithBorder("Gray", 2).CornerRadius(3));
+        var window = Show(host);
+        var list = List(host);
+        Assert.Equal(4, list.ContainerFromIndex(1)!.Margin.Top);
+
+        spacing = 10;
+        host.Render();
+        Layout(window);
+        Assert.Equal(10, list.ContainerFromIndex(1)!.Margin.Top);
+        Assert.Equal(30, list.ContainerFromIndex(2)!.Bounds.Top - list.ContainerFromIndex(1)!.Bounds.Top);
+
+        var border = (Border)global::Avalonia.VisualTree.VisualExtensions.GetVisualChildren(list).Single();
+        Assert.Equal(global::Avalonia.Media.Colors.White, ((global::Avalonia.Media.ISolidColorBrush)border.Background!).Color);
+        Assert.Equal(new Thickness(6), border.Padding);
+        Assert.Equal(new Thickness(2), border.BorderThickness);
+        Assert.NotNull(border.BorderBrush);
+        Assert.Equal(new CornerRadius(3), border.CornerRadius);
+    }
+
+    [AvaloniaFact]
+    public void A_template_that_throws_when_a_row_is_shown_shows_the_fallback_in_the_row()
+    {
+        var logger = new ListLogger();
+        var host = new TestHost(() => VirtualList(3, i => i == 1
+            ? throw new InvalidOperationException("template 1 failed")
+            : TextBlock("Item " + i)), logger);
+        var window = Show(host);
+        var list = List(host);
+        Assert.Equal("Item 0", TextOf(Row(list, 0)));
+        Assert.Contains(AllTexts(Row(list, 1)), t => t.Contains("template 1 failed", StringComparison.Ordinal));
+        Assert.Equal("Item 2", TextOf(Row(list, 2)));
+        Layout(window); // and again: nothing leaves the layout pass
+        Assert.Single(logger.Entries, e => e.Message.Contains("template threw", StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
+    public void Reactor_s_positional_estimated_item_height_is_accepted_so_spacing_keeps_its_place()
+    {
+        // Reactor's VirtualList(itemCount, renderItem, getItemKey, itemHeight, estimatedItemHeight, spacing).
+        var host = new TestHost(() => VirtualList(10, i => TextBlock("Item " + i), null, 20, 50, 3));
+        Show(host);
+        var list = List(host);
+        Assert.Equal(3, list.ContainerFromIndex(1)!.Margin.Top);
+        Assert.Equal(50, ((VirtualListElement)LazyStackItemsHost.StateOf(list)!.Element).EstimatedItemHeight);
+    }
+
+    [AvaloniaFact]
+    public void The_visible_range_is_reported_for_a_callback_added_later_and_as_minus_one_when_nothing_is_shown()
+    {
+        var ranges = new List<(int, int)>();
+        int count = 100;
+        bool listen = false;
+        var host = new TestHost(() => VirtualList(count, i => TextBlock("Item " + i), itemHeight: 30,
+            onVisibleRangeChanged: listen ? (first, last) => ranges.Add((first, last)) : null));
+        var window = Show(host);
+
+        listen = true;
+        host.Render();
+        Layout(window);
+        Assert.Equal([(0, 9)], ranges); // without a scroll
+
+        count = 0;
+        host.Render();
+        Layout(window);
+        Assert.Equal((-1, -1), ranges[^1]);
+    }
+
+    [AvaloniaFact]
+    public void Repeated_keys_are_reported_once_not_on_every_render_with_the_same_keys()
+    {
+        var logger = new ListLogger();
+        string[] keys = ["a", "a", "b"];
+        int version = 0;
+        var host = new TestHost(() => LazyVStack(keys, k => k, (k, i) => TextBlock($"{k}{i}.{version}")), logger);
+        var window = Show(host);
+        var list = List(host);
+        var reported = logger.Entries.Count;
+        Assert.True(reported > 0);
+
+        for (version = 1; version <= 3; version++) host.Render();
+        Layout(window);
+        Assert.Equal(reported, logger.Entries.Count);
+        Assert.Equal(["a0.3", "a1.3", "b2.3"], Shown(list));
     }
 
     [AvaloniaFact]

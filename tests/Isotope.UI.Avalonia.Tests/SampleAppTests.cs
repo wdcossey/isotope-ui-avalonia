@@ -434,11 +434,13 @@ public sealed class SampleAppTests : IDisposable
             t.InvalidateMeasure();
             return width;
         }
-        // Content a horizontal scroll viewer scrolls (#121: the Long lists page's tags) isn't cut off: it scrolls into view.
+        // A horizontal lazy stack's rows (#121: the Long lists page's tags) aren't cut off: they scroll into view.
         static bool ScrollsAcross(Control c, Control root)
         {
             for (var v = global::Avalonia.VisualTree.VisualExtensions.GetVisualParent(c); v is not null && !ReferenceEquals(v, root); v = global::Avalonia.VisualTree.VisualExtensions.GetVisualParent(v))
-                if (v is ScrollViewer viewer) return viewer.HorizontalScrollBarVisibility != ScrollBarVisibility.Disabled;
+                if (v is ScrollViewer viewer)
+                    return viewer.TemplatedParent is ItemsControl list && LazyStackItemsHost.StateOf(list) is not null
+                        && viewer.HorizontalScrollBarVisibility != ScrollBarVisibility.Disabled;
             return false;
         }
         static IEnumerable<string> CutOff(Control root) =>

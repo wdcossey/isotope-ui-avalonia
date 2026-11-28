@@ -28,6 +28,11 @@ internal sealed class LazyStackMountedRow
     /// <summary>The list's element it was built from: a row realised again in the same render isn't built again.</summary>
     public required LazyStackElementBase BuiltFrom;
 
+    /// <summary>The index it was built at: a row whose index changed since (an edit before it) is built again.</summary>
+    public int BuiltIndex;
+
+    public bool IsBuiltFrom(LazyStackElementBase el, int index) => ReferenceEquals(BuiltFrom, el) && BuiltIndex == index;
+
     /// <summary>The mounted control; null for an element that mounts nothing.</summary>
     public UIElement? Control;
 
@@ -66,6 +71,9 @@ internal sealed class LazyStackState
 
     /// <summary>The pending end-of-layout sweep's handler, if one is scheduled.</summary>
     public EventHandler? Sweep { get; set; }
+
+    /// <summary>The pending end-of-layout visible-range report's handler, if one is scheduled.</summary>
+    public EventHandler? RangeReport { get; set; }
 }
 
 /// <summary>
@@ -76,6 +84,8 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
 {
     internal static readonly LazyStackItemsHost Instance = new();
 
+    // As Avalonia's ItemsControl template, a border that shows the control's background, border, corners and padding (the
+    // modifiers write them on the control), around a scroll viewer over the items presenter.
     private static FuncControlTemplate<ItemsControl> Template(Orientation orientation) => new((owner, scope) =>
     {
         var presenter = new ItemsPresenter { Name = "PART_ItemsPresenter" };
@@ -87,9 +97,16 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
             HorizontalScrollBarVisibility = orientation == Orientation.Horizontal ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled,
             VerticalScrollBarVisibility = orientation == Orientation.Vertical ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled,
         };
+        var border = new Border { Name = "PART_Border", Child = viewer };
+        border[!Border.BackgroundProperty] = owner[!TemplatedControl.BackgroundProperty];
+        border[!Border.BorderBrushProperty] = owner[!TemplatedControl.BorderBrushProperty];
+        border[!Border.BorderThicknessProperty] = owner[!TemplatedControl.BorderThicknessProperty];
+        border[!Border.CornerRadiusProperty] = owner[!TemplatedControl.CornerRadiusProperty];
+        border[!Decorator.PaddingProperty] = owner[!TemplatedControl.PaddingProperty];
         presenter.RegisterInNameScope(scope);
         viewer.RegisterInNameScope(scope);
-        return viewer;
+        border.RegisterInNameScope(scope);
+        return border;
     });
 
     private static readonly FuncControlTemplate<ItemsControl> s_vertical = Template(Orientation.Vertical);
@@ -191,8 +208,14 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
             RefreshShownRows(list, state, el, reconciler, requestRerender);
         }
 
+        // A new spacing: the containers shown take it now (the others when they are prepared).
+        if (oldElement is LazyStackElementBase old && old.Spacing != el.Spacing)
+            foreach (var container in state.Realised.Keys) SetSpacing(el, container, list.IndexFromContainer(container));
+
         if (el.RefCallback is { } refCallback) refCallback(new VirtualListRef(list));
         if (el.VisibleRangeCallback is null) state.ReportedRange = null;
+        // The rows in view can change without a scroll (new items, a new callback): reported after the next layout.
+        else ScheduleRangeReport(list, state);
     }
 
     void IItemsBinderStrategy.Unbind(FrameworkElement control, Reconciler reconciler)
@@ -208,6 +231,7 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
         reactorState.LazyStack = null;
         if (state.Viewer is { } viewer) viewer.ScrollChanged -= s_scrollChanged;
         if (state.Sweep is { } sweep) list.LayoutUpdated -= sweep;
+        if (state.RangeReport is { } report) list.LayoutUpdated -= report;
         foreach (var mounted in state.Mounted.Values)
             if (mounted.Control is { } row) reconciler.UnmountChild(row);
         state.Mounted.Clear();
@@ -232,12 +256,26 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
             if (state.Mounted.ContainsKey(row)) Unmount(state, row, reconciler);
     }
 
-    // Whether the items' keys are the rows' (the common render: the same items, or the same keys): one pass, with no set.
+    // Whether the items' keys are the rows' (the common render: the same items, or the same keys): one pass, with no set
+    // unless a key repeats (Keys' "\0#n:key" for its nth repeat).
     private static bool SameKeys(LazyStackRows rows, LazyStackElementBase el)
     {
         if (rows.Count != el.RowCount) return false;
+        Dictionary<string, int>? repeats = null;
         for (int i = 0; i < rows.Count; i++)
-            if (!string.Equals(rows[i].Key, KeyedListDiff.StateKey(el.GetKeyAt(i), i), StringComparison.Ordinal)) return false;
+        {
+            var stored = rows[i].Key;
+            var key = KeyedListDiff.StateKey(el.GetKeyAt(i), i);
+            if (stored.Length > 1 && stored[0] == '\0' && stored[1] == '#')
+            {
+                int colon = stored.IndexOf(':');
+                repeats ??= new(StringComparer.Ordinal);
+                var n = repeats[key] = repeats.GetValueOrDefault(key) + 1;
+                if (!stored.AsSpan(colon + 1).SequenceEqual(key)
+                    || !stored.AsSpan(2, colon - 2).SequenceEqual(n.ToString(System.Globalization.CultureInfo.InvariantCulture))) return false;
+            }
+            else if (!string.Equals(stored, key, StringComparison.Ordinal)) return false;
+        }
         return true;
     }
 
@@ -280,12 +318,13 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
     private static void Update(ItemsControl list, LazyStackState state, ReactorRow row, LazyStackMountedRow mounted,
         LazyStackElementBase el, Reconciler reconciler, Action requestRerender)
     {
-        // The same list element (a component in a row re-renders itself, or reads a context value that changed): the
-        // row's element is reconciled against itself, so the reconciler descends only where it must.
-        var next = ReferenceEquals(mounted.BuiltFrom, el) ? mounted.Element : Build(el, row.Index);
+        // The same list element at the same index (a component in a row re-renders itself, or reads a context value that
+        // changed): the row's element is reconciled against itself, so the reconciler descends only where it must.
+        var next = mounted.IsBuiltFrom(el, row.Index) ? mounted.Element : Build(el, row.Index, reconciler);
         var old = mounted.Element;
         mounted.Element = next;
         mounted.BuiltFrom = el;
+        mounted.BuiltIndex = row.Index;
         var existing = mounted.Control;
         var value = reconciler.ReconcileV1Child(old, next, existing, requestRerender);
         if (ReferenceEquals(existing, value)) return;
@@ -315,7 +354,7 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
             if (mounted.Container is { } other && !ReferenceEquals(other, container) && ReferenceEquals(other.Content, mounted.Control))
                 other.ClearValue(ContentPresenter.ContentProperty);
             mounted.Container = container;
-            if (!ReferenceEquals(mounted.BuiltFrom, state.Element))
+            if (!mounted.IsBuiltFrom(state.Element, row.Index))
             {
                 using (reconciler.EnterRealization(state.Context))
                     Update(list, state, row, mounted, state.Element, reconciler, state.RequestRerender);
@@ -323,11 +362,14 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
         }
         else
         {
-            var element = Build(state.Element, row.Index);
-            mounted = new LazyStackMountedRow { Element = element, BuiltFrom = state.Element, Container = container };
-            // Recorded first, so a mount that leaves (an exception the app asked to propagate) isn't tried again on every
-            // layout pass: the row is mounted, with nothing to show.
+            // Recorded before the build, so a build or mount that leaves (an exception the app asked to propagate, a refused
+            // item) isn't tried again on every layout pass: the row is mounted, with nothing to show.
+            mounted = new LazyStackMountedRow { Element = Factories.Empty(), BuiltFrom = state.Element, BuiltIndex = row.Index, Container = container };
             state.Mounted[row] = mounted;
+            Element element;
+            using (reconciler.EnterRealization(state.Context))
+                element = Build(state.Element, row.Index, reconciler);
+            mounted.Element = element;
             using (reconciler.EnterRealization(state.Context))
                 mounted.Control = reconciler.MountItem(element, state.RequestRerender);
             mounted.Control?.SetValue(Reconciler.ItemsOwnerProperty, list);
@@ -335,9 +377,19 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
         container.Content = mounted.Control;
     }
 
-    private static Element Build(LazyStackElementBase el, int index)
+    // The row's element from the item template. A template that throws shows the in-tree fallback in the row, as a row
+    // whose mount throws does (during layout no error boundary is rendering); a null or a Group is the app's mistake, refused.
+    private static Element Build(LazyStackElementBase el, int index, Reconciler reconciler)
     {
-        var element = el.BuildItemView(index);
+        Element element;
+        try
+        {
+            element = el.BuildItemView(index);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            return reconciler.FailedItem(ex);
+        }
         switch (element)
         {
             case null:
@@ -355,6 +407,21 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
     {
         var gap = index > 0 ? el.Spacing : 0;
         container.Margin = el.Orientation == Orientation.Vertical ? new Thickness(0, gap, 0, 0) : new Thickness(gap, 0, 0, 0);
+    }
+
+    private static void ScheduleRangeReport(ItemsControl list, LazyStackState state)
+    {
+        if (state.RangeReport is not null) return;
+        EventHandler report = null!;
+        report = (_, _) =>
+        {
+            list.LayoutUpdated -= report;
+            if (!ReferenceEquals(state.RangeReport, report)) return;
+            state.RangeReport = null;
+            ReportVisibleRange(state);
+        };
+        state.RangeReport = report;
+        list.LayoutUpdated += report;
     }
 
     private static void ScheduleSweep(ItemsControl list, LazyStackState state)
@@ -411,7 +478,8 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
             first = Math.Min(first, row.Index);
             last = Math.Max(last, row.Index);
         }
-        if (last < 0) return;
+        // No item in view (no items, or a list too small to show one): (-1, -1).
+        if (last < 0) first = -1;
         if (state.ReportedRange == (first, last)) return;
         state.ReportedRange = (first, last);
         callback(first, last);

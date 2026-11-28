@@ -5,7 +5,9 @@ namespace Isotope.UI;
 // The lazy stack factories (#121), as part of our own version (tier 3) of upstream's src/Reactor/Elements/Dsl.cs
 // (LazyVStack, LazyHStack) and src/Reactor/Controls/Virtualization/VirtualListFactories.cs (VirtualList), with upstream's
 // overloads and parameter order, and Avalonia's parameter names as ListBox<T>'s (itemTemplate for Reactor's viewBuilder).
-// VirtualList has no estimatedItemHeight: Avalonia's virtualizing panel estimates from the items it has measured.
+// VirtualList's estimatedItemHeight (and the lazy stacks' EstimatedItemSize) is kept and unused: Avalonia's virtualizing
+// panel estimates from the items it has measured. It stays in Reactor's place, so Reactor's positional arguments after it
+// keep their meaning.
 
 public static partial class Factories
 {
@@ -63,6 +65,8 @@ public static partial class Factories
     /// <param name="getItemKey">Each item's key, from its index, for items that move or are inserted; null (the default)
     /// matches items by position.</param>
     /// <param name="itemHeight">The height every item is given, in DIPs; null (the default) for each item's own.</param>
+    /// <param name="estimatedItemHeight">Unused: Avalonia's virtualizing panel estimates an item's height from the items it
+    /// has measured. Kept in Reactor's place, so the arguments after it keep their meaning.</param>
     /// <param name="spacing">The space between two items, in DIPs.</param>
     /// <param name="ref">Called after each render with a handle for scrolling the list.</param>
     /// <param name="onVisibleRangeChanged">Called with the first and last visible item's index when either changes.</param>
@@ -73,6 +77,7 @@ public static partial class Factories
         Func<int, Element> renderItem,
         Func<int, string>? getItemKey = null,
         double? itemHeight = null,
+        double estimatedItemHeight = 40,
         double spacing = 0,
         Action<VirtualListRef>? @ref = null,
         Action<int, int>? onVisibleRangeChanged = null)
@@ -85,6 +90,7 @@ public static partial class Factories
             RenderItem = renderItem,
             GetItemKey = getItemKey,
             ItemHeight = itemHeight,
+            EstimatedItemHeight = estimatedItemHeight,
             Spacing = spacing,
             Ref = @ref,
             OnVisibleRangeChanged = onVisibleRangeChanged,

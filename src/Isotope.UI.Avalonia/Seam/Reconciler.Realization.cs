@@ -60,6 +60,17 @@ public sealed partial class Reconciler
         return Mount(BuildInTreeFallback(failure, inEffects: false, componentName: null), requestRerender);
     }
 
+    /// <summary>
+    /// The element shown for a list item whose template threw while it was realised (#121): the in-tree fallback, as an item
+    /// whose mount throws gets. An exception the app's handler asked to propagate (or a fatal one) still leaves.
+    /// </summary>
+    internal Element FailedItem(Exception ex)
+    {
+        if (IsPropagating(ex)) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex).Throw();
+        _logger?.LogError(ex, "A list item's template threw");
+        return BuildInTreeFallback(ex, inEffects: false, componentName: null);
+    }
+
     internal readonly struct RealizationFrame : IDisposable
     {
         private readonly Reconciler _owner;

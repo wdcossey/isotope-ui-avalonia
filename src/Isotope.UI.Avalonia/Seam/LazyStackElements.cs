@@ -88,6 +88,11 @@ public sealed record LazyVStackElement<T>(
     /// <summary>The space between two items, in DIPs; 8 by default, as Reactor's.</summary>
     public override double Spacing { get; init; } = 8;
 
+    /// <summary>
+    /// Unused, kept for Reactor code: Avalonia's virtualizing panel estimates an item's size from the items it has measured.
+    /// </summary>
+    public double EstimatedItemSize { get; init; } = 40;
+
     /// <summary>How many items there are.</summary>
     public int ItemCount => ItemsSource.Count;
 
@@ -114,6 +119,11 @@ public sealed record LazyHStackElement<T>(
 
     /// <summary>The space between two items, in DIPs; 8 by default, as Reactor's.</summary>
     public override double Spacing { get; init; } = 8;
+
+    /// <summary>
+    /// Unused, kept for Reactor code: Avalonia's virtualizing panel estimates an item's size from the items it has measured.
+    /// </summary>
+    public double EstimatedItemSize { get; init; } = 100;
 
     /// <summary>How many items there are.</summary>
     public int ItemCount => ItemsSource.Count;
@@ -153,6 +163,11 @@ public sealed record VirtualListElement : LazyStackElementBase
     /// place an item it hasn't measured exactly.
     /// </summary>
     public double? ItemHeight { get; init; }
+
+    /// <summary>
+    /// Unused, kept for Reactor code: Avalonia's virtualizing panel estimates an item's height from the items it has measured.
+    /// </summary>
+    public double EstimatedItemHeight { get; init; } = 40;
 
     /// <summary>The space between two items, in DIPs; 0 by default, as Reactor's.</summary>
     public override double Spacing { get; init; }
