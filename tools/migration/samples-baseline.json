@@ -7,23 +7,23 @@
     "projectsBuildBefore": 1,
     "projectsBuild": 2,
     "filesBuildBefore": 51,
-    "filesBuildAfter": 108,
+    "filesBuildAfter": 113,
     "errorsBefore": 13699,
-    "errorsAfter": 2896,
+    "errorsAfter": 2847,
     "brokenByMigration": 0,
     "brokenFiles": [],
     "formatFailures": 0,
-    "migrationLeftTotal": 1090,
+    "migrationLeftTotal": 952,
     "migrationLeft": {
       "ISOMIG002": 199,
       "ISOMIG005": 121,
       "ISOMIG007": 14,
       "ISOMIG010": 16,
       "ISOMIG011": 176,
-      "ISOMIG012": 94,
-      "ISOMIG013": 402,
+      "ISOMIG012": 87,
+      "ISOMIG013": 279,
       "ISOMIG015": 13,
-      "ISOMIG016": 55
+      "ISOMIG016": 47
     }
   }
 }

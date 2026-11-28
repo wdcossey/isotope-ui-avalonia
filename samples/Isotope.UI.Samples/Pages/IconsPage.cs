@@ -7,7 +7,8 @@ namespace Isotope.UI.Samples;
 
 /// <summary>
 /// Icons (#91): shapes (PathIcon) in sizes and colours, glyphs of a font (FontIcon), a bitmap as its shape in the
-/// foreground or in its colours (BitmapIcon, ImageIcon), and one icon whose data changes kind, which mounts a new control.
+/// foreground or in its colours (BitmapIcon, ImageIcon), one icon whose data changes kind, which mounts a new control, and
+/// Avalonia's shapes (Rectangle, Ellipse, #115).
 /// </summary>
 public static class IconsPage
 {
@@ -55,7 +56,12 @@ public static class IconsPage
             TextBlock($"One icon showing {Kinds[kind].Name}: another kind mounts another control."),
             SampleApp.Row(
                 Icon(Kinds[kind].Data).Width(32).Height(32).Foreground(colour),
-                Button("Next kind", () => setKind((kind + 1) % Kinds.Length))))
+                Button("Next kind", () => setKind((kind + 1) % Kinds.Length))),
+            TextBlock("Shapes: a rounded square, a ring and a dot, in the same colour:"),
+            SampleApp.Row(
+                (Rectangle() with { RadiusX = 6, RadiusY = 6 }).Size(32, 32).Fill(colour),
+                Ellipse().Size(32, 32).Stroke(colour).StrokeThickness(3),
+                Ellipse().Size(16, 16).Fill(colour).AccessibilityHidden()))
             .Margin(12);
     }
 }

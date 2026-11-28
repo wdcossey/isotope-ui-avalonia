@@ -41,6 +41,15 @@ public partial record ButtonElement(object? Content, Action? OnClick = null) : E
 
     internal Action<Button>[] Setters { get; init; } = [];
 
+    /// <summary>
+    /// Whether the button has the accent look (upstream's <c>AccentButton()</c>, #115): Avalonia's Fluent theme styles a
+    /// button with the <c>accent</c> class in the accent colour, as WinUI's AccentButtonStyle does.
+    /// </summary>
+    internal bool Accent { get; init; }
+
+    /// <summary>The Fluent theme's style class for an accent button.</summary>
+    internal const string AccentClass = "accent";
+
     protected internal override bool HasCallbacks => CommandBindings.EffectiveCallback(OnClick, Command) is not null;
 
     // IsEnabled has a second source, the IsEnabled modifier: the reconciler writes the two as one value
@@ -48,7 +57,9 @@ public partial record ButtonElement(object? Content, Action? OnClick = null) : E
     // element content is a child subtree, and any other content is written as it is (WithContent, #26).
     private static partial ControlDescriptor<ButtonElement, Button> Customize(ControlDescriptor<ButtonElement, Button> d)
         => d.WithContent(static e => e.Content)
-            .OneWayCommand(static e => e.Command, static e => e.OnClick is not null);
+            .OneWayCommand(static e => e.Command, static e => e.OnClick is not null)
+            // #115: upstream's AccentButton, as the Fluent theme's accent class.
+            .OneWay<bool>(get: static e => e.Accent, set: static (c, accent) => c.Classes.Set(AccentClass, accent));
 }
 
 /// <summary>Children stacked in one direction, as an Avalonia <see cref="Avalonia.Controls.StackPanel"/>.</summary>

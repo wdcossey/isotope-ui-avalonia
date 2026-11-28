@@ -57,6 +57,8 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   "Stays pressed until clicked again", and so on) and goes when the pointer leaves.
 - [x] Choose **View > Show tooltips** (the check mark goes) → hovering shows no tooltips. Choose it again → they're back.
 - [x] **Save** shows a blue "S" badge beside its label; a click → "Saved once", then "Saved 2 times".
+- [ ] **Publish** is in the accent colour (filled, like a pressed **Bold**), the only button on the page that is; a click
+  → "Published once", and its hover and pressed looks are the accent's lighter and darker shades.
 - [x] **Bold** → stays pressed (accent colour), "Bold: on"; again → released, "Bold: off".
 - [x] **Filter** → each click moves "Filter:" on, mixed, off, with the button's look changing for each.
 - [x] Hold **+** down → "Volume" keeps rising while held (from about a quarter of a second in), and stops at 100; hold
@@ -119,6 +121,8 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   2026-11-26: the first ring is an even colour, but its edges aren't smooth (#98).
 - [x] **Next kind** → the last icon shows a glyph ("Aa"), then the ring as a shape, then the ring in its colours, then the
   tick again, with the line above saying which. The row doesn't flicker or shift.
+- [ ] The last row: a square with rounded corners, a ring and a small dot, all steel blue, the shapes' edges smooth.
+  **Change the colour** turns all three sea green.
 
 ### Lists
 

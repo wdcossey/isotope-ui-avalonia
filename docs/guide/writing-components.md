@@ -64,6 +64,7 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `ProgressBar(value)`, `ProgressIndeterminate()` | `ProgressBarElement` | `ProgressBar` |
 | `Image(source)` | `ImageElement` | `Image` (a file path, `file://` or `avares://` URI) |
 | `Icon(PathIcon(data))`, `Icon(FontIcon(glyph))`, `Icon(BitmapIcon(source))`, `Icon(ImageIcon(source))` | `IconElement` | `PathIcon`, a `TextBlock`, a bitmap icon or an `Image`, from the data (see icons below) |
+| `Rectangle()`, `Ellipse()` | `RectangleElement`, `EllipseElement` | `Rectangle`, `Ellipse` (Avalonia's shapes: `Fill`, `Stroke`, `StrokeThickness`; a rectangle's `RadiusX` and `RadiusY`) |
 | `Border(child)` | `BorderElement` | `Border` |
 | `ScrollViewer(content)` | `ScrollViewerElement` | `ScrollViewer` (Reactor's `ScrollView` is one with `HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled`, content as wide as the view; the migration writes it) |
 | `Viewbox(child)` | `ViewboxElement` | `Viewbox` |
@@ -113,12 +114,14 @@ pane and content are reconciled in place, so a component inside keeps its state.
 Inside a `Grid`, `.Grid(row: 1, column: 0, columnSpan: 2)` sets a child's cell. With the factories imported, a bare
 `Grid`, `Border` or `ScrollViewer` names the factory, so Avalonia's attached-property calls need the type in full
 (`Avalonia.Controls.Grid.GetRow(...)`) or an alias. The same goes for `Menu`, `MenuItem`, `SplitView`, `Separator`, `Viewbox`, `TreeView`,
-`TreeViewItem`, `TabControl`, `TabItem`, `NumericUpDown`, `AutoCompleteBox` and `ProgressBar`. A type still names
+`TreeViewItem`, `TabControl`, `TabItem`, `NumericUpDown`, `AutoCompleteBox` and `ProgressBar`, and, with
+`Avalonia.Controls.Shapes` imported, `Rectangle` and `Ellipse`. A type still names
 Avalonia's control: `new TabControl()`, `typeof(ProgressBar)` and a variable's type are unaffected.
 
 Modifiers and keys chain onto any element: `.Margin(...)` (uniform, horizontal and vertical, per side or a
 `Thickness`), `.Width(...)`, `.Height(...)`, `.Size(...)`, `.HorizontalAlignment(...)`, `.VerticalAlignment(...)`, `.Opacity(...)`,
-`.IsEnabled(...)`, `.Background(...)` (a brush or a colour string), `.AutomationName(...)`, `.ToolTip(text)` (or
+`.IsEnabled(...)`, `.Background(...)` (a brush or a colour string), `.AutomationName(...)` (and the accessibility
+modifiers below), `.ToolTip(text)` (or
 `.ToolTip(text, placement)`), `.WithToolTip(element)` (any element as the tooltip; a component inside keeps its
 state), `.ContextFlyout(MenuItems(...))` (a context menu, as an Avalonia `MenuFlyout`) and
 `.WithKey(...)`. Inside
@@ -340,6 +343,53 @@ public static Element Card(string title, string body, bool selected) =>
 > brush alone draws nothing without a width, so it doesn't need the `Border`, and a brush that comes and goes (a
 > selection highlight) keeps the panel. The BiDi-aware
 > `MarginInlineStart` family isn't here.
+
+Accessibility has upstream's modifiers on Avalonia's `AutomationProperties`: `.AutomationId(...)` (for UI automation
+and tests), `.HelpText(...)` (read after the name), `.LandmarkType(...)` (a region to jump to), `.LiveSetting()`
+(announce changes; polite by default), and `.AccessibilityView(...)` with its shortcut `.AccessibilityHidden()`, which
+hides a decorative image or icon. On a button with a command, `.HelpText` wins over the command's description, which
+comes back when it goes. `.AccentButton()` gives a button the Fluent theme's `accent` class, the accent colour for a
+view's main action:
+
+<!-- snippet: accessibility -->
+```csharp
+public static Element SaveBar(RenderContext ctx)
+{
+    var (status, setStatus) = ctx.UseState("Not saved");
+    return HStack(8,
+        Button("Save", () => setStatus("Saved")).AccentButton()
+            .AutomationId("SaveButton")
+            .HelpText("Saves the document to disk"),
+        Image("save.png").Width(16).AccessibilityHidden(),
+        TextBlock(status).LiveSetting())
+        .LandmarkType(AutomationLandmarkType.Form);
+}
+```
+
+`Rectangle()` and `Ellipse()` are Avalonia's shapes, with `.Fill(...)`, `.Stroke(...)` (a brush or a colour string)
+and `.StrokeThickness(...)` (a stroke is 1 wide unless set, as WinUI's; Avalonia's own is 0); a rectangle's `RadiusX` and `RadiusY` round
+its corners. A shape stretches to its box, so
+size it. `.Set(c => ...)` is the escape hatch on the control elements (icons and item data have none): it runs on the
+Avalonia control after the mount and every update, after the element's own members and before its modifiers, and a
+value it writes doesn't come back through the element's callback. As in Reactor, the modifiers are all written after it
+on the mount but only when they change on an update, so don't write one property both ways. A new action each render
+means the element is never skipped, so keep it for what has no member:
+
+<!-- snippet: shapes -->
+```csharp
+public static Element Legend(string label, string color) =>
+    HStack(6,
+        (Rectangle() with { RadiusX = 2, RadiusY = 2 }).Size(10, 10).Fill(color),
+        Ellipse().Size(10, 10).Stroke(color).StrokeThickness(1.5),
+        TextBlock(label).Set(t => t.TextTrimming = TextTrimming.CharacterEllipsis));
+```
+
+> **Coming from Reactor?** `.FullDescription(...)` is `.HelpText(...)`, since Avalonia has no full description,
+> `.Landmark(...)` is `.LandmarkType(...)` and `.LiveRegion(...)` is `.LiveSetting(...)`; the migration renames them,
+> and WinUI's `AutomationLandmarkType` and `AutomationLiveSetting` become Avalonia's (WinUI's `Custom` landmark has none:
+> `Region` is the nearest). `.SubtleButton()` isn't here: the Fluent theme has no subtle button. A `.Set` action gets
+> the Avalonia control, so WinUI members in it need Avalonia's (`TextWrapping` and `HorizontalScrollBarVisibility` are the
+> same; `RadiusX` too). `.PlaceholderText(...)` works on a text box, a combo box and a numeric box, as in Reactor.
 
 More factories arrive with their controls. An app host that opens a window on a component is #16; the tests mount
 components with a test host.

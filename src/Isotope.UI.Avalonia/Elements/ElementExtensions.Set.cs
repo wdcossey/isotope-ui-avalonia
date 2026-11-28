@@ -1,0 +1,148 @@
+using Isotope.UI.Core;
+
+namespace Isotope.UI;
+
+// The escape hatch (#115), from upstream's Set overloads in src/Reactor/Elements/ElementExtensions.cs: one per record,
+// on its Avalonia control. Each action runs after every mount and update of the control, after the record's members
+// are written, inside the echo-suppression scope (Reconciler.ApplySetters), so a value it writes doesn't come back
+// through the element's own callback. As upstream's, the modifiers come after it: all of them on the mount, a changed one
+// on an update. A record's element can't be skipped while its actions are new instances. Icons and item data have none.
+
+public static partial class ElementExtensions
+{
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.TextBlock"/> after every mount and update.</summary>
+    public static TextBlockElement Set(this TextBlockElement el, Action<global::Avalonia.Controls.TextBlock> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.SelectableTextBlock"/> after every mount and update.</summary>
+    public static SelectableTextBlockElement Set(this SelectableTextBlockElement el, Action<global::Avalonia.Controls.SelectableTextBlock> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Button"/> after every mount and update.</summary>
+    public static ButtonElement Set(this ButtonElement el, Action<global::Avalonia.Controls.Button> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Primitives.ToggleButton"/> after every mount and update.</summary>
+    public static ToggleButtonElement Set(this ToggleButtonElement el, Action<global::Avalonia.Controls.Primitives.ToggleButton> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.RepeatButton"/> after every mount and update.</summary>
+    public static RepeatButtonElement Set(this RepeatButtonElement el, Action<global::Avalonia.Controls.RepeatButton> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.HyperlinkButton"/> after every mount and update.</summary>
+    public static HyperlinkButtonElement Set(this HyperlinkButtonElement el, Action<global::Avalonia.Controls.HyperlinkButton> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.TextBox"/> after every mount and update.</summary>
+    public static TextBoxElement Set(this TextBoxElement el, Action<global::Avalonia.Controls.TextBox> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.AutoCompleteBox"/> after every mount and update.</summary>
+    public static AutoCompleteBoxElement Set(this AutoCompleteBoxElement el, Action<global::Avalonia.Controls.AutoCompleteBox> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.NumericUpDown"/> after every mount and update.</summary>
+    public static NumericUpDownElement Set(this NumericUpDownElement el, Action<global::Avalonia.Controls.NumericUpDown> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Slider"/> after every mount and update.</summary>
+    public static SliderElement Set(this SliderElement el, Action<global::Avalonia.Controls.Slider> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.CheckBox"/> after every mount and update.</summary>
+    public static CheckBoxElement Set(this CheckBoxElement el, Action<global::Avalonia.Controls.CheckBox> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.ToggleSwitch"/> after every mount and update.</summary>
+    public static ToggleSwitchElement Set(this ToggleSwitchElement el, Action<global::Avalonia.Controls.ToggleSwitch> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.RadioButton"/> after every mount and update.</summary>
+    public static RadioButtonElement Set(this RadioButtonElement el, Action<global::Avalonia.Controls.RadioButton> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.ComboBox"/> after every mount and update.</summary>
+    public static ComboBoxElement Set(this ComboBoxElement el, Action<global::Avalonia.Controls.ComboBox> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.DatePicker"/> after every mount and update.</summary>
+    public static DatePickerElement Set(this DatePickerElement el, Action<global::Avalonia.Controls.DatePicker> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.TimePicker"/> after every mount and update.</summary>
+    public static TimePickerElement Set(this TimePickerElement el, Action<global::Avalonia.Controls.TimePicker> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.ProgressBar"/> after every mount and update.</summary>
+    public static ProgressBarElement Set(this ProgressBarElement el, Action<global::Avalonia.Controls.ProgressBar> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Image"/> after every mount and update.</summary>
+    public static ImageElement Set(this ImageElement el, Action<global::Avalonia.Controls.Image> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Separator"/> after every mount and update.</summary>
+    public static SeparatorElement Set(this SeparatorElement el, Action<global::Avalonia.Controls.Separator> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.StackPanel"/> after every mount and update.</summary>
+    public static StackPanelElement Set(this StackPanelElement el, Action<global::Avalonia.Controls.StackPanel> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.WrapPanel"/> after every mount and update.</summary>
+    public static WrapPanelElement Set(this WrapPanelElement el, Action<global::Avalonia.Controls.WrapPanel> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Grid"/> after every mount and update.</summary>
+    public static GridElement Set(this GridElement el, Action<global::Avalonia.Controls.Grid> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Isotope.UI.Layout.FlexPanel"/> after every mount and update.</summary>
+    public static FlexElement Set(this FlexElement el, Action<global::Isotope.UI.Layout.FlexPanel> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Border"/> after every mount and update.</summary>
+    public static BorderElement Set(this BorderElement el, Action<global::Avalonia.Controls.Border> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.ScrollViewer"/> after every mount and update.</summary>
+    public static ScrollViewerElement Set(this ScrollViewerElement el, Action<global::Avalonia.Controls.ScrollViewer> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Expander"/> after every mount and update.</summary>
+    public static ExpanderElement Set(this ExpanderElement el, Action<global::Avalonia.Controls.Expander> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Viewbox"/> after every mount and update.</summary>
+    public static ViewboxElement Set(this ViewboxElement el, Action<global::Avalonia.Controls.Viewbox> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.SplitView"/> after every mount and update.</summary>
+    public static SplitViewElement Set(this SplitViewElement el, Action<global::Avalonia.Controls.SplitView> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.TabControl"/> after every mount and update.</summary>
+    public static TabControlElement Set(this TabControlElement el, Action<global::Avalonia.Controls.TabControl> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Menu"/> after every mount and update.</summary>
+    public static MenuElement Set(this MenuElement el, Action<global::Avalonia.Controls.Menu> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.TreeView"/> after every mount and update.</summary>
+    public static TreeViewElement Set(this TreeViewElement el, Action<global::Avalonia.Controls.TreeView> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Shapes.Rectangle"/> after every mount and update.</summary>
+    public static RectangleElement Set(this RectangleElement el, Action<global::Avalonia.Controls.Shapes.Rectangle> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Shapes.Ellipse"/> after every mount and update.</summary>
+    public static EllipseElement Set(this EllipseElement el, Action<global::Avalonia.Controls.Shapes.Ellipse> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.ListBox"/> after every mount and update.</summary>
+    public static T Set<T>(this T el, Action<global::Avalonia.Controls.ListBox> configure) where T : ListBoxElement =>
+        el with { Setters = [.. el.Setters, configure] };
+}
