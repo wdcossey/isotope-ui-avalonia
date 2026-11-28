@@ -69,7 +69,8 @@ public static partial class Factories
     /// has measured. Kept in Reactor's place, so the arguments after it keep their meaning.</param>
     /// <param name="spacing">The space between two items, in DIPs.</param>
     /// <param name="ref">Called after each render with a handle for scrolling the list.</param>
-    /// <param name="onVisibleRangeChanged">Called with the first and last visible item's index when either changes.</param>
+    /// <param name="onVisibleRangeChanged">Called with the first and last visible item's index when either changes; (-1, -1)
+    /// when none is in view.</param>
     /// <exception cref="ArgumentNullException"><paramref name="renderItem"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="itemCount"/> is negative.</exception>
     public static VirtualListElement VirtualList(

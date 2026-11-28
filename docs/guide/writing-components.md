@@ -356,7 +356,8 @@ public static Element Inbox(RenderContext ctx, IReadOnlyList<Message> messages)
 
 A `VirtualList`'s `@ref` receives a `VirtualListRef` after each render: `ScrollToIndex(i)` brings an item into view (and
 mounts it), and `ScrollOffset` and `RestoreScrollOffset(offset)` save and restore the scroll position.
-`onVisibleRangeChanged` is called with the first and last item at least partly in view whenever either changes. With
+`onVisibleRangeChanged` is called with the first and last item at least partly in view whenever either changes ((-1, -1)
+when none is). An item template that throws while its row is shown gets the in-tree fallback in that row. With
 100,000 rows in a 300-high list, mounting takes 15 to 65 ms headless, showing 6 to 22 ms (15 rows built), a render of
 the same items 2 to 4 ms, and a keyed reverse 21 to 62 ms (`LazyStackMeasurements`, three invocations of three runs).
 Scrolling through 10,000 component rows leaves 15 mounted and about 3 to 6 MiB more memory, where a list box, which keeps
@@ -365,10 +366,9 @@ their state out of view, and a lazy stack when there are many. The Avalonia item
 Isotope's internal rows; `.Set(c => ...)` reaches the control.
 
 > **Coming from Reactor?** `LazyVStack`, `LazyHStack` and `VirtualList` keep their names and parameters, but
-> `viewBuilder` is `itemTemplate` (as `ListBox<T>`'s), and `VirtualList` and the lazy stacks have no `estimatedItemHeight`
-> or `EstimatedItemSize`: Avalonia's panel estimates from the items it has measured. Name `VirtualList`'s arguments after
-> `itemHeight`, since a fifth positional argument is `spacing` here. `VirtualList` returns a `VirtualListElement`, not
-> a component, and `VirtualListRef.Repeater` is `ItemsControl`.
+> `viewBuilder` is `itemTemplate` (as `ListBox<T>`'s). `VirtualList`'s `estimatedItemHeight` and the lazy stacks'
+> `EstimatedItemSize` are accepted but do nothing: Avalonia's panel estimates from the items it has measured.
+> `VirtualList` returns a `VirtualListElement`, not a component, and `VirtualListRef.Repeater` is `ItemsControl`.
 
 Layout has upstream's modifiers too: `.Padding(...)` (one value, horizontal and vertical, or per side:
 `.Padding(top: 8)`), `.WithBorder("Gray", 2)`, `.BorderBrush(...)`, `.BorderThickness(...)`, `.CornerRadius(...)`,

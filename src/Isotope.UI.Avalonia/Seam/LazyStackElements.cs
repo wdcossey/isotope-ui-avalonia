@@ -175,7 +175,10 @@ public sealed record VirtualListElement : LazyStackElementBase
     /// <summary>Called after each render with a handle for scrolling the list.</summary>
     public Action<VirtualListRef>? Ref { get; init; }
 
-    /// <summary>Called with the first and last visible item's index when either changes, as the list scrolls or resizes.</summary>
+    /// <summary>
+    /// Called with the first and last item at least partly in view when either changes, as the list scrolls, resizes or
+    /// renders; (-1, -1) when no item is in view.
+    /// </summary>
     public Action<int, int>? OnVisibleRangeChanged { get; init; }
 
     public override Orientation Orientation => Orientation.Vertical;

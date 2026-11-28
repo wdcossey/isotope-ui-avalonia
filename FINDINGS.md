@@ -154,7 +154,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   and reached by the dirty path and the context check while the list's element is unchanged. `VirtualList` is the lazy
   stack itself, not upstream's component over a `LazyVStack`; its `VirtualListRef` scrolls the `ItemsControl`
   (`ScrollIntoView`, the scroll viewer's offset), and `OnVisibleRangeChanged` reports the first and last realised row at
-  least partly in the viewport. Spacing is a margin before every row but the first (Avalonia's virtualizing panel has
+  least partly in the viewport ((-1, -1) when none is), after a scroll and after the layout that follows a render. A
+  template that throws while a row is shown gets the in-tree fallback in that row, as a row whose mount throws does.
+  Spacing is a margin before every row but the first (Avalonia's virtualizing panel has
   no `Spacing`); `ItemHeight` is a `Height` on each row, as upstream's.
 - **Recycle policy (chosen: unmount, as upstream's):** a row whose container Avalonia recycles is unmounted after the
   layout pass, unless the pass showed it again. Avalonia recycles a moved row's container too and prepares one for it in
@@ -181,18 +183,19 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   10,000 rows: mount 1.4 to 10.1 ms and show in 6.0 to 6.5 ms, except each invocation's first run (JIT): mount 62 to
   64 ms, show 419 to 428 ms.
 - **Unlike upstream:** `VirtualList` returns a `VirtualListElement` (upstream: a `ComponentElement<VirtualListElement>`
-  keyed by its count, so a new count remounted the list); `VirtualListRef.Repeater` is `ItemsControl`; there's no
-  `EstimatedItemSize` or `estimatedItemHeight` (Avalonia estimates from the rows it has measured; the rename table
-  removes them); `viewBuilder` is `itemTemplate` and the records' `Items` and `ViewBuilder` are `ItemsSource` and
+  keyed by its count, so a new count remounted the list); `VirtualListRef.Repeater` is `ItemsControl`; `EstimatedItemSize` and
+  `estimatedItemHeight` are kept but unused (Avalonia estimates from the rows it has measured), so Reactor's positional
+  `VirtualList` arguments after it keep their meaning; `viewBuilder` is `itemTemplate` and the records' `Items` and `ViewBuilder` are `ItemsSource` and
   `ItemTemplate`, as `ListBox<T>`'s. Upstream's `VirtualListElement.cs` and `VirtualListFactories.cs` are tier 3 now.
 - **Samples migration** (`node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline`, upstream
   561c5573; before is main `8406fe8`): ISOMIG012 87 → 78 (`VirtualList` 7, `LazyVStack` 2), compile errors after the
   fixes 2,847 → 2,840, diagnostics left 952 → 945, and ISOMIG010 16 → 18: the samples' one `estimatedItemHeight:`
   argument and one `EstimatedItemSize =` are now reported as removed, with what to do. Files that build stay 113.
-- **Tests:** library 1,388 → 1,409 on each framework (19 new, 2 measurements); 23 deliberate breaks each turned a new
-  test red (three tests had to be made stronger first: a row that throws in a component's render is that component's
+- **Tests:** library 1,388 → 1,414 on each framework (24 new, 2 measurements); 30 deliberate breaks each turned a new
+  test red (four tests had to be made stronger first: a row that throws in a component's render is that component's
   error, so the row throws in a setter; a reorder's shown rows were all in the unchanged prefix; repeats that didn't
-  move matched anyway). The sample app has a Long lists page, with checklist lines not yet run in a real window.
+  move matched anyway; upstream's diagnostics report a repeated key once whatever the render does, so the test counts the
+  key reads instead). The sample app has a Long lists page, with checklist lines not yet run in a real window.
 - **Not done:** focus in a row is lost when its container is recycled, by a scroll or a keyed move, as in a list box
   (#102); no enter or move animations (upstream's `Animate` transactions); no `ItemsRepeater` with a custom layout.
 
