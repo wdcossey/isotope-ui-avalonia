@@ -189,8 +189,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `ItemTemplate`, as `ListBox<T>`'s. Upstream's `VirtualListElement.cs` and `VirtualListFactories.cs` are tier 3 now.
 - **Samples migration** (`node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline`, upstream
   561c5573; before is main `8406fe8`): ISOMIG012 87 → 78 (`VirtualList` 7, `LazyVStack` 2), compile errors after the
-  fixes 2,847 → 2,840, diagnostics left 952 → 945, and ISOMIG010 16 → 18: the samples' one `estimatedItemHeight:`
-  argument and one `EstimatedItemSize =` are now reported as removed, with what to do. Files that build stay 113.
+  fixes 2,847 → 2,838 and diagnostics left 952 → 943. Files that build stay 113.
 - **Tests:** library 1,388 → 1,414 on each framework (24 new, 2 measurements); 30 deliberate breaks each turned a new
   test red (four tests had to be made stronger first: a row that throws in a component's render is that component's
   error, so the row throws in a setter; a reorder's shown rows were all in the unchanged prefix; repeats that didn't
