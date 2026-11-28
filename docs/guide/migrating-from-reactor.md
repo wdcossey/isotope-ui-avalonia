@@ -15,7 +15,8 @@ What it changes:
 - Element members and factory parameters take Avalonia's names: `Value` is `Text`, `label:` is `content:`.
   - The table is `tools/naming/renames.json`.
 - Factories, element types and modifiers take Avalonia's names: `TabView(Tab(...))` is `TabControl(TabItem(...))`,
-  `NumberBox` is `NumericUpDown`, `StackElement` is `StackPanelElement`, `.HAlign(...)` is `.HorizontalAlignment(...)`.
+  `NumberBox` is `NumericUpDown`, `StackElement` is `StackPanelElement`, `.HAlign(...)` is `.HorizontalAlignment(...)`,
+  `.FullDescription(...)` is `.HelpText(...)` (Avalonia has no full description).
   - The same table; it applies the entries marked `applied`, and leaves the `kept` ones (`VStack`, `HStack`, `MenuBar`)
     alone.
 - Reactor's `icon: WindowIcon.FromPath(path)` becomes Isotope's icon factory.
@@ -135,8 +136,8 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 <!-- samples-baseline: generated from tools/migration/samples-baseline.json by measure-samples.mjs --write-baseline -->
 | | Before the fixes | After |
 |---|---|---|
-| Files that build | 51 of 358 | 108 of 358 |
-| Compile errors | 13,699 | 2,896 |
+| Files that build | 51 of 358 | 113 of 358 |
+| Compile errors | 13,699 | 2,847 |
 | Projects that build | 1 of 36 | 2 of 36 |
 | Files that built before the fixes and not after | | 0 |
 | Failed `dotnet format` runs | | 0 |
@@ -148,11 +149,11 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | ISOMIG007 | 14 |
 | ISOMIG010 | 16 |
 | ISOMIG011 | 176 |
-| ISOMIG012 | 94 |
-| ISOMIG013 | 402 |
+| ISOMIG012 | 87 |
+| ISOMIG013 | 279 |
 | ISOMIG015 | 13 |
-| ISOMIG016 | 55 |
-| All | 1,090 |
+| ISOMIG016 | 47 |
+| All | 952 |
 <!-- end samples-baseline -->
 
 - The files that build before the fixes use no Reactor or WinUI names (the chat sample's model, for one).

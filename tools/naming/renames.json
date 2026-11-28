@@ -60,7 +60,9 @@
     "PathIconData": "Avalonia.Controls.PathIcon",
     "FontIconData": "Avalonia.Controls.TextBlock",
     "BitmapIconData": "Avalonia.Controls.IconElement",
-    "ImageIconData": "Avalonia.Controls.Image"
+    "ImageIconData": "Avalonia.Controls.Image",
+    "RectangleElement": "Avalonia.Controls.Shapes.Rectangle",
+    "EllipseElement": "Avalonia.Controls.Shapes.Ellipse"
   },
   "members": [
     {"record": "TextBlockElement", "reactor": "Content", "avalonia": "Text", "kind": "rename"},
@@ -203,7 +205,12 @@
     {"reactor": "IsTextSelectionEnabled", "avalonia": null, "target": "TextBlockElement", "status": "applied", "note": "No modifier: Avalonia's TextBlock can't be selected; drop it if false, or use SelectableTextBlock(text) for text that can (#65)."},
     {"reactor": "Selectable", "avalonia": null, "target": "TextBlockElement", "status": "applied", "note": "No modifier (Reactor's obsolete IsTextSelectionEnabled): Avalonia's TextBlock can't be selected; drop it if false, or use SelectableTextBlock(text) for text that can (#65)."},
     {"reactor": "CharacterSpacing", "avalonia": null, "target": "RichTextInline", "status": "applied", "note": "No counterpart in the same unit: WinUI's CharacterSpacing is in 1/1000 em, Avalonia's LetterSpacing in DIPs. Use .LetterSpacing(spacing * fontSize / 1000) (#65)."},
-    {"reactor": "ApplyStyle", "avalonia": "ApplyStyle", "target": "TextBlockElement", "status": "kept", "note": "No Avalonia counterpart by name: Avalonia sets a ControlTheme through Theme. This sets one by resource key (a WinUI style key), with Isotope's type ramp as the fallback; text blocks only (#44)."}
+    {"reactor": "ApplyStyle", "avalonia": "ApplyStyle", "target": "TextBlockElement", "status": "kept", "note": "No Avalonia counterpart by name: Avalonia sets a ControlTheme through Theme. This sets one by resource key (a WinUI style key), with Isotope's type ramp as the fallback; text blocks only (#44)."},
+    {"reactor": "FullDescription", "avalonia": "HelpText", "status": "applied", "note": "Avalonia has no full description: its AutomationProperties.HelpText, the supplemental text a screen reader reads after the name, is the nearest. An element with both keeps the last one written (#115)."},
+    {"reactor": "Landmark", "avalonia": "LandmarkType", "status": "applied", "note": "Avalonia's AutomationProperties.LandmarkType (#115)."},
+    {"reactor": "LiveRegion", "avalonia": "LiveSetting", "status": "applied", "note": "Avalonia's AutomationProperties.LiveSetting, polite by default as Reactor's LiveRegion (#115)."},
+    {"reactor": "AccessibilityHidden", "avalonia": "AccessibilityHidden", "status": "kept", "note": "No Avalonia counterpart by name: Reactor's shortcut for AccessibilityView(AccessibilityView.Raw), Avalonia's AutomationProperties.AccessibilityView (#115)."},
+    {"reactor": "AccentButton", "avalonia": "AccentButton", "target": "ButtonElement", "status": "kept", "note": "No Avalonia counterpart by name: Reactor applies WinUI's AccentButtonStyle; this adds the Fluent theme's accent style class, the same look (#115)."}
   ],
   "types": [
     {"reactor": "GridDefinition", "avalonia": null, "status": "applied", "note": "Removed with GridElement.Definition: pass the GridSize[] columns and rows to GridElement or Grid(...); strings become tracks through GridSize.Parse (Array.ConvertAll(columns, GridSize.Parse))."},

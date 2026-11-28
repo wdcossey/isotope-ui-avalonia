@@ -686,6 +686,8 @@ public sealed partial class Reconciler
         Set(control, Layoutable.VerticalAlignmentProperty, oldM?.VerticalAlignment, newM?.VerticalAlignment);
         Set(control, Visual.OpacityProperty, oldM?.Opacity, newM?.Opacity);
         SetRef(control, AutomationProperties.NameProperty, oldM?.AutomationName, newM?.AutomationName);
+        // #115: the automation id, help text, landmark, live setting and accessibility view.
+        ApplyAccessibilityModifiers(control, oldM, newEl, newM);
         // #26: the tooltip's placement (its text is written above) and the context menu.
         Set(control, ToolTip.PlacementProperty, oldM?.ToolTipPlacement, newM?.ToolTipPlacement);
         MenuItemsSync.ApplyContextFlyout(control, oldM?.ContextFlyout, newM?.ContextFlyout);

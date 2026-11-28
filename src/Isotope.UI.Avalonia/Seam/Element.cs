@@ -112,7 +112,7 @@ public abstract record Element
             // #29: with a command, HasCallbacks is true with or without the button's own callback, which is subscribed
             // when it first appears: its coming declines the skip, as ComboBox's callbacks do.
             (ButtonElement x, ButtonElement y) => SameTextContent(x.Content, y.Content) && x.IsEnabled == y.IsEnabled
-                && ReferenceEquals(x.Setters, y.Setters)
+                && x.Accent == y.Accent && ReferenceEquals(x.Setters, y.Setters)
                 && CommandBindings.CommandsEqual(x.Command, y.Command) && (x.OnClick is null) == (y.OnClick is null),
             (StackPanelElement x, StackPanelElement y) => x.Orientation == y.Orientation && x.Spacing == y.Spacing
                 && ReferenceEquals(x.Children, y.Children) && ReferenceEquals(x.Setters, y.Setters),
@@ -145,6 +145,12 @@ public abstract record Element
             (ProgressBarElement x, ProgressBarElement y) => x.Value == y.Value && x.Minimum == y.Minimum && x.Maximum == y.Maximum
                 && ReferenceEquals(x.Setters, y.Setters),
             (ImageElement x, ImageElement y) => x.Source == y.Source && x.Stretch == y.Stretch && ReferenceEquals(x.Setters, y.Setters),
+            // #115: shapes, as upstream's arms (which compare only the setters: the rest is generated there), over their members.
+            (RectangleElement x, RectangleElement y) => Equals(x.Fill, y.Fill) && Equals(x.Stroke, y.Stroke)
+                && x.StrokeThickness == y.StrokeThickness && x.RadiusX == y.RadiusX && x.RadiusY == y.RadiusY
+                && ReferenceEquals(x.Setters, y.Setters),
+            (EllipseElement x, EllipseElement y) => Equals(x.Fill, y.Fill) && Equals(x.Stroke, y.Stroke)
+                && x.StrokeThickness == y.StrokeThickness && ReferenceEquals(x.Setters, y.Setters),
             // #91: an icon's data is a value (a record of strings, a URI as written, a font family and numbers).
             (IconElement x, IconElement y) => IconElement.SameData(x.Data, y.Data),
             (BorderElement x, BorderElement y) => Equals(x.Background, y.Background) && Equals(x.BorderBrush, y.BorderBrush)
@@ -325,6 +331,11 @@ public partial record ElementModifiers
         HorizontalContentAlignment = other.HorizontalContentAlignment ?? HorizontalContentAlignment,
         VerticalContentAlignment = other.VerticalContentAlignment ?? VerticalContentAlignment,
         IsVisible = other.IsVisible ?? IsVisible,
+        AutomationId = other.AutomationId ?? AutomationId,
+        HelpText = other.HelpText ?? HelpText,
+        LandmarkType = other.LandmarkType ?? LandmarkType,
+        LiveSetting = other.LiveSetting ?? LiveSetting,
+        AccessibilityView = other.AccessibilityView ?? AccessibilityView,
     };
 }
 

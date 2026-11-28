@@ -257,6 +257,21 @@ public sealed class SampleAppTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Buttons_page_publish_is_an_accent_button_with_an_automation_id()
+    {
+        var (host, _) = Open();
+        var page = Page(host, "Buttons");
+        var publish = Labelled<Button>(page, "Publish");
+        Assert.Contains("accent", publish.Classes);
+        Assert.Equal("PublishButton", global::Avalonia.Automation.AutomationProperties.GetAutomationId(publish));
+        Assert.Contains("Published 0 times", Texts(page));
+        Click(publish);
+        Assert.Contains("Published once", Texts(page));
+        // The other buttons keep the plain look.
+        Assert.DoesNotContain(All<Button>(page), b => b != publish && b.Classes.Contains("accent"));
+    }
+
+    [AvaloniaFact]
     public void Menus_page_right_click_menu_pins_labels_and_deletes_a_file()
     {
         var (host, window) = Open();
@@ -463,6 +478,24 @@ public sealed class SampleAppTests : IDisposable
         Click(Labelled<Button>(page, "Next kind"));
         Assert.Equal(4, All<global::Avalonia.Controls.PathIcon>(page).Count);
         Assert.Contains("One icon showing a shape: another kind mounts another control.", Texts(page));
+    }
+
+    [AvaloniaFact]
+    public void Icons_page_shapes_are_drawn_in_the_page_s_colour_and_follow_it()
+    {
+        var (host, _) = Open();
+        var page = Page(host, "Icons");
+        var square = All<global::Avalonia.Controls.Shapes.Rectangle>(page).Single();
+        var ellipses = All<global::Avalonia.Controls.Shapes.Ellipse>(page);
+        Assert.Equal(2, ellipses.Count);
+        static Color ColourOf(IBrush? b) => Assert.IsAssignableFrom<ISolidColorBrush>(b).Color;
+        Assert.Equal((new Size(32, 32), 6.0, Colors.SteelBlue), (square.Bounds.Size, square.RadiusX, ColourOf(square.Fill)));
+        Assert.Equal((Colors.SteelBlue, 3.0), (ColourOf(ellipses[0].Stroke), ellipses[0].StrokeThickness));
+        Assert.Equal(global::Avalonia.Automation.AccessibilityView.Raw, global::Avalonia.Automation.AutomationProperties.GetAccessibilityView(ellipses[1]));
+
+        Click(Labelled<Button>(page, "Change the colour"));
+        Assert.Same(square, All<global::Avalonia.Controls.Shapes.Rectangle>(page).Single());
+        Assert.Equal((Colors.SeaGreen, Colors.SeaGreen, Colors.SeaGreen), (ColourOf(square.Fill), ColourOf(ellipses[0].Stroke), ColourOf(ellipses[1].Fill)));
     }
 
     [AvaloniaFact]

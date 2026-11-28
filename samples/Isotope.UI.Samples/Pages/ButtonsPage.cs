@@ -7,7 +7,8 @@ using static Isotope.UI.Factories;
 namespace Isotope.UI.Samples;
 
 /// <summary>
-/// The button family (#26): element content, toggle, three-state, repeat and hyperlink buttons, each with a tooltip.
+/// The button family (#26): element content, an accent button (#115), toggle, three-state, repeat and hyperlink buttons,
+/// each with a tooltip.
 /// </summary>
 public static class ButtonsPage
 {
@@ -15,6 +16,7 @@ public static class ButtonsPage
     {
         var tips = ctx.UseContext(SampleApp.ShowTips);
         var (saves, setSaves) = ctx.UseState(0);
+        var (published, setPublished) = ctx.UseState(0);
         var (bold, setBold) = ctx.UseState(false);
         var (filter, setFilter) = ctx.UseState<bool?>(false);
         // A repeat button clicks many times between renders: the updater form sees each click's result.
@@ -31,6 +33,11 @@ public static class ButtonsPage
             SampleApp.Row(
                 Button(saveContent, () => setSaves(saves + 1)).Tip(tips, "A button whose content is a badge and a label"),
                 TextBlock(saves == 1 ? "Saved once" : $"Saved {saves} times")),
+            SampleApp.Row(
+                // The Fluent theme's accent class: the accent colour, for a view's main action.
+                Button("Publish", () => setPublished(published + 1)).AccentButton()
+                    .AutomationId("PublishButton").Tip(tips, "An accent button, for the main action"),
+                TextBlock(published == 1 ? "Published once" : $"Published {published} times")),
             Separator(),
             SampleApp.Row(
                 ToggleButton("Bold", bold, setBold).Tip(tips, "Stays pressed until clicked again"),
