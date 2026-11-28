@@ -355,12 +355,12 @@ public static Element Inbox(RenderContext ctx, IReadOnlyList<Message> messages)
 ```
 
 A `VirtualList`'s `@ref` receives a `VirtualListRef` after each render: `ScrollToIndex(i)` brings an item into view (and
-mounts it), and `ScrollOffset` and `RestoreScrollOffset(offset)` save and restore the scroll position.
-`onVisibleRangeChanged` is called with the first and last item at least partly in view whenever either changes ((-1, -1)
+mounts it; with an `itemHeight`, to the top), and `ScrollOffset` and `RestoreScrollOffset(offset)` save and restore the
+scroll position; called on the first render, they scroll once the list is laid out. `onVisibleRangeChanged` is called with the first and last item at least partly in view whenever either changes ((-1, -1)
 when none is). An item template that throws while its row is shown gets the in-tree fallback in that row. With
-100,000 rows in a 300-high list, mounting takes 15 to 65 ms headless, showing 6 to 22 ms (15 rows built), a render of
-the same items 2 to 4 ms, and a keyed reverse 21 to 62 ms (`LazyStackMeasurements`, three invocations of three runs).
-Scrolling through 10,000 component rows leaves 15 mounted and about 3 to 6 MiB more memory, where a list box, which keeps
+100,000 rows in a 300-high list, mounting takes 14 to 65 ms headless, showing 6 to 48 ms (15 rows built), a render of
+the same items 2 to 4 ms, and a keyed reverse 23 to 48 ms (`LazyStackMeasurements`, three invocations of three runs).
+Scrolling through 10,000 component rows leaves 15 mounted and about 3 to 5 MiB more memory, where a list box, which keeps
 every row it has shown, ends with all 10,000 and about 115 MiB. Use a list box when the rows need selection or must keep
 their state out of view, and a lazy stack when there are many. The Avalonia items control's own `ItemsSource` holds
 Isotope's internal rows; `.Set(c => ...)` reaches the control.
