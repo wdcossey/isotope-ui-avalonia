@@ -36,14 +36,17 @@ public partial record ElementModifiers
 public sealed partial class Reconciler
 {
     // Writes the accessibility modifiers: a set one when it changes, a gone one is cleared. The help text has a second
-    // source, a button's command description (CommandBindings), written by the descriptor before this runs: the two are
-    // one value, the modifier's first, so the modifier is written again whenever the control holds something else.
-    private static void ApplyAccessibilityModifiers(UIElement control, ElementModifiers? oldM, Element newEl, ElementModifiers? newM)
+    // source, a button's command description (CommandBindings), written by the descriptor before this runs when the
+    // description changes: the two are one value, the modifier's first, so the modifier is written again then too.
+    private static void ApplyAccessibilityModifiers(UIElement control, Element? oldEl, ElementModifiers? oldM, Element newEl,
+        ElementModifiers? newM)
     {
         SetRef(control, AutomationProperties.AutomationIdProperty, oldM?.AutomationId, newM?.AutomationId);
         if (newM?.HelpText is { } help)
         {
-            if (AutomationProperties.GetHelpText(control) != help) AutomationProperties.SetHelpText(control, help);
+            var descriptionChanged = CommandBindings.CommandOf(oldEl)?.Description != CommandBindings.CommandOf(newEl)?.Description;
+            if ((oldM?.HelpText != help || descriptionChanged) && AutomationProperties.GetHelpText(control) != help)
+                AutomationProperties.SetHelpText(control, help);
         }
         else if (oldM?.HelpText is { } oldHelp)
         {

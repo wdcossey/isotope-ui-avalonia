@@ -367,7 +367,7 @@ public static Element SaveBar(RenderContext ctx)
 ```
 
 `Rectangle()` and `Ellipse()` are Avalonia's shapes, with `.Fill(...)`, `.Stroke(...)` (a brush or a colour string)
-and `.StrokeThickness(...)` (1 unless set, as WinUI's; Avalonia's own is 0); a rectangle's `RadiusX` and `RadiusY` round
+and `.StrokeThickness(...)` (a stroke is 1 wide unless set, as WinUI's; Avalonia's own is 0); a rectangle's `RadiusX` and `RadiusY` round
 its corners. A shape stretches to its box, so
 size it. `.Set(c => ...)` is the escape hatch on the control elements (icons and item data have none): it runs on the
 Avalonia control after the mount and every update, after the element's own members and before its modifiers, and a

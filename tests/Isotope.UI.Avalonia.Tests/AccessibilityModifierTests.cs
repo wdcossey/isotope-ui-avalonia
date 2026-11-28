@@ -125,6 +125,16 @@ public sealed class AccessibilityModifierTests
     }
 
     [AvaloniaFact]
+    public void An_unchanged_HelpText_is_not_written_again_as_other_modifiers_are_not()
+    {
+        var host = new TestHost(() => TextBlock("a").HelpText("mine"));
+        var control = host.Root.Child!;
+        AutomationProperties.SetHelpText(control, "a setter's");
+        host.Render();
+        Assert.Equal("a setter's", AutomationProperties.GetHelpText(control));
+    }
+
+    [AvaloniaFact]
     public void Removing_HelpText_from_a_command_button_leaves_a_value_something_else_wrote()
     {
         string? help = "mine";

@@ -16,7 +16,7 @@ What it changes:
   - The table is `tools/naming/renames.json`.
 - Factories, element types and modifiers take Avalonia's names: `TabView(Tab(...))` is `TabControl(TabItem(...))`,
   `NumberBox` is `NumericUpDown`, `StackElement` is `StackPanelElement`, `.HAlign(...)` is `.HorizontalAlignment(...)`,
-  `.FullDescription(...)` is `.HelpText(...)` (Avalonia has no full description).
+  `.FullDescription(...)` is `.HelpText(...)` (Avalonia has no full description; an element that sets both keeps the last).
   - The same table; it applies the entries marked `applied`, and leaves the `kept` ones (`VStack`, `HStack`, `MenuBar`)
     alone.
 - Reactor's `icon: WindowIcon.FromPath(path)` becomes Isotope's icon factory.

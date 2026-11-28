@@ -35,11 +35,11 @@ public sealed class ShapeTests
         Assert.Same(rect, host.Root.Child);
         Assert.Equal((Colors.Teal, Colors.Navy, 3.0, 8.0), (ColorOf(rect.Fill), ColorOf(rect.Stroke), rect.StrokeThickness, rect.RadiusX));
 
-        // Left null: Avalonia's defaults again; the stroke width goes back to WinUI's 1.
+        // Left null: Avalonia's defaults again.
         step = 2;
         host.Render();
         var defaults = new AvRectangle();
-        Assert.Equal((defaults.Fill, defaults.Stroke, 1.0, defaults.RadiusX, defaults.RadiusY),
+        Assert.Equal((defaults.Fill, defaults.Stroke, defaults.StrokeThickness, defaults.RadiusX, defaults.RadiusY),
             (rect.Fill, rect.Stroke, rect.StrokeThickness, rect.RadiusX, rect.RadiusY));
     }
 
@@ -60,7 +60,7 @@ public sealed class ShapeTests
         host.Render();
         Assert.Same(ellipse, host.Root.Child);
         var defaults = new AvEllipse();
-        Assert.Equal((Colors.Gold, defaults.Stroke, 1.0), (ColorOf(ellipse.Fill), ellipse.Stroke, ellipse.StrokeThickness));
+        Assert.Equal((Colors.Gold, defaults.Stroke, defaults.StrokeThickness), (ColorOf(ellipse.Fill), ellipse.Stroke, ellipse.StrokeThickness));
 
         step = 2;
         host.Render();
@@ -80,13 +80,26 @@ public sealed class ShapeTests
     }
 
     [AvaloniaFact]
-    public void A_stroke_with_no_width_is_drawn_1_wide_as_WinUI_s()
+    public void A_stroke_with_no_width_is_drawn_1_wide_as_WinUI_s_and_a_fill_alone_keeps_its_whole_box()
     {
         // Avalonia's shapes default to a stroke 0 wide, which draws nothing; Reactor code sets only the brush.
         Assert.Equal(0, new AvEllipse().StrokeThickness);
-        var host = new TestHost(() => HStack(Rectangle().Stroke("Red"), Ellipse().Stroke("Red")));
+        var stroke = true;
+        var host = new TestHost(() => stroke
+            ? HStack(Rectangle().Stroke("Red"), Ellipse().Stroke("Red"))
+            : HStack(Rectangle().Size(32, 32).Fill("Red"), Ellipse().Fill("Red")));
         Assert.Equal(1.0, host.All<AvRectangle>().Single().StrokeThickness);
         Assert.Equal(1.0, host.All<AvEllipse>().Single().StrokeThickness);
+
+        // With no stroke the width goes back to Avalonia's 0: a shape shrinks its geometry by half the width, stroke or
+        // not, so a fill alone would miss half a pixel of its box on every side.
+        stroke = false;
+        host.Render();
+        var rect = host.All<AvRectangle>().Single();
+        Assert.Equal((0.0, 0.0), (rect.StrokeThickness, host.All<AvEllipse>().Single().StrokeThickness));
+        rect.Measure(global::Avalonia.Size.Infinity);
+        rect.Arrange(new global::Avalonia.Rect(0, 0, 32, 32));
+        Assert.Equal(new global::Avalonia.Rect(0, 0, 32, 32), rect.RenderedGeometry?.Bounds);
     }
 
     [AvaloniaFact]
