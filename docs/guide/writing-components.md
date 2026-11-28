@@ -59,6 +59,7 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `RadioButton(content, isChecked, onIsCheckedChanged, groupName)` | `RadioButtonElement` | `RadioButton` |
 | `ComboBox(items, selectedIndex, onSelectedIndexChanged)` | `ComboBoxElement` | `ComboBox` |
 | `ListBox(items, selectedIndex, onSelectedIndexChanged)` (strings), `ListBox(selectedIndex, onSelectedIndexChanged, items...)` (elements), `ListBox(items, keySelector, itemTemplate)` (data) | `ListBoxElement`, `ListBoxElement<T>` | `ListBox` (Reactor's `ListView` too; see list boxes below) |
+| `LazyVStack(items, keySelector, itemTemplate)`, `LazyHStack(...)`, `VirtualList(itemCount, renderItem, ...)` | `LazyVStackElement<T>`, `LazyHStackElement<T>`, `VirtualListElement` | `ItemsControl` over a `VirtualizingStackPanel`, in a `ScrollViewer` (see long lists below) |
 | `DatePicker(selectedDate, onSelectedDateChanged)` | `DatePickerElement` | `DatePicker` |
 | `TimePicker(selectedTime, onSelectedTimeChanged)` | `TimePickerElement` | `TimePicker` |
 | `ProgressBar(value)`, `ProgressIndeterminate()` | `ProgressBarElement` | `ProgressBar` |
@@ -317,6 +318,57 @@ report the new indexes; a removed item's selection is reported as gone (-1).
 > `ItemContainerStyle` or `IncrementalLoadingTrigger`. Upstream's `ListView` mounts the items in view too, but
 > rebuilds them when the items array changes and when they are recycled; here an item keeps its state for as long as
 > it is in the list.
+
+For long lists, the lazy stacks build and mount only the items Avalonia shows. `LazyVStack(items, keySelector,
+itemTemplate)` and `LazyHStack(...)` take data items, as a typed list box does, and `VirtualList(itemCount, renderItem)`
+takes a count and builds an item from its index, for items that come a page at a time or are too many to build up front
+(`getItemKey` gives them keys, `itemHeight` a fixed height, `spacing` the gap; a lazy stack's `Spacing` is 8 by default,
+as Reactor's). An item's element is built when Avalonia realises a container for it, and reconciled in place on each
+render while it is shown; a shown item that moves by key keeps its controls and a component's state. An item that
+scrolls out of view is **unmounted**, as upstream's are: its component's cleanups run, and it is mounted afresh if it
+comes back. So state that must outlive scrolling belongs above the list, as the stars here do:
+
+<!-- snippet: lazy-stacks -->
+```csharp
+public sealed record Message(string Id, string From, string Subject);
+
+public static Element Inbox(RenderContext ctx, IReadOnlyList<Message> messages)
+{
+    var (starred, setStarred) = ctx.UseState(System.Collections.Immutable.ImmutableHashSet<string>.Empty);
+    var (range, setRange) = ctx.UseState((First: 0, Last: 0));
+    var list = ctx.UseRef<VirtualListRef?>(null);
+    return VStack(8,
+        // Data items: only the rows in view are built and mounted. A row's state that must outlive scrolling (here,
+        // which messages are starred) lives above the list, since a row scrolled out of view is unmounted.
+        LazyVStack(messages, m => m.Id, (m, i) => HStack(8,
+            CheckBox(starred.Contains(m.Id), on => setStarred(on ? starred.Add(m.Id) : starred.Remove(m.Id)), ""),
+            TextBlock(m.From).Width(120),
+            TextBlock(m.Subject))).Height(240),
+        // An item count and a builder: for items that come a page at a time, or are too many to build up front.
+        VirtualList(100_000, i => TextBlock($"Row {i:N0}"), itemHeight: 28,
+            @ref: r => list.Current = r,
+            onVisibleRangeChanged: (first, last) => setRange((first, last))).Height(240),
+        HStack(8,
+            Button("Middle", () => list.Current?.ScrollToIndex(50_000)),
+            TextBlock($"Showing {range.First:N0} to {range.Last:N0}")));
+}
+```
+
+A `VirtualList`'s `@ref` receives a `VirtualListRef` after each render: `ScrollToIndex(i)` brings an item into view (and
+mounts it), and `ScrollOffset` and `RestoreScrollOffset(offset)` save and restore the scroll position.
+`onVisibleRangeChanged` is called with the first and last item at least partly in view whenever either changes. With
+100,000 rows in a 300-high list, mounting takes 15 to 65 ms headless, showing 6 to 22 ms (15 rows built), a render of
+the same items 2 to 4 ms, and a keyed reverse 21 to 62 ms (`LazyStackMeasurements`, three invocations of three runs).
+Scrolling through 10,000 component rows leaves 15 mounted and about 3 to 6 MiB more memory, where a list box, which keeps
+every row it has shown, ends with all 10,000 and about 115 MiB. Use a list box when the rows need selection or must keep
+their state out of view, and a lazy stack when there are many. The Avalonia items control's own `ItemsSource` holds
+Isotope's internal rows; `.Set(c => ...)` reaches the control.
+
+> **Coming from Reactor?** `LazyVStack`, `LazyHStack` and `VirtualList` keep their names and parameters, but
+> `viewBuilder` is `itemTemplate` (as `ListBox<T>`'s), and `VirtualList` and the lazy stacks have no `estimatedItemHeight`
+> or `EstimatedItemSize`: Avalonia's panel estimates from the items it has measured. Name `VirtualList`'s arguments after
+> `itemHeight`, since a fifth positional argument is `spacing` here. `VirtualList` returns a `VirtualListElement`, not
+> a component, and `VirtualListRef.Repeater` is `ItemsControl`.
 
 Layout has upstream's modifiers too: `.Padding(...)` (one value, horizontal and vertical, or per side:
 `.Padding(top: 8)`), `.WithBorder("Gray", 2)`, `.BorderBrush(...)`, `.BorderThickness(...)`, `.CornerRadius(...)`,
