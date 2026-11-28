@@ -127,11 +127,13 @@ public sealed class AccessibilityModifierTests
     [AvaloniaFact]
     public void An_unchanged_HelpText_is_not_written_again_as_other_modifiers_are_not()
     {
-        var host = new TestHost(() => TextBlock("a").HelpText("mine"));
-        var control = host.Root.Child!;
+        var text = "a";
+        var host = new TestHost(() => TextBlock(text).HelpText("mine"));
+        var control = Assert.IsType<AvTextBlock>(host.Root.Child);
         AutomationProperties.SetHelpText(control, "a setter's");
+        text = "b"; // an update that isn't skipped, with the same modifier
         host.Render();
-        Assert.Equal("a setter's", AutomationProperties.GetHelpText(control));
+        Assert.Equal(("b", "a setter's"), (control.Text, AutomationProperties.GetHelpText(control)));
     }
 
     [AvaloniaFact]
