@@ -11,12 +11,12 @@ The headless tests (`SampleAppTests`) mount every page, click through its main i
 window still has to show what they can't: hover tooltips appearing, menus opened with the mouse, right-click menus,
 keyboard input, and how the page list and the split view look and animate. The checklist below is that run.
 
-**Last run:** 2026-11-28, Fedora 44, Wayland (the window under XWayland), KDE Plasma 6.8.2, at `0a65016` (#61): 54 of
-54 lines passed, the first run on Linux, and the first in a real window of the **Publish** accent line and the Icons
-page's shapes row (#117). On Windows, the window and menu lines, the Lists page and the first three Basics lines last
-passed on 2026-11-26 at `512633f` (#100), the Rich text and Icons pages earlier that day at `cf10271` (#73, #92), and
-every other line on 2026-11-24 at `3678918` (#34). macOS hasn't been run in a real window yet. Before a new run, clear
-the ticks.
+**Last run:** 2026-11-28, Fedora 44, Wayland (XWayland), KDE Plasma 6.8.2, at `0a65016` (#61): 54 of 54 lines passed,
+the first run on Linux, and the first in a real window of the **Publish** accent line and the Icons page's shapes row
+(#117). On Windows, the window and menu lines, the Lists page and the first three Basics lines last passed on
+2026-11-26 at `512633f` (#100), the Rich text and Icons pages earlier that day at `cf10271` (#73, #92), and the rest on
+2026-11-24 at `3678918` (#34), except #117's two lines, which haven't been run on Windows. macOS hasn't been run in a
+real window yet. Before a new run, clear the ticks.
 
 ## Checklist
 

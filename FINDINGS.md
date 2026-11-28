@@ -1053,9 +1053,10 @@ Measured: 1258 library tests on each of net9.0, net10.0 and net11.0; spike J's p
   checklist passed in a real window on Windows (#34, 2026-11-24; the Rich text and Icons pages and the window's lines (then tabs) on
   2026-11-26 at `cf10271`, #73 and #92: a button inside text loses focus after each press, as measured headless; the
   single-colour bitmap icon's edges aren't smooth, #98). The window and menu lines were rewritten for the list; they and the Lists
-  page passed in a real window on Windows on 2026-11-26 at `512633f` (#100). On Linux, all 54 lines passed in a real
-  window on 2026-11-28 at `0a65016` (#61: Fedora 44, Wayland with the window under XWayland, KDE Plasma 6.8.2),
-  including #117's two new lines; macOS hasn't been run in a real window.
+  page passed in a real window on Windows on 2026-11-26 at `512633f` (#100). #117's two lines (#115: Publish's accent
+  look, the Icons shapes row) came later and haven't been run on Windows. On Linux, all 54 lines passed in a real
+  window on 2026-11-28 at `0a65016` (#61: Fedora 44, Wayland (XWayland), KDE Plasma 6.8.2), #117's included; macOS
+  hasn't been run in a real window.
 - **Tests:** 756 (16 new, all proven to fail). A flaky test, caused by an unobserved task exception after a dispatcher
   error, was found and fixed.
 
