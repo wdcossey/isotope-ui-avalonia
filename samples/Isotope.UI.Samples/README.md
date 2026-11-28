@@ -11,9 +11,12 @@ The headless tests (`SampleAppTests`) mount every page, click through its main i
 window still has to show what they can't: hover tooltips appearing, menus opened with the mouse, right-click menus,
 keyboard input, and how the page list and the split view look and animate. The checklist below is that run.
 
-**Last run:** 2026-11-26, Windows, at `512633f` (#100): the window and menu lines (the page list, #96), the Lists page
-(#94) and the first three Basics lines passed; only those were run at this commit, the rest beside the new list not yet. The Rich text and Icons pages passed earlier that day at `cf10271` (#73, #92), and every other line on
-2026-11-24 at `3678918` (#34). Linux and macOS haven't been run in a real window yet. Before a new run, clear the ticks.
+**Last run:** 2026-11-28, Fedora 44, Wayland (the window under XWayland), KDE Plasma 6.8.2, at `0a65016` (#61): 54 of
+54 lines passed, the first run on Linux, and the first in a real window of the **Publish** accent line and the Icons
+page's shapes row (#117). On Windows, the window and menu lines, the Lists page and the first three Basics lines last
+passed on 2026-11-26 at `512633f` (#100), the Rich text and Icons pages earlier that day at `cf10271` (#73, #92), and
+every other line on 2026-11-24 at `3678918` (#34). macOS hasn't been run in a real window yet. Before a new run, clear
+the ticks.
 
 ## Checklist
 
@@ -57,7 +60,7 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   "Stays pressed until clicked again", and so on) and goes when the pointer leaves.
 - [x] Choose **View > Show tooltips** (the check mark goes) → hovering shows no tooltips. Choose it again → they're back.
 - [x] **Save** shows a blue "S" badge beside its label; a click → "Saved once", then "Saved 2 times".
-- [ ] **Publish** is in the accent colour (filled, like a pressed **Bold**), the only button on the page that is; a click
+- [x] **Publish** is in the accent colour (filled, like a pressed **Bold**), the only button on the page that is; a click
   → "Published once", and its hover and pressed looks are the accent's lighter and darker shades.
 - [x] **Bold** → stays pressed (accent colour), "Bold: on"; again → released, "Bold: off".
 - [x] **Filter** → each click moves "Filter:" on, mixed, off, with the button's look changing for each.
@@ -121,7 +124,7 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   2026-11-26: the first ring is an even colour, but its edges aren't smooth (#98).
 - [x] **Next kind** → the last icon shows a glyph ("Aa"), then the ring as a shape, then the ring in its colours, then the
   tick again, with the line above saying which. The row doesn't flicker or shift.
-- [ ] The last row: a square with rounded corners, a ring and a small dot, all steel blue, the shapes' edges smooth.
+- [x] The last row: a square with rounded corners, a ring and a small dot, all steel blue, the shapes' edges smooth.
   **Change the colour** turns all three sea green.
 
 ### Lists
