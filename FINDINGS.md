@@ -145,6 +145,44 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Upstream sync 561c5573 → 93ecabb7 (issue #124, 2026-11-28)
+
+- **Range:** 56 first-parent commits (2026-11-23 to 2026-11-27); 12 vendored files changed and one added
+  (`AppliedModifierMap.Generated.cs`); 238 vendored files; upstream's Yoga tests 780 of 780. Report:
+  `docs/sync/561c5573-93ecabb7.md`.
+- **What failed loudly, and the fixes:**
+  - **The sync:** transform `winui-alias-panel` no longer matched `AppliedModifierMap.cs`. Upstream's #1738 moved the
+    map's table into a generated file; that file is vendored in tier 2, with two new rules that map its
+    `global::`-qualified WinUI controls to Avalonia's (no using alias reaches a `global::` name). Found by the
+    upstream-sync workflow's `prepare` job on #123.
+  - **The library build:** upstream moved its Reconciler's statics into static classes (#1712, #1725). Our
+    `Seam/ModifierStatics.cs` gives `GestureDispatch` and `ModifierEvents` upstream's names and forwards to our
+    Reconciler. `KeyframesRebuiltOnSkip` was added (keyframes are tier 3: never), and so was the owner argument of
+    `ApplyAmbientEnterAnimation`.
+  - **Spike A:** five of its Roslyn rules no longer match `AppliedModifierMap.cs` and were dropped. At the new baseline,
+    step 3 goes 569 → 484 and step 4 502 → 436. Per file: `AppliedModifierMap.cs` has 88 fewer errors (its table moved
+    to the generated file, which the spike doesn't compile) and `ChildReconciler.cs` 3 more.
+- **Classified:** the 73 new or renamed upstream paths. Files upstream split out of its Reconciler (`ModifierEvents`,
+  `GestureDispatch`, `DragDropDispatch`, `AccessibilityApplier`, `ThemeBindingApplier`, …) are tier 3; analyzer,
+  devtools, CLI and test files are left out.
+- **Tier 3 PRs:** 32 were read (an Opus agent, 173,882 tokens and 5.7 minutes, by its usage report; each verdict
+  checked against our code).
+  - **Ported:** #1742. A replace after an unmount that took its own control out of the panel (as a Win2D canvas does)
+    now goes into the gap, through the vendored `ChildCollection.ReplaceUnmounted`, instead of replacing the next
+    sibling or throwing. Three tests (first, last and keyed), red with the fix removed. They reach our own replace;
+    upstream's vendored sites run only when an in-place update returns a new control, which no element of ours does,
+    as far as I found.
+  - **Filed as #125:** #1755, a contrast switch rendering every host past memoized components. It is real here too (a
+    brush read with `ThemeRef.Resolve` in a render keeps its old value), but it changes what five existing tests pin
+    about subscriptions and renders, so it is its own change.
+  - **Not applicable:** the other 30. Pooling, transitions, keyframes, composition, interaction states and window levels
+    aren't ported here. Upstream's Reconciler split (#1706), static classes (#1712) and generated modifier code
+    (Spec 067: #1737, #1744 to #1752) are code motion: their Merge assignments and apply arms are identical, which the
+    agent checked by extracting them. #1686 (stale ItemsRepeater rows) can't happen in our lazy stacks, which track
+    rows by identity, not by index.
+- **Samples migration:** the same counts at the new upstream commit (the baseline records it).
+- **Tests:** library 1,418 → 1,422 (one new upstream `ReactorListState` test, three of ours).
+
 ## Lazy stacks and VirtualList (issue #121, 2026-11-28)
 
 - **What landed:** `LazyVStack`, `LazyHStack` and `VirtualList` (`LazyStackElementBase`, `LazyStackItemsHost`), as an
@@ -199,6 +237,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   error, so the row throws in a setter; a reorder's shown rows were all in the unchanged prefix; repeats that didn't
   move matched anyway; upstream's diagnostics report a repeated key once whatever the render does, so the test counts the
   key reads instead). The sample app has a Long lists page, with checklist lines not yet run in a real window.
+- **Decisions** (developer, 2026-11-28, after the merge): all four kept as built. Rows unmount on recycle; a reorder
+  past 64 edits is one Reset; `VirtualList` returns its element, not a component; `estimatedItemHeight` and
+  `EstimatedItemSize` are kept but unused.
 - **Not done:** focus in a row is lost when its container is recycled, by a scroll or a keyed move, as in a list box
   (#102); no enter or move animations (upstream's `Animate` transactions); no `ItemsRepeater` with a custom layout.
 

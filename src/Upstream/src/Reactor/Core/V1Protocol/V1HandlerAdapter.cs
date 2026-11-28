@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/V1HandlerAdapter.cs, last changed upstream in 7fc29f65931d; transforms: winui-usings, winui-alias-panel, winui-qualified-panel, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/V1HandlerAdapter.cs, last changed upstream in c0e0eb077979; transforms: winui-usings, winui-alias-panel, winui-qualified-panel, namespace-isotope. Do not edit: change the tools/sync rules.
 using Microsoft.Extensions.Logging;
 
 
@@ -24,6 +24,11 @@ internal sealed class V1HandlerAdapter<TElement, TControl> : IV1HandlerEntry, IV
     {
         _handler = handler;
     }
+
+    internal bool IsBackedByDescriptor<TDescriptorControl>(Descriptor.ControlDescriptor<TElement, TDescriptorControl> descriptor)
+        where TDescriptorControl : FrameworkElement, new()
+        => _handler is Descriptor.DescriptorHandler<TElement, TDescriptorControl> handler
+            && ReferenceEquals(handler.Descriptor, descriptor);
 
     public bool HasUnmount => true; // the default-body call is cheap; no point branching.
 

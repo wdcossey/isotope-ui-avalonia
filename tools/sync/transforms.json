@@ -491,7 +491,6 @@
       "why": "WinUI types named through upstream's `using WinUI = Microsoft.UI.Xaml.Controls;` alias: use the bare name, which the global aliases map to Avalonia.",
       "files": [
         "src/Reactor/Core/ChildCollection.cs",
-        "src/Reactor/Core/Diagnostics/AppliedModifierMap.cs",
         "src/Reactor/Core/V1Protocol/V1HandlerAdapter.cs"
       ]
     },
@@ -1233,6 +1232,33 @@
       "why": "Avalonia's Interactive.AddHandler takes the routing strategies third, so handledEventsToo is passed by name.",
       "files": [
         "src/Reactor/Core/V1Protocol/MountContext.cs"
+      ]
+    },
+    {
+      "id": "winui-global-controls",
+      "find": "\\bglobal::Microsoft\\.UI\\.Xaml\\.Controls\\.(Border|Grid|IconElement|Panel|RelativePanel|StackPanel|TextBlock)\\b",
+      "replace": "global::Avalonia.Controls.$1",
+      "why": "The generated AppliedModifierMap (#1738) names WinUI controls with global::, which no using alias reaches: each is the Avalonia control of the same name.",
+      "files": [
+        "src/Reactor/Core/Diagnostics/AppliedModifierMap.Generated.cs"
+      ]
+    },
+    {
+      "id": "winui-global-control",
+      "find": "\\bglobal::Microsoft\\.UI\\.Xaml\\.Controls\\.Control\\b",
+      "replace": "global::Avalonia.Controls.Primitives.TemplatedControl",
+      "why": "WinUI's Control is a templated control: Avalonia's TemplatedControl (its Control is every control's base, so a type test on it would take borders and text blocks too).",
+      "files": [
+        "src/Reactor/Core/Diagnostics/AppliedModifierMap.Generated.cs"
+      ]
+    },
+    {
+      "id": "winui-global-rich-text-block",
+      "find": "\\bglobal::Microsoft\\.UI\\.Xaml\\.Controls\\.RichTextBlock\\b",
+      "replace": "global::Avalonia.Controls.SelectableTextBlock",
+      "why": "WinUI's RichTextBlock is Avalonia's SelectableTextBlock (tools/naming/renames.json, RichTextBlockElement). It derives from TextBlock, so a type test on TextBlock before it takes it first: the map then names TextBlock's property, which is the one a SelectableTextBlock has.",
+      "files": [
+        "src/Reactor/Core/Diagnostics/AppliedModifierMap.Generated.cs"
       ]
     },
     {

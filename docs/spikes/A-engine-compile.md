@@ -160,6 +160,14 @@ The full list is in `seam.json`.
 
 With SDK 11.0.100 installed, `global.json` pins 11.0.100 and the spike compiles with `LangVersion 15` (still targeting `net10.0`), linking upstream's `Core/Polyfills/ClosedTypeAttributes.cs`. `Core/AsyncValue.cs`, `Core/InfiniteResource.cs` and the polyfill now link unmodified from `EngineFiles.props`; the edited copies are gone. The step-3b total is unchanged (567). The tables above reflect this.
 
+## Update: the sync to 93ecabb7 (issue #124, 2026-11-28)
+
+CI runs the spike against upstream at `UPSTREAM.lock`, now `93ecabb7`. Upstream moved `AppliedModifierMap.cs`'s table
+into a generated `AppliedModifierMap.Generated.cs` (#1738), which `EngineFiles.props` doesn't link. Five of step 4's
+retarget rules (Border, StackPanel, Grid, RelativePanel and Control in that file) no longer match, so they were dropped:
+`roslyn-rules.json` has 26 rules. At the new baseline step 3 has 484 errors (569 before) and step 4 436 (502):
+`AppliedModifierMap.cs` has 88 fewer and `ChildReconciler.cs` 3 more. The tables below are as measured at the time.
+
 ## Update: Roslyn transforms (issue #4, 2026-11-24)
 
 **Step 4** adds 31 Roslyn rules (`roslyn-rules.json`) on top of step 3 (`node spikes/A-engine/run-spike.mjs 4`). Edit

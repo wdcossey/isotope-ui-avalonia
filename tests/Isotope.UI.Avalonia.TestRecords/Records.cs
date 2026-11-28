@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Isotope.UI;
 using Isotope.UI.Core;
+using Isotope.UI.Core.V1Protocol;
+using Isotope.UI.Core.V1Protocol.Descriptor;
 using Isotope.UI.Wrappers;
 
 namespace Isotope.UI.Avalonia.TestRecords;
@@ -38,4 +40,16 @@ public partial record HandSliderElement(Optional<double> Value = default, Action
     protected override bool ShallowEqualsCore(Element other)
         => other is HandSliderElement o && Value.Equals(o.Value) && ReferenceEquals(Setters, o.Setters)
             && (OnValueChanged is null) == (o.OnValueChanged is null);
+}
+
+/// <summary>
+/// A library's record whose descriptor takes its control out of its parent when it is unmounted, as a Win2D canvas
+/// does upstream (#1742): a replace after the unmount must insert into the gap, not replace the next sibling.
+/// </summary>
+[GenerateReactorDescriptor(typeof(Border))]
+[WrapManual("Width")]
+public partial record DetachingElement(double Width = double.NaN) : Element
+{
+    private static partial ControlDescriptor<DetachingElement, Border> Customize(ControlDescriptor<DetachingElement, Border> d)
+        => d.WithUnmount(static (in UnmountContext _, Border control) => (control.Parent as Panel)?.Children.Remove(control));
 }

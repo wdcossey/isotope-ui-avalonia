@@ -1,6 +1,6 @@
 {
   "about": "The migration on upstream's samples (#71), as tools/migration/measure-samples.mjs measures it at the upstream commit below. CI fails when a run differs. Write it with: node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline",
-  "upstream": "561c55739d6999094fed83b63dda6e2c94aef8ec",
+  "upstream": "93ecabb7c9bcabc0b837b0b5762927b19820cb02",
   "counts": {
     "projects": 36,
     "files": 358,

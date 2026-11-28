@@ -457,6 +457,66 @@
       "note": "Spike A: needs edits (21 edit lines); mechanical rewrite"
     },
     {
+      "path": "src/Reactor/Core/Diagnostics/AppliedModifierMap.Generated.cs",
+      "tier": 2,
+      "note": "#124: the half of AppliedModifierMap that upstream generates from its modifier schema since #1738; vendored with the hand-written half (neither is compiled yet); transforms winui-global-controls, winui-global-control and winui-global-rich-text-block map its global::-qualified WinUI controls to Avalonia's"
+    },
+    {
+      "path": "src/Reactor/Core/ModifierEvents.cs",
+      "tier": 3,
+      "note": "#124: split out of the Reconciler upstream (#1712); ours forwards to our Reconciler's event payloads (Seam/ModifierStatics.cs)"
+    },
+    {
+      "path": "src/Reactor/Core/GestureDispatch.cs",
+      "tier": 3,
+      "note": "#124: Reconciler.Gestures.cs renamed and made static upstream (#1712); gestures are tier 3 and not ported (Seam/ModifierStatics.cs)"
+    },
+    {
+      "path": "src/Reactor/Core/DragDropDispatch.cs",
+      "tier": 3,
+      "note": "#124: split out of the Reconciler upstream (#1712, #1725, Spec 067); our Reconciler rewrite covers it"
+    },
+    {
+      "path": "src/Reactor/Core/AccessibilityApplier.cs",
+      "tier": 3,
+      "note": "#124: split out of the Reconciler upstream (#1712, #1725, Spec 067); our Reconciler rewrite covers it"
+    },
+    {
+      "path": "src/Reactor/Core/ForegroundModifier.cs",
+      "tier": 3,
+      "note": "#124: split out of the Reconciler upstream (#1712, #1725, Spec 067); our Reconciler rewrite covers it"
+    },
+    {
+      "path": "src/Reactor/Core/InteractionStateApplier.cs",
+      "tier": 3,
+      "note": "#124: split out of the Reconciler upstream (#1712, #1725, Spec 067); our Reconciler rewrite covers it"
+    },
+    {
+      "path": "src/Reactor/Core/ModifierConverters.cs",
+      "tier": 3,
+      "note": "#124: split out of the Reconciler upstream (#1712, #1725, Spec 067); our Reconciler rewrite covers it"
+    },
+    {
+      "path": "src/Reactor/Core/ModifierEquality.cs",
+      "tier": 3,
+      "note": "#124: split out of the Reconciler upstream (#1712, #1725, Spec 067); our Reconciler rewrite covers it"
+    },
+    {
+      "path": "src/Reactor/Core/ReferenceEdgeWiring.cs",
+      "tier": 3,
+      "note": "#124: split out of the Reconciler upstream (#1712, #1725, Spec 067); our Reconciler rewrite covers it"
+    },
+    {
+      "path": "src/Reactor/Core/ThemeBindingApplier.cs",
+      "tier": 3,
+      "note": "#124: split out of the Reconciler upstream (#1712, #1725, Spec 067); our Reconciler rewrite covers it"
+    },
+    {
+      "path": "src/Reactor/Core/ThemeBindingApplier.Generated.cs",
+      "tier": 3,
+      "note": "#124: split out of the Reconciler upstream (#1712, #1725, Spec 067); our Reconciler rewrite covers it"
+    },
+    {
       "path": "src/Reactor/Core/V1HandlerRegistry.cs",
       "tier": 2,
       "note": "Spike A: unmodified, compiles (with Spike A's placeholder namespaces); transform winui-usings"

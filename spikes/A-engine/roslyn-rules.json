@@ -2,50 +2,6 @@
   {
     "roslyn": {
       "op": "retarget-type",
-      "from": "WinUI.Border",
-      "to": "Avalonia.Controls.Border"
-    },
-    "files": [
-      "Core/Diagnostics/AppliedModifierMap.cs"
-    ],
-    "why": "A WinUI control named through upstream's `using WinUI = Microsoft.UI.Xaml.Controls;` alias, retargeted to the Avalonia control of the same name (code only; the diagnostic strings keep their text)."
-  },
-  {
-    "roslyn": {
-      "op": "retarget-type",
-      "from": "WinUI.StackPanel",
-      "to": "Avalonia.Controls.StackPanel"
-    },
-    "files": [
-      "Core/Diagnostics/AppliedModifierMap.cs"
-    ],
-    "why": "A WinUI control named through upstream's `using WinUI = Microsoft.UI.Xaml.Controls;` alias, retargeted to the Avalonia control of the same name (code only; the diagnostic strings keep their text)."
-  },
-  {
-    "roslyn": {
-      "op": "retarget-type",
-      "from": "WinUI.Grid",
-      "to": "Avalonia.Controls.Grid"
-    },
-    "files": [
-      "Core/Diagnostics/AppliedModifierMap.cs"
-    ],
-    "why": "A WinUI control named through upstream's `using WinUI = Microsoft.UI.Xaml.Controls;` alias, retargeted to the Avalonia control of the same name (code only; the diagnostic strings keep their text)."
-  },
-  {
-    "roslyn": {
-      "op": "retarget-type",
-      "from": "WinUI.RelativePanel",
-      "to": "Avalonia.Controls.RelativePanel"
-    },
-    "files": [
-      "Core/Diagnostics/AppliedModifierMap.cs"
-    ],
-    "why": "A WinUI control named through upstream's `using WinUI = Microsoft.UI.Xaml.Controls;` alias, retargeted to the Avalonia control of the same name (code only; the diagnostic strings keep their text)."
-  },
-  {
-    "roslyn": {
-      "op": "retarget-type",
       "from": "WinUI.SplitButton",
       "to": "Avalonia.Controls.SplitButton"
     },
@@ -64,17 +20,6 @@
       "Core/Diagnostics/AppliedModifierMap.cs"
     ],
     "why": "A WinUI control named through upstream's `using WinUI = Microsoft.UI.Xaml.Controls;` alias, retargeted to the Avalonia control of the same name (code only; the diagnostic strings keep their text)."
-  },
-  {
-    "roslyn": {
-      "op": "retarget-type",
-      "from": "WinUI.Control",
-      "to": "Control"
-    },
-    "files": [
-      "Core/Diagnostics/AppliedModifierMap.cs"
-    ],
-    "why": "WinUI's templated Control: the Step1 alias maps the bare name to Avalonia's TemplatedControl."
   },
   {
     "roslyn": {

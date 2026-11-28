@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/PoolPolicy.cs, last changed upstream in 56a79400f892; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/PoolPolicy.cs, last changed upstream in 789c91b5013c; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Diagnostics.CodeAnalysis;
 
 namespace Isotope.UI.Core;
@@ -28,11 +28,15 @@ public sealed class PoolPolicy<TControl> where TControl : class
     public bool IsPoolable { get; init; } = true;
 
     /// <summary>
-    /// Optional extra reset action invoked AFTER the engine's default
-    /// contract clears (ControlEventState, ModifierEventHandlerState,
-    /// ReactorAttached.StateProperty Tag, Reactor-set DataContext).
-    /// Use for control-specific transient state the engine can't know
-    /// about (e.g. ScrollViewer.ChangeView animation queue).
+    /// Optional extra reset action, invoked last when the control is returned to
+    /// the pool, after the engine's default reset. That reset clears the element
+    /// pointer, the current modifier callbacks, echo-suppression and unmount
+    /// state, and the Reactor-set DataContext. It keeps the attached
+    /// ReactorState and its per-control ControlEventState, so event trampolines
+    /// subscribed once for the control's lifetime stay subscribed and dispatch
+    /// to the next element. Don't resubscribe native events here. Use it for
+    /// control-specific transient state the engine can't know about (e.g.
+    /// ScrollViewer.ChangeView animation queue).
     /// </summary>
     public Action<TControl>? Reset { get; init; }
 }
