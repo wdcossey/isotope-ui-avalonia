@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
@@ -230,6 +231,74 @@ public sealed class LazyStackTests : IDisposable
         Assert.Equal(3, MountedRows(list));
     }
 
+    // The changes the list raises to Avalonia, as their actions.
+    private static List<NotifyCollectionChangedAction> Changes(ItemsControl list)
+    {
+        var changes = new List<NotifyCollectionChangedAction>();
+        ((INotifyCollectionChanged)list.ItemsSource!).CollectionChanged += (_, e) => changes.Add(e.Action);
+        return changes;
+    }
+
+    [AvaloniaFact]
+    public void A_few_edits_are_raised_one_at_a_time_and_a_reorder_of_many_rows_once_keeping_a_shown_row_s_state()
+    {
+        var keys = Enumerable.Range(0, 1000).Select(i => "k" + i).ToList();
+        var setters = new Dictionary<string, Action<int>>();
+        int cleanups = 0;
+        var host = new TestHost(() => LazyVStack(keys.ToArray(), k => k, (k, _) => Component(ctx =>
+        {
+            var (n, setN) = ctx.UseState(0);
+            setters[k] = setN;
+            ctx.UseEffect(() => () => cleanups++);
+            return TextBlock(k + " " + n);
+        })) with { Spacing = 0 });
+        var window = Show(host);
+        var list = List(host);
+        var changes = Changes(list);
+        setters["k0"](3);
+        setters["k2"](4);
+        host.Flush();
+
+        // A swap and an insertion in the middle: three edits (a move, an insertion, nothing else), raised as such.
+        keys = ["k1", "k0", .. keys.Skip(2).Take(498), "new", .. keys.Skip(500)];
+        host.Render();
+        Layout(window);
+        Assert.Equal([NotifyCollectionChangedAction.Move, NotifyCollectionChangedAction.Add], changes);
+        Assert.Equal(["k1 0", "k0 3", "k2 4"], Shown(list).Take(3));
+        Assert.Equal(0, cleanups);
+
+        // Everything after the first two reversed: past the edit limit, one Reset; the shown rows that stay keep their state.
+        changes.Clear();
+        var shown = MountedRows(list);
+        keys = [.. keys.Take(2), .. Enumerable.Reverse(keys.Skip(2))];
+        host.Render();
+        Layout(window);
+        Assert.Equal([NotifyCollectionChangedAction.Reset], changes);
+        Assert.Equal(["k1 0", "k0 3", "k999 0"], Shown(list).Take(3));
+        Assert.Equal(shown - 2, cleanups); // the rest of the rows in view went out of it
+        ScrollTo(window, list, 1000); // 1,001 rows since the insertion
+        Assert.Equal("k2 0", TextOf(Row(list, 1000))); // k2 was scrolled away (unmounted), so its count went too
+    }
+
+    [AvaloniaFact]
+    public void Repeated_keys_are_matched_by_occurrence()
+    {
+        string[] keys = ["a", "a", "b"];
+        var host = new TestHost(() => LazyVStack(keys, k => k, (k, i) => TextBlock($"{k}{i}")));
+        var window = Show(host);
+        var list = List(host);
+        var firstA = Row(list, 0);
+        var secondA = Row(list, 1);
+
+        keys = ["a", "b", "a"];
+        host.Render();
+        Layout(window);
+        Assert.Equal(["a0", "b1", "a2"], Shown(list));
+        Assert.Same(firstA, Row(list, 0));
+        Assert.Same(secondA, Row(list, 2));
+        Assert.Equal(3, list.ItemCount);
+    }
+
     [AvaloniaFact]
     public void A_positional_virtual_list_keeps_its_rows_when_the_count_is_unchanged_and_grows_at_the_end()
     {
@@ -366,6 +435,33 @@ public sealed class LazyStackTests : IDisposable
 
         var refused = new TestHost(() => VirtualList(1, _ => null!));
         Assert.Throws<InvalidOperationException>(() => Show(refused));
+    }
+
+    [AvaloniaFact]
+    public void The_guide_s_example_keeps_a_star_across_scrolling_and_scrolls_to_the_middle()
+    {
+        var messages = Enumerable.Range(0, 500).Select(i => new LazyStackExamples.Message("m" + i, "From " + i, "Subject " + i)).ToArray();
+        var host = new TestHost(() => Component(ctx => LazyStackExamples.Inbox(ctx, messages)));
+        var window = Show(host, height: 700);
+        var lists = host.All<ItemsControl>();
+        var inbox = lists[0];
+        var star = (CheckBox)((StackPanel)Row(inbox, 1)!).Children[0];
+        star.IsChecked = true;
+        host.Flush();
+        Layout(window);
+
+        ScrollTo(window, inbox, 499);
+        Assert.Null(Row(inbox, 1));
+        ScrollTo(window, inbox, 0);
+        Assert.True(((CheckBox)((StackPanel)Row(inbox, 1)!).Children[0]).IsChecked); // the star lives above the list
+        Assert.False(((CheckBox)((StackPanel)Row(inbox, 2)!).Children[0]).IsChecked);
+
+        Assert.Contains("Showing 0 to 8", host.Texts()); // 240 high, rows 28 high
+        host.All<Button>().Single().RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(global::Avalonia.Controls.Button.ClickEvent));
+        Layout(window);
+        host.Flush();
+        Assert.Equal("Row 50,000", TextOf(Row(lists[1], 50_000)));
+        Assert.Contains(host.Texts(), t => t is not null && t.StartsWith("Showing 4", StringComparison.Ordinal));
     }
 
     [AvaloniaFact]

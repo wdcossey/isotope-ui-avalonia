@@ -39,7 +39,7 @@ internal sealed class LazyStackMountedRow
 internal sealed class LazyStackState
 {
     /// <summary>The keyed rows: the items control's ItemsSource.</summary>
-    public ReactorListState List { get; } = new();
+    public LazyStackRows Rows { get; } = new();
 
     /// <summary>The rows that are mounted.</summary>
     public Dictionary<ReactorRow, LazyStackMountedRow> Mounted { get; } = new(ReferenceEqualityComparer.Instance);
@@ -102,8 +102,8 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
     {
         var list = (ItemsControl)sender!;
         if (StateOf(list) is not { } state || e.Container is not ContentPresenter container) return;
-        if ((uint)e.Index >= (uint)state.List.Source.Count) return;
-        Realise(list, state, state.List.Source[e.Index], container, e.Index);
+        if ((uint)e.Index >= (uint)state.Rows.Count) return;
+        Realise(list, state, state.Rows[e.Index], container, e.Index);
     };
 
     // Avalonia makes a container's item (the internal row) its data context once PreparingContainer has run: a row keeps
@@ -181,10 +181,9 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
 
         if (isMount || list.ItemsSource is null)
         {
-            state.List.Reset(KeyedListDiff.SeedKeys(el, el.RowCount, static (l, i) => l.GetKeyAt(i),
-                reconciler._logger, nameof(ItemsControl), list, default));
-            state.List.HasDefaultPositionalKeys = el.PositionalKeys;
-            list.ItemsSource = state.List.Source;
+            state.Rows.Seed(Keys(el, list, reconciler));
+            state.Rows.Positional = el.PositionalKeys;
+            list.ItemsSource = state.Rows;
         }
         else
         {
@@ -222,20 +221,46 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
     // the rows that left are unmounted at once.
     private static void ApplyKeyedDiff(ItemsControl list, LazyStackState state, LazyStackElementBase el, Reconciler reconciler)
     {
-        var listState = state.List;
+        var rows = state.Rows;
         // VirtualList with no key function and the same count: the same rows, in the same places.
-        if (el.PositionalKeys && listState.HasDefaultPositionalKeys && listState.LastKeys.Count == el.RowCount) return;
-        listState.HasDefaultPositionalKeys = false;
-        KeyedListDiff.Apply(listState, new KeyAdapter(el), static (item, _) => item.Key!, reconciler._logger,
-            nameof(ItemsControl), controlInstance: list);
-        listState.HasDefaultPositionalKeys = el.PositionalKeys;
-
-        List<ReactorRow>? gone = null;
-        foreach (var row in state.Mounted.Keys)
-            if (!listState.ByKey.TryGetValue(row.Key, out var current) || !ReferenceEquals(current, row))
-                (gone ??= new()).Add(row);
+        if (el.PositionalKeys && rows.Positional && rows.Count == el.RowCount) return;
+        if (SameKeys(rows, el)) return;
+        var gone = rows.Apply(Keys(el, list, reconciler));
+        rows.Positional = el.PositionalKeys;
         if (gone is null) return;
-        foreach (var row in gone) Unmount(state, row, reconciler);
+        foreach (var row in gone)
+            if (state.Mounted.ContainsKey(row)) Unmount(state, row, reconciler);
+    }
+
+    // Whether the items' keys are the rows' (the common render: the same items, or the same keys): one pass, with no set.
+    private static bool SameKeys(LazyStackRows rows, LazyStackElementBase el)
+    {
+        if (rows.Count != el.RowCount) return false;
+        for (int i = 0; i < rows.Count; i++)
+            if (!string.Equals(rows[i].Key, KeyedListDiff.StateKey(el.GetKeyAt(i), i), StringComparison.Ordinal)) return false;
+        return true;
+    }
+
+    // The items' keys, as upstream's lazy stack holds them (a null key is a placeholder for its position, and both are
+    // reported, as upstream reports them), with each repeat of a key made distinct by its occurrence: rows are matched by
+    // key, so the second "a" is matched with the last render's second "a".
+    private static (int Index, string Key)[] Keys(LazyStackElementBase el, ItemsControl list, Reconciler reconciler)
+    {
+        var keys = KeyedListDiff.SeedKeys(el, el.RowCount, static (l, i) => l.GetKeyAt(i), reconciler._logger,
+            nameof(ItemsControl), list, default);
+        HashSet<string>? seen = null;
+        Dictionary<string, int>? repeats = null;
+        for (int i = 0; i < keys.Length; i++)
+        {
+            seen ??= new HashSet<string>(keys.Length, StringComparer.Ordinal);
+            var key = keys[i].Key;
+            if (seen.Add(key)) continue;
+            repeats ??= new(StringComparer.Ordinal);
+            var n = repeats[key] = repeats.GetValueOrDefault(key) + 1;
+            // '\0' then '#': no authored key (escaped to "\0\0...") nor null placeholder ("\0" and digits) starts so.
+            keys[i] = (i, "\0#" + n.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + key);
+        }
+        return keys;
     }
 
     // The rows still shown are built again from a new element and reconciled in place; a recycled row waiting for the
@@ -390,21 +415,5 @@ internal sealed record LazyStackItemsHost : ChildrenStrategy<LazyStackElementBas
         if (state.ReportedRange == (first, last)) return;
         state.ReportedRange = (first, last);
         callback(first, last);
-    }
-
-    private readonly struct KeyAdapter(LazyStackElementBase el) : IReadOnlyList<KeyAdapter.KeyOnly>
-    {
-        public KeyOnly this[int index] => new(el.GetKeyAt(index));
-
-        public int Count => el.RowCount;
-
-        public IEnumerator<KeyOnly> GetEnumerator()
-        {
-            for (int i = 0; i < el.RowCount; i++) yield return this[i];
-        }
-
-        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
-
-        public readonly record struct KeyOnly(string? Key);
     }
 }
