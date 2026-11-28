@@ -541,18 +541,23 @@ public sealed class LazyStackTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Repeated_keys_are_reported_once_not_on_every_render_with_the_same_keys()
+    public void Repeated_keys_are_reported_once_and_a_render_with_the_same_keys_reads_each_key_once()
     {
         var logger = new ListLogger();
         string[] keys = ["a", "a", "b"];
-        int version = 0;
-        var host = new TestHost(() => LazyVStack(keys, k => k, (k, i) => TextBlock($"{k}{i}.{version}")), logger);
+        int version = 0, keyReads = 0;
+        var host = new TestHost(() => LazyVStack(keys, k => { keyReads++; return k; }, (k, i) => TextBlock($"{k}{i}.{version}")), logger);
         var window = Show(host);
         var list = List(host);
         var reported = logger.Entries.Count;
         Assert.True(reported > 0);
 
-        for (version = 1; version <= 3; version++) host.Render();
+        for (version = 1; version <= 3; version++)
+        {
+            keyReads = 0;
+            host.Render();
+            Assert.Equal(keys.Length, keyReads); // the same-keys check alone: no second pass for the repeats
+        }
         Layout(window);
         Assert.Equal(reported, logger.Entries.Count);
         Assert.Equal(["a0.3", "a1.3", "b2.3"], Shown(list));
