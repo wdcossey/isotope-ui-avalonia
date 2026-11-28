@@ -1236,9 +1236,18 @@
     },
     {
       "id": "winui-global-controls",
-      "find": "\\bglobal::Microsoft\\.UI\\.Xaml\\.Controls\\.(Border|Control|Grid|IconElement|Panel|RelativePanel|StackPanel|TextBlock)\\b",
+      "find": "\\bglobal::Microsoft\\.UI\\.Xaml\\.Controls\\.(Border|Grid|IconElement|Panel|RelativePanel|StackPanel|TextBlock)\\b",
       "replace": "global::Avalonia.Controls.$1",
       "why": "The generated AppliedModifierMap (#1738) names WinUI controls with global::, which no using alias reaches: each is the Avalonia control of the same name.",
+      "files": [
+        "src/Reactor/Core/Diagnostics/AppliedModifierMap.Generated.cs"
+      ]
+    },
+    {
+      "id": "winui-global-control",
+      "find": "\\bglobal::Microsoft\\.UI\\.Xaml\\.Controls\\.Control\\b",
+      "replace": "global::Avalonia.Controls.Primitives.TemplatedControl",
+      "why": "WinUI's Control is a templated control: Avalonia's TemplatedControl (its Control is every control's base, so a type test on it would take borders and text blocks too).",
       "files": [
         "src/Reactor/Core/Diagnostics/AppliedModifierMap.Generated.cs"
       ]
@@ -1247,7 +1256,7 @@
       "id": "winui-global-rich-text-block",
       "find": "\\bglobal::Microsoft\\.UI\\.Xaml\\.Controls\\.RichTextBlock\\b",
       "replace": "global::Avalonia.Controls.SelectableTextBlock",
-      "why": "WinUI's RichTextBlock is Avalonia's SelectableTextBlock (tools/naming/renames.json, RichTextBlockElement).",
+      "why": "WinUI's RichTextBlock is Avalonia's SelectableTextBlock (tools/naming/renames.json, RichTextBlockElement). It derives from TextBlock, so a type test on TextBlock before it takes it first: the map then names TextBlock's property, which is the one a SelectableTextBlock has.",
       "files": [
         "src/Reactor/Core/Diagnostics/AppliedModifierMap.Generated.cs"
       ]

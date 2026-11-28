@@ -459,7 +459,7 @@
     {
       "path": "src/Reactor/Core/Diagnostics/AppliedModifierMap.Generated.cs",
       "tier": 2,
-      "note": "#124: the half of AppliedModifierMap that upstream generates from its modifier schema since #1738; vendored with the hand-written half (neither is compiled yet); transforms winui-global-controls and winui-global-rich-text-block map its global::-qualified WinUI controls to Avalonia's"
+      "note": "#124: the half of AppliedModifierMap that upstream generates from its modifier schema since #1738; vendored with the hand-written half (neither is compiled yet); transforms winui-global-controls, winui-global-control and winui-global-rich-text-block map its global::-qualified WinUI controls to Avalonia's"
     },
     {
       "path": "src/Reactor/Core/ModifierEvents.cs",
