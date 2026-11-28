@@ -257,6 +257,7 @@ public sealed class LazyStackTests : IDisposable
         var changes = Changes(list);
         setters["k0"](3);
         setters["k2"](4);
+        setters["k3"](6);
         host.Flush();
 
         // A swap and an insertion in the middle: three edits (a move, an insertion, nothing else), raised as such.
@@ -267,17 +268,18 @@ public sealed class LazyStackTests : IDisposable
         Assert.Equal(["k1 0", "k0 3", "k2 4"], Shown(list).Take(3));
         Assert.Equal(0, cleanups);
 
-        // Everything after the first two reversed: past the edit limit, one Reset; the shown rows that stay keep their state.
+        // k2, k0 and k1 first, and the rest reversed: past the edit limit, one Reset; the shown rows that stay in view keep
+        // their state.
         changes.Clear();
         var shown = MountedRows(list);
-        keys = [.. keys.Take(2), .. Enumerable.Reverse(keys.Skip(2))];
+        keys = ["k2", "k0", "k1", .. Enumerable.Reverse(keys.Skip(3))];
         host.Render();
         Layout(window);
         Assert.Equal([NotifyCollectionChangedAction.Reset], changes);
-        Assert.Equal(["k1 0", "k0 3", "k999 0"], Shown(list).Take(3));
-        Assert.Equal(shown - 2, cleanups); // the rest of the rows in view went out of it
+        Assert.Equal(["k2 4", "k0 3", "k1 0", "k999 0"], Shown(list).Take(4));
+        Assert.Equal(shown - 3, cleanups); // the rest of the rows in view went out of it
         ScrollTo(window, list, 1000); // 1,001 rows since the insertion
-        Assert.Equal("k2 0", TextOf(Row(list, 1000))); // k2 was scrolled away (unmounted), so its count went too
+        Assert.Equal("k3 0", TextOf(Row(list, 1000))); // k3 was scrolled away (unmounted), so its count went too // k2 was scrolled away (unmounted), so its count went too
     }
 
     [AvaloniaFact]
@@ -290,11 +292,11 @@ public sealed class LazyStackTests : IDisposable
         var firstA = Row(list, 0);
         var secondA = Row(list, 1);
 
-        keys = ["a", "b", "a"];
+        keys = ["b", "a", "a"];
         host.Render();
         Layout(window);
-        Assert.Equal(["a0", "b1", "a2"], Shown(list));
-        Assert.Same(firstA, Row(list, 0));
+        Assert.Equal(["b0", "a1", "a2"], Shown(list));
+        Assert.Same(firstA, Row(list, 1));
         Assert.Same(secondA, Row(list, 2));
         Assert.Equal(3, list.ItemCount);
     }
@@ -405,8 +407,9 @@ public sealed class LazyStackTests : IDisposable
     [AvaloniaFact]
     public void A_row_that_throws_when_it_is_shown_shows_the_fallback_in_its_place()
     {
+        // A throw outside a component's render (a component's own render error is its node's): the row's mount fails.
         var host = new TestHost(() => VirtualList(3, i => i == 1
-            ? Component(_ => throw new InvalidOperationException("row 1 failed"))
+            ? TextBlock("Item 1").Set(_ => throw new InvalidOperationException("row 1 failed"))
             : TextBlock("Item " + i)));
         Show(host);
         var list = List(host);
