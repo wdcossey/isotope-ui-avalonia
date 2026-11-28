@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/ItemsHostReconciliation.cs, last changed upstream in ad0ab15f2795; transforms: winui-usings, drop-winrt-exposed-type, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/ItemsHostReconciliation.cs, last changed upstream in 2cac4959a256; transforms: winui-usings, drop-winrt-exposed-type, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 
@@ -107,9 +107,10 @@ internal static class ItemsHostReconciliation
                         reconciler.DebugElementsSkipped++;
                         if ((child.HasCallbacks
                                 || Reconciler.IsFlyoutDecorator(child)
-                                || Reconciler.HasGestureOrDragSlots(oldChild.Modifiers)
-                                || Reconciler.HasGestureOrDragSlots(child.Modifiers)
-                                || Reconciler.CallSiteChangedOnSkip(oldChild, child))
+                                || GestureDispatch.HasGestureOrDragSlots(oldChild.Modifiers)
+                                || GestureDispatch.HasGestureOrDragSlots(child.Modifiers)
+                                || Reconciler.CallSiteChangedOnSkip(oldChild, child)
+                                || Reconciler.KeyframesRebuiltOnSkip(oldChild, child))
                             && existing is FrameworkElement fe)
                         {
                             reconciler.RefreshSkippedChildState(fe, oldChild, child);

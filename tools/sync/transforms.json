@@ -491,7 +491,6 @@
       "why": "WinUI types named through upstream's `using WinUI = Microsoft.UI.Xaml.Controls;` alias: use the bare name, which the global aliases map to Avalonia.",
       "files": [
         "src/Reactor/Core/ChildCollection.cs",
-        "src/Reactor/Core/Diagnostics/AppliedModifierMap.cs",
         "src/Reactor/Core/V1Protocol/V1HandlerAdapter.cs"
       ]
     },
@@ -1241,6 +1240,7 @@
       "replace": "$1",
       "why": "Fully qualified WinUI Panel: the bare name is the global alias onto Avalonia.Controls.Panel.",
       "files": [
+        "src/Reactor/Core/Diagnostics/AppliedModifierMap.Generated.cs",
         "src/Reactor/Core/V1Protocol/V1HandlerAdapter.cs"
       ]
     },

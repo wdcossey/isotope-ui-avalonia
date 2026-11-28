@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/Internal/ReactorListStateTests.cs, last changed upstream in 59541d3f6af1; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/Internal/ReactorListStateTests.cs, last changed upstream in e46a5b85400f; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core.Internal;
 using Xunit;
 
@@ -135,6 +135,26 @@ public class ReactorListStateTests
         state.Source.Move(0, 2);
 
         Assert.Equal(global::System.Collections.Specialized.NotifyCollectionChangedAction.Move, lastAction);
+    }
+
+    [Fact]
+    public void PinnedIndicesMayBeStale_Is_Set_By_Move_Remove_And_Reset_Only()
+    {
+        var state = new ReactorListState();
+        state.Reset([(0, "a"), (1, "b"), (2, "c")]);
+
+        bool After(global::System.Action change)
+        {
+            state.PinnedIndicesMayBeStale = false;
+            change();
+            return state.PinnedIndicesMayBeStale;
+        }
+
+        Assert.False(After(() => state.Source.Add(new ReactorRow { Index = 3, Key = "d" })));
+        Assert.False(After(() => state.Source[0] = new ReactorRow { Index = 0, Key = "a" }));
+        Assert.True(After(() => state.Source.Move(0, 2)));
+        Assert.True(After(() => state.Source.RemoveAt(0)));
+        Assert.True(After(() => state.Source.Clear()));
     }
 
     [Fact]

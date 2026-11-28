@@ -1,7 +1,7 @@
 {
   "generatedBy": "tools/sync",
   "repo": "https://github.com/microsoft/microsoft-ui-reactor",
-  "commit": "561c55739d6999094fed83b63dda6e2c94aef8ec",
+  "commit": "93ecabb7c9bcabc0b837b0b5762927b19820cb02",
   "files": [
     {
       "path": "LICENSE",
@@ -376,13 +376,13 @@
     {
       "path": "src/Reactor/Core/ChildCollection.cs",
       "tier": 2,
-      "lastChanged": "0cdc78ad040d2b6b8c50c2899f6c10ce1d2849d1",
+      "lastChanged": "68fabe31855d4d169991fc01599cb4bd838ba6c4",
       "transforms": [
         "winui-usings",
         "winui-alias-panel",
         "namespace-isotope"
       ],
-      "sha256": "64e507ad617ea3dcd837daa82fde4bed38e2219cdcad0efb4e03bfffb2829107"
+      "sha256": "cd5048269f43de9b725a8ecfdd701db3d37ab04577404b3b5cb0eaba0c689d33"
     },
     {
       "path": "src/Reactor/Core/ChildDiffHints.cs",
@@ -396,12 +396,12 @@
     {
       "path": "src/Reactor/Core/ChildReconciler.cs",
       "tier": 2,
-      "lastChanged": "defbf2a397ea96ca35231fe62fea9b3b5f2898c3",
+      "lastChanged": "68fabe31855d4d169991fc01599cb4bd838ba6c4",
       "transforms": [
         "winui-usings",
         "namespace-isotope"
       ],
-      "sha256": "8dfd6f00d0f1e7fa7c54bd0c02ba607ccf8271976cb60e8e056991da2c1ae0ec"
+      "sha256": "e70bf17ed3697fbaaa3f1dde0aa736d7eaedc2bf5f2c3617a44f3a333e5f7a93"
     },
     {
       "path": "src/Reactor/Core/ChildSlots.cs",
@@ -500,15 +500,24 @@
       "sha256": "0c7db72cbb334f85fb32b8c8a4a987416b8ff06a950dc28028e18443f1387332"
     },
     {
-      "path": "src/Reactor/Core/Diagnostics/AppliedModifierMap.cs",
+      "path": "src/Reactor/Core/Diagnostics/AppliedModifierMap.Generated.cs",
       "tier": 2,
-      "lastChanged": "561c55739d6999094fed83b63dda6e2c94aef8ec",
+      "lastChanged": "90598cb39b6ce0be276ae149d18c1d699c7d302c",
       "transforms": [
-        "winui-usings",
-        "winui-alias-panel",
+        "winui-qualified-panel",
         "namespace-isotope"
       ],
-      "sha256": "8fc5297b9f408b471c8c79738eeaa069c429fa2ff8ee844e405edb785631cee3"
+      "sha256": "2c48cfb2a3256070d591cd4e0c1e5b52cd007f01d4976855138be2abb8b68c48"
+    },
+    {
+      "path": "src/Reactor/Core/Diagnostics/AppliedModifierMap.cs",
+      "tier": 2,
+      "lastChanged": "90598cb39b6ce0be276ae149d18c1d699c7d302c",
+      "transforms": [
+        "winui-usings",
+        "namespace-isotope"
+      ],
+      "sha256": "619984648d8a5836698fbea5d327823fbb8ba058652f32a5e0653f7d4b8e221b"
     },
     {
       "path": "src/Reactor/Core/Diagnostics/ComponentNames.cs",
@@ -722,13 +731,13 @@
     {
       "path": "src/Reactor/Core/Internal/ReactorListState.cs",
       "tier": 2,
-      "lastChanged": "cc7af728527205133ff59b9ab06b460404adf177",
+      "lastChanged": "e46a5b85400fe78e37a81940140e8c4dd94a117e",
       "transforms": [
         "effective-viewport-handler",
         "routed-event-handler",
         "namespace-isotope"
       ],
-      "sha256": "668d2364b461a582044068cce74f61133c57456a4afb05a35353966f384e3121"
+      "sha256": "57459fff94f36a12c44ae503b872bb0ab5619117744951c3591f98686e278ed6"
     },
     {
       "path": "src/Reactor/Core/Localization/DateFormatOptions.cs",
@@ -951,11 +960,11 @@
     {
       "path": "src/Reactor/Core/PoolPolicy.cs",
       "tier": 1,
-      "lastChanged": "56a79400f8927a44a2946b530d362a74762d765c",
+      "lastChanged": "789c91b5013c1de78348182a3579b76b9e0e4f9f",
       "transforms": [
         "namespace-isotope"
       ],
-      "sha256": "d72e4aec420e4a933ae64c4548a9dcb570ce03ca8590ed17efdf321c39ec2e37"
+      "sha256": "e6474bf97bf59eb3d8af3cfe26b2add3b7e79852600a9a6d6e2e9ee0faccf2b2"
     },
     {
       "path": "src/Reactor/Core/QueryCache.cs",
@@ -1037,12 +1046,12 @@
     {
       "path": "src/Reactor/Core/RenderErrorDispatch.cs",
       "tier": 2,
-      "lastChanged": "0f84736ee949bed941c6f16f598337bba75c0429",
+      "lastChanged": "68fabe31855d4d169991fc01599cb4bd838ba6c4",
       "transforms": [
         "winui-usings",
         "namespace-isotope"
       ],
-      "sha256": "ed7457c104aec125c2de3930ad5e86eafb63bd4c3ccd3b4315795dd653085a95"
+      "sha256": "740bcb2030e8cb22c197a6e2ca63e99bd8d9ce9c1eed53766309e0b2f2622f62"
     },
     {
       "path": "src/Reactor/Core/SourceLocation.cs",
@@ -1057,7 +1066,7 @@
     {
       "path": "src/Reactor/Core/Theme.cs",
       "tier": 2,
-      "lastChanged": "1265b8653d15334c3d2c60314a63d08381cf006a",
+      "lastChanged": "93ecabb7c9bcabc0b837b0b5762927b19820cb02",
       "transforms": [
         "drop-ThemeRef-Resolve-element",
         "drop-ThemeRef-ResolveForTheme",
@@ -1071,7 +1080,7 @@
         "winui-usings",
         "namespace-isotope"
       ],
-      "sha256": "fb0836a9d5b05cfeadb0dca77461a93397994cc42b2c9c2708c63a4a13eb10a5"
+      "sha256": "2843f9bb517050cd0ae02f87a077608d1ddd470931c7a477ce2a0b9faa0e30a6"
     },
     {
       "path": "src/Reactor/Core/ThemeResourceListeners.cs",
@@ -1155,7 +1164,7 @@
     {
       "path": "src/Reactor/Core/V1Protocol/Descriptor/PropEntry.cs",
       "tier": 2,
-      "lastChanged": "a60545539ed3f71eea584dd86db786b22bd57f53",
+      "lastChanged": "82f92dc04c27dcaf9178881f33ec36e8ca0f4173",
       "transforms": [
         "winui-usings",
         "routed-event-handler",
@@ -1166,7 +1175,7 @@
         "drop-PropEntry-ImmediatePropEntry",
         "namespace-isotope"
       ],
-      "sha256": "641782e1e3ab46e3ca44c1fca70ffccc3040a12916eb9a0b18d7d0efa33da9a2"
+      "sha256": "5fe92266d11add651d3e479e5b2cfa374c718b1bc854c9a84f3005703f27fe91"
     },
     {
       "path": "src/Reactor/Core/V1Protocol/IDecoratorElementHandler.cs",
@@ -1191,13 +1200,13 @@
     {
       "path": "src/Reactor/Core/V1Protocol/ItemsHostReconciliation.cs",
       "tier": 2,
-      "lastChanged": "ad0ab15f2795f49a4a6f265ab062deb1a5c28428",
+      "lastChanged": "2cac4959a25698b19a77a0972b431530191a4352",
       "transforms": [
         "winui-usings",
         "drop-winrt-exposed-type",
         "namespace-isotope"
       ],
-      "sha256": "d00604eedc71a576489fbc684406fe541267e66a29a885f9f4988a520c5c74d6"
+      "sha256": "71ed8ba1f9ffed6fcaa8f23bdff5389037bc0de00b0aba8f3b9c4d46744754c6"
     },
     {
       "path": "src/Reactor/Core/V1Protocol/MountContext.cs",
@@ -1222,14 +1231,14 @@
     {
       "path": "src/Reactor/Core/V1Protocol/V1HandlerAdapter.cs",
       "tier": 2,
-      "lastChanged": "7fc29f65931de3a7aca1fd7e80e7064ecbb3c4de",
+      "lastChanged": "c0e0eb077979fee5196b63dd8e2950d4063b955b",
       "transforms": [
         "winui-usings",
         "winui-alias-panel",
         "winui-qualified-panel",
         "namespace-isotope"
       ],
-      "sha256": "4e3d47fc6ba64212be5ecd5cb81b9ce4e28bd2de32e7a07083b61c066b9eebfa"
+      "sha256": "4518fa20df8930facf9c0bec89a7972095fdaccc20cdaeda26bc5754f810f41f"
     },
     {
       "path": "src/Reactor/Core/WindowPersistedScope.cs",
@@ -1887,11 +1896,11 @@
     {
       "path": "tests/Reactor.Tests/Internal/ReactorListStateTests.cs",
       "tier": 1,
-      "lastChanged": "59541d3f6af130bf050a0995ce05887fdb893ce9",
+      "lastChanged": "e46a5b85400fe78e37a81940140e8c4dd94a117e",
       "transforms": [
         "namespace-isotope"
       ],
-      "sha256": "e5a31535e36137fc79e6d0bce0b736ee41feaa6b63708ca4ff1b851d692e910d"
+      "sha256": "2a438b27dbbae736bc75b77372b50e5dea4fdd11aa5aa17d81aa1c8ef8371d0b"
     },
     {
       "path": "tests/Reactor.Tests/MemoizationPropagationTests.cs",
@@ -1960,11 +1969,11 @@
     {
       "path": "tests/Reactor.Tests/TestIsolationCollections.cs",
       "tier": 1,
-      "lastChanged": "e24d1a498a556d29f5cffff1b3d2270a76e320cf",
+      "lastChanged": "1d0aef979c610c3e2a2e0d92e429cfa4be81fc53",
       "transforms": [
         "namespace-isotope"
       ],
-      "sha256": "d1f4c6e4c8fb62bc3a5194ebb5798ece8021444e75afced1ea42043edd1a7053"
+      "sha256": "12a700c0ad4dda9d5d0a8f07d1a6306415a0ca1b21a1535960c70791a9112fcb"
     },
     {
       "path": "tests/Reactor.Tests/ThreadSafeHookTests.cs",

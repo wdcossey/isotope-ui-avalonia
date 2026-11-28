@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/TestIsolationCollections.cs, last changed upstream in e24d1a498a55; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/TestIsolationCollections.cs, last changed upstream in 1d0aef979c61; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
 using Xunit;
 
 namespace Isotope.UI.Tests;
@@ -129,3 +129,10 @@ public sealed class RenderErrorGlobalsCollection { }
 /// </summary>
 [CollectionDefinition("DataSourceDiagnostics", DisableParallelization = true)]
 public sealed class DataSourceDiagnosticsCollection { }
+
+/// <summary>
+/// Isolates tests that replace <see cref="global::System.Net.Http.HttpClient.DefaultProxy"/>.
+/// It is process-wide, so any other test's <c>HttpClient</c> would pick up the test proxy.
+/// </summary>
+[CollectionDefinition("HttpDefaultProxy", DisableParallelization = true)]
+public sealed class HttpDefaultProxyCollection { }

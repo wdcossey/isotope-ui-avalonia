@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/ChildCollection.cs, last changed upstream in 0cdc78ad040d; transforms: winui-usings, winui-alias-panel, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/ChildCollection.cs, last changed upstream in 68fabe31855d; transforms: winui-usings, winui-alias-panel, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Diagnostics;
 
 
@@ -32,6 +32,24 @@ internal interface IChildCollection
                 return i;
         }
         return -1;
+    }
+}
+
+internal static class ChildCollectionExtensions
+{
+    /// <summary>
+    /// Puts <paramref name="newControl"/> in the slot <paramref name="oldControl"/> held at
+    /// <paramref name="index"/>, after <paramref name="oldControl"/> was unmounted. An unmount
+    /// can detach the control itself (Win2D's <c>RemoveFromVisualTree</c> does), and replacing
+    /// by index would then remove the next sibling, or throw when it was last, so this inserts
+    /// into the gap instead.
+    /// </summary>
+    internal static void ReplaceUnmounted(this IChildCollection children, int index, UIElement oldControl, UIElement newControl)
+    {
+        if (index < children.Count && ReferenceEquals(children.Get(index), oldControl))
+            children.Replace(index, newControl);
+        else
+            children.Insert(index, newControl);
     }
 }
 

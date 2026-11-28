@@ -239,6 +239,9 @@ public sealed partial class Reconciler
     /// <summary>Gesture and drag modifiers are tier 3: none.</summary>
     internal static bool HasGestureOrDragSlots(ElementModifiers? m) => false;
 
+    /// <summary>Whether a skipped child's keyframe animations were rebuilt (upstream, #1710). Keyframes are tier 3: never.</summary>
+    internal static bool KeyframesRebuiltOnSkip(Element oldEl, Element newEl) => false;
+
     /// <summary>Whether a skipped child's source stamp changed, so its mounted element must be refreshed.</summary>
     internal static bool CallSiteChangedOnSkip(Element oldEl, Element newEl) => !Equals(oldEl.CallSite, newEl.CallSite);
 
@@ -303,7 +306,7 @@ public sealed partial class Reconciler
     }
 
     /// <summary>Ambient enter animations are tier 3: nothing plays.</summary>
-    internal static void ApplyAmbientEnterAnimation(UIElement container, AnimationKind kind) { }
+    internal static void ApplyAmbientEnterAnimation(UIElement container, AnimationKind kind, Reconciler? owner) { }
 
     // ════════════════════════════════════════════════════════════════════
     //  Diagnostics
