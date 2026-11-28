@@ -260,9 +260,9 @@ public record FuncElement(Func<RenderContext, Element> RenderFunc) : Element;
 public record MemoElement(Func<RenderContext, Element> RenderFunc, object?[]? Dependencies = null) : Element;
 
 /// <summary>
-/// Modifiers applied to an element's control, with Avalonia value types. Only what the engine and the
-/// mounted Avalonia controls need so far; upstream's full set (accessibility, flyouts, gestures, …) comes
-/// with the element vocabulary.
+/// Modifiers applied to an element's control, with Avalonia value types: layout, text, tooltips, context menus and
+/// accessibility (#115) so far; the rest of upstream's set (flyouts, gestures, animations, …) comes with the element
+/// vocabulary.
 /// </summary>
 public partial record ElementModifiers
 {

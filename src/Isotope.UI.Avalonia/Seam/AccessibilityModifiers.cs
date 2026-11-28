@@ -48,9 +48,11 @@ public sealed partial class Reconciler
         else if (oldM?.HelpText is { } oldHelp)
         {
             // The modifier went: the command's description again, or nothing, unless something else wrote it since.
-            var description = CommandBindings.CommandOf(newEl)?.Description;
-            if (description is not null) AutomationProperties.SetHelpText(control, description);
-            else if (AutomationProperties.GetHelpText(control) == oldHelp) control.ClearValue(AutomationProperties.HelpTextProperty);
+            if (AutomationProperties.GetHelpText(control) == oldHelp)
+            {
+                if (CommandBindings.CommandOf(newEl)?.Description is { } description) AutomationProperties.SetHelpText(control, description);
+                else control.ClearValue(AutomationProperties.HelpTextProperty);
+            }
         }
         if (newM?.LandmarkType is { } landmark)
         {

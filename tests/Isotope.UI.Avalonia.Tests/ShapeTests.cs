@@ -35,11 +35,11 @@ public sealed class ShapeTests
         Assert.Same(rect, host.Root.Child);
         Assert.Equal((Colors.Teal, Colors.Navy, 3.0, 8.0), (ColorOf(rect.Fill), ColorOf(rect.Stroke), rect.StrokeThickness, rect.RadiusX));
 
-        // Left null: Avalonia's defaults again.
+        // Left null: Avalonia's defaults again; the stroke width goes back to WinUI's 1.
         step = 2;
         host.Render();
         var defaults = new AvRectangle();
-        Assert.Equal((defaults.Fill, defaults.Stroke, defaults.StrokeThickness, defaults.RadiusX, defaults.RadiusY),
+        Assert.Equal((defaults.Fill, defaults.Stroke, 1.0, defaults.RadiusX, defaults.RadiusY),
             (rect.Fill, rect.Stroke, rect.StrokeThickness, rect.RadiusX, rect.RadiusY));
     }
 
@@ -60,7 +60,7 @@ public sealed class ShapeTests
         host.Render();
         Assert.Same(ellipse, host.Root.Child);
         var defaults = new AvEllipse();
-        Assert.Equal((Colors.Gold, defaults.Stroke, defaults.StrokeThickness), (ColorOf(ellipse.Fill), ellipse.Stroke, ellipse.StrokeThickness));
+        Assert.Equal((Colors.Gold, defaults.Stroke, 1.0), (ColorOf(ellipse.Fill), ellipse.Stroke, ellipse.StrokeThickness));
 
         step = 2;
         host.Render();
@@ -77,6 +77,16 @@ public sealed class ShapeTests
         Assert.Equal((Color.Parse("#4285F4"), 1.5), (ColorOf(ring.Stroke), ring.StrokeThickness));
         Assert.Null(ring.Fill);
         Assert.Equal(TextTrimming.CharacterEllipsis, host.All<global::Avalonia.Controls.TextBlock>().Single().TextTrimming);
+    }
+
+    [AvaloniaFact]
+    public void A_stroke_with_no_width_is_drawn_1_wide_as_WinUI_s()
+    {
+        // Avalonia's shapes default to a stroke 0 wide, which draws nothing; Reactor code sets only the brush.
+        Assert.Equal(0, new AvEllipse().StrokeThickness);
+        var host = new TestHost(() => HStack(Rectangle().Stroke("Red"), Ellipse().Stroke("Red")));
+        Assert.Equal(1.0, host.All<AvRectangle>().Single().StrokeThickness);
+        Assert.Equal(1.0, host.All<AvEllipse>().Single().StrokeThickness);
     }
 
     [AvaloniaFact]

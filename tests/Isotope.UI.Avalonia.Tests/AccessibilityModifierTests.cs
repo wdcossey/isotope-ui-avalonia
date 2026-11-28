@@ -125,6 +125,22 @@ public sealed class AccessibilityModifierTests
     }
 
     [AvaloniaFact]
+    public void Removing_HelpText_from_a_command_button_leaves_a_value_something_else_wrote()
+    {
+        string? help = "mine";
+        var host = new TestHost(() =>
+        {
+            var b = Button(new Command { Label = "Save", Description = "Save the file" });
+            return help is null ? b : b.HelpText(help);
+        });
+        var button = host.Root.Child!;
+        AutomationProperties.SetHelpText(button, "someone else's");
+        help = null;
+        host.Render();
+        Assert.Equal("someone else's", AutomationProperties.GetHelpText(button));
+    }
+
+    [AvaloniaFact]
     public void Removing_HelpText_leaves_a_value_something_else_wrote()
     {
         string? help = "mine";
