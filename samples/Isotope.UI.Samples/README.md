@@ -114,8 +114,9 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 
 ### Icons
 
-- [x] The first row: a black diamond (20 by 20), a steel-blue tick (32) and a triangle in the accent colour (48), each
-  crisp at its size. **Change the colour** → the tick turns sea green; again → steel blue.
+- [x] The first row: a diamond in the text colour (20 by 20; black in a light theme, white in a dark one), a steel-blue
+  tick (32) and a triangle in the accent colour (48), each crisp at its size. **Change the colour** → the tick turns sea
+  green; again → steel blue. On Fedora 44, 2026-11-28: as described, in both the light and the dark theme.
 - [x] The second row: "Aa" in the default font, and on Windows a star outline in steel blue (a glyph of Segoe Fluent
   Icons). On Linux or macOS the star is missing, a box or another font's glyph: note which. On Windows, 2026-11-26: the
   star is centred in its box. On Fedora 44, 2026-11-28: another font's glyph shows in its place (an alien), in steel
