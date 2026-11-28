@@ -336,25 +336,6 @@
       "sha256": "1a1358595e300295f7445d082cf2f8b3b1644ec3de77a78aae4498c8c7ecdb57"
     },
     {
-      "path": "src/Reactor/Controls/Virtualization/VirtualListElement.cs",
-      "tier": 2,
-      "lastChanged": "b0d9d31776213760461e1d3e1493da57658f3cf6",
-      "transforms": [
-        "winui-usings",
-        "namespace-isotope"
-      ],
-      "sha256": "43be12a55d43deb9b5140455e5727a38d141c57bf5109e675f6eccc3c5782d07"
-    },
-    {
-      "path": "src/Reactor/Controls/Virtualization/VirtualListFactories.cs",
-      "tier": 2,
-      "lastChanged": "43bec45c7c9f761120a7d687a6ef26e4443a11e1",
-      "transforms": [
-        "namespace-isotope"
-      ],
-      "sha256": "ad7f60afab4c6514f0f05120420e0c65a33712d49cb85bc2d188213469beea45"
-    },
-    {
       "path": "src/Reactor/Core/Animation.cs",
       "tier": 1,
       "lastChanged": "ffe1de4d884d09f54a3938f04904620f8137ce9c",
