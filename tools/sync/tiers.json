@@ -257,9 +257,9 @@
       "note": "Spike A: unmodified, compiles"
     },
     {
-      "path": "src/Reactor/Controls/Virtualization/VirtualListFactories.cs",
-      "tier": 2,
-      "note": "Spike A: needs edits (1 edit lines)"
+      "glob": "src/Reactor/Controls/Virtualization/*.cs",
+      "tier": 3,
+      "note": "#121: VirtualList is our lazy stack itself (src/Isotope.UI.Avalonia/Seam/LazyStackElements.cs, Elements/Factories.LazyStack.cs), not a component over a LazyVStack; its VirtualListRef scrolls an Avalonia ItemsControl"
     },
     {
       "path": "src/Reactor/Controls/PropertyGrid/PropertyGridFactories.cs",
@@ -445,11 +445,6 @@
       "path": "src/Reactor/Core/Theme.cs",
       "tier": 2,
       "note": "Compiled since #41: ThemeRef's WinUI resolution dropped (Roslyn rules), Avalonia's in Seam/ThemeRef.Avalonia.cs; Theme's tokens as upstream's"
-    },
-    {
-      "path": "src/Reactor/Controls/Virtualization/VirtualListElement.cs",
-      "tier": 2,
-      "note": "Spike A: needs edits (5 edit lines)"
     },
     {
       "path": "src/Reactor/Core/IItemsRepeaterFactorySource.cs",

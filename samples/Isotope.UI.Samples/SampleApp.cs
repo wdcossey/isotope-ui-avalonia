@@ -42,6 +42,7 @@ public static class SampleApp
         ("Rich text", RichTextPage.Render),
         ("Icons", IconsPage.Render),
         ("Lists", ListsPage.Render),
+        ("Long lists", LongListsPage.Render),
         ("Errors", ErrorsPage.Render),
     ];
 

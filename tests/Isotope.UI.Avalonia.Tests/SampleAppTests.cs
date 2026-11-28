@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -433,8 +434,18 @@ public sealed class SampleAppTests : IDisposable
             t.InvalidateMeasure();
             return width;
         }
+        // A horizontal lazy stack's rows (#121: the Long lists page's tags) aren't cut off: they scroll into view.
+        static bool ScrollsAcross(Control c, Control root)
+        {
+            for (var v = global::Avalonia.VisualTree.VisualExtensions.GetVisualParent(c); v is not null && !ReferenceEquals(v, root); v = global::Avalonia.VisualTree.VisualExtensions.GetVisualParent(v))
+                if (v is ScrollViewer viewer)
+                    return viewer.TemplatedParent is ItemsControl list && LazyStackItemsHost.StateOf(list) is not null
+                        && viewer.HorizontalScrollBarVisibility != ScrollBarVisibility.Disabled;
+            return false;
+        }
         static IEnumerable<string> CutOff(Control root) =>
             All<Control>(root)
+                .Where(c => !ScrollsAcross(c, root))
                 .Select(c => (c, right: c.TranslatePoint(new Point(c.Bounds.Width, 0), root)?.X ?? 0))
                 .Where(x => x.right > root.Bounds.Width + 0.5)
                 .Select(x => $"{x.c.GetType().Name} ends at {x.right} of {root.Bounds.Width}")
@@ -527,6 +538,49 @@ public sealed class SampleAppTests : IDisposable
         Assert.Equal(1000, thousand.Items.Count);
         Assert.InRange(thousand.GetRealizedContainers().Count(), 1, 20);
         Save(window, "sample-lists.png");
+    }
+
+    [AvaloniaFact]
+    public void Long_lists_page_mounts_only_the_rows_in_view_scrolls_by_its_handle_and_keeps_a_star_above_the_list()
+    {
+        var (host, window) = Open();
+        var page = Page(host, "Long lists");
+        var lists = All<ItemsControl>(page).Where(c => c is not ListBox).ToList();
+        Assert.Equal(3, lists.Count);
+        var (rows, tasks, tags) = (lists[0], lists[1], lists[2]);
+        Control? RowOf(ItemsControl list, int i) => (list.ContainerFromIndex(i) as ContentPresenter)?.Content as Control;
+
+        Assert.Equal(LongListsPage.Count, rows.ItemCount);
+        Assert.InRange(LazyStackItemsHost.StateOf(rows)!.Mounted.Count, 1, 12);
+        Assert.Contains($"Showing 0 to 5 of {LongListsPage.Count:N0}, 0 starred", Texts(page)); // 190 high, rows 33 apart
+
+        Click(All<CheckBox>(RowOf(rows, 2)!).Single());
+        Assert.Contains($"Showing 0 to 5 of {LongListsPage.Count:N0}, 1 starred", Texts(page));
+        Click(Labelled<Button>(page, "End"));
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("99,999", Texts(RowOf(rows, LongListsPage.Count - 1)!));
+        Assert.Null(RowOf(rows, 2));
+        Click(Labelled<Button>(page, "Top"));
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(All<CheckBox>(RowOf(rows, 2)!).Single().IsChecked); // the star lives above the list
+
+        // A counted row keeps its count while it moves in view.
+        Click(All<Button>(RowOf(tasks, 0)!).Single());
+        Assert.Contains("counted 1", Texts(RowOf(tasks, 0)!));
+        Click(Labelled<Button>(page, "Swap the first two"));
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(["Task 2", "counted 0"], Texts(RowOf(tasks, 0)!).Take(2));
+        Assert.Equal(["Task 1", "counted 1"], Texts(RowOf(tasks, 1)!).Take(2));
+
+        Assert.Equal(LongListsPage.Tags.Length, tags.ItemCount);
+        Assert.InRange(tags.GetRealizedContainers().Count(), 1, 20);
+        Save(window, "sample-long-lists.png");
     }
 
     [AvaloniaFact]

@@ -222,6 +222,12 @@ public sealed partial class Reconciler
                 foreach (var slot in items.Slots)
                     if (slot.Control is { } item && HasConsumedContextChangedInSubtree(item)) return true;
                 return false;
+            // #121: a lazy stack's mounted rows, and the providers recorded for the rows still to mount.
+            case Avalonia.Controls.ItemsControl lazy when lazy.GetValue(ReactorAttached.StateProperty)?.LazyStack is { } rows:
+                if (rows.Context.IsStale(_contextScope)) return true;
+                foreach (var mounted in rows.Mounted.Values)
+                    if (mounted.Control is { } row && HasConsumedContextChangedInSubtree(row)) return true;
+                return false;
             default:
                 return false;
         }
@@ -352,6 +358,9 @@ public sealed partial class Reconciler
 
         /// <summary>A list box's element items, mounted as their containers are realised (#102).</summary>
         internal ListBoxItemsState? ListBoxItems;
+
+        /// <summary>A lazy stack's rows, mounted as their containers are realised (#121).</summary>
+        internal LazyStackState? LazyStack;
     }
 
     internal sealed class ReactorAttached : AvaloniaObject

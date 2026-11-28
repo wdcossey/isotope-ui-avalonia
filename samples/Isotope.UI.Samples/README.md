@@ -16,7 +16,8 @@ the first run on Linux, and the first in a real window of the **Publish** accent
 (#117). On Windows, the window and menu lines, the Lists page and the first three Basics lines last passed on
 2026-11-26 at `512633f` (#100), the Rich text and Icons pages earlier that day at `cf10271` (#73, #92), and the rest on
 2026-11-24 at `3678918` (#34), except #117's two lines, which haven't been run on Windows. macOS hasn't been run in a
-real window yet. Before a new run, clear the ticks.
+real window yet. The Long lists page (#121), and the first two window lines, which now name it, haven't been run
+in a real window. Before a new run, clear the ticks.
 
 ## Checklist
 
@@ -35,10 +36,11 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 
 ### The window and its menus
 
-- [x] The window opens titled "Isotope samples", with a menu bar (Go, View) above a list of the pages on the left, each
-  name on one line and none cut off: Basics, Buttons, Menus, Numbers, Split view, Rich text, Icons, Lists, Errors.
+- [ ] The window opens titled "Isotope samples", with a menu bar (Go, View) above a list of the pages on the left, each
+  name on one line and none cut off: Basics, Buttons, Menus, Numbers, Split view, Rich text, Icons, Lists, Long lists,
+  Errors.
   Basics is selected, and its page fills the rest of the window; no page is cut off on the right.
-- [x] Click **Go** with the mouse → its menu drops down, listing the nine pages with a radio mark on Basics.
+- [ ] Click **Go** with the mouse → its menu drops down, listing the ten pages with a radio mark on Basics.
 - [x] Choose **Go > Numbers** → Numbers is selected in the list and its page shows. Click **Buttons** in the list, then
   open **Go** again → the radio mark is on Buttons.
 - [x] Hover over the menu bar with Go open, then over View → the open menu follows the pointer. Esc or a click outside
@@ -140,6 +142,17 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   **Toggle (each tap)** → each click selects or deselects its row.
 - [x] Focus a row (click it, then the arrow keys) and press Enter or Space → "Last clicked" names it.
 - [x] The thousand rows scroll smoothly to "Row 1000" (Avalonia realises only the rows in view).
+
+### Long lists
+
+- [ ] The hundred thousand rows scroll smoothly with the mouse wheel and by dragging the scroll bar's thumb, all the way
+  to "99,999"; "Showing ... of 100,000" follows the rows in view as they scroll.
+- [ ] **Middle** → "50,000" is the first row shown; **End** → the last row, "99,999", shows at the bottom; **Top** → back
+  to "0".
+- [ ] Tick the box on a row, scroll far away and back → it is still ticked, and the line above counts it as starred.
+- [ ] **+1** on Task 1 → "counted 1". **Swap the first two** → Task 2 is first and Task 1 second, still "counted 1".
+  Scroll the tasks down past Task 1 and back → Task 1 says "counted 0" (a row out of view is unmounted).
+- [ ] The tags scroll sideways with Shift and the mouse wheel, or the horizontal scroll bar, to "tag 200".
 
 ### Errors
 

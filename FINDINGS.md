@@ -145,6 +145,63 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Lazy stacks and VirtualList (issue #121, 2026-11-28)
+
+- **What landed:** `LazyVStack`, `LazyHStack` and `VirtualList` (`LazyStackElementBase`, `LazyStackItemsHost`), as an
+  Avalonia `ItemsControl` whose template is a `ScrollViewer` over a `VirtualizingStackPanel`. A row's element is built
+  and mounted when Avalonia prepares a container for it (`PreparingContainer`, in the realisation frame #102 built:
+  providers replayed, a row that throws gets the in-tree fallback), reconciled in place on each render while it is shown,
+  and reached by the dirty path and the context check while the list's element is unchanged. `VirtualList` is the lazy
+  stack itself, not upstream's component over a `LazyVStack`; its `VirtualListRef` scrolls the `ItemsControl`
+  (`ScrollIntoView`, the scroll viewer's offset), and `OnVisibleRangeChanged` reports the first and last realised row at
+  least partly in the viewport ((-1, -1) when none is), after a scroll and after the layout that follows a render; with a
+  fixed `ItemHeight`, `ScrollToIndex` scrolls the item to the top (index × (height + spacing)), as upstream's, and a
+  scroll asked from the first render's `Ref` happens once the list is laid out. A
+  template that throws while a row is shown gets the in-tree fallback in that row, as a row whose mount throws does.
+  Spacing is a margin before every row but the first (Avalonia's virtualizing panel has
+  no `Spacing`); `ItemHeight` is a `Height` on each row, as upstream's.
+- **Recycle policy (chosen: unmount, as upstream's):** a row whose container Avalonia recycles is unmounted after the
+  layout pass, unless the pass showed it again (and at once when the list leaves the window). Avalonia recycles a moved
+  row's container too and prepares one for it in the next measure, so waiting for the end of the pass is what lets a
+  shown row that moves by key keep its controls and state. Measured (`LazyStackMeasurements.Scrolling`: 10,000 component
+  rows scrolled to the end a page at a time, headless, net10.0, three invocations of three runs): the lazy stack takes
+  1.49 to 3.23 ms a step (666 steps of 15 rows) and ends with 15 rows mounted, 10,000 cleanups run and 3.3 to 5 MiB more
+  managed memory; a list box of the same rows, which keeps every row it has shown (#102), takes 1.24 to 1.29 ms a step
+  (1,249 steps of 8) and ends with 10,000 mounted and 114.7 to 115.9 MiB. Unmounting keeps memory flat at about the same
+  scrolling cost, and matches upstream's lazy stack (it reuses a recycled row's controls for the next row, so the row's
+  state goes with it too); state that must outlive scrolling belongs above the list, as the guide says.
+- **Keyed reorders:** the rows are upstream's `ReactorRow`s, but in our own collection (`LazyStackRows`). Upstream's
+  `KeyedListDiff` moves rows one at a time, each `Move` shifting the rows between: a keyed reverse of 100,000 rows took
+  29.6 to 49.7 s (10,000: 0.31 to 0.44 s). `LazyStackRows` raises up to 64 edits one at a time (Avalonia then recycles
+  only the containers they touch) and more as one `Reset` with the same row objects, so a row still shown finds its
+  mounted control and keeps its state; the reverse is now 23.1 to 48 ms (10,000: 2.1 to 9.4 ms). A repeated key is
+  made distinct by its occurrence, so the second "a" is matched with the last render's second "a"; null and repeated
+  keys are still reported as upstream reports them (`KeyedListDiff.SeedKeys`). A positional `VirtualList` (no key
+  function) whose count changes adds or takes rows at the end with no keys to build.
+- **Measured** (`LazyStackMeasurements.Long_list`: rows of two text blocks, 300-high list, headless, net10.0, three
+  invocations of three runs): 100,000 rows of a `LazyVStack` mount in 25.3 to 64.6 ms, show in 6.6 to 27.7 ms (15 rows
+  built and mounted), re-render with the same keys in 2.5 to 3.7 ms, update every shown row in 2.6 to 3.5 ms, reverse by
+  key in 31.5 to 48 ms and take an item at the end in 8.9 to 20.5 ms. A keyed `VirtualList` is about the same (mount 14
+  to 65.3 ms, show 6.2 to 48.3 ms, reverse 23.1 to 44.7 ms); a positional one re-renders in 0.1 to 0.2 ms and grows by
+  one in 0.5 to 1.1 ms (12 to 41.6 ms before it took the end directly). 10,000 rows mount in 1.5 to 13.2 ms and show in
+  5.8 to 9.6 ms, except a `LazyVStack`'s first run in each invocation (JIT): mount 63.4 to 63.8 ms, show 422 to 431 ms.
+- **Unlike upstream:** `VirtualList` returns a `VirtualListElement` (upstream: a `ComponentElement<VirtualListElement>`
+  keyed by its count, so a new count remounted the list); `VirtualListRef.Repeater` is `ItemsControl`; `EstimatedItemSize` and
+  `estimatedItemHeight` are kept but unused (Avalonia estimates from the rows it has measured), so Reactor's positional
+  `VirtualList` arguments after it keep their meaning; `viewBuilder` is `itemTemplate` and the records' `Items` and `ViewBuilder` are `ItemsSource` and
+  `ItemTemplate`, as `ListBox<T>`'s. Upstream's `VirtualListElement.cs` and `VirtualListFactories.cs` are tier 3 now.
+- **Samples migration** (`node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline`, upstream
+  561c5573; before is main `8406fe8`): ISOMIG012 87 → 78 (`VirtualList` 7, `LazyVStack` 2), compile errors after the
+  fixes 2,847 → 2,838 and diagnostics left 952 → 943. Files that build stay 113.
+- **Tests:** library 1,388 → 1,418 on each framework (28 new, 2 measurements); 37 deliberate breaks each turned a new
+  test red, and one didn't (taking a row out of its container when the list is unmounted: Avalonia clears the containers
+  itself when the items go; kept anyway). Four tests had to be made stronger first: a row that throws in a component's render is that component's
+  error, so the row throws in a setter; a reorder's shown rows were all in the unchanged prefix; repeats that didn't
+  move matched anyway; upstream's diagnostics report a repeated key once whatever the render does, so the test counts the
+  key reads instead). The sample app has a Long lists page, with checklist lines not yet run in a real window.
+- **Not done:** focus in a row is lost when its container is recycled, by a scroll or a keyed move, as in a list box
+  (#102); no enter or move animations (upstream's `Animate` transactions); no `ItemsRepeater` with a custom layout.
+
 ## Next controls and members by migration count (issue #115, 2026-11-28)
 
 - **Picked by count** (`node tools/migration/measure-samples.mjs` on main `7768e7c`): the ISOMIG013 names with an

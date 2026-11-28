@@ -449,7 +449,6 @@
       "replace": "",
       "why": "WinUI and Composition namespace imports: the names they brought in come from global aliases onto Avalonia types (Seam/GlobalUsings.cs) or from the rules below.",
       "files": [
-        "src/Reactor/Controls/Virtualization/VirtualListElement.cs",
         "src/Reactor/Core/BackdropKind.cs",
         "src/Reactor/Core/ChangeEchoSuppressor.cs",
         "src/Reactor/Core/ChildCollection.cs",

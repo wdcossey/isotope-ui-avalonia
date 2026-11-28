@@ -57,8 +57,6 @@
     {"factory": "InterspersedGrid", "status": "not-ported", "alternative": "Not in Isotope yet: use a Grid."},
     {"factory": "ItemsRepeater", "status": "not-ported", "alternative": "Not in Isotope yet: use a ListBox, or a VStack of items."},
     {"factory": "ItemsView", "status": "not-ported", "alternative": "Not in Isotope yet: use a ListBox."},
-    {"factory": "LazyHStack", "status": "not-ported", "alternative": "Not in Isotope yet: use an HStack, or a ListBox for virtualisation."},
-    {"factory": "LazyVStack", "status": "not-ported", "alternative": "Not in Isotope yet: use a VStack, or a ListBox for virtualisation."},
     {"factory": "Line", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: Line)."},
     {"factory": "LocaleProvider", "status": "not-ported", "alternative": "Not in Isotope yet."},
     {"factory": "MenuFlyout", "status": "not-ported", "alternative": "Not in Isotope yet: use .ContextFlyout(MenuItems(...)) on the element."},
@@ -75,7 +73,6 @@
     {"factory": "Thick", "status": "not-ported", "alternative": "Not in Isotope yet: use new Thickness(...) (Avalonia)."},
     {"factory": "ToggleSplitButton", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: ToggleSplitButton)."},
     {"factory": "UniformGrid", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: UniformGrid)."},
-    {"factory": "VirtualList", "status": "not-ported", "alternative": "Not in Isotope yet: use a ListBox (virtualised)."},
     {"factory": "WrapGrid", "status": "not-ported", "alternative": "Not in Isotope yet: use WrapPanel."}
   ]
 }
