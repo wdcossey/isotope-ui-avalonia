@@ -145,6 +145,54 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Next controls and members by migration count (issue #115, 2026-11-28)
+
+- **Picked by count** (`node tools/migration/measure-samples.mjs` on main `7768e7c`): the ISOMIG013 names with an
+  Avalonia 12 counterpart, `FullDescription` 46, `Set` 30, `AutomationId` 19, `Landmark` 6, `AccentButton` 5,
+  `AccessibilityHidden` 4, `LiveRegion` 4 and `PlaceholderText` 4, and the ISOMIG012 shapes `Rectangle` 6 and `Ellipse` 1.
+- **What landed:**
+  - Accessibility modifiers on Avalonia's `AutomationProperties`: `AutomationId`, `HelpText`, `LandmarkType`,
+    `LiveSetting` (polite by default) and `AccessibilityView`, with Reactor's `AccessibilityHidden()` kept as its
+    shortcut. Reactor's `FullDescription`, `Landmark` and `LiveRegion` are `applied` renames, and WinUI's
+    `AutomationLandmarkType`, `AutomationLiveSetting` and `AccessibilityView` map to Avalonia's. On a button with a
+    command, `HelpText` wins over the command's description, which comes back when it goes.
+  - `.Set(Action<TControl>)` on the 31 built-in records that carry `Setters`, the two shapes, and a list box (typed too):
+    each runs after the mount and every update, after the record's members, inside the echo-suppression scope. As
+    upstream's, the modifiers are written after it: all on the mount, a changed one on an update.
+  - `AccentButton()`: the Fluent theme's `accent` style class (Avalonia.Themes.Fluent 12.1.6 has it; it has no subtle
+    class, measured by the strings in its assembly).
+  - `Rectangle()` and `Ellipse()` (Avalonia's `Shapes`) with `Fill`, `Stroke`, `StrokeThickness` and a rectangle's
+    `RadiusX` and `RadiusY`, generated descriptors, and skip arms over their members. A stroke is 1 wide unless set, as
+    WinUI's (Avalonia's default is 0); with no stroke the width stays 0, since Avalonia's shapes shrink their geometry
+    by half the width either way (a filled 32 by 32 rectangle 1 wide is drawn 31 by 31, measured headless).
+  - `PlaceholderText` modifiers on a text box, a combo box and a numeric box.
+- **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline`,
+  upstream 561c5573; before is main `7768e7c`, after this branch, both measured in the worktree; `--check` passes):
+
+  | | main | #115 |
+  |---|---|---|
+  | Files that build | 108 | 113 |
+  | Compile errors | 2,896 | 2,847 |
+  | Projects that build | 2 | 2 |
+  | Migration diagnostics left | 1,090 | 952 |
+  | ISOMIG012 (controls not ported) | 94 | 87 |
+  | ISOMIG013 (members and modifiers Isotope lacks) | 402 | 279 |
+  | ISOMIG016 (WinUI names not in the table) | 55 | 47 |
+
+  - ISOMIG013 lost 125 to these names and gained 3 that code compiling further now shows (`OnMount` +2, `IsTabStop` +1);
+    `Fill` 2 and `PlaceholderText` 1 are left on receivers that aren't shapes or inputs. ISOMIG016 lost the 8 WinUI
+    automation enum members. No file that built before the fixes fails after them.
+- **Left out, with their ISOMIG013 counts after:** `Backdrop` 18 (WinUI's Mica and acrylic; Avalonia's is the window's
+  `TransparencyLevelHint`), `Resources` 15 and `ApplyStyle` beyond text blocks (per-control resource overrides and
+  keyed styles need a design decision), `Header` 15 (Avalonia's TextBox, ComboBox and Slider have none), `Ref` 14 and
+  `OnMount` 14 (element references and mount callbacks), `SubtleButton` 14 (no Fluent counterpart), `IsClosable` 11
+  (Avalonia's TabItem has none), `Click` 9 (Reactor's callback modifier without `On`), `StepFrequency` 7 (Avalonia's
+  Slider has `TickFrequency` with `IsSnapToTickEnabled`, not a step), and the WinUI-only animation and layout names
+  (`ConnectedAnimation` 6, `LayoutAnimation` 5, `RelativePanel` 5, `HorizontalScrollMode` 5). Next in ISOMIG012:
+  `CommandHost` 7, `VirtualList` 7, `GridView` 6, `NavigationHost` 5, `PivotItem` 5 and `PasswordBox` 4.
+- **Tests:** library 1,327 → 1,388 on each framework, migration 57 → 60; each new one proven to fail with its behaviour
+  broken.
+
 ## Lazy list box items (issue #102, 2026-11-28)
 
 - **What landed:** a list box's element items are mounted as Avalonia realises their containers (`ListBoxItemsHost`): the
