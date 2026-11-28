@@ -37,12 +37,15 @@ public sealed class AccentAndPlaceholderTests
     public void AccentButton_leaves_the_button_s_other_classes_alone()
     {
         var accent = true;
-        var host = new TestHost(() => (accent ? Button("Save").AccentButton() : Button("Save")).Set(b => b.Classes.Add("mine")));
+        var host = new TestHost(() => accent ? Button("Save").AccentButton() : Button("Save"));
         var button = Assert.IsType<AvButton>(host.Root.Child);
-        Assert.Equal(["accent", "mine"], button.Classes.OrderBy(c => c));
+        button.Classes.Add("mine"); // a class the app gave the control itself
         accent = false;
         host.Render();
         Assert.Equal(["mine"], button.Classes);
+        accent = true;
+        host.Render();
+        Assert.Equal(["accent", "mine"], button.Classes.OrderBy(c => c));
     }
 
     [AvaloniaFact]
