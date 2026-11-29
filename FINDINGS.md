@@ -149,23 +149,25 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 
 - **What landed:** `.AccentButton(AccentButtonLook.Brushes)` sets the accent look on the button itself, for any theme;
   `.AccentButton()` and `AccentButtonLook.ThemeClass` keep #115's Fluent `accent` class. `ReactorApp.AccentButtonLook`
-  is the look `.AccentButton()` gives when none is named (read when the element is built; the class by default).
+  is the look `.AccentButton()` gives when none is named before it (the class by default); changing it renders every
+  host's whole tree once (as `Theme.NotifyResourcesChanged()`), so memoized components follow.
 - **How:** each state's brush is a theme token (WinUI's AccentButtonStyle resources: `Theme.Accent`, `AccentSecondary`
   on pointer-over, `AccentTertiary` pressed, `AccentDisabled`, and the text-on-accent foregrounds), bound on a holder
-  object with the reconciler's theme bindings, so it follows the button's theme variant, resources and contrast. Styles
-  added to the button (marked by a class, so a button inside it isn't reached) point the template's
-  `PART_ContentPresenter` at them for `:pointerover`, `:pressed` and `:disabled`, and win over the theme's own button
-  styles, being nearer the button. A template whose presenter has another name keeps the normal brushes in every state.
-- **An element's own background, measured:** with the brushes, a brush the element sets (`.Background(Brushes.Red)`)
-  wins at rest, but a token it binds (`.Background(Theme.CardBackground)`, style priority) is covered by the accent; the
-  Fluent class covers both (it sets its template's presenter). The border is clear in every state: WinUI's elevation
-  border is a gradient, which the colour tokens can't give.
+  object with the reconciler's theme bindings, so it follows the button's theme variant, resources and contrast, and a
+  resource-refresh pass. Styles added to the button (marked by a class of its own, so no button inside it is reached)
+  set the template's `PART_ContentPresenter` at rest and for `:pointerover`, `:pressed` and `:disabled`, as the Fluent
+  accent class does with its resources. So, like the class, they cover a background, foreground or border the element
+  sets itself (a brush or a token) in every state (measured: both looks). A token that resolves to nothing leaves the
+  theme's brush. The border is clear in every state: WinUI's elevation border is a gradient, which the colour tokens
+  can't give. A template whose presenter has another name doesn't show them.
+- **Cost, measured:** 500 shown buttons (headless, mount, layout and render, 3 rounds of each): the brushes 265–351 ms,
+  the class 193–245 ms, plain buttons 217–243 ms (leaving out plain's first round, 618 ms, the JIT warm-up). Each brushes button has its own small `Styles`.
 - **Decided here, for the developer to confirm:** the setting lives both per button and app-wide, and the default stays
   the class (current behaviour).
-- **Tests:** library 1,427 → 1,434 (headless, under the Fluent theme: each state's brush, the theme variant, swapping the
-  looks, a resource refresh, an element's own background, a look named before, the app-wide default); 7 deliberate
-  breaks each turned a test red. Not run under another theme: the tests' app
-  has only the Fluent theme.
+- **Tests:** library 1,427 → 1,435 (headless, under the Fluent theme: each state's brush, the theme variant, swapping the
+  looks, a resource refresh, an element's own background under both looks, a look named before, the app-wide default
+  and changing it under a memoized component); 9 deliberate breaks each turned a test red. Not run under another theme:
+  the tests' app has only the Fluent theme.
 
 ## The monochrome bitmap icon's edges (issue #98, 2026-11-29)
 
