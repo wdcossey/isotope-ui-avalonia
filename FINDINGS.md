@@ -203,7 +203,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   The flat and nested shapes are unchanged (one measure per leaf before and after).
 - **What's left:** a change still costs the panel a pass over every Yoga node (11 ms for 1,000 leaves wrapped, 20 ms
   flat, against 1.2 ms for Avalonia's panels), now with no child measures in it. Not part of #133.
-- **Tests:** library 1,449 → 1,456 (`FlexPanelMeasureTests`: one measure each and only the changed child after, a
+- **Tests:** library 1,452 → 1,459 (`FlexPanelMeasureTests`: one measure each and only the changed child after, a
   text that grows widens its slot and moves the next item, one that outgrows its line moves to the next, a basis and a
   stretch below the child's size measure at that size, a child Yoga sizes without asking keeps its measure, a nested
   panel's growing leaf, margins). Breaks: never answering from the size failed 4 tests; not checking the width, or the
@@ -234,6 +234,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Tests:** library 1,440 → 1,446 (a switch before a host that rendered is first shown; a switch while out of the tree; an event's stale values; a memoized component's resolved brush follows a switch both ways, with one render each; a change
   that keeps the contrast renders nothing; the host watches only while in a visual tree and stops when disposed); 7
   deliberate breaks each turned tests red.
+- **In the sample app (2026-11-29, at the developer's request):** a Theme page shows the three ways a page follows the
+  theme (the hooks' readout, a card of bound tokens, and a memoized component's accent resolved in its render), and the
+  View menu switches the app between the system's theme, light and dark (`Application.RequestedThemeVariant`, set in an
+  effect of the chosen state). Headless tests choose each theme from the menu and fake a contrast switch on the app's
+  own host; high contrast and the accent colour in a real window are checklist lines.
 
 ## A list box that mounts every item (issue #120, 2026-11-29)
 
@@ -285,6 +290,10 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   looks, a resource refresh, an element's own background under both looks, a look named before, the app-wide default
   and changing it under a memoized component); 9 deliberate breaks each turned a test red. Not run under another theme:
   the tests' app has only the Fluent theme.
+- **In the sample app (2026-11-29):** the Buttons page's **Send** is the brushes look beside **Publish**, the class.
+  They aren't one colour: the brushes are the accent tokens, WinUI's accent fill (Reactor's look), which follows the
+  theme, and the Fluent class keeps its own accent. Measured headless with the default accent: the class `#0078D7`
+  with white text in both themes; the brushes `#00589E` with white text in light, `#64BBFF` with black text in dark.
 
 ## The two one-off test failures (issues #85 and #89, 2026-11-29)
 
