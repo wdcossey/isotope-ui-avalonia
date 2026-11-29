@@ -282,6 +282,49 @@ public class RenameTests
     }
 
     [Fact]
+    public void Isotope_only_members_are_not_reported_even_when_the_lookup_finds_them()
+    {
+        // MountAllItems (#120) is Isotope's own: Reactor never had it, so there is nothing to rewrite. Given a Reactor
+        // name, as a lookup by its own name would find it, the entry is still left alone.
+        const string code = Usings + """
+            static class C
+            {
+                public static Element[] Render() =>
+                [
+                    ListBox(new[] { "a" }).MountAllItems(),
+                    ListBox(new[] { "a" }) with { MountAllItems = true },
+                    new ListBoxElement(new object[] { "a" }) { MountAllItems = true },
+                ];
+            }
+            """;
+        Assert.Empty(Migrate.Errors(code));
+        Assert.Empty(Migrate.Analyze(code));
+        var found = Migrate.WithRenames(t =>
+        {
+            foreach (var m in t.Members.Where(m => m.Kind == "isotope-only")) m.Reactor = m.Avalonia[0];
+        });
+        Assert.Contains(found.Renames.Members, m => m.Kind == "isotope-only" && m.Reactor == "MountAllItems");
+        Assert.Empty(Migrate.Analyze(code, found).Describe());
+        // A named argument the record's constructor lacks goes through the analyzer's constructor path: left alone too.
+        const string named = Usings + """
+            static class C
+            {
+                public static Element Render() => new ListBoxElement(new object[] { "a" }, MountAllItems: true);
+            }
+            """;
+        Assert.Empty(Migrate.Analyze(named, found).Describe());
+    }
+
+    [Fact]
+    public void A_null_reactor_name_is_refused_unless_the_member_is_Isotope_only()
+    {
+        var json = MigrationTables.Resource("renames.json")
+            .Replace("\"reactor\": \"Header\", \"avalonia\": null, \"kind\": \"removed\"", "\"reactor\": null, \"avalonia\": null, \"kind\": \"removed\"");
+        Assert.NotEqual(MigrationTables.Resource("renames.json"), json);
+        Assert.Throws<FormatException>(() => RenameTable.Parse(json));
+    }
+
+    [Fact]
     public void Renamed_factory_parameters_take_Avalonia_names()
     {
         const string reactor = Usings + """

@@ -337,7 +337,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 var parameter = arg.NameColon.Name.Identifier.ValueText;
                 if (ctors.Any(c => c.Parameters.Any(p => p.Name == parameter))) continue;
                 var entry = FindMember(type, parameter, out var record);
-                if (entry is null || entry.Kind == "kept") continue;
+                if (entry is null || entry.Kind is "kept" or "isotope-only") continue;
                 if (entry.Kind == "removed")
                 {
                     Report(ctx, Rules.NameRemoved, arg.NameColon.Name.GetLocation(), args: ["Member", record + "." + parameter, entry.Note ?? ""]);
@@ -434,7 +434,8 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             var entry = FindMember(type, member, out var record);
             if (entry is not null)
             {
-                if (entry.Kind == "kept") return;
+                // Nothing to rewrite: a kept member has Reactor's name, and an Isotope-only one (#120) is already Isotope's.
+                if (entry.Kind is "kept" or "isotope-only") return;
                 if (entry.Kind == "removed")
                 {
                     // No counterpart (IsTextSelectionEnabled, #65): say what to do instead.

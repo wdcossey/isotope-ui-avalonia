@@ -67,11 +67,14 @@ internal sealed class RenameTable
                 null => [], // a removed member (kind "removed", #65)
                 _ => throw new FormatException("renames.json: members[].avalonia is a string, an array or null."),
             };
+            var kind = Str(m, "kind")!;
+            // Only an Isotope-only member has no Reactor name (#120); "" matches no identifier, so FindMember never finds it.
+            var reactor = Str(m, "reactor");
+            if (reactor is null && kind != "isotope-only")
+                throw new FormatException("renames.json: members[].reactor is null only for an isotope-only member.");
             t.Members.Add(new MemberEntry
             {
-                // An isotope-only member has no Reactor name (#120): "" matches no identifier, so the analyzer leaves it alone.
-                Record = Str(m, "record")!, Reactor = Str(m, "reactor") ?? "", Avalonia = avalonia,
-                Kind = Str(m, "kind")!, Note = Str(m, "note"),
+                Record = Str(m, "record")!, Reactor = reactor ?? "", Avalonia = avalonia, Kind = kind, Note = Str(m, "note"),
             });
         }
         foreach (var p in Arr(root, "parameters").Select(o => Obj(o, "parameters")))

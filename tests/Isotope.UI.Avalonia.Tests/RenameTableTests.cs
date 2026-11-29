@@ -26,7 +26,7 @@ public class RenameTableTests
         {
             var record = Record(table.IsotopeName(recordName));
             var control = Control(controlName);
-            var kept = table.Members.Where(m => m.Record == recordName && m.Kind is "kept" or "isotope-only").Select(m => m.Avalonia[0]).ToHashSet();
+            var kept = table.Members.Where(m => m.Record == recordName && m.Kind is "kept" or "isotope-only").SelectMany(m => m.Avalonia).ToHashSet();
             // An Avalonia name is Avalonia's, not Isotope's own.
             foreach (var own in table.Members.Where(m => m.Record == recordName && m.Kind == "isotope-only" && m.Avalonia.Length == 1))
                 if (IsAvaloniaName(own.Avalonia[0], control))
@@ -71,33 +71,34 @@ public class RenameTableTests
         var problems = new List<string>();
         foreach (var entry in table.Members)
         {
+            var label = entry.Record + "." + (entry.Reactor ?? string.Join(",", entry.Avalonia));
             if (entry.Kind is not ("rename" or "shape" or "kept" or "removed" or "isotope-only"))
-                problems.Add($"{entry.Record}.{entry.Reactor}: kind '{entry.Kind}' is not rename, shape, kept, removed or isotope-only");
+                problems.Add($"{label}: kind '{entry.Kind}' is not rename, shape, kept, removed or isotope-only");
             // Only an Isotope-only member has no Reactor name: Reactor never had it, so a migration has nothing to rewrite.
             if ((entry.Reactor is null) != (entry.Kind == "isotope-only"))
-                problems.Add($"{entry.Record}.{entry.Reactor ?? string.Join(",", entry.Avalonia)}: an isotope-only member, and only one, has no Reactor name");
+                problems.Add($"{label}: an isotope-only member, and only one, has no Reactor name");
             if (entry.Kind == "isotope-only" && (entry.Avalonia.Length != 1 || entry.Note is null))
-                problems.Add($"{entry.Record}.{string.Join(",", entry.Avalonia)}: an isotope-only member names one member and says what it does (note)");
+                problems.Add($"{label}: an isotope-only member names one member and says what it does (note)");
             if (!table.Records.ContainsKey(entry.Record))
             {
-                problems.Add($"{entry.Record}.{entry.Reactor}: {entry.Record} is not in the table's records");
+                problems.Add($"{label}: {entry.Record} is not in the table's records");
                 continue;
             }
             if (entry.Kind == "rename" && (entry.Avalonia.Length != 1 || entry.Avalonia[0] == entry.Reactor))
-                problems.Add($"{entry.Record}.{entry.Reactor}: a rename names one other member");
+                problems.Add($"{label}: a rename names one other member");
             if (entry.Kind == "kept" && (entry.Avalonia.Length != 1 || entry.Avalonia[0] != entry.Reactor || entry.Note is null))
-                problems.Add($"{entry.Record}.{entry.Reactor}: a kept member keeps its name and says why (note)");
+                problems.Add($"{label}: a kept member keeps its name and says why (note)");
             if (entry.Kind == "removed" && (entry.Avalonia.Length != 0 || entry.Note is null))
-                problems.Add($"{entry.Record}.{entry.Reactor}: a removed member names no member and says what to do instead (note)");
+                problems.Add($"{label}: a removed member names no member and says what to do instead (note)");
             if (entry.Kind != "removed" && entry.Avalonia.Length == 0)
-                problems.Add($"{entry.Record}.{entry.Reactor}: only a removed member has no avalonia name");
+                problems.Add($"{label}: only a removed member has no avalonia name");
             if (entry.Kind == "shape" && entry.Note is null)
-                problems.Add($"{entry.Record}.{entry.Reactor}: a shape change says what changed (note)");
+                problems.Add($"{label}: a shape change says what changed (note)");
             var members = Members(Record(table.IsotopeName(entry.Record))).ToHashSet();
             if (entry.Kind == "removed" && members.Contains(entry.Reactor!))
-                problems.Add($"{entry.Record}.{entry.Reactor}: removed in the table, but {entry.Record} has it");
+                problems.Add($"{label}: removed in the table, but {entry.Record} has it");
             foreach (var name in entry.Avalonia.Where(n => !members.Contains(n)))
-                problems.Add($"{entry.Record}.{entry.Reactor}: {entry.Record} has no member {name}");
+                problems.Add($"{label}: {entry.Record} has no member {name}");
         }
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
