@@ -19,10 +19,11 @@
 //     invalidated; a panel re-measured on its own keeps its last mode, for itself and the children it measures. The
 //     modes themselves are upstream's: the probe still runs under the outer's mode (issue 1 of #9), and here its
 //     result can't depend on it (it measures at an unbounded height, or at 0).
-//   • A child the min-content probe measured unconstrained (#133): Avalonia keeps one measure per control, so each size
-//     Yoga asked for besides was a full measure, every pass, and a child left measured at exactly its own width hid its
-//     growth behind the clamp (WinUI doesn't clamp). While such a child is still measured unconstrained and Yoga offers
-//     at least its size, the bridge and the final sweep answer with that size and leave it measured unconstrained.
+//   • Reusing a child's last measure (#133): Avalonia keeps one measure per control, so each size Yoga asked for was a
+//     full measure, every pass, and a child left measured at exactly its own width hid its growth behind the clamp
+//     (WinUI doesn't clamp). For content that can't get narrower, the size its last measure gave answers the probe,
+//     the bridge and the final sweep when it holds for the offer (see _contentSized), so the child stays measured at
+//     the larger constraint.
 // Avalonia's Measure/DesiredSize/Arrange include the child's Margin exactly as WinUI's do, so the margin
 // arithmetic is unchanged.
 
@@ -169,6 +170,8 @@ public class FlexPanel : Panel
         _nodeCache.Clear();
         _attachedCache.Clear();
         _ambientDependents.Clear();
+        _lastConstraint.Clear();
+        _contentSized.Clear();
         LeaveAmbientPanel();
         (_ambientPanel, _ambientSlot, _ambientMode) = (null, null, null);
         (_ambientWantsContent, _ambientSensitive) = (false, false);
@@ -248,7 +251,7 @@ public class FlexPanel : Panel
         if (sweep) DropStaleNestedMeasures(child, WantsContent(_outerYogaHeightMode));
         var (prevPanel, prevSlot) = (s_outerPanel, s_outerSlot);
         (s_outerPanel, s_outerSlot) = (this, child);
-        try { child.Measure(constraint); }
+        try { MeasureChild(child, constraint); }
         finally { (s_outerPanel, s_outerSlot) = (prevPanel, prevSlot); }
         if (sweep && DependsOnMode(child)) _sweptSensitive = true;
     }
@@ -280,31 +283,42 @@ public class FlexPanel : Panel
     private bool _arranging;
     private readonly HashSet<Control> _measuredThisPass = new();
 
-    // Not upstream's (#133): the children this pass's min-content probe measured unconstrained, whose content can't get
-    // narrower and holds no FlexPanel. Avalonia keeps one measure per control, at the last constraint, so each other
-    // size Yoga asked for (at most the panel's width, then exactly the child's own) was a full measure, every pass; and
-    // a child left measured at exactly its own width reported the same clamped size when its content grew, so the panel
-    // never heard of it (a longer text stayed cut off in a wrapped row). While such a child is still measured
-    // unconstrained (in the set until this pass measures it at another size) and Yoga offers at least its size, its
-    // answer is that size: the child stays measured unconstrained,
-    // Avalonia skips the measures, and a change in its size reaches the panel. Content that can't shrink has the same
-    // size at any width it fits in (the probe's own assumption, #15); a FlexPanel inside is left out, as its size
-    // depends on the outer Yoga mode (#9).
-    private readonly HashSet<Control> _natural = new();
+    // Not upstream's (#133). Avalonia keeps one measure per control, at the last constraint, so each size Yoga asked a
+    // wrapped child for (unconstrained for the min-content probe, at most the panel's width, exactly its own width) was a
+    // full measure, every pass; and a child left measured at exactly its own width reported the same clamped size when
+    // its content grew, so the panel never heard of it (a longer text stayed cut off). So for a child whose content
+    // can't get narrower and holds no FlexPanel (the probe's test, #15; a nested panel's size depends on the outer's
+    // Yoga mode, #9), the size its last measure gave answers an offer it would give the same size for:
+    //   • on an axis that measure left open, an offer left open too (an unconstrained size says nothing of a finite
+    //     offer: a control can take a finite space whole and report 0 unconstrained);
+    //   • on an axis it bounded, a size below the bound (one that fills it, as a chart does, is always measured
+    //     again) and an offer of at least that size.
+    // Avalonia then skips the measures, the child stays measured at the larger constraint rather than its own size, and
+    // a change in its size reaches the panel. Known limit, as before: a child offered less than its size (a basis below
+    // it, a stretch to a shorter line, a text wider than the panel) is measured at that size and clamped to it, so its
+    // growth is hidden until something else lays the panel out.
+    private readonly HashSet<Control> _contentSized = new(); // this pass's, from the probe
+    private readonly Dictionary<Control, Size> _lastConstraint = new(); // what this panel last measured each child at
 
-    // A child's size from its unconstrained measure, when it holds for what Yoga asks (see _natural).
-    private bool TryNatural(Control child, float w, YogaMeasureMode wMode, float h, YogaMeasureMode hMode, out YogaSize size)
+    private void MeasureChild(Control child, Size constraint)
     {
-        size = default;
-        if (!_natural.Contains(child) || !child.IsMeasureValid) return false;
-        var m = child.Margin;
-        var natural = new Size(Math.Max(0, child.DesiredSize.Width - m.Left - m.Right), Math.Max(0, child.DesiredSize.Height - m.Top - m.Bottom));
-        // Yoga works in floats on a pixel grid: a hundredth below the natural size still fits.
-        const double Slack = 0.01;
-        if (wMode != YogaMeasureMode.Undefined && w < natural.Width - Slack) return false;
-        if (hMode != YogaMeasureMode.Undefined && h < natural.Height - Slack) return false;
-        size = new YogaSize(wMode == YogaMeasureMode.Exactly ? w : (float)natural.Width, hMode == YogaMeasureMode.Exactly ? h : (float)natural.Height);
-        return true;
+        _lastConstraint[child] = constraint;
+        child.Measure(constraint);
+    }
+
+    // Whether the child's last measure holds for an offer (margins in, infinity on an open axis); see _contentSized.
+    private bool TryReuse(Control child, Size offer, out Size size)
+    {
+        size = child.DesiredSize;
+        if (!child.IsMeasureValid || !_lastConstraint.TryGetValue(child, out var last)) return false;
+        return Holds(last.Width, size.Width, offer.Width) && Holds(last.Height, size.Height, offer.Height);
+
+        static bool Holds(double bound, double size, double offer)
+        {
+            const double Slack = 0.01; // Yoga works in floats on a pixel grid
+            if (double.IsPositiveInfinity(bound)) return double.IsPositiveInfinity(offer);
+            return size < bound - Slack && offer >= size - Slack;
+        }
     }
 
     [ThreadStatic] private static YogaMeasureMode? _outerYogaHeightMode;
@@ -337,7 +351,7 @@ public class FlexPanel : Panel
     {
         SyncPointScaleLazy();
         _measuredThisPass.Clear();
-        _natural.Clear();
+        _contentSized.Clear();
         _sweptSensitive = false;
         SyncYogaTree();
         SetRootConstraints();
@@ -382,11 +396,10 @@ public class FlexPanel : Panel
             {
                 var layout = new ChildLayout { X = childNode.LayoutX, Y = childNode.LayoutY, Width = childNode.LayoutWidth, Height = childNode.LayoutHeight };
                 _cachedChildLayouts.Add(layout);
-                if (!_measuredThisPass.Contains(child) && !TryNatural(child, layout.Width, YogaMeasureMode.Exactly, layout.Height, YogaMeasureMode.Exactly, out _))
-                {
-                    var m = child.Margin;
-                    MeasureAsSlot(child, new Size(Math.Max(0, layout.Width + m.Left + m.Right), Math.Max(0, layout.Height + m.Top + m.Bottom)), sweep: true);
-                }
+                var m = child.Margin;
+                var slot = new Size(Math.Max(0, layout.Width + m.Left + m.Right), Math.Max(0, layout.Height + m.Top + m.Bottom));
+                if (!_measuredThisPass.Contains(child) && !(_contentSized.Contains(child) && TryReuse(child, slot, out _)))
+                    MeasureAsSlot(child, slot, sweep: true);
             }
             else _cachedChildLayouts.Add(default);
         }
@@ -466,6 +479,7 @@ public class FlexPanel : Panel
             _nodeCache.Remove(el);
             _attachedCache.Remove(el);
             _ambientDependents.Remove(el);
+            _lastConstraint.Remove(el);
         }
 
         for (int i = 0; i < Children.Count; i++)
@@ -489,20 +503,24 @@ public class FlexPanel : Panel
                         if (hMode == YogaMeasureMode.Exactly) aOutH = (float)h;
                         return new YogaSize(Math.Max(0, aOutW), Math.Max(0, aOutH));
                     }
-                    if (panel.TryNatural(capturedChild, w, wMode, h, hMode, out var natural))
-                    {
-                        panel._measuredThisPass.Add(capturedChild);
-                        return natural;
-                    }
                     var constraintW = wMode == YogaMeasureMode.Undefined ? double.PositiveInfinity : Math.Max(0, w + mH);
                     var constraintH = hMode == YogaMeasureMode.Undefined ? double.PositiveInfinity : Math.Max(0, h + mV);
+                    if (panel._contentSized.Contains(capturedChild) && panel.TryReuse(capturedChild, new Size(constraintW, constraintH), out var reused))
+                    {
+                        // #133: the size its last measure gave, within what Yoga offered.
+                        panel._measuredThisPass.Add(capturedChild);
+                        var rW = (float)Math.Max(0, reused.Width - mH);
+                        var rH = (float)Math.Max(0, reused.Height - mV);
+                        rW = wMode == YogaMeasureMode.Exactly ? w : wMode == YogaMeasureMode.AtMost ? Math.Min(rW, w) : rW;
+                        rH = hMode == YogaMeasureMode.Exactly ? h : hMode == YogaMeasureMode.AtMost ? Math.Min(rH, h) : rH;
+                        return new YogaSize(Math.Max(0, rW), Math.Max(0, rH));
+                    }
                     var prevYogaH = _outerYogaHeightMode;
                     var (prevPanel, prevSlot) = (s_outerPanel, s_outerSlot);
-                    panel._natural.Remove(capturedChild); // measured at another size now (#133)
                     panel.DropStaleNestedMeasures(capturedChild, WantsContent(hMode));
                     _outerYogaHeightMode = hMode;
                     (s_outerPanel, s_outerSlot) = (panel, capturedChild);
-                    try { capturedChild.Measure(new Size(constraintW, constraintH)); }
+                    try { panel.MeasureChild(capturedChild, new Size(constraintW, constraintH)); }
                     finally { _outerYogaHeightMode = prevYogaH; (s_outerPanel, s_outerSlot) = (prevPanel, prevSlot); }
                     panel._measuredThisPass.Add(capturedChild);
                     var outW = (float)(capturedChild.DesiredSize.Width - mH);
@@ -602,12 +620,18 @@ public class FlexPanel : Panel
         {
             // Scanned before and after the unconstrained measure: before, so content that can shrink costs no extra
             // measure once its templates are applied; after, since the first measure applies them.
-            if (!CanShrink(el, out _))
+            if (!CanShrink(el, out var holdsFlexPanel))
             {
-                MeasureAsSlot(el, Size.Infinity);
-                if (!CanShrink(el, out var holdsFlexPanel))
+                // #133: the size a measure this panel gave it still holds unconstrained (see _contentSized).
+                if (!holdsFlexPanel && TryReuse(el, Size.Infinity, out var size))
                 {
-                    if (!holdsFlexPanel) _natural.Add(el); // #133
+                    _contentSized.Add(el);
+                    return isWidth ? Math.Max(0, size.Width - mH) : Math.Max(0, size.Height - mV);
+                }
+                MeasureAsSlot(el, Size.Infinity);
+                if (!CanShrink(el, out holdsFlexPanel))
+                {
+                    if (!holdsFlexPanel) _contentSized.Add(el);
                     return isWidth ? Math.Max(0, el.DesiredSize.Width - mH) : Math.Max(0, el.DesiredSize.Height - mV);
                 }
             }

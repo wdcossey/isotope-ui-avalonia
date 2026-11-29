@@ -9,10 +9,11 @@ using Xunit;
 namespace Isotope.UI.Avalonia.Tests;
 
 /// <summary>
-/// #133: a child whose content can't get narrower is measured once, unconstrained, and keeps that measure while Yoga
-/// offers it at least its size. A wrapped row used to measure each child three times a pass (unconstrained, at most the
-/// panel's width, exactly its own width), all of them again on any change, and a child left measured at exactly its own
-/// width reported the same clamped size when its content grew, so the panel never re-laid it out.
+/// #133: for a child whose content can't get narrower, the size its last measure gave answers an offer it holds for (an
+/// open axis for an open one; on a bounded axis, a size below the bound and an offer of at least it). A wrapped row
+/// used to measure each child three times a pass (unconstrained, at most the panel's width, exactly its own width), all
+/// of them again on any change, and a child left measured at exactly its own width reported the same clamped size when
+/// its content grew, so the panel never re-laid it out.
 /// </summary>
 public sealed class FlexPanelMeasureTests : IDisposable
 {
@@ -48,21 +49,32 @@ public sealed class FlexPanelMeasureTests : IDisposable
 
     private static Leaf[] Leaves(int n) => Enumerable.Range(0, n).Select(_ => new Leaf()).ToArray();
 
+    private static readonly Size Row400 = new(400, 400); // the window's 400 by 400, at most
+
+    /// <summary>Takes a finite space whole and reports 0 unconstrained, as a chart or a drawing surface may.</summary>
+    private sealed class Fill : Control
+    {
+        protected override Size MeasureOverride(Size availableSize) => new(
+            double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width,
+            double.IsInfinity(availableSize.Height) ? 0 : availableSize.Height);
+    }
+
     [AvaloniaFact]
-    public void A_wrapped_row_measures_each_child_once_and_a_change_only_that_child()
+    public void A_wrapped_row_measures_each_child_twice_and_a_change_only_that_child()
     {
         var leaves = Leaves(30);
         var panel = new FlexPanel { Wrap = FlexWrap.Wrap };
         panel.Children.AddRange(leaves);
         Host(panel);
-        Assert.All(leaves, l => Assert.Equal([Size.Infinity], l.Constraints));
+        // Unconstrained (the probe), then at most the row (Yoga's basis); exactly its own width reuses that.
+        Assert.All(leaves, l => Assert.Equal([Size.Infinity, Row400], l.Constraints));
         Assert.Equal(new Rect(0, 20, 40, 20), leaves[10].Bounds); // 10 to a row of 400
 
         foreach (var l in leaves) l.Constraints.Clear();
         leaves[15].Want = new Size(60, 30);
         leaves[15].InvalidateMeasure();
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal([Size.Infinity], leaves[15].Constraints);
+        Assert.Equal([Row400], leaves[15].Constraints); // Avalonia's own re-measure, at the row; the panel reuses it
         Assert.All(leaves.Where(l => l != leaves[15]), l => Assert.Empty(l.Constraints));
         Assert.Equal(new Size(60, 30), leaves[15].Bounds.Size);
         Assert.Equal(leaves[15].Bounds.Right, leaves[16].Bounds.X);
@@ -116,23 +128,41 @@ public sealed class FlexPanelMeasureTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_child_Yoga_sizes_without_asking_keeps_its_unconstrained_measure()
+    public void A_control_that_fills_what_it_is_offered_still_gets_the_space()
     {
-        // A basis on the main axis and a stretch on the cross axis: Yoga needs no measure, and the final sweep, which
-        // measures what Yoga didn't, answers from the child's size too.
+        // It reports 0 unconstrained (the probe) and the whole offer when bounded: an unconstrained size says nothing
+        // of a bounded offer, so Yoga's "at most the row" is measured, and it takes the row.
+        var fill = new Fill();
+        var row = new FlexPanel { Height = 100, AlignItems = FlexAlign.Center, Children = { fill } };
+        Host(row);
+        Assert.Equal(new Size(400, 100), fill.Bounds.Size);
+        var wrapped = new Fill();
+        var tiles = new FlexPanel { Wrap = FlexWrap.Wrap, Height = 100, AlignItems = FlexAlign.Center, Children = { wrapped } };
+        Host(tiles);
+        Assert.Equal(new Size(400, 100), wrapped.Bounds.Size);
+    }
+
+    [AvaloniaFact]
+    public void A_later_pass_reuses_what_the_final_sweep_measured()
+    {
+        // A basis on the main axis and a stretch on the cross axis: Yoga needs no measure, so the final sweep measures
+        // the child at its slot. Laid out again, the probe and the sweep reuse that measure: no new one.
         var leaf = new Leaf();
-        FlexPanel.SetBasis(leaf, 40);
+        FlexPanel.SetBasis(leaf, 60);
         var row = new FlexPanel { Height = 50, AlignItems = FlexAlign.Stretch, Children = { leaf } };
         Host(row);
-        Assert.Equal([Size.Infinity], leaf.Constraints);
-        Assert.Equal(new Size(40, 50), leaf.Bounds.Size);
+        Assert.Equal(new Size(60, 50), leaf.Bounds.Size);
+        var count = leaf.Constraints.Count;
+        row.InvalidateMeasure();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(count, leaf.Constraints.Count);
     }
 
     [AvaloniaFact]
     public void A_nested_FlexPanel_grown_by_its_outer_grows_its_child_to_the_grown_size()
     {
-        // The leaf answers from its unconstrained measure inside the nested panel; grown to the column's 300, the
-        // nested panel's growing leaf fills it. (The nested panel itself, whose size depends on the outer's Yoga mode,
+        // The leaf reuses its measures inside the nested panel; grown to the column's 300, the nested panel's growing
+        // leaf fills it. (The nested panel itself, whose size depends on the outer's Yoga mode,
         // #9, is measured as before: no test here tells the two apart, as the arrange lays it out again.)
         var inner = new Leaf();
         FlexPanel.SetGrow(inner, 1);
@@ -142,7 +172,6 @@ public sealed class FlexPanelMeasureTests : IDisposable
         Host(column);
         Assert.Equal(300, nested.Bounds.Height);
         Assert.Equal(300, inner.Bounds.Height);
-        Assert.Equal([Size.Infinity], inner.Constraints);
     }
 
     [AvaloniaFact]
@@ -153,7 +182,7 @@ public sealed class FlexPanelMeasureTests : IDisposable
         var panel = new FlexPanel { Wrap = FlexWrap.Wrap, Width = 110, HorizontalAlignment = HorizontalAlignment.Left };
         panel.Children.AddRange(leaves);
         Host(panel);
-        Assert.All(leaves, l => Assert.Equal([Size.Infinity], l.Constraints));
+        Assert.All(leaves, l => Assert.Equal(2, l.Constraints.Count));
         Assert.Equal(new Rect(5, 3, 40, 20), leaves[0].Bounds);
         Assert.Equal(new Rect(55, 3, 40, 20), leaves[1].Bounds);
         Assert.Equal(new Rect(5, 29, 40, 20), leaves[2].Bounds); // 50 each: two to a line of 110
