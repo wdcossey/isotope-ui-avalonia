@@ -115,9 +115,18 @@ public partial record ComboBoxElement(
 [WrapManual("Items")]
 [WrapManual("SelectedIndex")]
 [WrapManual("OnItemClick")]
+[WrapManual("MountAllItems")]
 public partial record ListBoxElement(object[] Items) : Element
 {
     public Optional<int> SelectedIndex { get; init; } = default;
+
+    /// <summary>
+    /// Whether every element item is mounted when the list renders (<c>.MountAllItems()</c>), as before #102, rather than
+    /// when Avalonia first shows it (the default). For items that must exist before they are shown: a component whose
+    /// effect starts work, or registers something, from an item scrolled out of view. Every item then costs its controls
+    /// and its render up front, so keep the default for long lists.
+    /// </summary>
+    public bool MountAllItems { get; init; }
 
     public Action<int>? OnSelectedIndexChanged { get; init; }
 

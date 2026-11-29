@@ -517,6 +517,56 @@ public sealed class ListBoxTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void MountAllItems_mounts_every_item_up_front_and_a_container_shows_the_control_mounted_for_it()
+    {
+        // #120: the opt-out from lazy items. Every item's effect runs before any is shown, and each keeps that control.
+        var keys = Enumerable.Range(0, 1000).Select(i => "k" + i).ToArray();
+        var started = new HashSet<string>();
+        Element Row(string key) => Component(ctx =>
+        {
+            ctx.UseEffect(() => { started.Add(key); return () => { }; });
+            return TextBlock(key);
+        }).WithKey(key);
+        var host = new TestHost(() => ListBox(keys.Select(Row).ToArray()).MountAllItems().Height(300));
+        var list = List(host);
+        host.Flush();
+        Assert.Equal(1000, Mounted(list));
+        Assert.Equal(1000, started.Count);
+        var far = ItemControl(list, 900)!;
+        Assert.Equal("k900", TextOf(far));
+
+        var window = Show(host);
+        ScrollTo(window, list, 900);
+        Assert.Same(far, ((ContentControl)list.ContainerFromIndex(900)!).Content);
+        Assert.Equal(1000, Mounted(list));
+    }
+
+    [AvaloniaFact]
+    public void MountAllItems_mounts_items_that_arrive_later_and_turning_it_on_mounts_the_rest()
+    {
+        var keys = Enumerable.Range(0, 500).Select(i => "k" + i).ToArray();
+        var all = false;
+        var host = new TestHost(() => ListBox(Rows(keys)).MountAllItems(all).Height(300));
+        var list = List(host);
+        var window = Show(host);
+        var shown = Mounted(list);
+        Assert.InRange(shown, 1, 50); // lazy, the default
+        var first = ItemControl(list, 0);
+
+        all = true;
+        host.Render();
+        Assert.Equal(500, Mounted(list));
+        Assert.Same(first, ItemControl(list, 0)); // those shown already keep their controls
+        Assert.Equal("k499", TextOf(ItemControl(list, 499)));
+
+        keys = [.. keys, "k500"];
+        host.Render();
+        Assert.Equal(501, Mounted(list));
+        Assert.Equal("k500", TextOf(ItemControl(list, 500)));
+        Layout(window);
+    }
+
+    [AvaloniaFact]
     public void An_item_scrolled_out_of_view_stays_mounted_keeps_its_state_and_re_renders_itself_there()
     {
         var keys = Enumerable.Range(0, 1000).Select(i => "k" + i).ToArray();

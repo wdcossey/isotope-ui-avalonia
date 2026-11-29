@@ -9,8 +9,8 @@ namespace Isotope.UI.Core;
 // (ItemsControl.PreparingContainer, before the container takes the item as its content), and reconciled from then on as
 // a panel's child is: by key, else by position among the unkeyed, updated in place, moved, and a component in it keeps
 // its state. It stays mounted while it is out of view, until it leaves the items or the list box is unmounted, so
-// scrolling never loses its state either; an item never shown is never mounted. Strings (a list with no element in it)
-// keep upstream's items host, as before.
+// scrolling never loses its state either; an item never shown is never mounted, unless the list asks for every item
+// mounted up front (.MountAllItems(), #120). Strings (a list with no element in it) keep upstream's items host, as before.
 
 /// <summary>
 /// One item of a list box with element items: the list box's <see cref="ItemsControl.Items"/> hold these, one per item,
@@ -128,6 +128,20 @@ internal sealed record ListBoxItemsHost : ChildrenStrategy<ListBoxElement, ListB
         }
         var items = state.ListBoxItems ??= new ListBoxItemsState();
         BindElements(list, items, el.Items, reconciler, requestRerender, isMount);
+        if (el.MountAllItems) MountAll(list, items, reconciler, requestRerender);
+    }
+
+    // .MountAllItems() (#120): every element item not mounted yet is mounted now, in the render, as a panel's child is;
+    // a container realised for it later just shows its control.
+    private static void MountAll(ListBox list, ListBoxItemsState items, Reconciler reconciler, Action requestRerender)
+    {
+        foreach (var slot in items.Slots)
+        {
+            if (slot.Mounted || slot.Source is not Element element) continue;
+            slot.Control = reconciler.Mount(element, requestRerender);
+            slot.Mounted = true;
+            slot.Control?.SetValue(Reconciler.ItemsOwnerProperty, list);
+        }
     }
 
     void IItemsBinderStrategy.Unbind(FrameworkElement control, Reconciler reconciler)
