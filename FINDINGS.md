@@ -152,17 +152,21 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   past memoized components, as `Theme.NotifyResourcesChanged()` does. A component that pairs `UseIsDarkTheme()` with
   `ThemeRef.Resolve(key, dark)` then shows the high-contrast brush; before, only the bound tokens followed. Another
   change of the colour values (the accent, the platform's variant) renders nothing, as the hooks and bindings see those.
+  The host keeps the contrast it last rendered under while it is out of the tree, so a switch then is caught when it
+  comes back, and it reads the values when it compares them, not those an event carried (a call posted from another
+  thread can outlive them).
 - **Tests only:** during a render of a host with a test's colour values, `ThemeRef.Resolve(key, isDark)` takes the
   contrast from them, uncached, as the host's bound tokens already did; outside tests nothing changes.
 - **Five existing tests changed, each with its reason in a comment:** four count the stand-in's subscriptions and now
   count the host's own as well (one more each); the high-contrast token test counted 1 render, now 3 (one per contrast
-  switch, the bound tokens having followed without them); the test of a change between a render and a hook's
-  subscription now lets the host's first read pass before the change.
+  switch), and checks that the bound tokens follow before the host's render runs; the test of a change between a render
+  and a hook's subscription lets the host's first read pass before the change; and the test that `UseHighContrast`
+  follows the preference turns the host's watch off (`WatchesContrast`, tests only), so the hook must do it alone.
 - **Not followed, for the developer to confirm:** upstream's #660 renders every host on every theme change and every
   change of the colour values. Here the hooks (`UseIsDarkTheme`, `UseHighContrast`…) re-render what reads them and the
   bound tokens follow on their own; only a contrast switch, which no hook covers for `ThemeRef.Resolve`, renders all.
-- **Tests:** library 1,435 → 1,438 (a memoized component's resolved brush follows a switch both ways, with one render each; a change
-  that keeps the contrast renders nothing; the host watches only while in a visual tree and stops when disposed); 4
+- **Tests:** library 1,435 → 1,440 (a switch while out of the tree; an event's stale values; a memoized component's resolved brush follows a switch both ways, with one render each; a change
+  that keeps the contrast renders nothing; the host watches only while in a visual tree and stops when disposed); 6
   deliberate breaks each turned tests red.
 
 ## AccentButton's look under any theme (issue #119, 2026-11-29)
