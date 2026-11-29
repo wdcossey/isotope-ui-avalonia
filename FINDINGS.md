@@ -160,7 +160,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `TextDecorations` member no longer shows what they added.
 - **Measured:** in a fresh load context, on a plain thread, every public factory (105 elements, made-up
   arguments) and every element modifier, on one element of each type it takes, registered 232 properties before and 0
-  after; the test fails on any call the sweep can't make. Registering every wrapped control at
+  after; the test fails on any call the sweep can't make. It passes null for an argument of an Avalonia type (making
+  one would register that type itself), so a branch that runs only with one isn't covered. Registering every wrapped control at
   start-up instead (the issue's other option) cost 190–200 ms (35 descriptors, 7 fresh contexts on Linux, JIT
   included); the lazy descriptor moves the same work to each control's first mount, so it adds nothing.
 - **Not covered:** Avalonia objects an app makes itself (a brush, a decoration collection, a control) follow Avalonia's

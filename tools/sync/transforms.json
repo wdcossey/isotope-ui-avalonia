@@ -422,9 +422,9 @@
     },
     {
       "id": "gen-lazy-descriptor-close",
-      "find": "(\\r?\\n)        sb\\.AppendLine\\(\";\"\\);(\\r?\\n)",
+      "find": "(\\r?\\n)        sb\\.AppendLine\\(\";\"\\);(\\r?\\n        sb\\.AppendLine\\(\\);\\r?\\n\\r?\\n        // Author hook)",
       "replace": "$1        sb.AppendLine(\";\");$1        sb.AppendLine(\"    }\"); // Isotope (#112): closes __DescriptorHolder$2",
-      "why": "Our rule (#112): closes the holder class gen-lazy-descriptor-open opens, after the descriptor expression's semicolon (the only `sb.AppendLine(\";\")` in the file).",
+      "why": "Our rule (#112): closes the holder class gen-lazy-descriptor-open opens, after the descriptor expression's semicolon: the `sb.AppendLine(\";\")` just before the Customize author hook, so the rule stops matching (and the sync fails on it) if that part of the generator moves.",
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
       ]

@@ -200,8 +200,10 @@ public sealed class OffThreadElementTests
             p.HasDefaultValue && !(p.ParameterType == typeof(string) && p.DefaultValue is null) ? (p.DefaultValue is DBNull ? null : p.DefaultValue) : Make(p.ParameterType, 0);
 
         // A made-up value of a type: a colour name for a string (a brush modifier parses it), empty collections, a delegate
-        // that returns a default or a text block, a record made with its smallest constructor (for an abstract one of ours, the first type deriving from it). Never an Avalonia object
-        // (a brush, a control): making one would register its type's properties here, which the test would then count.
+        // that returns a default or a text block, a record made with its smallest constructor (for an abstract one of
+        // ours, the first type deriving from it). Never an Avalonia object (a brush, a control): null instead, since making
+        // one would register its type's properties, hiding the same registration by the call. So a branch that runs
+        // only with a non-null Avalonia argument isn't covered.
         private static object? Make(Type t, int depth)
         {
             if (depth > 3) return null;

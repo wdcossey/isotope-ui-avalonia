@@ -50,6 +50,11 @@ public abstract record InlineElement : Element
     /// <c>.Underline()</c> and <c>.Strikethrough()</c> added before; those add theirs to it when the inline is mounted, so
     /// they don't show here.
     /// </summary>
+    /// <remarks>
+    /// So <c>Run("a").Underline().TextDecorations</c> is <see langword="null"/>, and copying it,
+    /// <c>run with { TextDecorations = other.TextDecorations }</c>, drops what <c>.Underline()</c> added to
+    /// <c>run</c>. To keep an inline's decorations, copy the inline itself (<c>other with { ... }</c>).
+    /// </remarks>
     public TextDecorationCollection? TextDecorations
     {
         get => _textDecorations;
