@@ -132,8 +132,9 @@ public sealed class CommandTests : IDisposable
     public void UseCommand_disables_the_button_while_its_async_action_runs()
     {
         var done = new TaskCompletionSource();
+        using var started = new ManualResetEventSlim();
         var host = new TestHost(() => Component(ctx =>
-            Button(ctx.UseCommand(new Command { Label = "Sync", ExecuteAsync = () => done.Task }))));
+            Button(ctx.UseCommand(new Command { Label = "Sync", ExecuteAsync = () => { started.Set(); return done.Task; } }))));
         var button = host.All<Button>()[0];
         Show(host);
         Assert.True(button.IsEffectivelyEnabled);
@@ -141,8 +142,11 @@ public sealed class CommandTests : IDisposable
         Click(host, button);
         Assert.False(button.IsEffectivelyEnabled);
 
-        done.SetResult(); // the hook's continuation may run off this thread: wait for the render it asks for
-        var deadline = DateTime.UtcNow.AddSeconds(5);
+        // The hook runs the action on the thread pool (as upstream's): wait for it to start, however long the pool takes
+        // (#89), then for the render its end asks for. The 30 s are only a guard against a hang.
+        Assert.True(started.Wait(TimeSpan.FromSeconds(30)), "the action didn't start");
+        done.SetResult();
+        var deadline = DateTime.UtcNow.AddSeconds(30);
         while (!button.IsEffectivelyEnabled && DateTime.UtcNow < deadline)
         {
             Dispatcher.UIThread.RunJobs();
