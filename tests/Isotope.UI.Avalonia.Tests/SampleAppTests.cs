@@ -6,8 +6,11 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Isotope.UI.Core;
+using Isotope.UI.Hosting;
 using Isotope.UI.Samples;
 using Xunit;
 using AvMenuItem = Avalonia.Controls.MenuItem;
@@ -26,10 +29,16 @@ namespace Isotope.UI.Avalonia.Tests;
 public sealed class SampleAppTests : IDisposable
 {
     private readonly List<Window> _windows = new();
+    private readonly List<ReactorHostControl> _hosts = new();
+
+    // View > Dark theme sets the app's theme (#125): put it back for the tests after.
+    private readonly ThemeVariant? _appTheme = Application.Current!.RequestedThemeVariant;
 
     public void Dispose()
     {
         foreach (var w in _windows) w.Close();
+        foreach (var h in _hosts) h.Dispose();
+        Application.Current!.RequestedThemeVariant = _appTheme;
         Dispatcher.UIThread.RunJobs();
     }
 
@@ -113,7 +122,7 @@ public sealed class SampleAppTests : IDisposable
         var top = All<AvMenuItem>(MenuBar(host)).Single(i => Equals(i.Header, menu));
         Click(top);
         Assert.True(top.IsSubMenuOpen);
-        Click(top.Items.Cast<AvMenuItem>().Single(i => Equals(i.Header, item)));
+        Click(top.Items.OfType<AvMenuItem>().Single(i => Equals(i.Header, item)));
     }
 
     private static void Save(Window window, string name)
@@ -270,6 +279,124 @@ public sealed class SampleAppTests : IDisposable
         Assert.Contains("Published once", Texts(page));
         // The other buttons keep the plain look.
         Assert.DoesNotContain(All<Button>(page), b => b != publish && b.Classes.Contains("accent"));
+    }
+
+    [AvaloniaFact]
+    public void Buttons_page_send_is_an_accent_button_in_the_brushes_look()
+    {
+        var (host, _) = Open();
+        var page = Page(host, "Buttons");
+        var send = Labelled<Button>(page, "Send");
+        var publish = Labelled<Button>(page, "Publish");
+        Assert.DoesNotContain("accent", send.Classes); // its brushes are set on it, not by the theme's class (#119)
+        Assert.Equal("SendButton", global::Avalonia.Automation.AutomationProperties.GetAutomationId(send));
+        // The brushes are the accent tokens, WinUI's accent fill as Reactor's button has it, so they follow the theme: a
+        // darker shade with white text in light, a lighter one with dark text in dark. The Fluent class keeps its own
+        // accent colour (measured headless: #0078D7 in both, against #00589E and #64BBFF).
+        var classLight = ColorOf(Presenter(publish).Background);
+        foreach (var (item, variant) in new[] { ("Light theme", ThemeVariant.Light), ("Dark theme", ThemeVariant.Dark) })
+        {
+            ChooseFromMenuBar(host, "View", item);
+            Assert.Equal(Token(Theme.Accent, variant), ColorOf(Presenter(send).Background));
+            Assert.Equal(Token(new ThemeRef("TextOnAccentFillColorPrimaryBrush"), variant), ColorOf(Presenter(send).Foreground));
+            Assert.NotEqual(ColorOf(Presenter(publish).Background), ColorOf(Presenter(send).Background));
+        }
+        Assert.NotEqual(Token(Theme.Accent, ThemeVariant.Light), Token(Theme.Accent, ThemeVariant.Dark));
+        Assert.Equal(classLight, ColorOf(Presenter(publish).Background));
+        Assert.Contains("Sent 0 times", Texts(page));
+        Click(send);
+        Assert.Contains("Sent once", Texts(page));
+    }
+
+    private static ContentPresenter Presenter(Button button) =>
+        All<ContentPresenter>(button).First(p => p.Name == "PART_ContentPresenter");
+
+    private static Color ColorOf(IBrush? brush) => Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
+
+    private static Color Token(ThemeRef token, ThemeVariant variant, bool highContrast = false) =>
+        ColorOf(ThemeTokens.Resolve(Application.Current, token.ResourceKey, variant, highContrast));
+
+    private static string Readout(Control page) => Texts(page).Single(t => t.StartsWith("Theme: ", StringComparison.Ordinal));
+
+    private static Border Card(Control page) => All<Border>(page).First(b => b.BorderThickness != default && b.Child is StackPanel);
+
+    private static Border Swatch(Control page) =>
+        All<Border>(page).Single(b => global::Avalonia.Automation.AutomationProperties.GetAutomationId(b) == "AccentSwatch");
+
+    // The View menu's theme items that have the radio mark.
+    private static IEnumerable<string> ThemeMarked(DispatcherHost host) =>
+        All<AvMenuItem>(MenuBar(host)).Single(i => Equals(i.Header, "View")).Items.OfType<AvMenuItem>()
+            .Where(i => i.GroupName == "theme" && i.IsChecked).Select(i => (string)i.Header!);
+
+    [AvaloniaFact]
+    public void Theme_page_follows_the_theme_chosen_from_the_View_menu()
+    {
+        var (host, window) = Open();
+        var page = Page(host, "Theme");
+        var app = Application.Current!;
+        var start = app.ActualThemeVariant == ThemeVariant.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        Assert.Equal(["System theme"], ThemeMarked(host));
+        Assert.StartsWith(start == ThemeVariant.Dark ? "Theme: dark." : "Theme: light.", Readout(page));
+
+        foreach (var (item, variant) in new[] { ("Dark theme", ThemeVariant.Dark), ("Light theme", ThemeVariant.Light) })
+        {
+            ChooseFromMenuBar(host, "View", item);
+            Assert.Equal(variant, app.RequestedThemeVariant);
+            Assert.Equal([item], ThemeMarked(host));
+            Assert.Equal($"Theme: {(variant == ThemeVariant.Dark ? "dark" : "light")}. High contrast: off.", Readout(page));
+            Assert.Equal(Token(Theme.CardBackground, variant), ColorOf(Card(page).Background)); // a bound token
+            Assert.Equal(Token(Theme.Accent, variant), ColorOf(Swatch(page).Background)); // resolved in a render
+            if (variant == ThemeVariant.Dark) Save(window, "sample-theme-dark.png");
+        }
+
+        ChooseFromMenuBar(host, "View", "System theme");
+        Assert.Equal(ThemeVariant.Default, app.RequestedThemeVariant);
+        Assert.Equal(["System theme"], ThemeMarked(host));
+    }
+
+    private sealed class FakeColorValues : IColorValuesSource
+    {
+        public PlatformColorValues Values = new() { ThemeVariant = PlatformThemeVariant.Light };
+        private EventHandler<PlatformColorValues>? _changed;
+
+        public PlatformColorValues GetColorValues() => Values;
+
+        public event EventHandler<PlatformColorValues>? ColorValuesChanged { add => _changed += value; remove => _changed -= value; }
+
+        public void Set(ColorContrastPreference contrast)
+        {
+            Values = Values with { ContrastPreference = contrast };
+            _changed?.Invoke(this, Values);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Theme_page_follows_a_contrast_switch_and_its_memoized_swatch_too()
+    {
+        // The app's own host (ReactorApp.Run's) with the system's contrast faked: the hook's readout, the bound card and
+        // the swatch a memoized component resolved in its render all follow (#125).
+        var fake = new FakeColorValues();
+        var host = new ReactorHostControl(ThemePage.Render) { ColorValuesOverride = fake };
+        _hosts.Add(host);
+        var window = new Window { Width = 600, Height = 400, RequestedThemeVariant = ThemeVariant.Light, Content = host };
+        _windows.Add(window);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var swatch = Swatch(host);
+        Assert.Equal("Theme: light. High contrast: off.", Readout(host));
+        Assert.Equal(Token(Theme.Accent, ThemeVariant.Light), ColorOf(swatch.Background));
+
+        fake.Set(ColorContrastPreference.High);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Same(swatch, Swatch(host));
+        Assert.Equal("Theme: light. High contrast: on.", Readout(host));
+        Assert.Equal(Token(Theme.CardBackground, ThemeVariant.Light, highContrast: true), ColorOf(Card(host).Background));
+        Assert.Equal(Token(Theme.Accent, ThemeVariant.Light, highContrast: true), ColorOf(swatch.Background));
+
+        fake.Set(ColorContrastPreference.NoPreference);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Theme: light. High contrast: off.", Readout(host));
+        Assert.Equal(Token(Theme.Accent, ThemeVariant.Light), ColorOf(swatch.Background));
     }
 
     [AvaloniaFact]

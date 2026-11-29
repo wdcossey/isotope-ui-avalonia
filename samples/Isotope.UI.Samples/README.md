@@ -17,7 +17,8 @@ the first run on Linux, and the first in a real window of the **Publish** accent
 2026-11-26 at `512633f` (#100), the Rich text and Icons pages earlier that day at `cf10271` (#73, #92), and the rest on
 2026-11-24 at `3678918` (#34), except #117's two lines, which haven't been run on Windows. macOS hasn't been run in a
 real window yet. The Long lists page (#121), the first two window lines, which now name it, and the Icons page's bitmap
-row, whose ring was drawn again (#98), haven't been run in a real window. Before a new run, clear the ticks.
+row, whose ring was drawn again (#98), haven't been run in a real window, nor have the Theme page, the View menu's
+theme items and the Buttons page's **Send** line (#125, #119). Before a new run, clear the ticks.
 
 ## Checklist
 
@@ -37,14 +38,18 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 ### The window and its menus
 
 - [ ] The window opens titled "Isotope samples", with a menu bar (Go, View) above a list of the pages on the left, each
-  name on one line and none cut off: Basics, Buttons, Menus, Numbers, Split view, Rich text, Icons, Lists, Long lists,
-  Errors.
+  name on one line and none cut off: Basics, Buttons, Menus, Numbers, Split view, Rich text, Icons, Theme, Lists,
+  Long lists, Errors.
   Basics is selected, and its page fills the rest of the window; no page is cut off on the right.
-- [ ] Click **Go** with the mouse → its menu drops down, listing the ten pages with a radio mark on Basics.
+- [ ] Click **Go** with the mouse → its menu drops down, listing the eleven pages with a radio mark on Basics.
 - [x] Choose **Go > Numbers** → Numbers is selected in the list and its page shows. Click **Buttons** in the list, then
   open **Go** again → the radio mark is on Buttons.
 - [x] Hover over the menu bar with Go open, then over View → the open menu follows the pointer. Esc or a click outside
   closes it.
+- [ ] Open **View** → "Show tooltips" (checked), a separator, then "System theme" (with the radio mark), "Light theme"
+  and "Dark theme". Choose **Dark theme** → the whole window turns dark: the page list, the page, the menu bar and the
+  menus, and tooltips when they show. **Light theme** → all light; **System theme** → back to the system's theme, and
+  the radio mark moves each time (#125).
 - [x] Switch between pages → each page keeps what you did on it (a count, a typed draft, a deleted file).
 - [x] Click a page in the list, then press Down and Up → the selection moves and its page shows. Press Tab → the focus
   moves into the page shown (its first control), never into a hidden page.
@@ -64,6 +69,10 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [x] **Save** shows a blue "S" badge beside its label; a click → "Saved once", then "Saved 2 times".
 - [x] **Publish** is in the accent colour (filled, like a pressed **Bold**), the only button on the page that is; a click
   → "Published once", and its hover and pressed looks are the accent's lighter and darker shades.
+- [ ] **Send** is filled with the accent too, in WinUI's shades of it, as Reactor's accent button is (its brushes are
+  set on the button itself, #119): a darker blue than **Publish** with white text in a light theme; with **View > Dark
+  theme**, a light blue with dark text, while **Publish** keeps its blue. Its hover and pressed looks are
+  fainter shades of it; a click → "Sent once".
 - [x] **Bold** → stays pressed (accent colour), "Bold: on"; again → released, "Bold: off".
 - [x] **Filter** → each click moves "Filter:" on, mixed, off, with the button's look changing for each.
 - [x] Hold **+** down → "Volume" keeps rising while held (from about a quarter of a second in), and stops at 100; hold
@@ -131,6 +140,18 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   tick again, with the line above saying which. The row doesn't flicker or shift.
 - [x] The last row: a square with rounded corners, a ring and a small dot, all steel blue, the shapes' edges smooth.
   **Change the colour** turns all three sea green.
+
+### Theme
+
+- [ ] The page says "Theme: light. High contrast: off." (or "dark", in a dark system theme), above a card with a thin
+  border and two lines of text, and a strip in the accent colour saying "The accent, resolved in a render".
+- [ ] **View > Dark theme** → "Theme: dark.", the card turns dark with light text, and the strip takes the dark theme's
+  accent (lighter). **View > Light theme** → all back to light.
+- [ ] On Windows, turn high contrast on (Left Alt + Left Shift + Print Screen, or Settings) → "High contrast: on.", and
+  the card and the strip change to high-contrast colours; turn it off → back as before. On Linux or macOS, note whether
+  the system has a contrast setting and whether the page follows it.
+- [ ] Change the system's accent colour (on Windows, Settings > Personalization > Colors) → the strip, and **Publish**
+  and **Send** on the Buttons page, take the new colour. Note it if any doesn't.
 
 ### Lists
 
