@@ -145,6 +145,30 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## FlexPanel's layout cost (issue #116, 2026-11-29)
+
+- **Method:** `FlexPanelMeasurements` (skipped unless `ISOTOPE_MEASURE` names an output file), net10.0 on Linux, headless,
+  3 runs each, 1,000 fixed-size leaves (40 by 20) that count their own `Measure` calls, in an unbounded scroll viewer so
+  no panel shrinks or stretches them; the first layout (show and lay out), then one leaf's size change. Against Avalonia's
+  panels doing the same job. The first run of the first shape includes the JIT (330 ms).
+
+  | Shape | First layout | Measures per leaf | One leaf changes | Leaves measured again |
+  |---|---|---|---|---|
+  | Flat column, FlexPanel | 36–51 ms | 1 | 20 ms | 1 |
+  | Flat column, StackPanel | 10–33 ms | 1 | 1.2–1.4 ms | 1 |
+  | Wrapped rows, FlexPanel | 39–40 ms | 2 | 31–32 ms | 2,001 |
+  | Wrapped rows, WrapPanel | 13–26 ms | 1 | 2.2–2.3 ms | 1 |
+  | Nested 10×10×10, FlexPanel | 32–39 ms | 1 | 2.3–2.5 ms | 1 |
+  | Nested 10×10×10, StackPanel | 15–32 ms | 1 | 0.4–0.5 ms | 1 |
+
+- **Nesting doesn't multiply the work:** three levels of FlexPanel measure each leaf once, and a change costs 2.3 ms.
+- **A change in a flat panel** measures only the leaf that changed, but Yoga lays out all 1,000 nodes again (20 ms).
+- **Wrapping costs most:** each leaf is measured twice per layout, and one leaf's change measures every leaf twice again.
+  The likely cause is that Yoga asks a wrapped child with two different constraints, while Avalonia keeps only the last
+  constraint's result, so neither is reused; not confirmed (a probe of Yoga's measure-function calls would tell). Filed
+  as #133 rather than fixed here: the bridge is spike D's, and 1,000 wrapped children is a long list, which a
+  lazy stack or a list box suits better.
+
 ## A list box that mounts every item (issue #120, 2026-11-29)
 
 - **What landed:** `.MountAllItems()` (the record's `MountAllItems`) mounts every element item of a list box once its
