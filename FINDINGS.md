@@ -157,8 +157,10 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   net9.0 runs of main (`36c5af6`) all passed.
 - **Still made sturdier (#89):** the two async command tests gave the command's thread-pool work 5 s of wall-clock time
   from the moment they released it. The hook (upstream's) starts the action with `Task.Run`, so a slow pool counted
-  against the test. Each now waits for the action to start, then for the render its end asks for, with 30 s each only
-  as a guard against a hang. #85's test has no timer or thread in it; it is left as it is.
+  against the test. Each now waits for the action to start, then ends it from the pool, as a real action's await ends
+  (ended from the test's thread, the hook's continuation ran inline there), then waits for the render it asks for, with
+  30 s each only as a guard against a hang. The hook clears IsExecuting with a thread-safe `UseState` setter, a locked
+  write and a render request, the same code on any thread. #85's test has no timer or thread in it; it is left as it is.
 
 ## The monochrome bitmap icon's edges (issue #98, 2026-11-29)
 

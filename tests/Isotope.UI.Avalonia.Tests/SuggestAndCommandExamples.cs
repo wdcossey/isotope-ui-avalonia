@@ -107,10 +107,10 @@ public sealed class SuggestAndCommandExampleTests : IDisposable
         Assert.False(button.IsEffectivelyEnabled);
         Assert.Equal("Uploading...", host.Texts()[^1]);
 
-        // The hook runs the upload on the thread pool (as upstream's), and its end clears IsExecuting through a setter that
-        // moves to the UI thread (#89). Wait for the upload to start, however long the pool takes; then end it from the pool,
-        // as a real upload's await ends, so the setter is called off this thread; then wait for the render it asks for.
-        // The 30 s are only guards against a hang.
+        // The hook runs the upload on the thread pool (as upstream's), and its end clears IsExecuting with a thread-safe
+        // setter, which asks the host for a render (#89). Wait for the upload to start, however long the pool takes; then end
+        // it from the pool, as a real upload's await ends, so that setter runs off this thread (completed here, the
+        // continuation would run inline on this thread); then wait for the render. The 30 s are only guards against a hang.
         Assert.True(started.Task.Wait(TimeSpan.FromSeconds(30)), "the upload didn't start");
         Assert.True(Task.Run(() => upload.SetResult()).Wait(TimeSpan.FromSeconds(30)), "the upload didn't end");
         var deadline = DateTime.UtcNow.AddSeconds(30);
