@@ -19,11 +19,10 @@
 //     invalidated; a panel re-measured on its own keeps its last mode, for itself and the children it measures. The
 //     modes themselves are upstream's: the probe still runs under the outer's mode (issue 1 of #9), and here its
 //     result can't depend on it (it measures at an unbounded height, or at 0).
-//   • Reusing a child's last measure (#133): Avalonia keeps one measure per control, so each size Yoga asked for was a
+//   • Reusing a child's measures (#133): Avalonia keeps one measure per control, so each size Yoga asked for was a
 //     full measure, every pass, and a child left measured at exactly its own width hid its growth behind the clamp
-//     (WinUI doesn't clamp). For content that can't get narrower, the size its last measure gave answers the probe,
-//     the bridge and the final sweep when it holds for the offer (see _contentSized), so the child stays measured at
-//     the larger constraint.
+//     (WinUI doesn't clamp). For content that can't get narrower, a measure the panel made answers the probe, the
+//     bridge and the final sweep again where it holds (see _contentSized), so the child stays measured at the row.
 // Avalonia's Measure/DesiredSize/Arrange include the child's Margin exactly as WinUI's do, so the margin
 // arithmetic is unchanged.
 
@@ -170,7 +169,7 @@ public class FlexPanel : Panel
         _nodeCache.Clear();
         _attachedCache.Clear();
         _ambientDependents.Clear();
-        _lastConstraint.Clear();
+        _measured.Clear();
         _contentSized.Clear();
         LeaveAmbientPanel();
         (_ambientPanel, _ambientSlot, _ambientMode) = (null, null, null);
@@ -288,36 +287,65 @@ public class FlexPanel : Panel
     // full measure, every pass; and a child left measured at exactly its own width reported the same clamped size when
     // its content grew, so the panel never heard of it (a longer text stayed cut off). So for a child whose content
     // can't get narrower and holds no FlexPanel (the probe's test, #15; a nested panel's size depends on the outer's
-    // Yoga mode, #9), the size its last measure gave answers an offer it would give the same size for:
-    //   • on an axis that measure left open, an offer left open too (an unconstrained size says nothing of a finite
-    //     offer: a control can take a finite space whole and report 0 unconstrained);
-    //   • on an axis it bounded, a size below the bound (one that fills it, as a chart does, is always measured
-    //     again) and an offer of at least that size.
-    // Avalonia then skips the measures, the child stays measured at the larger constraint rather than its own size, and
-    // a change in its size reaches the panel. Known limit, as before: a child offered less than its size (a basis below
-    // it, a stretch to a shorter line, a text wider than the panel) is measured at that size and clamped to it, so its
-    // growth is hidden until something else lays the panel out.
+    // Yoga mode, #9), a measure this panel made answers again while the child shows no change (still measured at that
+    // constraint, with the same size), and only where it holds without assuming how the child answers other offers:
+    //   • an offer open on both axes (the probe): the size from the last unconstrained measure;
+    //   • otherwise, per axis: a bounded offer only from a bounded measure, between its size and its bound (a control
+    //     can take a bounded space whole and report 0 unconstrained, or grow with a larger offer, or take half of it);
+    //     an open offer from a measure that left the axis open, or from a bounded one whose size stayed below the bound
+    //     (Yoga's "exactly this wide, as tall as you like": a control that fills a bounded height reports all of it, and
+    //     is measured again).
+    // A wrapped child is then measured unconstrained and at the row once, exactly its own width reuses the second, and it
+    // stays measured at the row, so a change in its size reaches the panel. Known limits, as before: a child offered
+    // less than its size (a basis below it, a stretch to a shorter line, a text wider than the panel) is measured at that
+    // size and clamped to it, and a child the probe skips (an explicit FlexMinWidth or FlexMinHeight, a basis of 0 or
+    // less, a scroll viewer) is measured as before; their growth stays hidden until something else lays the panel out.
     private readonly HashSet<Control> _contentSized = new(); // this pass's, from the probe
-    private readonly Dictionary<Control, Size> _lastConstraint = new(); // what this panel last measured each child at
+
+    private struct Measured
+    {
+        public Size Constraint, Size;
+        public Size? Unconstrained;
+    }
+
+    private readonly Dictionary<Control, Measured> _measured = new();
 
     private void MeasureChild(Control child, Size constraint)
     {
-        _lastConstraint[child] = constraint;
+        // The unconstrained size stays known while the child shows no change.
+        Size? unconstrained = Unchanged(child, out var before) ? before.Unconstrained : null;
         child.Measure(constraint);
+        if (double.IsPositiveInfinity(constraint.Width) && double.IsPositiveInfinity(constraint.Height)) unconstrained = child.DesiredSize;
+        _measured[child] = new Measured { Constraint = constraint, Size = child.DesiredSize, Unconstrained = unconstrained };
     }
 
-    // Whether the child's last measure holds for an offer (margins in, infinity on an open axis); see _contentSized.
+    // Still measured at the constraint this panel last gave it, with the size it gave then (Avalonia re-measures an
+    // invalidated child on its own at that constraint: a changed size shows here).
+    private bool Unchanged(Control child, out Measured measured) =>
+        _measured.TryGetValue(child, out measured) && child.IsMeasureValid
+        && LayoutInformation.GetPreviousMeasureConstraint(child) == measured.Constraint && child.DesiredSize == measured.Size;
+
+    // Whether a measure this panel made answers an offer (margins in, infinity on an open axis); see _contentSized.
     private bool TryReuse(Control child, Size offer, out Size size)
     {
-        size = child.DesiredSize;
-        if (!child.IsMeasureValid || !_lastConstraint.TryGetValue(child, out var last)) return false;
-        return Holds(last.Width, size.Width, offer.Width) && Holds(last.Height, size.Height, offer.Height);
+        size = default;
+        if (!Unchanged(child, out var measured)) return false;
+        if (double.IsPositiveInfinity(offer.Width) && double.IsPositiveInfinity(offer.Height))
+        {
+            if (measured.Unconstrained is not { } unconstrained) return false;
+            size = unconstrained;
+            return true;
+        }
+        if (!Holds(measured.Constraint.Width, measured.Size.Width, offer.Width)
+            || !Holds(measured.Constraint.Height, measured.Size.Height, offer.Height)) return false;
+        size = measured.Size;
+        return true;
 
         static bool Holds(double bound, double size, double offer)
         {
             const double Slack = 0.01; // Yoga works in floats on a pixel grid
-            if (double.IsPositiveInfinity(bound)) return double.IsPositiveInfinity(offer);
-            return size < bound - Slack && offer >= size - Slack;
+            if (double.IsPositiveInfinity(offer)) return double.IsPositiveInfinity(bound) || size < bound - Slack;
+            return !double.IsPositiveInfinity(bound) && offer >= size - Slack && offer <= bound + Slack;
         }
     }
 
@@ -479,7 +507,7 @@ public class FlexPanel : Panel
             _nodeCache.Remove(el);
             _attachedCache.Remove(el);
             _ambientDependents.Remove(el);
-            _lastConstraint.Remove(el);
+            _measured.Remove(el);
         }
 
         for (int i = 0; i < Children.Count; i++)

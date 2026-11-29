@@ -74,7 +74,8 @@ public sealed class FlexPanelMeasureTests : IDisposable
         leaves[15].Want = new Size(60, 30);
         leaves[15].InvalidateMeasure();
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal([Row400], leaves[15].Constraints); // Avalonia's own re-measure, at the row; the panel reuses it
+        // Avalonia's own re-measure, at the row; its size changed, so the panel measures it unconstrained and at the row.
+        Assert.Equal([Row400, Size.Infinity, Row400], leaves[15].Constraints);
         Assert.All(leaves.Where(l => l != leaves[15]), l => Assert.Empty(l.Constraints));
         Assert.Equal(new Size(60, 30), leaves[15].Bounds.Size);
         Assert.Equal(leaves[15].Bounds.Right, leaves[16].Bounds.X);
@@ -142,6 +143,47 @@ public sealed class FlexPanelMeasureTests : IDisposable
         Assert.Equal(new Size(400, 100), wrapped.Bounds.Size);
     }
 
+    /// <summary>Takes half of a bounded width, and 100 unconstrained.</summary>
+    private sealed class Half : Control
+    {
+        protected override Size MeasureOverride(Size availableSize) =>
+            new(double.IsInfinity(availableSize.Width) ? 100 : availableSize.Width / 2, 20);
+    }
+
+    [AvaloniaFact]
+    public void A_control_that_grows_with_its_offer_follows_a_wider_one()
+    {
+        // At most 400 it takes 200: widened to 800, it takes 400, as an offer above the one measured is measured again.
+        var half = new Half();
+        var tiles = new FlexPanel { Wrap = FlexWrap.Wrap, AlignItems = FlexAlign.Center, Children = { half } };
+        var window = Host(tiles);
+        Assert.Equal(200, half.Bounds.Width);
+        window.Width = 800;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(400, half.Bounds.Width);
+    }
+
+    /// <summary>Reports 0 unconstrained and at most 300 when bounded.</summary>
+    private sealed class Capped : Control
+    {
+        protected override Size MeasureOverride(Size availableSize) =>
+            new(double.IsInfinity(availableSize.Width) ? 0 : Math.Min(availableSize.Width, 300), 20);
+    }
+
+    [AvaloniaFact]
+    public void A_min_content_comes_from_an_unconstrained_measure_on_every_pass()
+    {
+        // Its min-content is 0 (unconstrained), so a row narrower than its bounded 300 shrinks it, on a later pass as on
+        // the first: the probe doesn't take the 300 a bounded measure gave.
+        var capped = new Capped();
+        var row = new FlexPanel { Width = 400, HorizontalAlignment = HorizontalAlignment.Left, Children = { capped, new Leaf { Want = new Size(200, 20) } } };
+        Host(row, width: 600);
+X
+        row.InvalidateMeasure();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(200, capped.Bounds.Width);
+    }
+
     [AvaloniaFact]
     public void A_control_that_filled_its_offer_follows_a_wider_one()
     {
@@ -180,11 +222,16 @@ public sealed class FlexPanelMeasureTests : IDisposable
         row.InvalidateMeasure();
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(count, leaf.Constraints.Count);
-        // Stretched taller, the slot changes but the leaf's size still holds for it.
+        // Stretched shorter, the slot is between the leaf's size and the slot it was measured at: still no measure.
+        row.Height = 30;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(new Size(60, 30), leaf.Bounds.Size);
+        Assert.Equal(count, leaf.Constraints.Count);
+        // Taller than that slot, a larger offer than the measure's: measured again (a control can grow with the offer).
         row.Height = 70;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(new Size(60, 70), leaf.Bounds.Size);
-        Assert.Equal(count, leaf.Constraints.Count);
+        Assert.Equal(new Size(60, 70), leaf.Constraints[^1]);
     }
 
     [AvaloniaFact]
