@@ -28,6 +28,14 @@ public static class ReactorApp
     /// </summary>
     internal static DispatcherQueue? UIDispatcher { get; set; }
 
+    /// <summary>
+    /// The look <c>.AccentButton()</c> gives a button when none is named (#119): the Fluent theme's <c>accent</c> class
+    /// (<see cref="Isotope.UI.AccentButtonLook.ThemeClass"/>, the default), or the accent brushes set on the button itself,
+    /// for an app under another theme (<see cref="Isotope.UI.AccentButtonLook.Brushes"/>). Read when the element is built,
+    /// so set it before the first render.
+    /// </summary>
+    public static AccentButtonLook AccentButtonLook { get; set; } = AccentButtonLook.ThemeClass;
+
     /// <summary>The render-error handler of every host that has none of its own (<see cref="ReactorHostControl.RenderErrorHandler"/>).</summary>
     public static RenderErrorHandler? DefaultRenderErrorHandler
     {

@@ -1,0 +1,18 @@
+namespace Isotope.UI;
+
+/// <summary>How <c>.AccentButton()</c> gives a button the accent look (#119).</summary>
+public enum AccentButtonLook
+{
+    /// <summary>
+    /// The theme's <c>accent</c> style class: Avalonia's Fluent theme styles it in the accent colour, as WinUI's
+    /// AccentButtonStyle; another theme may not style it, and the button looks plain. The default.
+    /// </summary>
+    ThemeClass,
+
+    /// <summary>
+    /// The accent brushes set on the button itself, for its normal, pointer-over, pressed and disabled states, from the
+    /// theme tokens (<c>Theme.Accent</c>, <c>Theme.AccentSecondary</c>…), so it has the accent look under any theme.
+    /// They follow the theme variant, the app's resources and the contrast preference.
+    /// </summary>
+    Brushes,
+}

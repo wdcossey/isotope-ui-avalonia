@@ -42,10 +42,11 @@ public partial record ButtonElement(object? Content, Action? OnClick = null) : E
     internal Action<Button>[] Setters { get; init; } = [];
 
     /// <summary>
-    /// Whether the button has the accent look (upstream's <c>AccentButton()</c>, #115): Avalonia's Fluent theme styles a
-    /// button with the <c>accent</c> class in the accent colour, as WinUI's AccentButtonStyle does.
+    /// The button's accent look (upstream's <c>AccentButton()</c>, #115), or null for none: the Fluent theme's
+    /// <c>accent</c> class, which it styles in the accent colour as WinUI's AccentButtonStyle, or the accent brushes set on
+    /// the button itself, for any theme (#119).
     /// </summary>
-    internal bool Accent { get; init; }
+    internal AccentButtonLook? Accent { get; init; }
 
     /// <summary>The Fluent theme's style class for an accent button.</summary>
     internal const string AccentClass = "accent";
@@ -58,8 +59,9 @@ public partial record ButtonElement(object? Content, Action? OnClick = null) : E
     private static partial ControlDescriptor<ButtonElement, Button> Customize(ControlDescriptor<ButtonElement, Button> d)
         => d.WithContent(static e => e.Content)
             .OneWayCommand(static e => e.Command, static e => e.OnClick is not null)
-            // #115: upstream's AccentButton, as the Fluent theme's accent class.
-            .OneWay<bool>(get: static e => e.Accent, set: static (c, accent) => c.Classes.Set(AccentClass, accent));
+            // #115: upstream's AccentButton, as the Fluent theme's accent class, or (#119) the accent brushes set on the button.
+            .OneWay<bool>(get: static e => e.Accent == AccentButtonLook.ThemeClass, set: static (c, on) => c.Classes.Set(AccentClass, on))
+            .OneWay<bool>(get: static e => e.Accent == AccentButtonLook.Brushes, set: static (c, on) => AccentButtonBrushes.Set(c, on));
 }
 
 /// <summary>Children stacked in one direction, as an Avalonia <see cref="Avalonia.Controls.StackPanel"/>.</summary>
