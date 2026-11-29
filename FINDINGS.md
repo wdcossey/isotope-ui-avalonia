@@ -145,6 +145,20 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## A list box that mounts every item (issue #120, 2026-11-29)
+
+- **What landed:** `.MountAllItems()` (the record's `MountAllItems`) mounts every element item of a list box when it
+  renders, as each new item arrives, as before #102; lazy stays the default (the developer's decision, 2026-11-28). A
+  container Avalonia realises later shows the control mounted for its item; an item already shown keeps its control when
+  the setting is turned on. Turning it off mounts nothing more and unmounts nothing.
+- **For:** items that must exist before they are shown, such as a component whose effect starts work or registers
+  something. Each item then costs its controls and its render up front (before #102, 10,000 rows took 0.33 to 0.52 s
+  headless), so the guide says to keep the default for long lists.
+- **Unlike a lazy item:** one that throws when mounted this way goes to the nearest error boundary, as a panel's child
+  does (a lazy one, mounted during layout, gets the in-tree fallback).
+- **Tests:** library 1,427 → 1,429 (every item's effect runs before any is shown, and a container shows the control mounted for it;
+  items that arrive later are mounted, and turning it on mounts the rest); 2 deliberate breaks each turned one red.
+
 ## The monochrome bitmap icon's edges (issue #98, 2026-11-29)
 
 - **Cause: the sample's bitmap, not the mask.** The Icons page's ring was 24 by 24 with only clear and opaque pixels (alpha
