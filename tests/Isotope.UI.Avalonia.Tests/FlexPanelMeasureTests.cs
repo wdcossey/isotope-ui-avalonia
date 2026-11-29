@@ -9,8 +9,10 @@ using Xunit;
 namespace Isotope.UI.Avalonia.Tests;
 
 /// <summary>
-/// #133: for a child whose content can't get narrower, the size its last measure gave answers an offer it holds for (an
-/// open axis for an open one; on a bounded axis, a size below the bound and an offer of at least it). A wrapped row
+/// #133: for a child whose content can't get narrower, the size its last measure gave answers an offer it holds for: an
+/// offer at the bound it was measured at; an exact offer at its size, or up to a pixel above it (Yoga's rounding), when
+/// that size stayed below the bound; an open axis when it was measured open, or when the other axis is exact and the
+/// size stayed below the bound. Anything else is measured again. A wrapped row
 /// used to measure each child three times a pass (unconstrained, at most the panel's width, exactly its own width), all
 /// of them again on any change, and a child left measured at exactly its own width reported the same clamped size when
 /// its content grew, so the panel never re-laid it out.
@@ -188,6 +190,24 @@ public sealed class FlexPanelMeasureTests : IDisposable
         window.Width = 200;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(100, half.Bounds.Width);
+    }
+
+    [AvaloniaFact]
+    public void A_control_shrunk_a_pixel_below_its_size_is_measured_at_its_slot()
+    {
+        // At most 400 it takes 200 beside a 200-wide leaf. The leaf grows to 201, so the row shrinks it to exactly 199:
+        // within the pixel step Yoga's rounding is allowed, but below its size, so it is measured at the slot, not left
+        // measured at 400 and arranged in less than it asked for.
+        var half = new Half();
+        var leaf = new Leaf { Want = new Size(200, 20) };
+        var row = new FlexPanel { AlignItems = FlexAlign.Center, Children = { half, leaf } };
+        Host(row);
+        Assert.Equal(200, half.Bounds.Width);
+        leaf.Want = new Size(201, 20);
+        leaf.InvalidateMeasure();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(199, half.Bounds.Width);
+        Assert.Equal(199, LayoutInformation.GetPreviousMeasureConstraint(half)!.Value.Width);
     }
 
     [AvaloniaFact]

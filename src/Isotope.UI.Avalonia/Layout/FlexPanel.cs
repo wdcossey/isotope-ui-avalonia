@@ -348,8 +348,9 @@ public class FlexPanel : Panel
             size = unconstrained;
             return true;
         }
-        // Yoga rounds its layout to the pixel grid, so the size it gives back can be a step off the one asked for (with no
-        // grid, a factor of 0, it doesn't round).
+        // Yoga rounds its layout to the pixel grid, so the size it gives back can be up to a step above the one asked for
+        // (with no grid, a factor of 0, it doesn't round). Less than the size is measured again: the child is shrunk, and
+        // a measure at a wider bound would leave it laid out for more than its slot.
         var scale = (double)_yogaConfig.PointScaleFactor;
         var step = scale > 0 ? Math.Max(Slack, 1 / scale) : Slack;
         if (!Holds(measured.Constraint.Width, measured.Size.Width, offer.Width, exactWidth, exactHeight, step)
@@ -361,7 +362,7 @@ public class FlexPanel : Panel
         {
             if (double.IsPositiveInfinity(offer)) return double.IsPositiveInfinity(bound) || (otherExact && size < bound - Slack);
             if (double.IsPositiveInfinity(bound)) return false;
-            return Math.Abs(offer - bound) <= Slack || (exact && Math.Abs(offer - size) <= step && size < bound - Slack);
+            return Math.Abs(offer - bound) <= Slack || (exact && offer > size - Slack && offer - size <= step && size < bound - Slack);
         }
     }
 
