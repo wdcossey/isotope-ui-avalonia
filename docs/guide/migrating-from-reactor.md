@@ -23,10 +23,13 @@ What it changes:
 - Reactor's `ScrollView(x)` becomes `(ScrollViewer(x) with { HorizontalScrollBarVisibility = ... Disabled })`. That is a
   ScrollViewer whose content is as wide as the view, as WinUI's ScrollView is. Its `ContentOrientation` is left for you
   to set as scroll bar visibilities.
+- Reactor's `ProgressRing()` becomes `ProgressIndeterminate()`, and `ProgressRing(value)` becomes `ProgressBar(value)`:
+  Avalonia's core has no ring. Its `.IsActive(b)` becomes `.IsVisible(b)`. The bar keeps the size the ring had, usually
+  small and square, so give it a width; a hidden bar takes no space, where an inactive ring kept its place.
 
 What it reports, with no fix:
 
-- WinUI-only controls (`TitleBar`, `NavigationView`, `ProgressRing`…), with an alternative.
+- WinUI-only controls (`TitleBar`, `NavigationView`, `ContentDialog`…), with an alternative.
 - Reactor controls Isotope doesn't have yet (`src/Isotope.UI.Migration/Tables/reactor-controls.json`).
 - Members and modifiers Isotope lacks.
 - Shape changes the table can't apply mechanically (`GridElement.Definition`).

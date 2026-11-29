@@ -40,7 +40,7 @@ or the developer chose to keep it (`VStack` and `HStack`, Reactor's shortcuts fo
 | `parameters` | `{ "factory", "reactor", "avalonia", "position"?, "note"? }` | A factory parameter renamed, in every overload of that factory (`factory` is Isotope's name). `avalonia` null: the parameter has no counterpart, `note` says what to do instead, and `position` (its index) lets the migration find a positional argument too. |
 | `modifiers` | `{ "reactor", "avalonia", "target"?, "status", "note"? }` | An extension method on elements (`target`: the record it extends, when only one). |
 | `types` | `{ "reactor", "avalonia", "status", "note"? }` | A record or data type. |
-| `factories` | `{ "reactor", "avalonia", "status", "note"?, "with"? }` | A factory method. `with` is an object initializer the migration writes onto each call it renames, `(ScrollViewer(...) with { ... })`, so the call keeps the Reactor factory's behaviour; its names are written in full, because a using added for them can give other Reactor names a meaning. |
+| `factories` | `{ "reactor", "avalonia", "status", "note"?, "with"?, "arguments"? }` | A factory method. `arguments`: the entry applies to calls with that many arguments only, so one Reactor factory can map to several (`ProgressRing()` is `ProgressIndeterminate()`, `ProgressRing(value)` is `ProgressBar(value)`, #142); entries that share a Reactor name each have one. `with` is an object initializer the migration writes onto each call it renames, `(ScrollViewer(...) with { ... })`, so the call keeps the Reactor factory's behaviour; its names are written in full, because a using added for them can give other Reactor names a meaning. |
 
 In `members`:
 
