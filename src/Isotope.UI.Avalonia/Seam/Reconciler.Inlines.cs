@@ -218,11 +218,13 @@ public sealed partial class Reconciler
         SetRef(inline, TextElement.ForegroundProperty, oldEl?.Foreground ?? oldM?.Foreground, newEl.Foreground ?? newM?.Foreground);
         SetRef(inline, TextElement.BackgroundProperty, oldEl?.Background ?? oldM?.Background, newEl.Background ?? newM?.Background);
         Set(inline, TextElement.LetterSpacingProperty, oldEl?.LetterSpacing, newEl.LetterSpacing);
-        // A decoration collection compares by its decorations, so one built afresh each render isn't written again.
-        if (!DecorationsEqual(oldEl?.TextDecorations, newEl.TextDecorations))
+        // A decoration collection compares by its decorations, so one built afresh each render isn't written again. Those
+        // .Underline() and .Strikethrough() added are built here, on the UI thread (#112).
+        if (oldEl?.AddedDecorations != newEl.AddedDecorations || !DecorationsEqual(oldEl?.TextDecorations, newEl.TextDecorations))
         {
-            if (newEl.TextDecorations is { } decorations) inline.TextDecorations = decorations;
-            else if (oldEl?.TextDecorations is not null) inline.ClearValue(Inline.TextDecorationsProperty);
+            if (InlineDecorations.Effective(newEl) is { } decorations) inline.TextDecorations = decorations;
+            else if (oldEl is { TextDecorations: not null } or { AddedDecorations: not AddedDecorations.None })
+                inline.ClearValue(Inline.TextDecorationsProperty);
         }
         Set(inline, Inline.BaselineAlignmentProperty, oldEl?.BaselineAlignment, newEl.BaselineAlignment);
     }
