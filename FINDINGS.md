@@ -208,11 +208,18 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   to `3`) with the contrast, and a change of any renders its whole tree once, the same way. An accent change is rare (a
   settings change), so one whole-tree render each is cheap; a change of the platform's variant alone still renders
   nothing, as `UseIsDarkTheme` re-renders what reads it. Avalonia's `AccentColor2` and `3` default to `AccentColor1`,
-  so a test of them sets them to other colours. Tests: library 1,452 → 1,454 (an accent change renders a memoized
-  component once per colour that changes and not for the same values again; one while the host is out of the tree is
-  caught when it comes back; the old "a change that keeps the contrast renders nothing" is now "the platform's variant
-  alone renders nothing"). Two breaks (comparing only the contrast; only `AccentColor1`) each turned tests red. Headless
-  tests can't change the Fluent theme's accent, so the strip taking the new colour is a checklist line.
+  so a test of them sets them to other colours.
+  - **Review pass 1 found a bug from #125 itself:** every render pass recorded the values it rendered under, the
+    ordinary passes too, which skip memoized components. A change while the host was out of the tree (or while a
+    compare posted from another thread waited), then a state change's pass, recorded the new values, so the compare
+    found nothing and a memoized component kept the old colour for good. Now only a pass that renders the whole tree
+    records them: the first, or a resource refresh.
+  - **Tests:** library 1,452 → 1,456 (an accent change renders a memoized component once per colour that changes and
+    not for the same values again; one while the host is out of the tree is caught when it comes back; a change while
+    out of the tree is still caught after an ordinary pass, for the accent and the contrast; the old "a change that
+    keeps the contrast renders nothing" is now "the platform's variant alone renders nothing"). Three breaks (comparing
+    only the contrast; only `AccentColor1`; recording on every pass) each turned tests red. Headless tests can't change
+    the Fluent theme's accent, so the strip taking the new colour is a checklist line.
 
 ## A list box that mounts every item (issue #120, 2026-11-29)
 
