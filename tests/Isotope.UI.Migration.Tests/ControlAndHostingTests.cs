@@ -22,14 +22,14 @@ public class ControlAndHostingTests
                 public static Element[] Render() =>
                 [
                     TitleBar("Todos"),
-                    ProgressRing(),
+                    PersonPicture(),
                     RelativePanel(TextBlock("x")),
                 ];
             }
             """;
         Assert.Equal([
             "ISOMIG011: 'TitleBar' is a WinUI control with no Isotope counterpart: Avalonia's core has no TitleBar element: the window title comes from ReactorApp.Run's title.",
-            "ISOMIG011: 'ProgressRing' is a WinUI control with no Isotope counterpart: Avalonia's core has no ProgressRing: use ProgressIndeterminate() (an indeterminate ProgressBar).",
+            "ISOMIG011: 'PersonPicture' is a WinUI control with no Isotope counterpart: Avalonia's core has no counterpart. Use a Border with a corner radius holding an Image or initials.",
             "ISOMIG012: 'RelativePanel' has no Isotope factory: Not in Isotope yet (Avalonia: RelativePanel).",
         ], Migrate.Analyze(reactor).Describe());
     }
@@ -40,11 +40,11 @@ public class ControlAndHostingTests
         const string reactor = Usings + """
             static class C
             {
-                public static Element Render() => Factories.ProgressRing();
+                public static Element Render() => Factories.PersonPicture();
             }
             """;
         Assert.Equal([
-            "ISOMIG011: 'ProgressRing' is a WinUI control with no Isotope counterpart: Avalonia's core has no ProgressRing: use ProgressIndeterminate() (an indeterminate ProgressBar).",
+            "ISOMIG011: 'PersonPicture' is a WinUI control with no Isotope counterpart: Avalonia's core has no counterpart. Use a Border with a corner radius holding an Image or initials.",
         ], Migrate.Analyze(reactor).Describe());
     }
 

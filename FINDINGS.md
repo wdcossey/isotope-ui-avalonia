@@ -145,6 +145,62 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## The migration rewrites Reactor's ProgressRing (issue #142, 2026-11-29)
+
+- **What landed (the developer's choice from #13's report: a mapping, not a control):** Avalonia's core has no ring,
+  so the migration rewrites Reactor's `ProgressRing()` to `ProgressIndeterminate()` and `ProgressRing(value)` to
+  `ProgressBar(value)` (the same 0 to 100 range), `ProgressRingElement` to `ProgressBarElement`, and the ring's
+  `.IsActive(b)` and `.Active(b)` to `.IsVisible(b)`. Before, it reported the ring for a hand fix (ISOMIG011).
+- **What changes for the user:** a bar where WinUI drew a ring, at the size the ring had (upstream's samples size it
+  14 to 60 square), so the table's note says to give it a width. A hidden bar takes no space, where WinUI's inactive
+  ring kept its place. WinUI draws a ring only when it is both visible and active, so `IsActive` beside `IsVisible` (or
+  Reactor's obsolete `Visible`) in one chain is left for a hand fix (ISOMIG007, `.IsVisible(show && active)`): two
+  `IsVisible` calls would let the last win. It is renamed only in a chain that starts at one of Isotope's factories,
+  where every modifier is in sight; on a variable, a parameter, an app's own method, a `?.` call or a parenthesised
+  part it is a hand fix too. A modifier the same pass renames to `IsVisible` counts as one. The ring's `IsActive` property (`with { IsActive = b }`) is reported with
+  the modifier to use.
+- **Review pass 1** (high) found two bugs. Code that compiled stopped compiling: Reactor's `IsActive(bool active =
+  true)` has a default and names its parameter `active`, so `IsActive()` and `IsActive(active: b)` became calls
+  `IsVisible` doesn't take. And the visible-and-active case above. The modifier entries gained `argument` (written
+  when a call has none) and `conflicts` (modifiers that make the rename unsafe in the same chain), and a call naming
+  its one argument loses the name. Also fixed: a ring call with an argument count the table doesn't cover is reported
+  (ISOMIG010, with what each count becomes) rather than left to the compiler; the lookups of a factory's Reactor names
+  (parameters, the MCP lookup) take all of them, not the first; the ring's `IsActive` property; the README's library
+  count.
+- **Review pass 2** (medium) found the chain check blind past a variable (`var r = ProgressRing().IsVisible(show);
+  r.IsActive(busy)` still became two `IsVisible`s): fixed as above. Also fixed: a modifier renamed to `IsVisible` in
+  the same pass wasn't seen as a conflict; an uncovered count read as "is gone" (now ISOMIG007, "with 2 arguments it
+  has no counterpart", in the MCP lookup's wording); a named argument lost its name for any renamed modifier, not only
+  those with an `argument`; a test copied the production wording; the count check didn't allow `params`.
+- **The rename table gained `arguments`** on factory entries: an entry for calls with that many arguments only, so
+  one Reactor factory can map to two Isotope ones. Entries sharing a Reactor name each need one (a `RenameTableTests`
+  check, with one that each names an overload that takes that many). The MCP lookup says which count each entry is for.
+- **A record two Reactor records became:** `ProgressElement` and `ProgressRingElement` are both `ProgressBarElement`,
+  and the analyzer kept one Reactor name per Isotope record (the last read), so a modifier or member entry for the
+  other record was missed. `ListViewElement` and `TemplatedListViewElement` (both `ListBoxElement`) already shared one,
+  with no entry it hid. It is a list now.
+- **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1
+  --write-baseline`, upstream 93ecabb7; before is main `c172a68`):
+
+  | | main | #142 |
+  |---|---|---|
+  | Files that build | 113 | 115 |
+  | Compile errors | 2,838 | 2,828 |
+  | Migration diagnostics left | 943 | 931 |
+  | ISOMIG011 (WinUI-only controls) | 176 | 166 |
+  | ISOMIG013 (members Isotope lacks) | 279 | 277 |
+
+  No file that built before the fixes fails after them. What mentions the ring afterwards is text: the gallery's code
+  samples in strings.
+- **Tests:** migration 63 → 70 (both counts and the modifiers; a count with no entry is reported and left alone; a
+  modifier entry for either of two Reactor records is found on the record they became; `IsActive()` and
+  `IsActive(active: b)` still compile; beside `IsVisible`, before or after it, a hand fix; on a variable, a parameter,
+  in parentheses or after `?.`, a hand fix; the property), MCP 56 → 60 (the lookup's four answers),
+  library 1,474 → 1,475 (the argument-count check). Four existing tests that used the ring as their WinUI-only example
+  now use `PersonPicture`. Nine breaks each turned tests red: ignoring the count; the first Reactor name wins; the last
+  wins; no argument rewrite; no conflict check; only the calls before it checked; no report of an uncovered count; any
+  receiver allowed; conflicts by Reactor name only.
+
 ## What is left of the naming and migration research (issue #13, 2026-11-29)
 
 - **Most of #13 was answered by later issues.** Its three questions, and where each was settled:
