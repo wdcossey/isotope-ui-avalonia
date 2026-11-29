@@ -189,7 +189,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   count the host's own as well (one more each); the high-contrast token test counts it too (3, not 2) and 3 renders, not
   1 (one per contrast switch), and checks that the bound tokens follow before the host's render runs; the test of a change between a render
   and a hook's subscription lets the host's first read pass before the change; and the test that `UseHighContrast`
-  follows the preference turns the host's watch off (`WatchesContrast`, tests only), so the hook must do it alone.
+  follows the preference turns the host's watch off (`WatchesContrast`, tests only; `WatchesColorValues` since the follow-up below), so the hook must do it alone.
 - **Not followed (the developer confirmed, 2026-11-29):** upstream's #660 renders every host on every theme change and every
   change of the colour values. Here the hooks (`UseIsDarkTheme`, `UseHighContrast`…) re-render what reads them and the
   bound tokens follow on their own; only a contrast switch (and, since the follow-up below, an accent change), which

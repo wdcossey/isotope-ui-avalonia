@@ -23,8 +23,9 @@ public sealed partial class ReactorHostControl
     }
 
     private IColorValuesSource? _colorSource;
-    // The colour values the host last rendered under (recorded by each pass, and by each look at the values), kept while
-    // it is out of the tree; null before either.
+    // The colour values every component last rendered under: recorded by a pass that renders the whole tree (the first,
+    // or a refresh), not by an ordinary pass, which skips memoized components and would hide a change from Compare; and
+    // by each look at the values. Kept while the host is out of the tree; null before either.
     private RenderedColors? _renderedColors;
     private bool _watchesColorValues = true;
 
@@ -39,7 +40,7 @@ public sealed partial class ReactorHostControl
         }
     }
 
-    /// <summary>Called by each render pass: the colour values it renders under, which a later look compares against.</summary>
+    /// <summary>Called by a pass that renders the whole tree: the colour values it renders under, which a later look compares against.</summary>
     private void RecordRenderedColors()
     {
         if (ThemeRef.ColorValuesSource(this) is { } source) _renderedColors = RenderedColors.Of(source.GetColorValues());
@@ -87,7 +88,9 @@ public sealed partial class ReactorHostControl
         var now = RenderedColors.Of(source.GetColorValues());
         var was = _renderedColors;
         _renderedColors = now;
-        if (was is null || was == now) return; // nothing rendered yet, or only the platform's variant (UseIsDarkTheme sees it)
+        // Nothing rendered yet, or nothing a render depends on changed (a change of the platform's variant alone:
+        // UseIsDarkTheme sees it).
+        if (was is null || was == now) return;
         ThemeRef.InvalidateResolutionCache();
         ((IThemeResourceListener)this).OnThemeResourcesChanged();
     }

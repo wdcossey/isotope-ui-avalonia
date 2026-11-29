@@ -286,6 +286,8 @@ public sealed class ThemeTokenTests : IDisposable
     {
         // As a contrast switch (#125, the developer's answer of 2026-11-29): an accent colour resolved in a render
         // follows only a render, and the theme variant doesn't change, so the host renders its whole tree once.
+        // Only the renders are checked: with a test's colour values the accent still comes from the Fluent theme's
+        // resources, which headless tests can't change, so the colour taking the new accent is a checklist line.
         var fake = new FakeColorValues();
         var memoRenders = 0;
         var m = Mount(ResolvingMemo(() => memoRenders++), ThemeVariant.Light, h => h.ColorValuesOverride = fake);
@@ -320,6 +322,40 @@ public sealed class ThemeTokenTests : IDisposable
         Assert.Equal(memos + 1, memoRenders);
     }
 
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_change_while_out_of_the_tree_is_caught_after_an_ordinary_pass_ran_in_between(bool accent)
+    {
+        // An ordinary pass (here a state change while the host is out of the tree) skips the memoized component, so it
+        // mustn't count as rendering under the new values: back in the tree, the host still renders the whole tree once.
+        var fake = new FakeColorValues();
+        var memoRenders = 0;
+        Action? bump = null;
+        var m = Mount(ctx =>
+        {
+            var (n, setN) = ctx.UseState(0);
+            bump = () => setN(n + 1);
+            return VStack(TextBlock($"{n}"), Memo(c =>
+            {
+                memoRenders++;
+                var dark = c.UseIsDarkTheme();
+                return TextBlock("a").Background(ThemeRef.Resolve(Theme.Accent.ResourceKey, dark));
+            }, 1));
+        }, ThemeVariant.Light, h => h.ColorValuesOverride = fake);
+        m.Window.Content = null;
+        Pump();
+        if (accent) fake.Set(fake.Values with { AccentColor1 = Colors.Orange });
+        else fake.Set(ColorContrastPreference.High); // nothing is watching
+        var (roots, memos) = (m.Renders, memoRenders);
+        bump!();
+        Pump();
+        Assert.Equal((roots + 1, memos), (m.Renders, memoRenders)); // the ordinary pass, past the memoized component
+        m.Window.Content = m.Host;
+        Pump();
+        Assert.Equal(memos + 1, memoRenders);
+    }
+
     [AvaloniaFact]
     public void A_change_of_the_platforms_variant_alone_renders_nothing()
     {
@@ -333,7 +369,7 @@ public sealed class ThemeTokenTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void The_host_watches_the_contrast_only_while_it_is_in_a_visual_tree()
+    public void The_host_watches_its_colour_values_only_while_it_is_in_a_visual_tree()
     {
         var fake = new FakeColorValues();
         var m = Mount(_ => TextBlock("a"), ThemeVariant.Light, h => h.ColorValuesOverride = fake);
