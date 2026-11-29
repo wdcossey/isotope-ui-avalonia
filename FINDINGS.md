@@ -250,8 +250,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `ThemeRef.Resolve(key, dark)` then shows the high-contrast brush; before, only the bound tokens followed. A change of
   the platform's variant alone renders nothing, as `UseIsDarkTheme` and the bindings see it. (An accent change renders
   too since the follow-up below.)
-  The host records the contrast each render pass renders under and keeps it while it is out of the tree, so a switch
-  then, or before it is first shown, is caught when it comes in, and it reads the values when it compares them, not those an event carried (a call posted from another
+  The host records the contrast its passes render under (each pass when this landed; only a whole-tree pass since the
+  follow-up below) and keeps it while it is out of the tree, so a switch then, or before it is first shown, is caught
+  when it comes in, and it reads the values when it compares them, not those an event carried (a call posted from another
   thread can outlive them).
 - **Tests only:** during a render of a host with a test's colour values, `ThemeRef.Resolve(key, isDark)` takes the
   contrast from them, uncached, as the host's bound tokens already did; outside tests nothing changes.
@@ -275,10 +276,19 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Follow-up: an accent change renders too (the developer's answer, 2026-11-29).** The sample's Theme page showed the
   gap: a bound token (Publish, Send, the card) follows a new system accent, but a colour a component resolves in its
   render kept the old one until something else rendered it. The host now compares the accent colours (`AccentColor1`
-  to `3`) with the contrast, and a change of any renders its whole tree once, the same way. An accent change is rare (a
-  settings change), so one whole-tree render each is cheap; a change of the platform's variant alone still renders
-  nothing, as `UseIsDarkTheme` re-renders what reads it. Avalonia's `AccentColor2` and `3` default to `AccentColor1`,
+  to `3`) with the contrast, and a change of any renders its whole tree once, the same way. An accent change is
+  usually a settings change, but Windows can also pick the accent from the wallpaper, so a slideshow changes it each
+  time the picture changes: one whole-tree render of each host per change (minutes apart), not measured. A change of
+  the platform's variant alone still renders nothing, as `UseIsDarkTheme` re-renders what reads it. The Fluent theme
+  takes the new accent in the same event, before the host's render: its `SystemAccentColors` subscribes to
+  `ColorValuesChanged` and its assembly (Avalonia.Themes.Fluent 12.1.6) references no `Dispatcher`, read from its
+  metadata. Avalonia's `AccentColor2` and `3` default to `AccentColor1`,
   so a test of them sets them to other colours.
+  - **Review pass 2** (medium): five nits. Fixed: this section's older sentence on recording; the wallpaper case above;
+    the host's compare no longer stores the new values before the refresh pass renders under them (it did, and relied
+    on a refresh that doesn't reconcile being asked for again); the Fluent theme's order, checked as above. Not done: a
+    test of a host that follows the system's variant, as a test's colour values don't reach `UseIsDarkTheme` (it reads
+    Avalonia's own variant).
   - **Review pass 1 found a bug from #125 itself:** every render pass recorded the values it rendered under, the
     ordinary passes too, which skip memoized components. A change while the host was out of the tree (or while a
     compare posted from another thread waited), then a state change's pass, recorded the new values, so the compare

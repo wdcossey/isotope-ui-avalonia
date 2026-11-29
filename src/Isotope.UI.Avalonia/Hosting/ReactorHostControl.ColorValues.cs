@@ -86,11 +86,14 @@ public sealed partial class ReactorHostControl
     {
         if (_disposed || _colorSource is not { } source) return;
         var now = RenderedColors.Of(source.GetColorValues());
-        var was = _renderedColors;
-        _renderedColors = now;
-        // Nothing rendered yet, or nothing a render depends on changed (a change of the platform's variant alone:
-        // UseIsDarkTheme sees it).
-        if (was is null || was == now) return;
+        if (_renderedColors is not { } was)
+        {
+            _renderedColors = now; // nothing rendered yet: what the first pass will render under
+            return;
+        }
+        // Nothing a render depends on changed (a change of the platform's variant alone: UseIsDarkTheme sees it). On a
+        // change, the refresh pass records the new values itself, so until one renders a later look still sees it.
+        if (was == now) return;
         ThemeRef.InvalidateResolutionCache();
         ((IThemeResourceListener)this).OnThemeResourcesChanged();
     }
