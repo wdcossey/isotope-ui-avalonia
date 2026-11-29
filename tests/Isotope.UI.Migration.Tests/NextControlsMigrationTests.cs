@@ -94,6 +94,17 @@ public class NextControlsMigrationTests
             }
             """;
         Assert.Contains("Bar(ProgressBarElement bar) => bar.IsVisible(false);", Migrate.Fix(reactor));
+
+        // And an entry for the other record (ProgressElement, read first) is found too: a test-only modifier on it.
+        var tables = Migrate.WithRenames(t => t.Modifiers.Add(new NameEntry
+            { Reactor = "Shown", Avalonia = "IsVisible", Target = "ProgressElement", Status = "applied" }));
+        const string both = Usings + """
+            static class D
+            {
+                public static Element Bar(ProgressBarElement bar) => bar.Shown(true).IsActive(false);
+            }
+            """;
+        Assert.Contains("Bar(ProgressBarElement bar) => bar.IsVisible(true).IsVisible(false);", Migrate.Fix(both, tables));
     }
 
     [Fact]
