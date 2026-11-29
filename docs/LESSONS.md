@@ -68,7 +68,8 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 - **A reorder test must move the row it checks:** a 3-item reverse leaves the middle row in place, so a positional diff
   passed it. (2026-11-23)
 - **Plain `[Fact]` and `[AvaloniaFact]` tests share process-wide engine state** (`ReactorApp.UIDispatcher`); tests that
-  set it run in a non-parallel collection. (2026-11-23) The whole assembly now runs one test at a time (#105).
+  set it run in a non-parallel collection. (2026-11-23) The whole assembly now runs one test at a time (#105). Each such
+  test still restores it (below).
 
 - **An exception escaping an Avalonia dispatcher job also faults the job's task, which nothing observes.** Collected
   later, it failed upstream's `UseResourceThreadingTests`, which count unobserved task exceptions. A test that lets one
@@ -291,9 +292,10 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   (`AvaloniaProperty.s_nextId`; #112). Return only the runtime's own types from it. (2026-11-29)
 - **Reproduce a rare cross-thread race by repeating its trigger in a temporary test.** A plain `[Fact]` that made controls
   on new threads for 10 s failed 16 of 16 full runs, against 1 failure in 256 plain runs (#105). (2026-11-26)
-- **A test that changes the `Application` (its theme, its resources) puts it back in `Dispose`.** The headless tests
-  share one application: the sample app's View > Dark theme, left set, failed 7 unrelated tests later in the run (two
-  async command tests and five off-thread hook tests), and none of the sample's own (#125). (2026-11-29)
+- **A test that makes a `ReactorHostControl` puts `ReactorApp.UIDispatcher` back in `Dispose`** (its constructor sets
+  it), in the `ReactorAppGlobals` collection. Left set, it failed 9 tests later in the run (off-thread navigation tests
+  that expect a throw, and an async command test), and none of the leaking class's own. The failures first looked like
+  the app's theme left dark by the same tests; run apart, the theme failed none (#125). (2026-11-29)
 
 ## Working with the developer
 

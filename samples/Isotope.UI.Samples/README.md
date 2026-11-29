@@ -47,9 +47,10 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [x] Hover over the menu bar with Go open, then over View → the open menu follows the pointer. Esc or a click outside
   closes it.
 - [ ] Open **View** → "Show tooltips" (checked), a separator, then "System theme" (with the radio mark), "Light theme"
-  and "Dark theme". Choose **Dark theme** → the whole window turns dark: the page list, the page, the menu bar and the
-  menus, and tooltips when they show. **Light theme** → all light; **System theme** → back to the system's theme, and
-  the radio mark moves each time (#125).
+  and "Dark theme". Choose **Dark theme** → the window turns dark: the page list, the pages, the menu bar and the
+  menus, and tooltips when they show. Two fixed colours stay light, as a brush an element sets itself does: the Split
+  view page's grey pane and the Basics page's blue "Todos" header. **Light theme** → all light; **System theme** →
+  back to the system's theme, and the radio mark moves each time (#125).
 - [x] Switch between pages → each page keeps what you did on it (a count, a typed draft, a deleted file).
 - [x] Click a page in the list, then press Down and Up → the selection moves and its page shows. Press Tab → the focus
   moves into the page shown (its first control), never into a hidden page.

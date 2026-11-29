@@ -52,7 +52,7 @@ public static class SampleApp
     {
         var (page, setPage) = ctx.UseState(0);
         var (tips, setTips) = ctx.UseState(true);
-        // The theme chosen from View > Theme: null until one is, so the app starts as Program set it up (the system's).
+        // The theme chosen from the View menu: null until one is, so the app starts as Program set it up (the system's).
         var (theme, setTheme) = ctx.UseState<ThemeVariant?>(null);
         // Setting the app's theme is a side effect of the state, so it runs after the render that chose it.
         ctx.UseEffect(() =>

@@ -26,18 +26,21 @@ namespace Isotope.UI.Avalonia.Tests;
 /// real window shows (hover tooltips appearing, how menus and the split view look) is the developer's check, from
 /// samples/Isotope.UI.Samples/README.md.
 /// </summary>
+[Collection(ReactorAppGlobals.Name)]
 public sealed class SampleAppTests : IDisposable
 {
     private readonly List<Window> _windows = new();
     private readonly List<ReactorHostControl> _hosts = new();
 
-    // View > Dark theme sets the app's theme (#125): put it back for the tests after.
+    // View > Dark theme sets the app's theme (#125), and a ReactorHostControl sets the UI dispatcher: put both back.
     private readonly ThemeVariant? _appTheme = Application.Current!.RequestedThemeVariant;
+    private readonly DispatcherQueue? _previousDispatcher = ReactorApp.UIDispatcher;
 
     public void Dispose()
     {
         foreach (var w in _windows) w.Close();
         foreach (var h in _hosts) h.Dispose();
+        ReactorApp.UIDispatcher = _previousDispatcher;
         Application.Current!.RequestedThemeVariant = _appTheme;
         Dispatcher.UIThread.RunJobs();
     }
