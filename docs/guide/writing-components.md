@@ -418,6 +418,14 @@ public static Element SaveBar(RenderContext ctx)
 }
 ```
 
+Another theme may not style the `accent` class, and the button then looks plain. For an app under such a theme,
+`.AccentButton(AccentButtonLook.Brushes)` sets the accent brushes on the button itself instead: its normal, pointer-over,
+pressed and disabled states take the accent theme tokens (`Theme.Accent`, `Theme.AccentSecondary`, `Theme.AccentTertiary`,
+`Theme.AccentDisabled`, and the text-on-accent ones), which follow the theme variant, the app's resources and the
+contrast preference. As with the Fluent class, the accent covers a background the element sets itself.
+`ReactorApp.AccentButtonLook = AccentButtonLook.Brushes` makes it the look of every `.AccentButton()` that names none
+(a change re-renders every host once); the default is the theme's class.
+
 `Rectangle()` and `Ellipse()` are Avalonia's shapes, with `.Fill(...)`, `.Stroke(...)` (a brush or a colour string)
 and `.StrokeThickness(...)` (a stroke is 1 wide unless set, as WinUI's; Avalonia's own is 0); a rectangle's `RadiusX` and `RadiusY` round
 its corners. A shape stretches to its box, so
