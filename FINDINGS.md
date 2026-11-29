@@ -145,6 +145,33 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## FlexPanel's layout cost (issue #116, 2026-11-29)
+
+- **Method:** `FlexPanelMeasurements` (skipped unless `ISOTOPE_MEASURE` names an output file), net10.0 on Linux, headless,
+  1,000 fixed-size leaves (40 by 20) that count their own `Measure` calls, in a scroll viewer with unbounded height (and
+  unbounded width, except the wrapped shape, which wraps in the window's 400 DIPs: 100 rows of 10), so no panel shrinks
+  or stretches them. For each panel kind an untimed warm-up, then 3 runs: the panel's first layout (in a window already
+  shown), then one leaf's size change. Against Avalonia's panels doing the same job.
+
+  | Shape | First layout | Measures per leaf | One leaf changes | Leaves measured again |
+  |---|---|---|---|---|
+  | Flat column, FlexPanel | 31–41 ms | 1 | 20–30 ms | 1 |
+  | Flat column, StackPanel | 9–19 ms | 1 | 1.0–1.1 ms | 1 |
+  | Wrapped rows, FlexPanel | 25–30 ms | 3 | 14.2–14.5 ms | 3,001 |
+  | Wrapped rows, WrapPanel | 11–19 ms | 1 | 1.3 ms | 1 |
+  | Nested 10×10×10, FlexPanel | 28–45 ms | 1 | 2.4–11.2 ms | 1 |
+  | Nested 10×10×10, StackPanel | 16–29 ms | 1 | 0.3–0.4 ms | 1 |
+
+- **Nesting doesn't multiply the work:** three levels of FlexPanel measure each leaf once, and a change costs a few ms.
+- **A change in a flat panel** measures only the leaf that changed, but Yoga lays out all 1,000 nodes again (20–30 ms).
+- **Wrapping costs most:** each leaf is measured three times per layout, and one leaf's change measures every leaf three
+  times again. The likely cause is that Yoga asks a wrapped child with different constraints in one layout, while
+  Avalonia keeps only the last constraint's result, so none is reused; not confirmed (a probe of the bridge's
+  measure-function calls would tell). Filed as #133 rather than fixed here: the bridge is spike D's, and 1,000 wrapped
+  children is a long list, which a lazy stack or a list box suits better.
+- **Review pass 1 caught** that the first run of this measurement gave the wrapped panels an unbounded width (a scroll
+  viewer's horizontal Auto), so they never wrapped; the numbers above are from the corrected run.
+
 ## A contrast switch re-renders (issue #125, 2026-11-29)
 
 - **What landed (upstream's #1755):** while a host is in a visual tree it watches its colour values (the platform's, or a
