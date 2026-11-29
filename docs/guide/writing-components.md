@@ -496,7 +496,8 @@ public static Element DeleteButton(RenderContext ctx, Action delete)
 > again only when `IsOpen` goes false and then true, and `OnClosed` isn't raised when the dialog goes because its owner
 > was unmounted. The dialog isn't a popup of its own, so two can be open at once (WinUI allows one per window): the later
 > one is on top. It has no `.Set(...)`, as there is no Avalonia dialog control to run it on, and its card takes theme
-> tokens from the window's and the app's resources, not from resources set on the controls around its element.
+> tokens from the window's and the app's resources, and its text the window's font, not the resources or font set on the
+> controls around its element (it follows their theme variant and flow direction).
 
 More factories arrive with their controls. An app host that opens a window on a component is #16; the tests mount
 components with a test host.

@@ -135,7 +135,12 @@ internal sealed class ContentDialogPlaceholder : Control
 /// </summary>
 internal sealed class ContentDialogOverlay : ThemeVariantScope
 {
+    private static long s_opened;
+
     public ContentDialogOverlay(ContentDialogPlaceholder placeholder) => Placeholder = placeholder;
+
+    /// <summary>When the dialog opened, among all dialogs: a later one is above an earlier one on the layer.</summary>
+    internal long Order { get; } = Interlocked.Increment(ref s_opened);
 
     /// <summary>The placeholder of the element that opened it.</summary>
     internal ContentDialogPlaceholder Placeholder { get; }
@@ -336,6 +341,8 @@ internal sealed class ContentDialogSurface
             if (stops.Count > 0) ((e.KeyModifiers & KeyModifiers.Shift) != 0 ? stops[^1] : stops[0]).Focus(NavigationMethod.Tab);
             return;
         }
+        // The arrow keys go on to the window's directional navigation (the focus trap keeps it in the dialog).
+        if (e.Key is Key.Up or Key.Down or Key.Left or Key.Right) return;
         e.Handled = true;
         if (e.Key == Key.Escape) PressEscape();
         else if (e.Key == Key.Enter) PressEnter(focusedButton: null);
@@ -351,8 +358,11 @@ internal sealed class ContentDialogSurface
             if (ReferenceEquals(focusedButton, _primary)) _reconciler.CloseContentDialog(this, ContentDialogResult.Primary, ContentDialogCloseReason.User);
             else if (ReferenceEquals(focusedButton, _secondary)) _reconciler.CloseContentDialog(this, ContentDialogResult.Secondary, ContentDialogCloseReason.User);
             else if (ReferenceEquals(focusedButton, _close)) _reconciler.CloseContentDialog(this, ContentDialogResult.None, ContentDialogCloseReason.User);
-            else if (Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(focusedButton)
-                     is Avalonia.Automation.Provider.IInvokeProvider invoke) invoke.Invoke();
+            else switch (Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(focusedButton))
+            {
+                case Avalonia.Automation.Provider.IInvokeProvider invoke: invoke.Invoke(); break;
+                case Avalonia.Automation.Provider.IToggleProvider toggle: toggle.Toggle(); break; // a check box, a toggle button
+            }
             return;
         }
         if (ButtonFor(_default) is { IsVisible: true, IsEffectivelyEnabled: true })
@@ -413,7 +423,10 @@ internal sealed class ContentDialogSurface
         Placeholder.ActualThemeVariantChanged += OnPlaceholderThemeChanged;
         Placeholder.DetachedFromVisualTree += OnPlaceholderDetached;
         _topLevel?.AddHandler(InputElement.GotFocusEvent, OnFocusMoved, RoutingStrategies.Bubble, handledEventsToo: true);
-        layer.Children.Add(Overlay);
+        // In the order the dialogs opened, so one shown again (its placeholder back in a window) keeps its place.
+        var at = layer.Children.Count;
+        while (at > 0 && layer.Children[at - 1] is ContentDialogOverlay above && above.Order > Overlay.Order) at--;
+        layer.Children.Insert(at, Overlay);
         ShadowKeyBindings();
         // Once it is laid out: the focus moves into it, then OnOpened (once, however often it is shown).
         Avalonia.Threading.Dispatcher.UIThread.Post(Opened, Avalonia.Threading.DispatcherPriority.Loaded);
@@ -428,13 +441,20 @@ internal sealed class ContentDialogSurface
         WaitForAttach();
     }
 
+    // Takes the overlay off the layer, giving the focus back where it was if it was inside.
     private void TakeOffLayer()
     {
         Placeholder.ActualThemeVariantChanged -= OnPlaceholderThemeChanged;
         Placeholder.DetachedFromVisualTree -= OnPlaceholderDetached;
-        _topLevel?.RemoveHandler(InputElement.GotFocusEvent, OnFocusMoved);
+        var top = _topLevel;
+        top?.RemoveHandler(InputElement.GotFocusEvent, OnFocusMoved);
         _topLevel = null;
-        if (Overlay.Parent is Panel layer) layer.Children.Remove(Overlay);
+        if (Overlay.Parent is not Panel layer) return;
+        var focused = top?.FocusManager?.GetFocusedElement();
+        var wasInside = focused is null || (focused is Visual v && (ReferenceEquals(v, Overlay) || Overlay.IsVisualAncestorOf(v)));
+        layer.Children.Remove(Overlay);
+        if (wasInside && _focusBefore is InputElement before && before.IsAttachedToVisualTree() && CanFocus(before))
+            before.Focus(NavigationMethod.Tab);
     }
 
     // The page takes no focus while the dialog is the top one: a focus that lands on it (from code, or the window's menu
@@ -506,7 +526,12 @@ internal sealed class ContentDialogSurface
 
     private static bool CanFocus(InputElement e) => e.Focusable && e.IsEffectivelyEnabled && e.IsEffectivelyVisible;
 
-    private void FollowTheme() => Overlay.RequestedThemeVariant = Placeholder.ActualThemeVariant;
+    // The overlay is outside the host: the placeholder's theme variant and flow direction reach it from here.
+    private void FollowTheme()
+    {
+        Overlay.RequestedThemeVariant = Placeholder.ActualThemeVariant;
+        Overlay.FlowDirection = Placeholder.FlowDirection;
+    }
 
     private void OnPlaceholderThemeChanged(object? sender, EventArgs e) => FollowTheme();
 
@@ -515,13 +540,7 @@ internal sealed class ContentDialogSurface
     {
         _closed = true;
         StopWaiting();
-        var focus = _topLevel?.FocusManager;
-        var focused = focus?.GetFocusedElement();
-        var wasInside = focused is null || (focused is Visual v && (ReferenceEquals(v, Overlay) || Overlay.IsVisualAncestorOf(v)));
-        var shown = IsShown;
         TakeOffLayer();
-        if (shown && wasInside && _focusBefore is InputElement before && before.IsAttachedToVisualTree() && CanFocus(before))
-            before.Focus(NavigationMethod.Tab);
     }
 }
 

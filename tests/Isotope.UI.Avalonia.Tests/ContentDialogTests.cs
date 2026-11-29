@@ -506,6 +506,106 @@ public sealed class ContentDialogTests : IDisposable
         Assert.Equal(["opened"], page.Log); // OnOpened once
     }
 
+    [AvaloniaFact]
+    public void A_window_that_binds_Enter_doesnt_stop_it_toggling_a_focused_check_box()
+    {
+        var (host, window, page) = Mount(new Page
+        {
+            Body = Component(ctx =>
+            {
+                var (on, setOn) = ctx.UseState(false);
+                return CheckBox(on, setOn, on ? "on" : "off");
+            }),
+        });
+        window.KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.Enter), Command = new Relay(() => { }) });
+        Open(host, page);
+        var box = Only(window).Body!.GetSelfAndVisualDescendants().OfType<CheckBox>().Single();
+        Assert.Same(box, Focused(window));
+        Press(window, PhysicalKey.Enter);
+        Settle(host);
+        Assert.True(box.IsChecked);
+        Assert.Single(Dialogs(window));
+    }
+
+    [AvaloniaFact]
+    public void The_arrow_keys_go_on_to_the_windows_navigation_and_other_keys_stop_at_the_dialog()
+    {
+        var (host, window, page) = Mount(new Page { Body = CheckBox(false, _ => { }, "Remember") });
+        Open(host, page);
+        var box = Only(window).Body!.GetSelfAndVisualDescendants().OfType<CheckBox>().Single();
+        KeyEventArgs Raise(Key key)
+        {
+            var args = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key };
+            box.RaiseEvent(args);
+            return args;
+        }
+        Assert.False(Raise(Key.Down).Handled);
+        Assert.False(Raise(Key.Right).Handled);
+        Assert.True(Raise(Key.F5).Handled);
+    }
+
+    [AvaloniaFact]
+    public void A_dialog_whose_owner_takes_it_out_gives_the_focus_back()
+    {
+        Action<bool>? setShown = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            var (shown, set) = ctx.UseState(false);
+            setShown = set;
+            return VStack(Button("Page", () => { }),
+                shown ? ContentDialog("Gone soon", TextBox("", _ => { })) with { IsOpen = true } : TextBlock("(none)"));
+        }));
+        var window = Show(host);
+        var button = Labelled(host.Root, "Page");
+        button.Focus();
+        setShown!(true);
+        Settle(host);
+        Assert.IsType<TextBox>(Focused(window));
+
+        setShown(false);
+        Settle(host);
+        Assert.Empty(Dialogs(window));
+        Assert.Same(button, Focused(window));
+    }
+
+    [AvaloniaFact]
+    public void The_dialog_follows_its_placeholders_flow_direction()
+    {
+        var host = new TestHost(() => VStack(ContentDialog("Hello", TextBlock("Welcome")) with { IsOpen = true }));
+        host.Root.FlowDirection = FlowDirection.RightToLeft;
+        var window = Show(host);
+        Assert.Equal(FlowDirection.RightToLeft, Only(window).Overlay.FlowDirection);
+    }
+
+    [AvaloniaFact]
+    public void A_dialog_opened_in_a_render_that_fails_keeps_its_body()
+    {
+        // #28's rollback tears down what a failed pass mounted that isn't attached under the host: the body is on the
+        // overlay layer, but it is where its placeholder is.
+        var cleanups = 0;
+        Action<bool>? setOpen = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            var (open, set) = ctx.UseState(false);
+            setOpen = set;
+            return VStack(
+                ContentDialog("Opened", Component(c =>
+                {
+                    c.UseEffect(() => () => cleanups++, Array.Empty<object>());
+                    return TextBlock("body");
+                })) with { IsOpen = open },
+                // A control whose mount throws (not a render: that gives the component's fallback, #28), after the dialog.
+                open ? Border(TextBlock("x").Set(_ => throw new InvalidOperationException("fails as it opens"))) : TextBlock("fine"));
+        }));
+        var window = Show(host);
+        setOpen!(true);
+        Assert.Throws<InvalidOperationException>(() => host.Flush());
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Only(window);
+        Assert.NotNull(dialog.Body);
+        Assert.Equal(0, cleanups);
+    }
+
     // ── Two at once ──
 
     [AvaloniaFact]
@@ -586,6 +686,33 @@ public sealed class ContentDialogTests : IDisposable
         Settle(host);
         Assert.Empty(Dialogs(window));
         Assert.Same(open, Focused(window));
+    }
+
+    [AvaloniaFact]
+    public void Two_dialogs_keep_their_order_when_their_host_leaves_the_window_and_comes_back()
+    {
+        Action<bool>? setA = null, setB = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            var (a, sa) = ctx.UseState(false);
+            var (b, sb) = ctx.UseState(false);
+            (setA, setB) = (sa, sb);
+            return VStack(
+                ContentDialog("B", TextBlock("b")) with { IsOpen = b },
+                ContentDialog("A", TextBlock("a")) with { IsOpen = a });
+        }));
+        var window = Show(host);
+        setA!(true);
+        Settle(host);
+        setB!(true);
+        Settle(host);
+        Assert.Equal(["A", "B"], Dialogs(window).Select(d => d.Placeholder.Live!.TitleBlock.Text));
+
+        window.Content = new TextBlock { Text = "elsewhere" };
+        Dispatcher.UIThread.RunJobs();
+        window.Content = host.Root;
+        Settle(host);
+        Assert.Equal(["A", "B"], Dialogs(window).Select(d => d.Placeholder.Live!.TitleBlock.Text));
     }
 
     [AvaloniaFact]

@@ -288,9 +288,11 @@ public sealed partial class Reconciler
     }
 
     // The logical parent that is a visual, past inlines (#65: a control in a text block's inlines has its inline UI container
-    // as its parent, inside spans, inside the text block), else the visual parent.
+    // as its parent, inside spans, inside the text block), else the visual parent; a dialog's placeholder for its overlay.
     private static Visual? LogicalOrVisualParent(Visual current)
     {
+        // #144: a dialog's body is on the overlay layer, outside the host: it is where its placeholder is.
+        if (current is ContentDialogOverlay dialog) return dialog.Placeholder;
         var parent = current.Parent;
         while (parent is not null and not Visual) parent = parent.Parent;
         return parent as Visual ?? current.GetVisualParent();
