@@ -25,7 +25,7 @@ public sealed partial class ReactorHostControl : IContentOwner
 
     /// <summary>
     /// Tests only: colour values to report instead of the platform's (headless can't change them). Set it before the host
-    /// is shown: the host's own contrast watch moves to new values, but controls and hooks already watching keep theirs.
+    /// is shown: the host's own watch of them moves to new values, but controls and hooks already watching keep theirs.
     /// </summary>
     internal IColorValuesSource? ColorValuesOverride
     {
@@ -33,7 +33,7 @@ public sealed partial class ReactorHostControl : IContentOwner
         set
         {
             _colorValuesOverride = value;
-            WatchContrast(); // the host's own watch moves to them (#125)
+            WatchColorValues(); // the host's own watch moves to them (#125)
         }
     }
 
