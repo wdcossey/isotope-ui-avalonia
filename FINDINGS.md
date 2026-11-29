@@ -155,7 +155,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   14 to 60 square), so the table's note says to give it a width. A hidden bar takes no space, where WinUI's inactive
   ring kept its place. WinUI draws a ring only when it is both visible and active, so `IsActive` beside `IsVisible` (or
   Reactor's obsolete `Visible`) in one chain is left for a hand fix (ISOMIG007, `.IsVisible(show && active)`): two
-  `IsVisible` calls would let the last win. The ring's `IsActive` property (`with { IsActive = b }`) is reported with
+  `IsVisible` calls would let the last win. It is renamed only in a chain that starts at one of Isotope's factories,
+  where every modifier is in sight; on a variable, a parameter, an app's own method, a `?.` call or a parenthesised
+  part it is a hand fix too. A modifier the same pass renames to `IsVisible` counts as one. The ring's `IsActive` property (`with { IsActive = b }`) is reported with
   the modifier to use.
 - **Review pass 1** (high) found two bugs. Code that compiled stopped compiling: Reactor's `IsActive(bool active =
   true)` has a default and names its parameter `active`, so `IsActive()` and `IsActive(active: b)` became calls
@@ -165,6 +167,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   (ISOMIG010, with what each count becomes) rather than left to the compiler; the lookups of a factory's Reactor names
   (parameters, the MCP lookup) take all of them, not the first; the ring's `IsActive` property; the README's library
   count.
+- **Review pass 2** (medium) found the chain check blind past a variable (`var r = ProgressRing().IsVisible(show);
+  r.IsActive(busy)` still became two `IsVisible`s): fixed as above. Also fixed: a modifier renamed to `IsVisible` in
+  the same pass wasn't seen as a conflict; an uncovered count read as "is gone" (now ISOMIG007, "with 2 arguments it
+  has no counterpart", in the MCP lookup's wording); a named argument lost its name for any renamed modifier, not only
+  those with an `argument`; a test copied the production wording; the count check didn't allow `params`.
 - **The rename table gained `arguments`** on factory entries: an entry for calls with that many arguments only, so
   one Reactor factory can map to two Isotope ones. Entries sharing a Reactor name each need one (a `RenameTableTests`
   check, with one that each names an overload that takes that many). The MCP lookup says which count each entry is for.
@@ -185,12 +192,14 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 
   No file that built before the fixes fails after them. What mentions the ring afterwards is text: the gallery's code
   samples in strings.
-- **Tests:** migration 63 → 69 (both counts and the modifiers; a count with no entry is reported and left alone; a
+- **Tests:** migration 63 → 70 (both counts and the modifiers; a count with no entry is reported and left alone; a
   modifier entry for either of two Reactor records is found on the record they became; `IsActive()` and
-  `IsActive(active: b)` still compile; beside `IsVisible`, before or after it, a hand fix; the property), MCP 56 → 60 (the lookup's four answers),
+  `IsActive(active: b)` still compile; beside `IsVisible`, before or after it, a hand fix; on a variable, a parameter,
+  in parentheses or after `?.`, a hand fix; the property), MCP 56 → 60 (the lookup's four answers),
   library 1,474 → 1,475 (the argument-count check). Four existing tests that used the ring as their WinUI-only example
-  now use `PersonPicture`. Seven breaks each turned tests red: ignoring the count; the first Reactor name wins; the last
-  wins; no argument rewrite; no conflict check; only the calls before it checked; no report of an uncovered count.
+  now use `PersonPicture`. Nine breaks each turned tests red: ignoring the count; the first Reactor name wins; the last
+  wins; no argument rewrite; no conflict check; only the calls before it checked; no report of an uncovered count; any
+  receiver allowed; conflicts by Reactor name only.
 
 ## What is left of the naming and migration research (issue #13, 2026-11-29)
 
