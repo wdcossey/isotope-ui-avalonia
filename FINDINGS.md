@@ -145,6 +145,26 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## A contrast switch re-renders (issue #125, 2026-11-29)
+
+- **What landed (upstream's #1755):** while a host is in a visual tree it watches its colour values (the platform's, or a
+  test's stand-in) and, when the contrast preference switches, clears `ThemeRef`'s cache and renders its whole tree once,
+  past memoized components, as `Theme.NotifyResourcesChanged()` does. A component that pairs `UseIsDarkTheme()` with
+  `ThemeRef.Resolve(key, dark)` then shows the high-contrast brush; before, only the bound tokens followed. Another
+  change of the colour values (the accent, the platform's variant) renders nothing, as the hooks and bindings see those.
+- **Tests only:** during a render of a host with a test's colour values, `ThemeRef.Resolve(key, isDark)` takes the
+  contrast from them, uncached, as the host's bound tokens already did; outside tests nothing changes.
+- **Five existing tests changed, each with its reason in a comment:** four count the stand-in's subscriptions and now
+  count the host's own as well (one more each); the high-contrast token test counted 1 render, now 3 (one per contrast
+  switch, the bound tokens having followed without them); the test of a change between a render and a hook's
+  subscription now lets the host's first read pass before the change.
+- **Not followed, for the developer to confirm:** upstream's #660 renders every host on every theme change and every
+  change of the colour values. Here the hooks (`UseIsDarkTheme`, `UseHighContrast`…) re-render what reads them and the
+  bound tokens follow on their own; only a contrast switch, which no hook covers for `ThemeRef.Resolve`, renders all.
+- **Tests:** library 1,435 → 1,438 (a memoized component's resolved brush follows a switch both ways, with one render each; a change
+  that keeps the contrast renders nothing; the host watches only while in a visual tree and stops when disposed); 4
+  deliberate breaks each turned tests red.
+
 ## AccentButton's look under any theme (issue #119, 2026-11-29)
 
 - **What landed:** `.AccentButton(AccentButtonLook.Brushes)` sets the accent look on the button itself, for any theme;

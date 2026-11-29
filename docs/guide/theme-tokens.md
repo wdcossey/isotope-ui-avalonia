@@ -66,7 +66,9 @@ public static Element Swatch(RenderContext ctx)
 ```
 
 After editing the application's resources in a way that isn't a theme change, call `Theme.NotifyResourcesChanged()`:
-every live host renders its whole tree once, past memoized components, as upstream's does.
+every live host renders its whole tree once, past memoized components, as upstream's does. A host does the same by
+itself when the platform's contrast preference switches (high contrast on or off), since the theme variant, and so
+`UseIsDarkTheme()`, may not change with it.
 
 ## Other theme resources
 
