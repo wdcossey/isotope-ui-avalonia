@@ -169,9 +169,11 @@
         "gen-more-diagnostics-member",
         "gen-more-diagnostics-report",
         "gen-manual-content-slot",
+        "gen-lazy-descriptor-open",
+        "gen-lazy-descriptor-close",
         "namespace-isotope"
       ],
-      "sha256": "f1733e25735e099a89d9366a07591117626670505597cebf8edc9867ad71b912"
+      "sha256": "84134775e2202c80ce52417e71a6e7d2f8f1effcece6762420b48568926d321b"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperIncludeExcludeAnalyzer.cs",

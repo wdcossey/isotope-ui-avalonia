@@ -23,18 +23,14 @@ public static partial class ElementExtensions
 
     /// <summary>Underlined (Avalonia's <see cref="Avalonia.Media.TextDecorations.Underline"/>), with any decoration it has already.</summary>
     public static T Underline<T>(this T el) where T : InlineElement =>
-        el with { TextDecorations = WithDecorations(DecorationsOf(el), Avalonia.Media.TextDecorations.Underline) };
+        el with { AddedDecorations = InlineDecorations.Add(el.AddedDecorations, TextDecorationLocation.Underline) };
 
     /// <summary>
     /// Struck through (Avalonia's <see cref="Avalonia.Media.TextDecorations.Strikethrough"/>; upstream's <c>IsStrikethrough</c>), with
     /// any decoration it has already: <c>.Underline().Strikethrough()</c> is both.
     /// </summary>
     public static T Strikethrough<T>(this T el) where T : InlineElement =>
-        el with { TextDecorations = WithDecorations(DecorationsOf(el), Avalonia.Media.TextDecorations.Strikethrough) };
-
-    // The decorations an inline shows: its member, else an Underline span's own underline (Avalonia's default for it).
-    private static TextDecorationCollection? DecorationsOf(InlineElement el) =>
-        el.TextDecorations ?? (el is UnderlineElement ? Avalonia.Media.TextDecorations.Underline : null);
+        el with { AddedDecorations = InlineDecorations.Add(el.AddedDecorations, TextDecorationLocation.Strikethrough) };
 
     public static T FontStyle<T>(this T el, FontStyle style) where T : InlineElement => el with { FontStyle = style };
 
@@ -43,19 +39,9 @@ public static partial class ElementExtensions
     /// <summary>Extra space between characters, in DIPs (upstream's <c>CharacterSpacing</c> is in 1/1000 em).</summary>
     public static T LetterSpacing<T>(this T el, double spacing) where T : InlineElement => el with { LetterSpacing = spacing };
 
-    // The decorations an inline has, and those of the added collection whose places it has none at yet.
-    private static TextDecorationCollection WithDecorations(TextDecorationCollection? existing, TextDecorationCollection added)
-    {
-        if (existing is not { Count: > 0 }) return added;
-        var merged = new TextDecorationCollection(existing);
-        foreach (var decoration in added)
-            if (!merged.Any(d => d.Location == decoration.Location)) merged.Add(decoration);
-        return merged;
-    }
-
     /// <summary>Decorations, replacing any it has: <c>.TextDecorations(Avalonia.Media.TextDecorations.Overline)</c>.</summary>
     public static T TextDecorations<T>(this T el, TextDecorationCollection decorations) where T : InlineElement =>
-        el with { TextDecorations = decorations };
+        el with { TextDecorations = decorations, AddedDecorations = AddedDecorations.None };
 
     public static T BaselineAlignment<T>(this T el, BaselineAlignment alignment) where T : InlineElement =>
         el with { BaselineAlignment = alignment };
