@@ -67,8 +67,9 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   "Stays pressed until clicked again", and so on) and goes when the pointer leaves.
 - [x] Choose **View > Show tooltips** (the check mark goes) → hovering shows no tooltips. Choose it again → they're back.
 - [x] **Save** shows a blue "S" badge beside its label; a click → "Saved once", then "Saved 2 times".
-- [x] **Publish** is in the accent colour (filled, like a pressed **Bold**), the only button on the page that is; a click
-  → "Published once", and its hover and pressed looks are the accent's lighter and darker shades.
+- [ ] **Publish** is in the accent colour (filled, like a pressed **Bold**), the only button on the page with the Fluent
+  theme's accent class (**Send**, below, is filled in the accent brushes); a click → "Published once", and its hover and
+  pressed looks are the accent's lighter and darker shades.
 - [ ] **Send** is filled with the accent too, in WinUI's shades of it, as Reactor's accent button is (its brushes are
   set on the button itself, #119): a darker blue than **Publish** with white text in a light theme; with **View > Dark
   theme**, a light blue with dark text, while **Publish** keeps its blue. Its hover and pressed looks are
@@ -150,8 +151,10 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [ ] On Windows, turn high contrast on (Left Alt + Left Shift + Print Screen, or Settings) → "High contrast: on.", and
   the card and the strip change to high-contrast colours; turn it off → back as before. On Linux or macOS, note whether
   the system has a contrast setting and whether the page follows it.
-- [ ] Change the system's accent colour (on Windows, Settings > Personalization > Colors) → the strip, and **Publish**
-  and **Send** on the Buttons page, take the new colour. Note it if any doesn't.
+- [ ] Change the system's accent colour (on Windows, Settings > Personalization > Colors) → **Publish** and **Send** on
+  the Buttons page take the new colour. The strip keeps the old one: it is resolved in a render, and an accent change
+  renders nothing (#125 re-renders only on a contrast switch); **View > Dark theme** and back renders it, in the new
+  colour.
 
 ### Lists
 

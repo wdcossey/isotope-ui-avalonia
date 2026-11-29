@@ -332,6 +332,7 @@ public sealed class SampleAppTests : IDisposable
     public void Theme_page_follows_the_theme_chosen_from_the_View_menu()
     {
         var (host, window) = Open();
+        window.ClearValue(Window.BackgroundProperty); // the theme's window background, as the app's window has, in the PNG
         var page = Page(host, "Theme");
         var app = Application.Current!;
         var start = app.ActualThemeVariant == ThemeVariant.Dark ? ThemeVariant.Dark : ThemeVariant.Light;

@@ -291,6 +291,9 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   (`AvaloniaProperty.s_nextId`; #112). Return only the runtime's own types from it. (2026-11-29)
 - **Reproduce a rare cross-thread race by repeating its trigger in a temporary test.** A plain `[Fact]` that made controls
   on new threads for 10 s failed 16 of 16 full runs, against 1 failure in 256 plain runs (#105). (2026-11-26)
+- **A test that changes the `Application` (its theme, its resources) puts it back in `Dispose`.** The headless tests
+  share one application: the sample app's View > Dark theme, left set, failed 7 unrelated tests later in the run (two
+  async command tests and five off-thread hook tests), and none of the sample's own (#125). (2026-11-29)
 
 ## Working with the developer
 
