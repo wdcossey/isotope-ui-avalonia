@@ -473,8 +473,8 @@ public sealed class SampleAppTests : IDisposable
         Assert.Equal(4, paths.Count); // three shapes and the icon that changes kind
         Assert.Equal([new Size(20, 20), new Size(32, 32), new Size(48, 48)], paths.Take(3).Select(p => p.Bounds.Size));
         // The ring, an avares resource of the app, loaded by both bitmap icons and the image.
-        Assert.Equal(2, All<BitmapIconPresenter>(page).Count(b => b.Source is { PixelSize.Width: 24 }));
-        Assert.Single(All<Image>(page), i => i.Source is { Size.Width: 24 });
+        Assert.Equal(2, All<BitmapIconPresenter>(page).Count(b => b.Source is { PixelSize.Width: 48 }));
+        Assert.Single(All<Image>(page), i => i.Source is { Size.Width: 48 });
         Save(window, "sample-icons.png");
 
         var last = paths[3];
