@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Text;
 
 namespace Isotope.UI.Migration;
 
@@ -419,7 +420,18 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     var modifier = _t.Renames.Modifiers.FirstOrDefault(m => m.Applied && m.Reactor == text && (m.Target is null || IsOrDerivesFrom(receiver, m.Target, _recordAliases)));
                     if (modifier is not null)
                     {
+                        var inv = call.Parent as InvocationExpressionSyntax;
                         if (modifier.Avalonia is null) Report(ctx, Rules.NameRemoved, name.GetLocation(), args: ["Modifier", text, modifier.Note ?? ""]);
+                        else if (inv is not null && modifier.Conflicts.Length > 0 && ChainCalls(inv).Any(modifier.Conflicts.Contains))
+                            Report(ctx, Rules.MemberShape, name.GetLocation(), args: [receiver.Name, text, modifier.Note ?? ""]);
+                        else if (inv is not null && RewrittenArguments(inv, modifier) is { } arguments)
+                        {
+                            // The name and its arguments in one edit (#142): Reactor's default written out, or a named
+                            // argument's name dropped.
+                            var span = TextSpan.FromBounds(name.SpanStart, inv.ArgumentList.Span.End);
+                            Report(ctx, Rules.NameRenamed, Location.Create(name.SyntaxTree, span), replace: modifier.Avalonia + arguments,
+                                args: ["Modifier", text, modifier.Avalonia]);
+                        }
                         else Report(ctx, Rules.NameRenamed, name.GetLocation(), replace: modifier.Avalonia, args: ["Modifier", text, modifier.Avalonia]);
                         return;
                     }
@@ -543,6 +555,32 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             }
             else if (_t.Controls.Factories.TryGetValue(name, out var control))
                 Report(ctx, control.WinUIOnly ? Rules.WinUIOnlyControl : Rules.ControlNotPorted, location, args: [name, control.Alternative ?? ""]);
+            else if (_t.Renames.Factories.Where(f => f.Applied && f.Reactor == name && f.Avalonia is not null && f.Arguments is not null).ToList() is { Count: > 0 } byCount)
+            {
+                // Entries for other argument counts only (#142): say what each count becomes.
+                var counts = string.Join("; ", byCount.Select(f => $"with {f.Arguments} argument{(f.Arguments == 1 ? "" : "s")} it is {f.Avalonia}"));
+                Report(ctx, Rules.NameRemoved, location, args: ["Factory", $"{name} with {arguments} argument{(arguments == 1 ? "" : "s")}", counts]);
+            }
+        }
+
+        /// <summary>A renamed modifier's argument list, when it must change: null when it can stay as it is.</summary>
+        static string? RewrittenArguments(InvocationExpressionSyntax inv, NameEntry modifier)
+        {
+            var args = inv.ArgumentList.Arguments;
+            if (args.Count == 0) return modifier.Argument is { } argument ? "(" + argument + ")" : null;
+            if (args.Count == 1 && args[0].NameColon is not null) return "(" + args[0].Expression + ")";
+            return null;
+        }
+
+        /// <summary>The names of the calls in the fluent chain an invocation is part of: those it is called on, and after it.</summary>
+        static IEnumerable<string> ChainCalls(InvocationExpressionSyntax inv)
+        {
+            // Down: a.B().C() from C, through B to a.
+            for (ExpressionSyntax? e = inv; e is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax ma } call; e = ma.Expression)
+                if (call != inv) yield return ma.Name.Identifier.ValueText;
+            // Up: from B, the calls made on its result.
+            for (SyntaxNode node = inv; node.Parent is MemberAccessExpressionSyntax { Parent: InvocationExpressionSyntax outer } ma && ma.Expression == node; node = outer)
+                yield return ma.Name.Identifier.ValueText;
         }
 
         bool IsFactoryEntry(string name) =>
@@ -552,14 +590,15 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         {
             var methods = candidates.OfType<IMethodSymbol>().ToList();
             if (methods.Count == 0 || !methods.Any(m => m.ContainingType?.Name == "Factories" && IsIsotope(m.ContainingType))) return;
-            var reactorFactory = _t.Renames.Factories.FirstOrDefault(f => f.Applied && f.Avalonia == factory)?.Reactor;
+            // Every Reactor factory this one replaced: ProgressBar is Progress's and ProgressRing(value)'s (#142).
+            var reactorFactories = _t.Renames.Factories.Where(f => f.Applied && f.Avalonia == factory).Select(f => f.Reactor).ToList();
             var named = inv.ArgumentList.Arguments.Where(a => a.NameColon is not null).Select(a => a.NameColon!.Name.Identifier.ValueText).ToList();
             foreach (var arg in inv.ArgumentList.Arguments)
             {
                 if (arg.NameColon is null) continue;
                 var parameter = arg.NameColon.Name.Identifier.ValueText;
                 if (methods.Any(m => m.Parameters.Any(p => p.Name == parameter))) continue;
-                var entry = _t.Renames.Parameters.FirstOrDefault(p => (p.Factory == factory || p.Factory == reactorFactory) && p.Reactor == parameter);
+                var entry = _t.Renames.Parameters.FirstOrDefault(p => (p.Factory == factory || reactorFactories.Contains(p.Factory)) && p.Reactor == parameter);
                 if (entry is null) continue;
                 if (entry.Avalonia is null)
                     Report(ctx, Rules.NameRemoved, arg.GetLocation(), args: ["Parameter", factory + "(" + parameter + ": …)", entry.Note ?? ""]);
@@ -570,7 +609,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             // A positional argument for a parameter with no counterpart, where no overload takes that many (#68). By index: a
             // named argument before it stands in its own position (C# 7.2), so the index is still the position.
             var arguments = inv.ArgumentList.Arguments;
-            foreach (var gone in _t.Renames.Parameters.Where(p => p.Avalonia is null && p.Position is not null && (p.Factory == factory || p.Factory == reactorFactory)))
+            foreach (var gone in _t.Renames.Parameters.Where(p => p.Avalonia is null && p.Position is not null && (p.Factory == factory || reactorFactories.Contains(p.Factory))))
             {
                 var at = gone.Position!.Value;
                 if (at < arguments.Count && arguments[at].NameColon is null && methods.All(m => m.Parameters.Length <= at && !m.Parameters.Any(p => p.IsParams)))

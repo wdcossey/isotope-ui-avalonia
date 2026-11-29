@@ -78,8 +78,62 @@ public class NextControlsMigrationTests
                 public static Element Odd() => ProgressRing(1, 2);
             }
             """;
-        Assert.DoesNotContain(Migrate.Analyze(reactor).Describe(), d => d.StartsWith("ISOMIG009", StringComparison.Ordinal));
+        var found = Migrate.Analyze(reactor).Describe();
+        Assert.DoesNotContain(found, d => d.StartsWith("ISOMIG009", StringComparison.Ordinal));
+        // Reported with what each count becomes, rather than left to a bare compiler error (review pass 1).
+        Assert.Contains("ISOMIG010: Factory 'ProgressRing with 2 arguments' is gone in Isotope: with 0 arguments it is ProgressIndeterminate; with 1 argument it is ProgressBar", found);
         Assert.Contains("ProgressRing(1, 2)", Migrate.Fix(reactor));
+    }
+
+    [Fact]
+    public void A_ring_s_IsActive_with_Reactor_s_default_or_a_named_argument_still_compiles()
+    {
+        // Reactor's IsActive(bool active = true): Isotope's IsVisible has no default, and names its parameter isVisible
+        // (review pass 1 of #142).
+        const string reactor = Usings + """
+            static class C
+            {
+                public static Element Default() => ProgressRing().IsActive();
+                public static Element Named(bool busy) => ProgressRing().Active(active: busy);
+            }
+            """;
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("Default() => ProgressIndeterminate().IsVisible(true);", fixedText);
+        Assert.Contains("Named(bool busy) => ProgressIndeterminate().IsVisible(busy);", fixedText);
+        Assert.Empty(Migrate.Errors(fixedText));
+    }
+
+    [Fact]
+    public void A_ring_s_IsActive_beside_IsVisible_is_left_for_a_hand_fix()
+    {
+        // WinUI draws a ring only when it is visible and active: two IsVisible calls would let the last win, so a chain
+        // with both is reported (ISOMIG007), on either side, and left as it is.
+        const string reactor = Usings + """
+            static class C
+            {
+                public static Element Before(bool show, bool busy) => ProgressRing().IsVisible(show).IsActive(busy);
+                public static Element After(bool show, bool busy) => ProgressRing().IsActive(busy).IsVisible(show);
+            }
+            """;
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("Before(bool show, bool busy) => ProgressIndeterminate().IsVisible(show).IsActive(busy);", fixedText);
+        Assert.Contains("After(bool show, bool busy) => ProgressIndeterminate().IsActive(busy).IsVisible(show);", fixedText);
+        var left = Migrate.Analyze(fixedText).Describe();
+        Assert.Equal(2, left.Count(d => d.StartsWith("ISOMIG007: 'ProgressBarElement.IsActive' changed shape in Isotope:", StringComparison.Ordinal)
+            && d.Contains(".IsVisible(show && active)", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void A_ring_s_IsActive_property_is_reported_with_the_modifier_to_use()
+    {
+        const string reactor = Usings + """
+            static class C
+            {
+                public static Element Init(bool busy) => ProgressRing() with { IsActive = busy };
+            }
+            """;
+        Assert.Contains(Migrate.Analyze(Migrate.Fix(reactor)).Describe(), d => d.Contains("IsActive", StringComparison.Ordinal)
+            && d.Contains("use the .IsVisible(active) modifier", StringComparison.Ordinal));
     }
 
     [Fact]

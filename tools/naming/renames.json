@@ -103,6 +103,7 @@
     {"record": "TimePickerElement", "reactor": "Time", "avalonia": "SelectedTime", "kind": "rename"},
     {"record": "TimePickerElement", "reactor": "OnTimeChanged", "avalonia": "OnSelectedTimeChanged", "kind": "rename"},
     {"record": "NumberBoxElement", "reactor": "SmallChange", "avalonia": "Increment", "kind": "rename"},
+    {"record": "ProgressRingElement", "reactor": "IsActive", "avalonia": null, "kind": "removed", "note": "No member on the ProgressBarElement a ring becomes (#142): use the .IsVisible(active) modifier. A hidden bar takes no space, where WinUI's inactive ring kept its place; WinUI draws a ring only when it is both visible and active."},
     {"record": "TabViewElement", "reactor": "Tabs", "avalonia": "Items", "kind": "rename"},
     {"record": "SplitViewElement", "reactor": "OnPaneOpenChanged", "avalonia": "OnIsPaneOpenChanged", "kind": "rename"},
     {"record": "AutoSuggestBoxElement", "reactor": "Suggestions", "avalonia": "ItemsSource", "kind": "rename"},
@@ -213,8 +214,8 @@
   ],
   "modifiers": [
     {"reactor": "HeaderContent", "avalonia": "Header", "target": "ExpanderElement", "status": "applied"},
-    {"reactor": "IsActive", "avalonia": "IsVisible", "target": "ProgressRingElement", "status": "applied", "note": "Avalonia's ProgressBar has no IsActive (#142): an inactive ring is hidden, so the bar a ring becomes is shown or hidden. A hidden bar takes no space, where WinUI's inactive ring kept its place: wrap it in a Border of the same size if the layout must not move."},
-    {"reactor": "Active", "avalonia": "IsVisible", "target": "ProgressRingElement", "status": "applied", "note": "Reactor's shorthand for IsActive. Avalonia's ProgressBar has no IsActive (#142): an inactive ring is hidden, so the bar a ring becomes is shown or hidden. A hidden bar takes no space, where WinUI's inactive ring kept its place: wrap it in a Border of the same size if the layout must not move."},
+    {"reactor": "IsActive", "avalonia": "IsVisible", "target": "ProgressRingElement", "status": "applied", "argument": "true", "conflicts": ["IsVisible", "Visible"], "note": "Avalonia's ProgressBar has no IsActive (#142): an inactive ring is hidden, so the bar a ring becomes is shown or hidden. A hidden bar takes no space, where WinUI's inactive ring kept its place: wrap it in a Border of the same size if the layout must not move. WinUI draws a ring only when it is both visible and active, so beside .IsVisible(show) it is left for a hand fix: .IsVisible(show && active)."},
+    {"reactor": "Active", "avalonia": "IsVisible", "target": "ProgressRingElement", "status": "applied", "argument": "true", "conflicts": ["IsVisible", "Visible"], "note": "Reactor's shorthand for IsActive. Avalonia's ProgressBar has no IsActive (#142): an inactive ring is hidden, so the bar a ring becomes is shown or hidden. A hidden bar takes no space, where WinUI's inactive ring kept its place: wrap it in a Border of the same size if the layout must not move. WinUI draws a ring only when it is both visible and active, so beside .IsVisible(show) it is left for a hand fix: .IsVisible(show && active)."},
     {"reactor": "HAlign", "avalonia": "HorizontalAlignment", "status": "applied", "note": "Avalonia's Layoutable.HorizontalAlignment, which upstream also has as an alias of HAlign (#46)."},
     {"reactor": "VAlign", "avalonia": "VerticalAlignment", "status": "applied", "note": "Avalonia's Layoutable.VerticalAlignment, which upstream also has as an alias of VAlign (#46)."},
     {"reactor": "WithContextFlyout", "avalonia": "ContextFlyout", "status": "applied", "note": "Avalonia's Control.ContextFlyout (#46)."},
