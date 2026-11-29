@@ -7,8 +7,8 @@ using static Isotope.UI.Factories;
 namespace Isotope.UI.Samples;
 
 /// <summary>
-/// The button family (#26): element content, an accent button (#115), toggle, three-state, repeat and hyperlink buttons,
-/// each with a tooltip.
+/// The button family (#26): element content, accent buttons in both looks (#115, #119), toggle, three-state, repeat and
+/// hyperlink buttons, each with a tooltip.
 /// </summary>
 public static class ButtonsPage
 {
@@ -17,6 +17,7 @@ public static class ButtonsPage
         var tips = ctx.UseContext(SampleApp.ShowTips);
         var (saves, setSaves) = ctx.UseState(0);
         var (published, setPublished) = ctx.UseState(0);
+        var (sent, setSent) = ctx.UseState(0);
         var (bold, setBold) = ctx.UseState(false);
         var (filter, setFilter) = ctx.UseState<bool?>(false);
         // A repeat button clicks many times between renders: the updater form sees each click's result.
@@ -38,6 +39,11 @@ public static class ButtonsPage
                 Button("Publish", () => setPublished(published + 1)).AccentButton()
                     .AutomationId("PublishButton").Tip(tips, "An accent button, for the main action"),
                 TextBlock(published == 1 ? "Published once" : $"Published {published} times")),
+            SampleApp.Row(
+                // The accent brushes set on the button itself (#119): the same look, under any theme.
+                Button("Send", () => setSent(sent + 1)).AccentButton(AccentButtonLook.Brushes)
+                    .AutomationId("SendButton").Tip(tips, "An accent button whose brushes are set on it"),
+                TextBlock(sent == 1 ? "Sent once" : $"Sent {sent} times")),
             Separator(),
             SampleApp.Row(
                 ToggleButton("Bold", bold, setBold).Tip(tips, "Stays pressed until clicked again"),

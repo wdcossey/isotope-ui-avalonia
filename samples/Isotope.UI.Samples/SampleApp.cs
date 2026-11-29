@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Isotope.UI;
 using Isotope.UI.Core;
 using Isotope.UI.Layout;
@@ -41,6 +42,7 @@ public static class SampleApp
         ("Split view", SplitViewPage.Render),
         ("Rich text", RichTextPage.Render),
         ("Icons", IconsPage.Render),
+        ("Theme", ThemePage.Render),
         ("Lists", ListsPage.Render),
         ("Long lists", LongListsPage.Render),
         ("Errors", ErrorsPage.Render),
@@ -50,11 +52,25 @@ public static class SampleApp
     {
         var (page, setPage) = ctx.UseState(0);
         var (tips, setTips) = ctx.UseState(true);
+        // The theme chosen from the View menu: null until one is, so the app starts as Program set it up (the system's).
+        var (theme, setTheme) = ctx.UseState<ThemeVariant?>(null);
+        // Setting the app's theme is a side effect of the state, so it runs after the render that chose it.
+        ctx.UseEffect(() =>
+        {
+            if (theme is not null && Application.Current is { } app) app.RequestedThemeVariant = theme;
+        }, theme);
+        MenuFlyoutItemBase ThemeItem(string header, ThemeVariant variant) =>
+            RadioMenuItem(header, "theme", (theme ?? ThemeVariant.Default) == variant, () => setTheme(variant));
         return FlexColumn(
             // The Go menu and the list show one state: choosing from either moves both.
             MenuBar(
                 Menu("Go", Pages.Select((p, i) => (MenuFlyoutItemBase)RadioMenuItem(p.Name, "page", i == page, () => setPage(i))).ToArray()),
-                Menu("View", ToggleMenuItem("Show tooltips", tips, setTips))),
+                Menu("View",
+                    ToggleMenuItem("Show tooltips", tips, setTips),
+                    MenuSeparator(),
+                    ThemeItem("System theme", ThemeVariant.Default),
+                    ThemeItem("Light theme", ThemeVariant.Light),
+                    ThemeItem("Dark theme", ThemeVariant.Dark))),
             (SplitView(
                 // AlwaysSelected: a Ctrl+click on the selected page can't leave the list with nothing selected.
                 ListBox(Pages.Select(p => p.Name).ToArray(), page, i => { if (i >= 0) setPage(i); }) with
