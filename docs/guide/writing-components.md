@@ -311,6 +311,12 @@ Avalonia list box's own `Items` and `SelectedItem` hold Isotope's item slots, no
 or the typed callbacks instead. The selection follows its items when they move, and `OnSelectedIndexChanged` and `OnSelectionChanged`
 report the new indexes; a removed item's selection is reported as gone (-1).
 
+For items that must exist before they are shown (a component whose effect starts work or registers something, even for
+an item scrolled out of view), `.MountAllItems()` mounts every element item when the list renders, as each new item
+arrives, and a container shows the control mounted for its item. Each item then costs its controls and its render up
+front, so keep the default for long lists. An item that throws when mounted this way goes to the nearest error boundary,
+as a panel's child does.
+
 > **Coming from Reactor?** `ListView` is `ListBox`, and `ListView<T>` is `ListBox<T>` (the migration renames both, and
 > its `viewBuilder` is `itemTemplate`). `ListViewSelectionMode.Extended` is `SelectionMode.Multiple`,
 > `Multiple` is `SelectionMode.Multiple | SelectionMode.Toggle`, and `None` has no counterpart: an Avalonia list box
