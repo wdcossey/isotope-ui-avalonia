@@ -158,7 +158,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   realization frame from the providers the list was rendered under, if the list still holds them. Mounting them inside
   the pass was tried and reviewed twice: as the pass's children, a failed pass's rollback might reach them (read, not
   reproduced); in a realization frame inside the pass, a propagated exception could lose its marker when the frame
-  closed, and items could leak if the list box's own mount failed after them. After the pass, the list box is mounted
+  closed, and items could leak if the list box's own mount failed after them (measured: mounted in the pass, the items
+  a render added were mounted, their effects running, though that render failed its boundary and the list was gone).
+  After the pass, the list box is mounted
   and no boundary is on the stack, as for a lazy item: one that throws gets the in-tree fallback; once mounted, its
   errors go to the nearest boundary. A flag skips the walk until a new item arrives.
 - **Name:** `MountAllItems` is Isotope's own; Avalonia's list box has no such member, so it is a "kept" entry in
@@ -167,7 +169,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Tests:** library 1,435 → 1,440: every item's effect runs before any is shown and a container shows the control mounted
   for it; items that arrive later are mounted, turning it on mounts the rest and off unmounts nothing; turned on with the
   same items array; an item that throws shows the fallback; a failed boundary tears each item down once. Each was turned
-  red by a deliberate break (4 breaks).
+  red by a deliberate break (6 breaks).
 
 ## AccentButton's look under any theme (issue #119, 2026-11-29)
 
