@@ -267,6 +267,13 @@ public sealed class FlexPanelMeasureTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(new Size(60, 70), leaf.Bounds.Size);
         Assert.Equal(new Size(60, 70), leaf.Constraints[^1]);
+        // A slot of exactly its size, below the 60 by 70 it was measured at: the final sweep reuses that measure.
+        count = leaf.Constraints.Count;
+        FlexPanel.SetBasis(leaf, 40);
+        row.Height = 20;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(new Size(40, 20), leaf.Bounds.Size);
+        Assert.Equal(count, leaf.Constraints.Count);
     }
 
     [AvaloniaFact]
