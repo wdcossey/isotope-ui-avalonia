@@ -98,12 +98,13 @@ public sealed partial class Reconciler
             var path = _dirtyAncestorPath ??= new(ReferenceEqualityComparer.Instance);
             path.Add(control);
             var child = control;
-            for (var parent = DirtyPathParent(control, out var viaToolTip); parent is not null;
-                 child = parent, parent = DirtyPathParent(parent, out viaToolTip))
+            for (var parent = DirtyPathParent(control, out var viaSideOwner); parent is not null;
+                 child = parent, parent = DirtyPathParent(parent, out viaSideOwner))
             {
                 var edges = _dirtyPathChildren ??= new(ReferenceEqualityComparer.Instance);
-                // An element tooltip (#29) isn't a child of its owner: the path goes on from the owner, with no edge.
-                if (!viaToolTip) AddDirtyPathChild(edges, parent, child);
+                // An element tooltip (#29) isn't a child of its owner, nor a dialog's body (#144) of its placeholder: the
+                // path goes on from the owner, with no edge.
+                if (!viaSideOwner) AddDirtyPathChild(edges, parent, child);
                 if (!path.Add(parent)) break; // the rest of the path is already recorded
             }
         }
@@ -200,6 +201,8 @@ public sealed partial class Reconciler
         if (_componentNodes.TryGetValue(control, out var node) && HasConsumedContextChanged(node))
             return true;
         if (OwnedToolTipOf(control) is { } tip && HasConsumedContextChangedInSubtree(tip)) // #29
+            return true;
+        if (OwnedDialogBodyOf(control) is { } body && HasConsumedContextChangedInSubtree(body)) // #144
             return true;
         switch (control)
         {

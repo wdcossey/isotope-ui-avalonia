@@ -25,17 +25,17 @@ public sealed partial class Reconciler
     internal static Control? OwnedToolTipOf(UIElement control) => control.GetValue(OwnedToolTipProperty);
 
     /// <summary>
-    /// The next control up from <paramref name="child"/> on a dirty path: the owner of an element tooltip, else the
-    /// logical parent.
+    /// The next control up from <paramref name="child"/> on a dirty path: the owner of an element tooltip, or the
+    /// placeholder of a dialog's body (#144), else the logical parent.
     /// </summary>
-    private static Control? DirtyPathParent(UIElement child, out bool viaToolTip)
+    private static Control? DirtyPathParent(UIElement child, out bool viaSideOwner)
     {
-        if (child.GetValue(ToolTipOwnerProperty) is { } owner)
+        if ((child.GetValue(ToolTipOwnerProperty) ?? child.GetValue(DialogOwnerProperty)) is { } owner)
         {
-            viaToolTip = true;
+            viaSideOwner = true;
             return owner;
         }
-        viaToolTip = false;
+        viaSideOwner = false;
         // A list box's item (#102): its container may be recycled, so the path goes on from the list box.
         if (child.GetValue(ItemsOwnerProperty) is { } list) return list;
         // A control in a text block's inlines (#65) has its inline UI container as its parent, inside spans, inside the

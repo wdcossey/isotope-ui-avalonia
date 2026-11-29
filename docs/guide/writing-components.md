@@ -74,6 +74,7 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `TreeView(TreeViewItem(header, items...), ...)` | `TreeViewElement` | `TreeView` (a `TreeViewItem` per `TreeViewItemData`; `OnItemInvoked` and `OnExpanding` get the node's data) |
 | `SplitView(pane, content)` | `SplitViewElement` | `SplitView` (open by default, as Reactor's) |
 | `MenuBar(Menu(header, items...), ...)` | `MenuElement` | `Menu` (items: `MenuItem(header, onClick)` or `MenuItem(command)`, `ToggleMenuItem`, `RadioMenuItem`, `MenuSubItem`, `MenuSeparator()`) |
+| `ContentDialog(title, content, primaryButtonText)` | `ContentDialogElement` | none: Isotope's own dialog, drawn inside the window over the page (see dialogs below) |
 | `Separator()` | `SeparatorElement` | `Separator` (Avalonia-only, so Avalonia's name) |
 | `Grid(columnDefinitions, rowDefinitions, ...)` | `GridElement` | `Grid` (tracks are `GridSize.Auto`, `GridSize.Star(weight)`, `GridSize.Px(size)`) |
 | `WrapPanel(...)` | `WrapPanelElement` | `WrapPanel` (Avalonia-only, so Avalonia's name) |
@@ -459,6 +460,43 @@ public static Element Legend(string label, string color) =>
 > `Region` is the nearest). `.SubtleButton()` isn't here: the Fluent theme has no subtle button. A `.Set` action gets
 > the Avalonia control, so WinUI members in it need Avalonia's (`TextWrapping` and `HorizontalScrollBarVisibility` are the
 > same; `RadiusX` too). `.PlaceholderText(...)` works on a text box, a combo box and a numeric box, as in Reactor.
+
+`ContentDialog(title, content, primaryButtonText)` is a modal dialog, Isotope's own (Avalonia's core has none), drawn
+inside the window over the dimmed page, which takes no pointer or keyboard input while it is open. It is shown from
+state, as Reactor's: `IsOpen` opens and closes it, and a button, Esc or Enter closes it and reports how to `OnClosed`
+(a `ContentDialogResult`), which sets the state back. `SecondaryButtonText` and `CloseButtonText` add buttons,
+`DefaultButton` is the one Enter presses, drawn in the accent, and `IsPrimaryButtonEnabled` and
+`IsSecondaryButtonEnabled` follow the state while it is open. The focus moves into the dialog when it opens and back
+when it closes. Its content is reconciled in place, so a component inside keeps its state, and a dialog opened from
+inside another opens over it:
+
+<!-- snippet: content-dialog -->
+```csharp
+public static Element DeleteButton(RenderContext ctx, Action delete)
+{
+    var (open, setOpen) = ctx.UseState(false);
+    return VStack(
+        Button("Delete", () => setOpen(true)),
+        ContentDialog("Delete the file?", TextBlock("This can't be undone."), "Delete") with
+        {
+            IsOpen = open,
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+            OnClosed = result =>
+            {
+                if (result == ContentDialogResult.Primary) delete();
+                setOpen(false);
+            },
+        });
+}
+```
+
+> **Coming from Reactor?** WinUI's `ContentDialogButton` and `ContentDialogResult` are Isotope's own enums here
+> (`Isotope.UI.Core`), with the same members; the migration rewrites them. As in Reactor, a dialog a button closed opens
+> again only when `IsOpen` goes false and then true, and `OnClosed` isn't raised when the dialog goes because its owner
+> was unmounted. The dialog isn't a popup of its own, so two can be open at once (WinUI allows one per window): the later
+> one is on top. It has no `.Set(...)`, as there is no Avalonia dialog control to run it on, and its card takes theme
+> tokens from the window's and the app's resources, not from resources set on the controls around its element.
 
 More factories arrive with their controls. An app host that opens a window on a component is #16; the tests mount
 components with a test host.
