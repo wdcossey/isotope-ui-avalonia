@@ -782,6 +782,27 @@ public sealed class ContentDialogTests : IDisposable
         Assert.Contains("count 4", Texts(Only(window).Overlay));
     }
 
+    // One element instance: the dialog's element is the same on every render of its owner, so the owner's update skips it
+    // unless the dirty path, which goes from the body to its placeholder, says a component inside changed.
+    private static readonly List<Action<int>> s_counters = new();
+    private static readonly ContentDialogElement s_counterDialog = ContentDialog("Count", Component(ctx =>
+    {
+        var (n, setN) = ctx.UseState(0);
+        s_counters.Add(setN);
+        return TextBlock("count " + n);
+    })) with { IsOpen = true };
+
+    [AvaloniaFact]
+    public void A_state_change_inside_the_body_renders_although_its_owner_skips_the_dialog()
+    {
+        s_counters.Clear();
+        var host = new TestHost(() => Component(_ => VStack(s_counterDialog)));
+        var window = Show(host);
+        s_counters[^1](3);
+        Settle(host);
+        Assert.Contains("count 3", Texts(Only(window).Overlay));
+    }
+
     private static readonly Context<string> s_mood = new("calm");
 
     [AvaloniaFact]
