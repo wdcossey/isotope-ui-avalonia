@@ -109,14 +109,14 @@ public class ReactorNameTests
     [Fact]
     public void Every_renamed_type_factory_and_modifier_maps_to_its_Isotope_name()
     {
-        var entries = Tables.Renames.Types.Select(e => ("Type", e)).Concat(Tables.Renames.Factories.Select(e => ("Factory", e)))
+        // An entry for one argument count is checked by its own InlineData rows (ProgressRing), with the literal wording.
+        var entries = Tables.Renames.Types.Select(e => ("Type", e)).Concat(Tables.Renames.Factories.Where(e => e.Arguments is null).Select(e => ("Factory", e)))
             .Concat(Tables.Renames.Modifiers.Select(e => ("Modifier", e))).ToList();
         Assert.True(entries.Count > 40, entries.Count + " entries");
         foreach (var (what, e) in entries)
         {
             var text = IsotopeTools.MapReactorName(e.Reactor);
             var target = e.Target is null ? "" : $" (on `{e.Target}`)";
-            target += e.Arguments switch { null => "", 0 => " with no argument", 1 => " with 1 argument", var n => $" with {n} arguments" };
             var expected = e.Avalonia is null ? $"{what}: `{e.Reactor}` has no counterpart in Isotope."
                 : e.Status == "kept" ? $"{what}: `{e.Reactor}` keeps Reactor's name in Isotope."
                 : $"{what}: `{e.Reactor}`{target} is `{e.Avalonia}` in Isotope";

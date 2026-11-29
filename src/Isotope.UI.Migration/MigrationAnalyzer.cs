@@ -422,7 +422,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     {
                         var inv = call.Parent as InvocationExpressionSyntax;
                         if (modifier.Avalonia is null) Report(ctx, Rules.NameRemoved, name.GetLocation(), args: ["Modifier", text, modifier.Note ?? ""]);
-                        else if (inv is not null && modifier.Conflicts.Length > 0 && ChainCalls(inv).Any(modifier.Conflicts.Contains))
+                        else if (modifier.Conflicts.Length > 0 && (inv is null || !FromFactoryCall(model, inv, ctx.CancellationToken) || ChainCalls(inv).Any(c => Conflicts(modifier, c))))
                             Report(ctx, Rules.MemberShape, name.GetLocation(), args: [receiver.Name, text, modifier.Note ?? ""]);
                         else if (inv is not null && RewrittenArguments(inv, modifier) is { } arguments)
                         {
@@ -557,19 +557,41 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 Report(ctx, control.WinUIOnly ? Rules.WinUIOnlyControl : Rules.ControlNotPorted, location, args: [name, control.Alternative ?? ""]);
             else if (_t.Renames.Factories.Where(f => f.Applied && f.Reactor == name && f.Avalonia is not null && f.Arguments is not null).ToList() is { Count: > 0 } byCount)
             {
-                // Entries for other argument counts only (#142): say what each count becomes.
-                var counts = string.Join("; ", byCount.Select(f => $"with {f.Arguments} argument{(f.Arguments == 1 ? "" : "s")} it is {f.Avalonia}"));
-                Report(ctx, Rules.NameRemoved, location, args: ["Factory", $"{name} with {arguments} argument{(arguments == 1 ? "" : "s")}", counts]);
+                // Entries for other argument counts only (#142): say this count has none, and what each count becomes.
+                var counts = string.Join("; ", byCount.Select(f => $"{Count(f.Arguments!.Value)} it is {f.Avalonia}"));
+                Report(ctx, Rules.MemberShape, location, args: ["Factories", name, $"{Count(arguments)} it has no counterpart; {counts}"]);
             }
         }
 
-        /// <summary>A renamed modifier's argument list, when it must change: null when it can stay as it is.</summary>
+        /// <summary>
+        /// A renamed modifier's argument list, when it must change: null when it can stay as it is. Only for an entry with
+        /// an <c>argument</c> (Reactor's one parameter, with a default): its call's one named argument loses the name.
+        /// </summary>
         static string? RewrittenArguments(InvocationExpressionSyntax inv, NameEntry modifier)
         {
+            if (modifier.Argument is not { } argument) return null;
             var args = inv.ArgumentList.Arguments;
-            if (args.Count == 0) return modifier.Argument is { } argument ? "(" + argument + ")" : null;
+            if (args.Count == 0) return "(" + argument + ")";
             if (args.Count == 1 && args[0].NameColon is not null) return "(" + args[0].Expression + ")";
             return null;
+        }
+
+        /// <summary>Whether a call in the chain is one of the entry's conflicts, under its Reactor name or the one it is renamed to.</summary>
+        bool Conflicts(NameEntry modifier, string call) =>
+            modifier.Conflicts.Contains(call)
+            || _t.Renames.Modifiers.Any(m => m.Applied && m.Reactor == call && m.Avalonia is { } to && modifier.Conflicts.Contains(to));
+
+        /// <summary>
+        /// Whether the chain an invocation is in starts at one of Isotope's factories (<c>ProgressBar(...)</c>), so every
+        /// modifier on the element is in sight; a local, a parameter, an app's own method, a <c>?.</c> call or a
+        /// parenthesised part could hold one that isn't (#142: a ring's IsVisible set on a variable).
+        /// </summary>
+        bool FromFactoryCall(SemanticModel model, InvocationExpressionSyntax inv, System.Threading.CancellationToken ct)
+        {
+            ExpressionSyntax e = inv;
+            while (e is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Expression: InvocationExpressionSyntax inner } }) e = inner;
+            return e is InvocationExpressionSyntax root && root != inv
+                && model.GetSymbolInfo(root, ct).Symbol is IMethodSymbol { ContainingType: { Name: "Factories" } factories } && IsIsotope(factories);
         }
 
         /// <summary>The names of the calls in the fluent chain an invocation is part of: those it is called on, and after it.</summary>
@@ -582,6 +604,9 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             for (SyntaxNode node = inv; node.Parent is MemberAccessExpressionSyntax { Parent: InvocationExpressionSyntax outer } ma && ma.Expression == node; node = outer)
                 yield return ma.Name.Identifier.ValueText;
         }
+
+        // As the MCP lookup words it.
+        static string Count(int n) => n switch { 0 => "with no argument", 1 => "with 1 argument", _ => $"with {n} arguments" };
 
         bool IsFactoryEntry(string name) =>
             _t.Controls.Factories.ContainsKey(name) || _t.Renames.Factories.Any(f => f.Applied && f.Reactor == name);

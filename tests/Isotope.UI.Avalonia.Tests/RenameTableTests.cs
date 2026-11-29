@@ -188,7 +188,7 @@ public class RenameTableTests
         var table = RenameTable.Load();
         var factories = typeof(Factories).GetMethods(BindingFlags.Public | BindingFlags.Static);
         var problems = new List<string>();
-        foreach (var group in table.Factories.GroupBy(f => f.Reactor).Where(g => g.Count() > 1))
+        foreach (var group in table.Factories.Where(f => f.Status == "applied").GroupBy(f => f.Reactor).Where(g => g.Count() > 1))
         {
             if (group.Any(f => f.Arguments is null) || group.Select(f => f.Arguments).Distinct().Count() != group.Count())
                 problems.Add($"factories: {group.Key} has several entries, so each needs its own argument count");
@@ -196,10 +196,13 @@ public class RenameTableTests
         foreach (var f in table.Factories.Where(f => f.Arguments is not null && f.Avalonia is not null))
         {
             var n = f.Arguments!.Value;
-            if (!factories.Any(m => m.Name == f.Avalonia && m.GetParameters().Count(p => !p.IsOptional) <= n && m.GetParameters().Length >= n))
+            if (!factories.Any(m => m.Name == f.Avalonia && m.GetParameters().Count(p => !p.IsOptional && !IsParams(p)) <= n
+                && (m.GetParameters().Length >= n || m.GetParameters().Any(IsParams))))
                 problems.Add($"factories: {f.Reactor} with {n} arguments -> {f.Avalonia}, which has no overload taking {n}");
         }
         Assert.True(problems.Count == 0, string.Join("\n", problems));
+
+        static bool IsParams(ParameterInfo p) => p.IsDefined(typeof(ParamArrayAttribute), false);
     }
 
     [Fact]

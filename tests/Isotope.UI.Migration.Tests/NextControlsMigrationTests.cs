@@ -81,7 +81,7 @@ public class NextControlsMigrationTests
         var found = Migrate.Analyze(reactor).Describe();
         Assert.DoesNotContain(found, d => d.StartsWith("ISOMIG009", StringComparison.Ordinal));
         // Reported with what each count becomes, rather than left to a bare compiler error (review pass 1).
-        Assert.Contains("ISOMIG010: Factory 'ProgressRing with 2 arguments' is gone in Isotope: with 0 arguments it is ProgressIndeterminate; with 1 argument it is ProgressBar", found);
+        Assert.Contains("ISOMIG007: 'Factories.ProgressRing' changed shape in Isotope: with 2 arguments it has no counterpart; with no argument it is ProgressIndeterminate; with 1 argument it is ProgressBar", found);
         Assert.Contains("ProgressRing(1, 2)", Migrate.Fix(reactor));
     }
 
@@ -144,21 +144,49 @@ public class NextControlsMigrationTests
         const string reactor = Usings + """
             static class C
             {
-                public static Element Bar(ProgressBarElement bar) => bar.IsActive(false);
+                public static Element Bar() => ProgressBar(50).IsActive(false);
             }
             """;
-        Assert.Contains("Bar(ProgressBarElement bar) => bar.IsVisible(false);", Migrate.Fix(reactor));
+        Assert.Contains("Bar() => ProgressBar(50).IsVisible(false);", Migrate.Fix(reactor));
 
-        // And an entry for the other record (ProgressElement, read first) is found too: a test-only modifier on it.
+        // And an entry for the other record (ProgressElement, read first) is found too: a test-only modifier on it. It is
+        // renamed to IsVisible, so beside the ring's IsActive it conflicts as IsVisible would (review pass 2).
         var tables = Migrate.WithRenames(t => t.Modifiers.Add(new NameEntry
             { Reactor = "Shown", Avalonia = "IsVisible", Target = "ProgressElement", Status = "applied" }));
         const string both = Usings + """
             static class D
             {
-                public static Element Bar(ProgressBarElement bar) => bar.Shown(true).IsActive(false);
+                public static Element Bar(bool show) => ProgressBar(50).Shown(show);
+                public static Element Both(bool show, bool busy) => ProgressBar(50).Shown(show).IsActive(busy);
             }
             """;
-        Assert.Contains("Bar(ProgressBarElement bar) => bar.IsVisible(true).IsVisible(false);", Migrate.Fix(both, tables));
+        var fixedText = Migrate.Fix(both, tables);
+        Assert.Contains("Bar(bool show) => ProgressBar(50).IsVisible(show);", fixedText);
+        Assert.Contains("Both(bool show, bool busy) => ProgressBar(50).IsVisible(show).IsActive(busy);", fixedText);
+        Assert.Contains(Migrate.Analyze(fixedText, tables).Describe(), d => d.StartsWith("ISOMIG007: 'ProgressBarElement.IsActive'", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_ring_s_IsActive_where_its_IsVisible_could_be_out_of_sight_is_left_for_a_hand_fix()
+    {
+        // Renamed only in a chain that starts at a factory call: a variable, a parameter, a parenthesised part or a ?.
+        // call could carry an IsVisible the analyzer can't see, and two IsVisible calls would let the last win
+        // (review pass 2 of #142).
+        const string reactor = Usings + """
+            static class C
+            {
+                public static Element Local(bool show, bool busy) { var r = ProgressRing().IsVisible(show); return r.IsActive(busy); }
+                public static Element Parameter(ProgressRingElement r, bool busy) => r.IsActive(busy);
+                public static Element Parenthesised(bool show, bool busy) => (ProgressRing().IsVisible(show)).IsActive(busy);
+                public static Element? Conditional(ProgressRingElement? r, bool busy) => r?.IsActive(busy);
+            }
+            """;
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("return r.IsActive(busy);", fixedText);
+        Assert.Contains("Parameter(ProgressBarElement r, bool busy) => r.IsActive(busy);", fixedText);
+        Assert.Contains("(ProgressIndeterminate().IsVisible(show)).IsActive(busy);", fixedText);
+        Assert.Contains("r?.IsActive(busy);", fixedText);
+        Assert.Equal(4, Migrate.Analyze(fixedText).Describe().Count(d => d.StartsWith("ISOMIG007: 'ProgressBarElement.IsActive'", StringComparison.Ordinal)));
     }
 
     [Fact]
