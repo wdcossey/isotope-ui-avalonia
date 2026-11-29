@@ -132,9 +132,9 @@ public sealed class CommandTests : IDisposable
     public void UseCommand_disables_the_button_while_its_async_action_runs()
     {
         var done = new TaskCompletionSource();
-        using var started = new ManualResetEventSlim();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var host = new TestHost(() => Component(ctx =>
-            Button(ctx.UseCommand(new Command { Label = "Sync", ExecuteAsync = () => { started.Set(); return done.Task; } }))));
+            Button(ctx.UseCommand(new Command { Label = "Sync", ExecuteAsync = () => { started.TrySetResult(); return done.Task; } }))));
         var button = host.All<Button>()[0];
         Show(host);
         Assert.True(button.IsEffectivelyEnabled);
@@ -142,10 +142,12 @@ public sealed class CommandTests : IDisposable
         Click(host, button);
         Assert.False(button.IsEffectivelyEnabled);
 
-        // The hook runs the action on the thread pool (as upstream's): wait for it to start, however long the pool takes
-        // (#89), then for the render its end asks for. The 30 s are only a guard against a hang.
-        Assert.True(started.Wait(TimeSpan.FromSeconds(30)), "the action didn't start");
-        done.SetResult();
+        // The hook runs the action on the thread pool (as upstream's), and its end clears IsExecuting through a setter that
+        // moves to the UI thread (#89). Wait for the action to start, however long the pool takes; then end it from the pool,
+        // as a real action's await ends, so the setter is called off this thread; then wait for the render it asks for.
+        // The 30 s are only guards against a hang.
+        Assert.True(started.Task.Wait(TimeSpan.FromSeconds(30)), "the action didn't start");
+        Assert.True(Task.Run(() => done.SetResult()).Wait(TimeSpan.FromSeconds(30)), "the action didn't end");
         var deadline = DateTime.UtcNow.AddSeconds(30);
         while (!button.IsEffectivelyEnabled && DateTime.UtcNow < deadline)
         {

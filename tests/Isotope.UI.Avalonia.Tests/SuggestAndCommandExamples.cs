@@ -94,8 +94,8 @@ public sealed class SuggestAndCommandExampleTests : IDisposable
     public void Uploader_disables_its_button_while_the_upload_runs()
     {
         var upload = new TaskCompletionSource();
-        using var started = new ManualResetEventSlim();
-        var host = new TestHost(() => Component(ctx => SuggestAndCommandExamples.Uploader(ctx, () => { started.Set(); return upload.Task; })));
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var host = new TestHost(() => Component(ctx => SuggestAndCommandExamples.Uploader(ctx, () => { started.TrySetResult(); return upload.Task; })));
         var window = Show(host);
         var button = host.All<Button>()[0];
         Assert.Equal(("Upload", "Upload the file"), (button.Content, ToolTip.GetTip(button)));
@@ -107,10 +107,12 @@ public sealed class SuggestAndCommandExampleTests : IDisposable
         Assert.False(button.IsEffectivelyEnabled);
         Assert.Equal("Uploading...", host.Texts()[^1]);
 
-        // The hook runs the upload on the thread pool (as upstream's): wait for it to start, however long the pool takes
-        // (#89), then for the render its end asks for. The 30 s are only a guard against a hang.
-        Assert.True(started.Wait(TimeSpan.FromSeconds(30)), "the upload didn't start");
-        upload.SetResult();
+        // The hook runs the upload on the thread pool (as upstream's), and its end clears IsExecuting through a setter that
+        // moves to the UI thread (#89). Wait for the upload to start, however long the pool takes; then end it from the pool,
+        // as a real upload's await ends, so the setter is called off this thread; then wait for the render it asks for.
+        // The 30 s are only guards against a hang.
+        Assert.True(started.Task.Wait(TimeSpan.FromSeconds(30)), "the upload didn't start");
+        Assert.True(Task.Run(() => upload.SetResult()).Wait(TimeSpan.FromSeconds(30)), "the upload didn't end");
         var deadline = DateTime.UtcNow.AddSeconds(30);
         while (host.Texts()[^1] != "Ready" && DateTime.UtcNow < deadline)
         {
