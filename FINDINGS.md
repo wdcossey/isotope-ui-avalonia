@@ -247,10 +247,12 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **What landed (upstream's #1755):** while a host is in a visual tree it watches its colour values (the platform's, or a
   test's stand-in) and, when the contrast preference switches, clears `ThemeRef`'s cache and renders its whole tree once,
   past memoized components, as `Theme.NotifyResourcesChanged()` does. A component that pairs `UseIsDarkTheme()` with
-  `ThemeRef.Resolve(key, dark)` then shows the high-contrast brush; before, only the bound tokens followed. Another
-  change of the colour values (the accent, the platform's variant) renders nothing, as the hooks and bindings see those.
-  The host records the contrast each render pass renders under and keeps it while it is out of the tree, so a switch
-  then, or before it is first shown, is caught when it comes in, and it reads the values when it compares them, not those an event carried (a call posted from another
+  `ThemeRef.Resolve(key, dark)` then shows the high-contrast brush; before, only the bound tokens followed. A change of
+  the platform's variant alone renders nothing, as `UseIsDarkTheme` and the bindings see it. (An accent change renders
+  too since the follow-up below.)
+  The host records the contrast its passes render under (each pass when this landed; only a whole-tree pass since the
+  follow-up below) and keeps it while it is out of the tree, so a switch then, or before it is first shown, is caught
+  when it comes in, and it reads the values when it compares them, not those an event carried (a call posted from another
   thread can outlive them).
 - **Tests only:** during a render of a host with a test's colour values, `ThemeRef.Resolve(key, isDark)` takes the
   contrast from them, uncached, as the host's bound tokens already did; outside tests nothing changes.
@@ -258,10 +260,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   count the host's own as well (one more each); the high-contrast token test counts it too (3, not 2) and 3 renders, not
   1 (one per contrast switch), and checks that the bound tokens follow before the host's render runs; the test of a change between a render
   and a hook's subscription lets the host's first read pass before the change; and the test that `UseHighContrast`
-  follows the preference turns the host's watch off (`WatchesContrast`, tests only), so the hook must do it alone.
+  follows the preference turns the host's watch off (`WatchesContrast`, tests only; `WatchesColorValues` since the follow-up below), so the hook must do it alone.
 - **Not followed (the developer confirmed, 2026-11-29):** upstream's #660 renders every host on every theme change and every
   change of the colour values. Here the hooks (`UseIsDarkTheme`, `UseHighContrast`…) re-render what reads them and the
-  bound tokens follow on their own; only a contrast switch, which no hook covers for `ThemeRef.Resolve`, renders all.
+  bound tokens follow on their own; only a contrast switch (and, since the follow-up below, an accent change), which
+  no hook covers for `ThemeRef.Resolve`, renders all.
 - **Tests:** library 1,440 → 1,446 (a switch before a host that rendered is first shown; a switch while out of the tree; an event's stale values; a memoized component's resolved brush follows a switch both ways, with one render each; a change
   that keeps the contrast renders nothing; the host watches only while in a visual tree and stops when disposed); 7
   deliberate breaks each turned tests red.
@@ -270,6 +273,33 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   View menu switches the app between the system's theme, light and dark (`Application.RequestedThemeVariant`, set in an
   effect of the chosen state). Headless tests choose each theme from the menu and fake a contrast switch on the app's
   own host; high contrast and the accent colour in a real window are checklist lines.
+- **Follow-up: an accent change renders too (the developer's answer, 2026-11-29).** The sample's Theme page showed the
+  gap: a bound token (Publish, Send, the card) follows a new system accent, but a colour a component resolves in its
+  render kept the old one until something else rendered it. The host now compares the accent colours (`AccentColor1`
+  to `3`) with the contrast, and a change of any renders its whole tree once, the same way. An accent change is
+  usually a settings change, but Windows can also pick the accent from the wallpaper, so a slideshow changes it each
+  time the picture changes: one whole-tree render of each host per change (minutes apart), not measured. A change of
+  the platform's variant alone still renders nothing, as `UseIsDarkTheme` re-renders what reads it. The Fluent theme
+  takes the new accent in the same event, before the host's render: its `SystemAccentColors` subscribes to
+  `ColorValuesChanged` and its assembly (Avalonia.Themes.Fluent 12.1.6) references no `Dispatcher`, read from its
+  metadata. Avalonia's `AccentColor2` and `3` default to `AccentColor1`,
+  so a test of them sets them to other colours.
+  - **Review pass 2** (medium): five nits. Fixed: this section's older sentence on recording; the wallpaper case above;
+    the host's compare no longer stores the new values before the refresh pass renders under them (it did, and relied
+    on a refresh that doesn't reconcile being asked for again); the Fluent theme's order, checked as above. Not done: a
+    test of a host that follows the system's variant, as a test's colour values don't reach `UseIsDarkTheme` (it reads
+    Avalonia's own variant).
+  - **Review pass 1 found a bug from #125 itself:** every render pass recorded the values it rendered under, the
+    ordinary passes too, which skip memoized components. A change while the host was out of the tree (or while a
+    compare posted from another thread waited), then a state change's pass, recorded the new values, so the compare
+    found nothing and a memoized component kept the old colour for good. Now only a pass that renders the whole tree
+    records them: the first, or a resource refresh.
+  - **Tests:** library 1,470 → 1,474, after #133 (an accent change renders a memoized component once per colour that changes and
+    not for the same values again; one while the host is out of the tree is caught when it comes back; a change while
+    out of the tree is still caught after an ordinary pass, for the accent and the contrast; the old "a change that
+    keeps the contrast renders nothing" is now "the platform's variant alone renders nothing"). Three breaks (comparing
+    only the contrast; only `AccentColor1`; recording on every pass) each turned tests red. Headless tests can't change
+    the Fluent theme's accent, so the strip taking the new colour is a checklist line.
 
 ## A list box that mounts every item (issue #120, 2026-11-29)
 

@@ -133,7 +133,7 @@ public sealed partial class ReactorHostControl : Decorator, IDisposable
         VerifyAccess();
         _disposed = true;
         ThemeResourceListeners.Unregister(this);
-        UnwatchContrast();
+        UnwatchColorValues();
         // During a pass (an effect or handler closed the window), the pass sees _disposed and drops what it mounts.
         var failures = RetireRoot();
         ReportCleanupFailures(failures)?.Throw();
@@ -165,7 +165,6 @@ public sealed partial class ReactorHostControl : Decorator, IDisposable
         {
             if (_disposed) return;
             _needsRerender = false;
-            RecordRenderedContrast(); // #125
             var outer = ThemeRef.t_colorValuesInRender;
             ThemeRef.t_colorValuesInRender = ColorValuesOverride; // null outside tests
             try { Render(); }
@@ -190,6 +189,8 @@ public sealed partial class ReactorHostControl : Decorator, IDisposable
         var phase = RenderErrorSource.RootRender;
         // #41: a requested resource refresh (Theme.NotifyResourcesChanged) is this pass, if it reconciles.
         _reconciler.BeginResourceRefreshPass();
+        // #125: the colour values a pass that renders every component renders under (the first, or a refresh).
+        if (_currentTree is null || _reconciler.ResourceRefreshActive) RecordRenderedColors();
         bool reconciled = false;
         try
         {
