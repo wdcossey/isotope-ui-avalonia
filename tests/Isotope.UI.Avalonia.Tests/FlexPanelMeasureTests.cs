@@ -193,14 +193,14 @@ public sealed class FlexPanelMeasureTests : IDisposable
     [AvaloniaFact]
     public void A_control_that_takes_a_share_of_its_offer_follows_an_open_width()
     {
-        // At most 400 it takes 200; once the row's width is left open (a scroll viewer that scrolls sideways), Yoga
+        // At most 400 it takes 200; once the row's width is left open (its grid column goes from 400 to Auto), Yoga
         // offers an open width, which a bounded measure doesn't answer: measured unconstrained, it takes 100.
         var half = new Half();
         var row = new FlexPanel { AlignItems = FlexAlign.Center, Children = { half } };
-        var viewer = new ScrollViewer { HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, Content = row };
-        Host(viewer);
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("400"), HorizontalAlignment = HorizontalAlignment.Left, Children = { row } };
+        Host(grid, width: 600);
         Assert.Equal(200, half.Bounds.Width);
-        viewer.HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
+        grid.ColumnDefinitions[0].Width = GridLength.Auto;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(100, half.Bounds.Width);
     }
