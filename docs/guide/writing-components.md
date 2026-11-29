@@ -312,10 +312,10 @@ or the typed callbacks instead. The selection follows its items when they move, 
 report the new indexes; a removed item's selection is reported as gone (-1).
 
 For items that must exist before they are shown (a component whose effect starts work or registers something, even for
-an item scrolled out of view), `.MountAllItems()` mounts every element item when the list renders, as each new item
-arrives, and a container shows the control mounted for its item. Each item then costs its controls and its render up
-front, so keep the default for long lists. An item that throws when mounted this way gets the in-tree fallback in its
-place, as one mounted when it is shown does.
+an item scrolled out of view), `.MountAllItems()` mounts every element item once the list's render is over, before the
+list is shown, and each new item after the render that adds it; a container shows the control mounted for its item. Each item then costs its controls and its render up
+front, so keep the default for long lists. An item is mounted as one shown is: one that throws gets the in-tree fallback
+in its place, and once mounted its errors go to the nearest boundary.
 
 > **Coming from Reactor?** `ListView` is `ListBox`, and `ListView<T>` is `ListBox<T>` (the migration renames both, and
 > its `viewBuilder` is `itemTemplate`). `ListViewSelectionMode.Extended` is `SelectionMode.Multiple`,

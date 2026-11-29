@@ -122,11 +122,11 @@ public partial record ListBoxElement(object[] Items) : Element
     public Optional<int> SelectedIndex { get; init; } = default;
 
     /// <summary>
-    /// Whether every element item is mounted when the list renders (<c>.MountAllItems()</c>), as before #102, rather than
-    /// when Avalonia first shows it (the default). For items that must exist before they are shown: a component whose
-    /// effect starts work, or registers something, from an item scrolled out of view. Every item then costs its controls
-    /// and its render up front, so keep the default for long lists. An item mounted this way that throws gets the in-tree
-    /// fallback in its place, as one mounted when it is shown does.
+    /// Whether every element item is mounted once the list's render is over (<c>.MountAllItems()</c>), before it is shown,
+    /// rather than when Avalonia first shows it (the default). For items that must exist before they are shown: a
+    /// component whose effect starts work, or registers something, from an item scrolled out of view. Every item then
+    /// costs its controls and its render up front, so keep the default for long lists. An item is mounted as one shown
+    /// is: one that throws gets the in-tree fallback in its place, and once mounted its errors go to the nearest boundary.
     /// </summary>
     public bool MountAllItems { get; init; }
 
