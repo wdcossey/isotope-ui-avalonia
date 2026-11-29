@@ -145,6 +145,30 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## AccentButton's look under any theme (issue #119, 2026-11-29)
+
+- **What landed:** `.AccentButton(AccentButtonLook.Brushes)` sets the accent look on the button itself, for any theme;
+  `.AccentButton()` and `AccentButtonLook.ThemeClass` keep #115's Fluent `accent` class. `ReactorApp.AccentButtonLook`
+  is the look `.AccentButton()` gives when none is named before it (the class by default); changing it renders every
+  host's whole tree once (as `Theme.NotifyResourcesChanged()`), so memoized components follow.
+- **How:** each state's brush is a theme token (WinUI's AccentButtonStyle resources: `Theme.Accent`, `AccentSecondary`
+  on pointer-over, `AccentTertiary` pressed, `AccentDisabled`, and the text-on-accent foregrounds), bound on a holder
+  object with the reconciler's theme bindings, so it follows the button's theme variant, resources and contrast, and a
+  resource-refresh pass. Styles added to the button (marked by a class of its own, so no button inside it is reached)
+  set the template's `PART_ContentPresenter` at rest and for `:pointerover`, `:pressed` and `:disabled`, as the Fluent
+  accent class does with its resources. So, like the class, they cover a background, foreground or border the element
+  sets itself (a brush or a token) in every state (measured: both looks). A token that resolves to nothing leaves the
+  theme's brush. The border is clear in every state: WinUI's elevation border is a gradient, which the colour tokens
+  can't give. A template whose presenter has another name doesn't show them.
+- **Cost, measured:** 500 shown buttons (headless, mount, layout and render, 3 rounds of each): the brushes 265–351 ms,
+  the class 193–245 ms, plain buttons 217–243 ms (leaving out plain's first round, 618 ms, the JIT warm-up). Each brushes button has its own small `Styles`.
+- **Decided here, for the developer to confirm:** the setting lives both per button and app-wide, and the default stays
+  the class (current behaviour).
+- **Tests:** library 1,427 → 1,435 (headless, under the Fluent theme: each state's brush, the theme variant, swapping the
+  looks, a resource refresh, an element's own background under both looks, a look named before, the app-wide default
+  and changing it under a memoized component); 9 deliberate breaks each turned a test red. Not run under another theme:
+  the tests' app has only the Fluent theme.
+
 ## The two one-off test failures (issues #85 and #89, 2026-11-29)
 
 - **Probable cause: #105's race, fixed by #111.** Both failures came before #111 (merged 2026-11-26 18:54 UTC) made
