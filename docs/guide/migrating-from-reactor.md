@@ -26,6 +26,8 @@ What it changes:
 - Reactor's `ProgressRing()` becomes `ProgressIndeterminate()`, and `ProgressRing(value)` becomes `ProgressBar(value)`:
   Avalonia's core has no ring. Its `.IsActive(b)` becomes `.IsVisible(b)`. The bar keeps the size the ring had, usually
   small and square, so give it a width; a hidden bar takes no space, where an inactive ring kept its place.
+  A ring with both `.IsVisible(show)` and `.IsActive(active)` is left for you: WinUI drew it only when both were true,
+  so write `.IsVisible(show && active)`.
 
 What it reports, with no fix:
 

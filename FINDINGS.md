@@ -153,7 +153,18 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `.IsActive(b)` and `.Active(b)` to `.IsVisible(b)`. Before, it reported the ring for a hand fix (ISOMIG011).
 - **What changes for the user:** a bar where WinUI drew a ring, at the size the ring had (upstream's samples size it
   14 to 60 square), so the table's note says to give it a width. A hidden bar takes no space, where WinUI's inactive
-  ring kept its place.
+  ring kept its place. WinUI draws a ring only when it is both visible and active, so `IsActive` beside `IsVisible` (or
+  Reactor's obsolete `Visible`) in one chain is left for a hand fix (ISOMIG007, `.IsVisible(show && active)`): two
+  `IsVisible` calls would let the last win. The ring's `IsActive` property (`with { IsActive = b }`) is reported with
+  the modifier to use.
+- **Review pass 1** (high) found two bugs. Code that compiled stopped compiling: Reactor's `IsActive(bool active =
+  true)` has a default and names its parameter `active`, so `IsActive()` and `IsActive(active: b)` became calls
+  `IsVisible` doesn't take. And the visible-and-active case above. The modifier entries gained `argument` (written
+  when a call has none) and `conflicts` (modifiers that make the rename unsafe in the same chain), and a call naming
+  its one argument loses the name. Also fixed: a ring call with an argument count the table doesn't cover is reported
+  (ISOMIG010, with what each count becomes) rather than left to the compiler; the lookups of a factory's Reactor names
+  (parameters, the MCP lookup) take all of them, not the first; the ring's `IsActive` property; the README's library
+  count.
 - **The rename table gained `arguments`** on factory entries: an entry for calls with that many arguments only, so
   one Reactor factory can map to two Isotope ones. Entries sharing a Reactor name each need one (a `RenameTableTests`
   check, with one that each names an overload that takes that many). The MCP lookup says which count each entry is for.
@@ -174,11 +185,12 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 
   No file that built before the fixes fails after them. What mentions the ring afterwards is text: the gallery's code
   samples in strings.
-- **Tests:** migration 63 → 66 (both counts and the modifiers; a count with no entry is left alone; a modifier entry
-  for either of two Reactor records is found on the record they became), MCP 56 → 60 (the lookup's four answers),
+- **Tests:** migration 63 → 69 (both counts and the modifiers; a count with no entry is reported and left alone; a
+  modifier entry for either of two Reactor records is found on the record they became; `IsActive()` and
+  `IsActive(active: b)` still compile; beside `IsVisible`, before or after it, a hand fix; the property), MCP 56 → 60 (the lookup's four answers),
   library 1,474 → 1,475 (the argument-count check). Four existing tests that used the ring as their WinUI-only example
-  now use `PersonPicture`. Three breaks (ignoring the count; the first Reactor name wins; the last wins) each turned
-  tests red.
+  now use `PersonPicture`. Seven breaks each turned tests red: ignoring the count; the first Reactor name wins; the last
+  wins; no argument rewrite; no conflict check; only the calls before it checked; no report of an uncovered count.
 
 ## What is left of the naming and migration research (issue #13, 2026-11-29)
 
