@@ -281,10 +281,14 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 - **A test that spawns a process must stop it when an assertion fails.** A failing check before the `kill` left the
   child running, and `node --test` waited on it without end (#106). Keep the children in a set and stop them in
   `finally`; give server tests a timeout. (2026-11-26)
-- **Avalonia's statics expect one thread, and plain `[Fact]`s touch them.** Making an element record builds its
-  descriptor, which registers its control's properties from an unlocked id counter, so two properties got one id. Making a
+- **Avalonia's statics expect one thread, and plain `[Fact]`s touch them.** Making an element record built its
+  descriptor (until #112), which registered its control's properties from an unlocked id counter, so two properties got one id. Making a
   control binds a dispatcher. Run beside the headless session, these broke unrelated tests. The library tests run one at
   a time (`CollectionBehavior(DisableTestParallelization = true)` in TestApp.cs; #105). (2026-11-26)
+- **To test what touches a static once per process, load it afresh.** A collectible `AssemblyLoadContext` that loads
+  Avalonia's and our assemblies again from the test folder (everything else shared) starts with Avalonia's statics
+  unregistered whatever the other tests did, so a plain-thread test can count the property ids a call hands out
+  (`AvaloniaProperty.s_nextId`; #112). Return only the runtime's own types from it. (2026-11-29)
 - **Reproduce a rare cross-thread race by repeating its trigger in a temporary test.** A plain `[Fact]` that made controls
   on new threads for 10 s failed 16 of 16 full runs, against 1 failure in 256 plain runs (#105). (2026-11-26)
 

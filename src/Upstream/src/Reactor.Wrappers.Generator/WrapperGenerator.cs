@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.cs, last changed upstream in df815e2ce697; transforms: gen-target-base, gen-target-message, gen-uielement, gen-member-walk-cutoff, gen-full-wrapper-cutoffs, gen-routed-event-handler, gen-routed-event-args, gen-panel-children, gen-template-exclusions, gen-polymorphic-textblock, gen-avalonia-property-lookup, gen-avalonia-content-attribute, gen-obsolete-filter, gen-items-host-ilist, gen-items-host-adapter, gen-panel-children-flatten, gen-missing-counterpart-check, gen-missing-counterpart-report, gen-drop-try-register-assembly, gen-reference-clear-channel-of, gen-skip-members, gen-unsupported-handler, gen-callback-check, gen-setters-if-declared, gen-more-diagnostics-member, gen-more-diagnostics-report, gen-manual-content-slot, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.cs, last changed upstream in df815e2ce697; transforms: gen-target-base, gen-target-message, gen-uielement, gen-member-walk-cutoff, gen-full-wrapper-cutoffs, gen-routed-event-handler, gen-routed-event-args, gen-panel-children, gen-template-exclusions, gen-polymorphic-textblock, gen-avalonia-property-lookup, gen-avalonia-content-attribute, gen-obsolete-filter, gen-items-host-ilist, gen-items-host-adapter, gen-panel-children-flatten, gen-missing-counterpart-check, gen-missing-counterpart-report, gen-drop-try-register-assembly, gen-reference-clear-channel-of, gen-skip-members, gen-unsupported-handler, gen-callback-check, gen-setters-if-declared, gen-more-diagnostics-member, gen-more-diagnostics-report, gen-manual-content-slot, gen-lazy-descriptor-open, gen-lazy-descriptor-close, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -1530,7 +1530,14 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
 
         // ── Descriptor ────────────────────────────────────────────────────
         sb.AppendLine($"    /// <summary>The descriptor the engine interprets for every <see cref=\"{elementName}\"/>.</summary>");
-        sb.AppendLine($"    public static readonly {descType} Descriptor =");
+        sb.AppendLine($"    public static {descType} Descriptor => __DescriptorHolder.Value;"); // Isotope (#112)
+        sb.AppendLine();
+        sb.AppendLine("    // Built at the first use (the first mount, on the UI thread), not when a record is made: building it reads the");
+        sb.AppendLine("    // control's Avalonia properties, which registers them, and Avalonia's registration expects one thread.");
+        sb.AppendLine("    private static class __DescriptorHolder");
+        sb.AppendLine("    {");
+        sb.AppendLine("        static __DescriptorHolder() { } // no beforefieldinit: built at the first read, never earlier");
+        sb.AppendLine($"        internal static readonly {descType} Value =");
         // When the author declares [WrapManual], route the auto-built descriptor
         // through their Customize hook so they can chain bespoke entries the
         // generator cannot infer.
@@ -1735,6 +1742,7 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
                 sb.Append("            })");
             }
         sb.AppendLine(";");
+        sb.AppendLine("    }"); // Isotope (#112): closes __DescriptorHolder
         sb.AppendLine();
 
         // Author hook (mandatory when [WrapManual] is present): chain the bespoke
