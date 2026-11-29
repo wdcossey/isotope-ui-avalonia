@@ -158,16 +158,18 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
     projects (358 files) go from 13,699 compile errors to 2,838, and from 51 files that build to 113, with 943 migration
     diagnostics left. Those are API Isotope lacks (below), not naming work.
 - **Shorthand names** (#27 answer 3: deferred) are the one question #13 still holds. Reactor's own code uses the
-  explicit names (calls by name in `upstream/samples`, counted with `grep`): `TextBlock` 1,346, `Border` 490, `Button`
+  explicit names (calls by name in `upstream/samples` at 93ecabb7,
+  `grep -rhoE '(^|[^A-Za-z0-9_.])TextBlock\(' upstream/samples --include=*.cs | wc -l` and the same for each name): `TextBlock` 1,346, `Border` 490, `Button`
   487, `TextBox` 120. Its only short forms are ones Isotope already keeps: `VStack` 795, `HStack` 317, and the text
   styles (`Caption` 224, `Heading` 46, `Body` 13). A shorthand would shorten no ported code. A second name for each
   control would double what the guide, the MCP lookup and the migration's table must say.
 - **What the migration leaves, by count** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`,
-  main `8cba12a`, upstream 93ecabb7; the counts equal the baseline's):
+  main `8cba12a`, upstream 93ecabb7; the counts equal the baseline's; ISOMIG013 totalled by member name from the run's
+  `summary.json`, the others as its commonest messages):
 
   | Diagnostic | Left | Commonest |
   |---|---|---|
-  | ISOMIG013, a member Isotope lacks | 279 | `Resources` 14 and `SubtleButton` 14 on buttons, `IsClosable` 11, `Click` 9, `Ref` 8 |
+  | ISOMIG013, a member Isotope lacks | 279 | by name, over every receiver: `Backdrop` 18, `Resources` 15, `Header` 15, `Ref` 14, `OnMount` 14, `SubtleButton` 14, `IsClosable` 11 |
   | ISOMIG002, a Reactor namespace with no counterpart | 199 | `Charting` 159, `Advanced` 11, `Docking` 8 |
   | ISOMIG011, a WinUI-only control | 176 | `TitleBar` 24, `AppBarButton` 20, `ContentDialog` 15, `NavItem` 12, `ProgressRing` 10, `InfoBar` 9, `PersonPicture` 8 |
   | ISOMIG005, a WinUI type with no Avalonia counterpart | 121 | `DependencyProperty` 19, `Symbol` 18, `Application` 16, `ContentDialogButton` 11, `ScrollMode` 11 |
@@ -177,12 +179,14 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   The largest single gap is Reactor's charting library: 159 namespace uses, and its two charting samples have 203 of
   the diagnostics left between them.
   Next come window chrome and dialogs (`TitleBar`, `ContentDialog` with its button enum: 50), then a command bar
-  (`AppBarButton` 20). The member gaps are spread thin: no name passes 14.
+  (`AppBarButton` 20). The member gaps are spread thin: no name passes 18, and they are #115's list of what was left
+  out (`Backdrop`, `Resources`, `Header`, element references and mount callbacks), unchanged since.
 - **Recommendation:** close #13. Add no shorthand names unless someone asks for them. If someone does, an opt-in static
   class (`using static Isotope.UI.Shorthand;`) keeps the explicit names the default. Pick what remains of the
   migration by count, as #43 and #115 did. In order: a dialog (`ContentDialog`, 26 with its buttons; Avalonia has no
-  core dialog, so it would be Isotope's own overlay or window), then `ProgressRing` (10, an indeterminate ring), then a
-  command bar. Charting is a library of its own, and belongs in a decision about scope rather than in a batch.
+  core dialog, so it would be Isotope's own overlay or window), then a command bar (`AppBarButton` 20). `ProgressRing` (10)
+  needs no control: a migration mapping to the kept `ProgressIndeterminate()`, which its diagnostic already suggests,
+  would let the migration rewrite it (a bar where WinUI drew a ring). Charting is a library of its own, and belongs in a decision about scope rather than in a batch.
 
 ## FlexPanel's layout cost (issue #116, 2026-11-29)
 
