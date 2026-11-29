@@ -189,6 +189,9 @@ public sealed class ThemeTokenTests : IDisposable
             Values = Values with { ContrastPreference = contrast };
             _changed?.Invoke(this, Values);
         }
+
+        /// <summary>Raises the event with values other than the current ones (an event a posted call outlived).</summary>
+        public void Raise(PlatformColorValues values) => _changed?.Invoke(this, values);
     }
 
     [AvaloniaFact]
@@ -218,6 +221,44 @@ public sealed class ThemeTokenTests : IDisposable
         fake.Set(ColorContrastPreference.NoPreference);
         Pump();
         Assert.Equal(normal, ColorOf(text.Background));
+    }
+
+    private static Func<RenderContext, Element> ResolvingMemo(Action? rendered = null) => _ => VStack(Memo(ctx =>
+    {
+        rendered?.Invoke();
+        var dark = ctx.UseIsDarkTheme();
+        return TextBlock("a").Background(ThemeRef.Resolve(Theme.Accent.ResourceKey, dark));
+    }, 1));
+
+    private static Color HighContrastAccent => ColorOf(ThemeTokens.Resolve(null, Theme.Accent.ResourceKey, ThemeVariant.Light, true));
+
+    [AvaloniaFact]
+    public void A_contrast_switch_while_the_host_is_out_of_the_tree_is_caught_when_it_comes_back()
+    {
+        var fake = new FakeColorValues();
+        var m = Mount(ResolvingMemo(), ThemeVariant.Light, h => h.ColorValuesOverride = fake);
+        var text = m.First<TextBlock>();
+        m.Window.Content = null;
+        Pump();
+        fake.Set(ColorContrastPreference.High); // nothing is watching
+        m.Window.Content = m.Host;
+        Pump();
+        Assert.Same(text, m.First<TextBlock>());
+        Assert.Equal(HighContrastAccent, ColorOf(text.Background));
+    }
+
+    [AvaloniaFact]
+    public void The_host_compares_the_contrast_now_not_the_values_an_event_carried()
+    {
+        // A call posted from another thread can outlive its event's values: the host reads the values when it runs.
+        var fake = new FakeColorValues();
+        var m = Mount(ResolvingMemo(), ThemeVariant.Light, h => h.ColorValuesOverride = fake);
+        var text = m.First<TextBlock>();
+        var stale = fake.Values;
+        fake.Values = fake.Values with { ContrastPreference = ColorContrastPreference.High };
+        fake.Raise(stale);
+        Pump();
+        Assert.Equal(HighContrastAccent, ColorOf(text.Background));
     }
 
     [AvaloniaFact]
@@ -264,7 +305,12 @@ public sealed class ThemeTokenTests : IDisposable
         Assert.Equal(Colors.Black, ColorOf(panel.Background));
         Assert.Equal(3, fake.Handlers); // the two controls' bindings, and the host's own watch of the contrast (#125)
 
+        var renders = m.Renders;
         fake.Set(ColorContrastPreference.NoPreference);
+        // The bound tokens follow at once, on their own; the host's render (#125) comes after.
+        Assert.Equal(renders, m.Renders);
+        Assert.Equal(Hex(0xC5FFFFFF), ColorOf(text.Foreground));
+        Assert.Equal(Hex(0x0DFFFFFF), ColorOf(panel.Background));
         Pump();
         Assert.Equal(Hex(0xC5FFFFFF), ColorOf(text.Foreground));
         Assert.Equal(Hex(0x0DFFFFFF), ColorOf(panel.Background));

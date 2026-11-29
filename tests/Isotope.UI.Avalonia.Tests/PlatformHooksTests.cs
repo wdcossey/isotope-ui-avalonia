@@ -161,9 +161,14 @@ public sealed class PlatformHooksTests : IDisposable
     {
         var fake = new FakeColorValues();
         fake.Set(ColorContrastPreference.High);
-        var m = Mount(ctx => ctx.UseHighContrast() ? "high" : "normal", setUp: h => h.ColorValuesOverride = fake);
+        // The host's own watch of the contrast (#125) off, so the hook has to follow by itself.
+        var m = Mount(ctx => ctx.UseHighContrast() ? "high" : "normal", setUp: h =>
+        {
+            h.WatchesContrast = false;
+            h.ColorValuesOverride = fake;
+        });
         Assert.Equal("high", m.Text);
-        Assert.Equal(2, fake.Handlers); // the hook's, and the host's own watch of the contrast (#125)
+        Assert.Equal(1, fake.Handlers);
 
         fake.Set(ColorContrastPreference.NoPreference);
         Pump();
@@ -174,8 +179,8 @@ public sealed class PlatformHooksTests : IDisposable
         fake.Set(ColorContrastPreference.NoPreference);
         Pump();
         Assert.Equal(renders, m.Renders);
-        // Re-renders keep the one subscription made at mount (and the host's, #125).
-        Assert.Equal(2, fake.Adds);
+        // Re-renders keep the one subscription made at mount.
+        Assert.Equal(1, fake.Adds);
 
         m.Host.Dispose();
         Assert.Equal(0, fake.Handlers);

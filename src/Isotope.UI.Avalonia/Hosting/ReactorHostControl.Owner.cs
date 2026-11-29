@@ -24,7 +24,17 @@ public sealed partial class ReactorHostControl : IContentOwner
     }
 
     /// <summary>Tests only: colour values to report instead of the platform's (headless can't change them).</summary>
-    internal IColorValuesSource? ColorValuesOverride { get; set; }
+    internal IColorValuesSource? ColorValuesOverride
+    {
+        get => _colorValuesOverride;
+        set
+        {
+            _colorValuesOverride = value;
+            WatchContrast(); // the host's own watch moves to them (#125)
+        }
+    }
+
+    private IColorValuesSource? _colorValuesOverride;
 
     /// <summary>Tests only: displays to report instead of the top level's screens (headless can't change them).</summary>
     internal IDisplaySource? DisplaysOverride { get; set; }

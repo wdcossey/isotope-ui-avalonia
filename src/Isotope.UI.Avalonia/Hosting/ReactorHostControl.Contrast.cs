@@ -9,11 +9,16 @@ namespace Isotope.UI.Hosting;
 // the hooks nor a re-render notice, and a brush a component resolved in its render (ThemeRef.Resolve) keeps its old
 // value. While the host is in a visual tree it watches its colour values (the platform's, or a test's stand-in), and on
 // a change of contrast renders its whole tree once, past memoized components, as Theme.NotifyResourcesChanged() does.
-// Tokens bound to controls (.Background(Theme.CardBackground)) follow the colour values on their own.
+// A switch while it was out of the tree is caught when it comes back. Tokens bound to controls
+// (.Background(Theme.CardBackground)) follow the colour values on their own.
 public sealed partial class ReactorHostControl
 {
     private IColorValuesSource? _contrastSource;
-    private bool _highContrast;
+    // The contrast the host last rendered under, kept while it is out of the tree; null before it was first in one.
+    private bool? _highContrast;
+
+    /// <summary>Tests only: whether the host watches the contrast (on by default), to test a hook's own following.</summary>
+    internal bool WatchesContrast { get; set; } = true;
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -27,13 +32,14 @@ public sealed partial class ReactorHostControl
         UnwatchContrast();
     }
 
-    private void WatchContrast()
+    /// <summary>Watches the colour values the host sees now (also when a test's stand-in is set while it is shown).</summary>
+    internal void WatchContrast()
     {
         UnwatchContrast();
-        if (_disposed || ThemeRef.ColorValuesSource(this) is not { } source) return;
+        if (_disposed || !WatchesContrast || VisualRoot is null || ThemeRef.ColorValuesSource(this) is not { } source) return;
         _contrastSource = source;
-        _highContrast = ThemeTokens.IsHighContrast(source.GetColorValues());
         source.ColorValuesChanged += OnColorValuesChanged;
+        Compare();
     }
 
     private void UnwatchContrast()
@@ -45,15 +51,18 @@ public sealed partial class ReactorHostControl
 
     private void OnColorValuesChanged(object? sender, PlatformColorValues values)
     {
-        if (!CheckAccess())
-        {
-            Dispatcher.UIThread.Post(() => OnColorValuesChanged(sender, values));
-            return;
-        }
-        if (_disposed || _contrastSource is null) return; // posted before it stopped watching
-        var high = ThemeTokens.IsHighContrast(values);
-        if (high == _highContrast) return; // another colour value (the accent, the variant): the hooks and bindings see it
+        if (CheckAccess()) Compare();
+        else Dispatcher.UIThread.Post(Compare);
+    }
+
+    // The values now (not an event's, which a posted call may have outlived), against the contrast last rendered under.
+    private void Compare()
+    {
+        if (_disposed || _contrastSource is not { } source) return;
+        var high = ThemeTokens.IsHighContrast(source.GetColorValues());
+        var was = _highContrast;
         _highContrast = high;
+        if (was is null || was == high) return; // the first look, or another colour value (the hooks and bindings see it)
         ThemeRef.InvalidateResolutionCache();
         ((IThemeResourceListener)this).OnThemeResourcesChanged();
     }
