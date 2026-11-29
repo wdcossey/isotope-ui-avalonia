@@ -182,34 +182,44 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   re-measured on its own at that width, Avalonia clamped its size to it, the size didn't change, and the panel never
   heard: in a wrapped FlexPanel the longer text stayed cut off at its old width (32 DIPs before and after, headless),
   where a no-wrap row and a `WrapPanel` grew it (to 163). WinUI doesn't clamp, so upstream's panel isn't affected.
-- **What landed:** a child the min-content probe measured unconstrained, whose content can't get narrower (the probe's
-  own test) and which holds no FlexPanel (a nested panel's size depends on the outer's mode, #9), answers Yoga with that
-  size while Yoga offers at least it, and the final sweep likewise; it stays measured unconstrained, so Avalonia skips
-  the measures and a change in its size reaches the panel. Offered less (a basis below its width, a stretch to a
-  shorter line), it is measured at that size, as before.
+- **What landed:** the panel records the constraint it last measured each child at. For a child whose content can't
+  get narrower and holds no FlexPanel (the probe's test, #15; a nested panel's size depends on the outer's mode, #9),
+  that measure's size answers the probe, Yoga's bridge and the final sweep where it holds: an open axis answers only an
+  open offer (a control can take a bounded space whole and report 0 unconstrained, as a chart may); on a bounded axis,
+  the size must be below the bound (one that fills it is measured again) and the offer at least the size. Otherwise
+  the child is measured, as before. A wrapped child is now measured unconstrained (the probe) and at the row (Yoga's
+  basis); exactly its own width reuses that, so it stays measured at the row and its growth reaches the panel.
+- **Review pass 1 caught** that a first version answered a bounded offer from the unconstrained measure: a control
+  that fills a bounded offer and reports 0 unconstrained got 0 by 0. The rule above replaced it.
+- **Known limit, as before:** a child offered less than its size (a basis below it, a stretch to a shorter line, a text
+  wider than the panel) is measured at that size and clamped to it, so its growth is hidden until something else lays
+  the panel out.
 - **Measured** (`FlexPanelMeasurements`, net10.0, Linux, headless, 3 runs after a warm-up; before is main's FlexPanel
   under the same harness):
 
   | Shape | First layout | Measures per child | One child changes | Children measured again |
   |---|---|---|---|---|
   | Wrapped leaves, FlexPanel before | 29–41 ms | 3 | 13.5–13.8 ms | 3,001 |
-  | Wrapped leaves, FlexPanel after | 29–36 ms | 1 | 11.2–11.5 ms | 1 |
+  | Wrapped leaves, FlexPanel after | 33–37 ms | 2 | 12.2–12.8 ms | 1 |
   | Wrapped leaves, WrapPanel | 11–23 ms | 1 | 1.2 ms | 1 |
   | Wrapped texts, FlexPanel before | 75–102 ms | 3 | 0.2–0.3 ms, slot stays 58 | 1 |
-  | Wrapped texts, FlexPanel after | 61–75 ms | 1 | 15–18 ms, slot 58 → 140 | 1 |
+  | Wrapped texts, FlexPanel after | 76–89 ms | 2 | 17 ms, slot 58 → 140 | 1 |
   | Wrapped texts, WrapPanel | 42–74 ms | 1 | 4.5–17 ms, slot 58 → 140 | 1 |
 
   The texts are 1,000 `TextBlock`s ("item 0" to "item 999") with a gap of 8; the change appends ", now longer" to one.
   The flat and nested shapes are unchanged (one measure per leaf before and after).
-- **What's left:** a change still costs the panel a pass over every Yoga node (11 ms for 1,000 leaves wrapped, 20 ms
+- **What's left:** a change still costs the panel a pass over every Yoga node (12 ms for 1,000 leaves wrapped, 20 ms
   flat, against 1.2 ms for Avalonia's panels), now with no child measures in it. Not part of #133.
-- **Tests:** library 1,452 → 1,460 (7 tests and the `WrappedText` measurement, skipped unless measuring; `FlexPanelMeasureTests`: one measure each and only the changed child after, a
-  text that grows widens its slot and moves the next item, one that outgrows its line moves to the next, a basis and a
-  stretch below the child's size measure at that size, a child Yoga sizes without asking keeps its measure, a nested
-  panel's growing leaf, margins). Breaks: never answering from the size failed 4 tests; not checking the width, or the
-  height, failed one each; the final sweep measuring failed one. Letting nested FlexPanels answer too, and keeping a
-  child in the set after a real measure, failed none: both are kept as the reasoning requires (#9's bookkeeping; a
-  size read after a measure at a smaller constraint is clamped), and no test found tells them apart.
+- **Tests:** library 1,452 → 1,463 (10 tests and the `WrappedText` measurement, skipped unless measuring;
+  `FlexPanelMeasureTests`: two measures each and only the changed child after; a text that grows widens its slot and
+  moves the next item, one that outgrows its line moves to the next; a basis and a stretch below the child's size, and
+  a row narrower than it, measure at that size; a control that fills its offer gets the space, and follows a wider
+  one; a later pass reuses what the final sweep measured, also for a taller stretch; a nested panel's growing leaf;
+  margins). Deliberate breaks: never reusing failed 5 tests; an open axis answering a bounded offer failed 4; reusing a
+  filled bound, reusing for a smaller offer, the final sweep measuring and the probe measuring failed 1 or 2 each.
+  Letting nested FlexPanels reuse too, and not capping an "at most" answer at the offer, failed none: both are kept
+  as the reasoning requires (#9's bookkeeping; Yoga mustn't be told a size above what it offered), with no test found
+  that tells them apart.
 
 ## A contrast switch re-renders (issue #125, 2026-11-29)
 

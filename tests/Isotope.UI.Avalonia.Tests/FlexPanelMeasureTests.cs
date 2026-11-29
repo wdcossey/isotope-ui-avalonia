@@ -143,6 +143,30 @@ public sealed class FlexPanelMeasureTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_control_that_filled_its_offer_follows_a_wider_one()
+    {
+        // Its size filled the row, so it can't answer another offer: widened, it is measured again and takes the width.
+        var fill = new Fill();
+        var tiles = new FlexPanel { Wrap = FlexWrap.Wrap, Height = 100, AlignItems = FlexAlign.Center, Children = { fill } };
+        var window = Host(tiles);
+        Assert.Equal(400, fill.Bounds.Width);
+        window.Width = 600;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(600, fill.Bounds.Width);
+    }
+
+    [AvaloniaFact]
+    public void A_row_narrower_than_a_child_measures_it_at_the_narrower_width()
+    {
+        var leaf = new Leaf();
+        var tiles = new FlexPanel { Wrap = FlexWrap.Wrap, Width = 400, HorizontalAlignment = HorizontalAlignment.Left, Children = { leaf } };
+        Host(tiles);
+        tiles.Width = 30;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains(leaf.Constraints, c => c.Width == 30);
+    }
+
+    [AvaloniaFact]
     public void A_later_pass_reuses_what_the_final_sweep_measured()
     {
         // A basis on the main axis and a stretch on the cross axis: Yoga needs no measure, so the final sweep measures
@@ -155,6 +179,11 @@ public sealed class FlexPanelMeasureTests : IDisposable
         var count = leaf.Constraints.Count;
         row.InvalidateMeasure();
         Dispatcher.UIThread.RunJobs();
+        Assert.Equal(count, leaf.Constraints.Count);
+        // Stretched taller, the slot changes but the leaf's size still holds for it.
+        row.Height = 70;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(new Size(60, 70), leaf.Bounds.Size);
         Assert.Equal(count, leaf.Constraints.Count);
     }
 
