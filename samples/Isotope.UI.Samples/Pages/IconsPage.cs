@@ -18,8 +18,8 @@ public static class IconsPage
         Triangle = "M 0,0 L 24,0 L 12,20 Z";
 
     /// <summary>
-    /// A ring drawn for this page (24 by 24, teal and orange), an avares resource of the assembly this page is built into
-    /// (the app, or the tests that render it).
+    /// A ring drawn for this page (48 by 48, teal and orange, with antialiased edges: tools/samples/draw-ring.mjs), an
+    /// avares resource of the assembly this page is built into (the app, or the tests that render it).
     /// </summary>
     public static readonly Uri Ring = new($"avares://{typeof(IconsPage).Assembly.GetName().Name}/Assets/ring.png");
 

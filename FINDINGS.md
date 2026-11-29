@@ -145,6 +145,20 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## The monochrome bitmap icon's edges (issue #98, 2026-11-29)
+
+- **Cause: the sample's bitmap, not the mask.** The Icons page's ring was 24 by 24 with only clear and opaque pixels (alpha
+  0 or 255). A monochrome icon masks the foreground with the bitmap's opacity, so it showed those steps: at 24 by 24 no
+  edge pixel was partly covered, and scaled to 32 or 48 bilinear scaling blurred the steps (the "a little blurry" of the
+  Linux run). The mask keeps partial opacity: a bitmap scaled through it gave the same edge pixels as the same bitmap
+  drawn in its colours (headless renders, 4 by 4 at 24, 32 and 40).
+- **Fix:** the ring is drawn again, 48 by 48 with antialiased edges (each pixel the average of 8 by 8 samples), by
+  `tools/samples/draw-ring.mjs`. Headless, a monochrome icon of it has a one-pixel soft edge: 104 partly covered pixels
+  at 24, 144 at 32 and 176 at 48, against 0, 192 and 480 for the old ring (the old ring's 480 at 48 were its blur). The
+  Icons checklist's bitmap line is unticked until a real-window run sees it.
+- **Tests:** library 1,422 → 1,424: a monochrome icon keeps its bitmap's partial opacity (blue at half over white), and
+  the sample's ring is 48 by 48 with 120 to 260 partly opaque pixels.
+
 ## Upstream sync 561c5573 → 93ecabb7 (issue #124, 2026-11-28)
 
 - **Range:** 56 first-parent commits (2026-11-23 to 2026-11-27); 12 vendored files changed and one added

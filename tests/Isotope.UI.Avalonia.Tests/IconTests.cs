@@ -452,6 +452,57 @@ public class IconTests
     }
 
     [AvaloniaFact]
+    public void A_monochrome_bitmap_icon_keeps_its_bitmaps_partial_opacity()
+    {
+        // #98: the bitmap's opacity masks the foreground, partial opacity included, so a bitmap with antialiased edges
+        // gives smooth ones. Here the right half is half opaque: blue at half over white.
+        var png = HalfOpaqueRight(4, 4);
+        try
+        {
+            var host = new TestHost(() => HStack(Icon(BitmapIcon(png)).Width(40).Height(40).Foreground(Brushes.Blue)));
+            var window = Show(host);
+            var icon = host.All<BitmapIconPresenter>().Single();
+            var (left, right) = (At(icon, window, 5, 20), At(icon, window, 35, 20));
+            Assert.Equal(Colors.Blue, Pixel(window, left.X, left.Y));
+            var half = Pixel(window, right.X, right.Y);
+            Assert.True(half.B == 255 && half.R is > 112 and < 144 && half.G is > 112 and < 144, $"{half} isn't blue at half over white");
+            window.Close();
+        }
+        finally { Delete(png); }
+    }
+
+    // A red bitmap, opaque on the left half and half opaque on the right.
+    private static Uri HalfOpaqueRight(int w, int h)
+    {
+        var path = Path.Combine(Path.GetTempPath(), "isotope-icon-" + Guid.NewGuid().ToString("N") + ".png");
+        using (var bitmap = new WriteableBitmap(new PixelSize(w, h), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul))
+        {
+            using (var fb = bitmap.Lock())
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                        Marshal.WriteInt32(fb.Address + y * fb.RowBytes + x * 4, x < w / 2 ? unchecked((int)0xFFFF0000) : unchecked((int)0x80800000));
+            bitmap.Save(path, new PngBitmapEncoderOptions());
+        }
+        return new Uri(path);
+    }
+
+    [AvaloniaFact]
+    public void The_sample_apps_ring_has_antialiased_edges()
+    {
+        // #98: the Icons page's ring was 24 by 24 with only opaque or clear pixels, so a monochrome icon of it had stepped
+        // edges at its own size and blurred ones scaled up. Drawn again by tools/samples/draw-ring.mjs.
+        using var ring = new Bitmap(AssetLoader.Open(Isotope.UI.Samples.IconsPage.Ring));
+        Assert.Equal(new PixelSize(48, 48), ring.PixelSize);
+        var pixels = new byte[48 * 48 * 4];
+        var handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+        try { ring.CopyPixels(new PixelRect(0, 0, 48, 48), handle.AddrOfPinnedObject(), pixels.Length, 48 * 4); }
+        finally { handle.Free(); }
+        var partial = Enumerable.Range(0, 48 * 48).Count(i => pixels[i * 4 + 3] is > 16 and < 239);
+        // The edge pixels of two circles of radius 22 and 9, about 2πr each.
+        Assert.InRange(partial, 120, 260);
+    }
+
+    [AvaloniaFact]
     public void A_monochrome_bitmap_icon_draws_the_new_bitmaps_shape_when_its_source_changes()
     {
         var (leftHalf, rightHalf) = (Png(4, 4), Png(4, 4, left: false));
