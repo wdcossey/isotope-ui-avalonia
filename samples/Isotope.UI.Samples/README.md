@@ -18,7 +18,7 @@ the first run on Linux, and the first in a real window of the **Publish** accent
 2026-11-24 at `3678918` (#34), except #117's two lines, which haven't been run on Windows. macOS hasn't been run in a
 real window yet. The Long lists page (#121), the first two window lines, which now name it, and the Icons page's bitmap
 row, whose ring was drawn again (#98), haven't been run in a real window, nor have the Theme page, the View menu's
-theme items and the Buttons page's **Send** line (#125, #119). Before a new run, clear the ticks.
+theme items and the Buttons page's **Send** line (#125, #119), nor the Dialogs page (#144). Before a new run, clear the ticks.
 
 ## Checklist
 
@@ -38,10 +38,10 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 ### The window and its menus
 
 - [ ] The window opens titled "Isotope samples", with a menu bar (Go, View) above a list of the pages on the left, each
-  name on one line and none cut off: Basics, Buttons, Menus, Numbers, Split view, Rich text, Icons, Theme, Lists,
+  name on one line and none cut off: Basics, Buttons, Menus, Dialogs, Numbers, Split view, Rich text, Icons, Theme, Lists,
   Long lists, Errors.
   Basics is selected, and its page fills the rest of the window; no page is cut off on the right.
-- [ ] Click **Go** with the mouse → its menu drops down, listing the eleven pages with a radio mark on Basics.
+- [ ] Click **Go** with the mouse → its menu drops down, listing the twelve pages with a radio mark on Basics.
 - [x] Choose **Go > Numbers** → Numbers is selected in the list and its page shows. Click **Buttons** in the list, then
   open **Go** again → the radio mark is on Buttons.
 - [x] Hover over the menu bar with Go open, then over View → the open menu follows the pointer. Esc or a click outside
@@ -92,6 +92,24 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   ends in "[green]"; the next time, the mark is on green.
 - [x] **Delete** → the row goes and "Last command: Deleted …". **Bring the files back** → all three return.
 - [x] Esc, or a click outside, closes an open context menu without choosing anything.
+
+### Dialogs
+
+- [ ] **Say hello** → a dialog in the middle of the window, the page dimmed behind it: a card with rounded corners and a
+  thin border, "Hello" in larger text, the sentence under it, and **OK** on the right in the accent colour. With
+  **View > Dark theme** the card is dark with light text; on Windows with high contrast on, it takes high-contrast
+  colours. **OK** → it goes, and the page is as it was.
+- [ ] With a dialog open, click a button on the page, an item in the page list or the menu bar, and scroll the wheel over
+  the page → nothing happens, and the dialog stays. Press Tab a few times, and Shift+Tab → the focus moves between the
+  dialog's controls only, never to the page behind.
+- [ ] **Delete notes.txt** → **Delete**, **Archive** and **Cancel** on the right, **Cancel** in the accent. Each closes the
+  dialog, and "Last answer:" names it. Open it again: Esc → "Cancel"; again, Enter → "Cancel" (the accent button).
+- [ ] When a dialog closes, the focus is back on the button that opened it: press Space → it opens again.
+- [ ] **Accept the terms** → **Accept** is disabled until "I have read the terms" is ticked, then enabled; **Accept** →
+  "Terms: accepted". Open it again → the box is unticked and **Accept** disabled.
+- [ ] **Settings**, then **Advanced...** → a second dialog over the first, which is dimmed behind it and takes no clicks.
+  **Reset** → the second goes, the first says "Reset 1 times." and takes input again; Esc → the first goes too.
+- [ ] Resize the window with a dialog open → the dialog stays in the middle, and the dim covers the whole window.
 
 ### Numbers
 

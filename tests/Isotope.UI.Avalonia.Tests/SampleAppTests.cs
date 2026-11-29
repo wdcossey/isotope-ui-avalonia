@@ -459,6 +459,51 @@ public sealed class SampleAppTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Dialogs_page_opens_each_dialog_over_the_page_reads_out_the_answer_and_stacks_two()
+    {
+        var (host, window) = Open();
+        var page = Page(host, "Dialogs");
+        Assert.Empty(Reconciler.OpenDialogs(window));
+
+        Click(Labelled<Button>(page, "Delete notes.txt"));
+        var dialog = Assert.Single(Reconciler.OpenDialogs(window));
+        Assert.Contains("Delete notes.txt?", Texts(dialog));
+        Save(window, "sample-dialogs.png");
+        Click(Labelled<Button>(dialog, "Archive"));
+        Assert.Empty(Reconciler.OpenDialogs(window));
+        Assert.Contains("Last answer: Archive", Texts(page));
+        // Enter presses the accent button, Cancel, which has the focus (the body has nothing to focus).
+        Click(Labelled<Button>(page, "Delete notes.txt"));
+        Press(window, PhysicalKey.Enter);
+        Assert.Empty(Reconciler.OpenDialogs(window));
+        Assert.Contains("Last answer: Cancel", Texts(page));
+
+        // The primary button waits for the tick in the body.
+        Click(Labelled<Button>(page, "Accept the terms"));
+        dialog = Assert.Single(Reconciler.OpenDialogs(window));
+        var accept = Labelled<Button>(dialog, "Accept");
+        Assert.False(accept.IsEnabled);
+        Click(All<CheckBox>(dialog).Single());
+        Assert.True(accept.IsEnabled);
+        Click(accept);
+        Assert.Contains("Terms: accepted", Texts(page));
+
+        // A dialog opened from another stacks on it; closing it gives input back to the first.
+        Click(Labelled<Button>(page, "Settings"));
+        var settings = Assert.Single(Reconciler.OpenDialogs(window));
+        Click(Labelled<Button>(settings, "Advanced..."));
+        var both = Reconciler.OpenDialogs(window);
+        Assert.Equal(2, both.Count);
+        Assert.Same(settings, both[0]);
+        Save(window, "sample-dialogs-stacked.png");
+        Click(Labelled<Button>(both[1], "Reset"));
+        Assert.Same(settings, Assert.Single(Reconciler.OpenDialogs(window)));
+        Assert.Contains("Reset 1 times.", Texts(settings));
+        Press(window, PhysicalKey.Escape);
+        Assert.Empty(Reconciler.OpenDialogs(window));
+    }
+
+    [AvaloniaFact]
     public void Numbers_page_number_box_and_slider_show_one_value()
     {
         var (host, window) = Open();
