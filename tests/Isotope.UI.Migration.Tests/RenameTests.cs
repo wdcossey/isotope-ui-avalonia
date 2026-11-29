@@ -282,10 +282,9 @@ public class RenameTests
     }
 
     [Fact]
-    public void Isotope_only_members_are_not_reported_even_when_the_lookup_finds_them()
+    public void Isotope_only_members_are_not_reported()
     {
-        // MountAllItems (#120) is Isotope's own: Reactor never had it, so there is nothing to rewrite. Given a Reactor
-        // name, as a lookup by its own name would find it, the entry is still left alone.
+        // MountAllItems (#120) is Isotope's own: Reactor never had it, so there is nothing to rewrite.
         const string code = Usings + """
             static class C
             {
@@ -297,31 +296,21 @@ public class RenameTests
                 ];
             }
             """;
+        Assert.Contains(MigrationTables.Default.Renames.Members, m => m.Kind == "isotope-only" && m.Avalonia.SequenceEqual(["MountAllItems"]));
         Assert.Empty(Migrate.Errors(code));
         Assert.Empty(Migrate.Analyze(code));
-        var found = Migrate.WithRenames(t =>
-        {
-            foreach (var m in t.Members.Where(m => m.Kind == "isotope-only")) m.Reactor = m.Avalonia[0];
-        });
-        Assert.Contains(found.Renames.Members, m => m.Kind == "isotope-only" && m.Reactor == "MountAllItems");
-        Assert.Empty(Migrate.Analyze(code, found).Describe());
-        // A named argument the record's constructor lacks goes through the analyzer's constructor path: left alone too.
-        const string named = Usings + """
-            static class C
-            {
-                public static Element Render() => new ListBoxElement(new object[] { "a" }, MountAllItems: true);
-            }
-            """;
-        Assert.Empty(Migrate.Analyze(named, found).Describe());
     }
 
-    [Fact]
-    public void A_null_reactor_name_is_refused_unless_the_member_is_Isotope_only()
+    [Theory]
+    // A removed member with no Reactor name, and an isotope-only one with one: either would let a Reactor name slip
+    // past the analyzer.
+    [InlineData("\"reactor\": \"Header\", \"avalonia\": null, \"kind\": \"removed\"", "\"reactor\": null, \"avalonia\": null, \"kind\": \"removed\"")]
+    [InlineData("\"reactor\": null, \"avalonia\": \"MountAllItems\", \"kind\": \"isotope-only\"", "\"reactor\": \"MountAllItems\", \"avalonia\": \"MountAllItems\", \"kind\": \"isotope-only\"")]
+    public void Only_an_isotope_only_member_has_no_reactor_name(string entry, string broken)
     {
-        var json = MigrationTables.Resource("renames.json")
-            .Replace("\"reactor\": \"Header\", \"avalonia\": null, \"kind\": \"removed\"", "\"reactor\": null, \"avalonia\": null, \"kind\": \"removed\"");
-        Assert.NotEqual(MigrationTables.Resource("renames.json"), json);
-        Assert.Throws<FormatException>(() => RenameTable.Parse(json));
+        var table = MigrationTables.Resource("renames.json");
+        Assert.Contains(entry, table);
+        Assert.Throws<FormatException>(() => RenameTable.Parse(table.Replace(entry, broken)));
     }
 
     [Fact]

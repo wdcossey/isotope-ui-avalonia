@@ -68,10 +68,11 @@ internal sealed class RenameTable
                 _ => throw new FormatException("renames.json: members[].avalonia is a string, an array or null."),
             };
             var kind = Str(m, "kind")!;
-            // Only an Isotope-only member has no Reactor name (#120); "" matches no identifier, so FindMember never finds it.
+            // An Isotope-only member, and only one, has no Reactor name (#120): Reactor never had it, so there is nothing to
+            // migrate. Its "" matches no identifier, so the analyzer never finds it.
             var reactor = Str(m, "reactor");
-            if (reactor is null && kind != "isotope-only")
-                throw new FormatException("renames.json: members[].reactor is null only for an isotope-only member.");
+            if ((reactor is null) != (kind == "isotope-only"))
+                throw new FormatException("renames.json: members[].reactor is null for an isotope-only member, and only for one.");
             t.Members.Add(new MemberEntry
             {
                 Record = Str(m, "record")!, Reactor = reactor ?? "", Avalonia = avalonia, Kind = kind, Note = Str(m, "note"),
