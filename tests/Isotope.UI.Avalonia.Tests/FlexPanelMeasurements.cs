@@ -122,6 +122,60 @@ public sealed class FlexPanelMeasurements
         }
     }
 
+    /// <summary>A text block that counts its measures, as <see cref="Leaf"/> does.</summary>
+    private sealed class CountingText : TextBlock
+    {
+        public static int Measures;
+
+        protected override Type StyleKeyOverride => typeof(TextBlock);
+
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            Measures++;
+            return base.MeasureOverride(availableSize);
+        }
+    }
+
+    // #133: 1,000 texts ("item 0" to "item 999") wrapping in 400 DIPs, against a WrapPanel; the change is one text growing.
+    // Besides the time and the measures, whether the grown text's slot followed (before #133 a wrapped FlexPanel never
+    // heard of it).
+    [AvaloniaFact(SkipUnless = nameof(Measuring), Skip = "a measurement: set ISOTOPE_MEASURE to the output file")]
+    public void WrappedText()
+    {
+        foreach (var flex in new[] { true, false })
+        {
+            for (int run = 0; run <= 3; run++)
+            {
+                var texts = Enumerable.Range(0, Count).Select(i => new CountingText { Text = "item " + i }).ToArray();
+                Panel panel = flex ? new FlexPanel { Direction = FlexDirection.Row, Wrap = FlexWrap.Wrap, ColumnGap = 8 }
+                    : new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 8 };
+                panel.Children.AddRange(texts);
+                var viewer = new ScrollViewer { HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+                var window = new Window { Width = 400, Height = 400, Content = viewer };
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                CountingText.Measures = 0;
+                var clock = Stopwatch.StartNew();
+                viewer.Content = panel;
+                window.UpdateLayout();
+                var first = clock.Elapsed.TotalMilliseconds;
+                var firstMeasures = CountingText.Measures;
+
+                var text = texts[Count / 2];
+                var before = text.Bounds.Width;
+                CountingText.Measures = 0;
+                clock.Restart();
+                text.Text += ", now longer";
+                window.UpdateLayout();
+                var change = clock.Elapsed.TotalMilliseconds;
+                if (run > 0)
+                    Log($"wrapped text {(flex ? "FlexPanel" : "WrapPanel")} run {run}: first layout {first:F1} ms, {firstMeasures / (double)Count:F2} measures per text; one text grows {change:F1} ms, {CountingText.Measures} text measures, its slot {before:F0} -> {text.Bounds.Width:F0}");
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+    }
+
     [AvaloniaFact(SkipUnless = nameof(Measuring), Skip = "a measurement: set ISOTOPE_MEASURE to the output file")]
     public void Flat() => Measure("flat", BuildFlat, boundedWidth: false);
 
