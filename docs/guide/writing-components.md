@@ -429,6 +429,9 @@ Another theme may not style the `accent` class, and the button then looks plain.
 pressed and disabled states take the accent theme tokens (`Theme.Accent`, `Theme.AccentSecondary`, `Theme.AccentTertiary`,
 `Theme.AccentDisabled`, and the text-on-accent ones), which follow the theme variant, the app's resources and the
 contrast preference. As with the Fluent class, the accent covers a background the element sets itself.
+Under the Fluent theme the two looks differ: the tokens are WinUI's accent fill, as Reactor's accent button has it
+(with the default accent, `#00589E` with white text in a light theme and `#64BBFF` with dark text in a dark one), and
+the Fluent class keeps its own accent (`#0078D7` with white text in both).
 `ReactorApp.AccentButtonLook = AccentButtonLook.Brushes` makes it the look of every `.AccentButton()` that names none
 (a change re-renders every host once); the default is the theme's class.
 
