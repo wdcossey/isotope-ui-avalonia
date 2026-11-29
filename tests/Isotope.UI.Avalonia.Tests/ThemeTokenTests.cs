@@ -185,9 +185,11 @@ public sealed class ThemeTokenTests : IDisposable
             remove { _changed -= value; Handlers--; }
         }
 
-        public void Set(ColorContrastPreference contrast)
+        public void Set(ColorContrastPreference contrast) => Set(Values with { ContrastPreference = contrast });
+
+        public void Set(PlatformColorValues values)
         {
-            Values = Values with { ContrastPreference = contrast };
+            Values = values;
             _changed?.Invoke(this, Values);
         }
 
@@ -280,14 +282,52 @@ public sealed class ThemeTokenTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_change_of_colour_values_that_keeps_the_contrast_renders_nothing()
+    public void An_accent_change_renders_a_memoized_component_that_resolves_a_token_in_its_render_again()
     {
-        // The accent or the platform's variant: the theme hooks and the bound tokens see those themselves.
+        // As a contrast switch (#125, the developer's answer of 2026-11-29): an accent colour resolved in a render
+        // follows only a render, and the theme variant doesn't change, so the host renders its whole tree once.
+        var fake = new FakeColorValues();
+        var memoRenders = 0;
+        var m = Mount(ResolvingMemo(() => memoRenders++), ThemeVariant.Light, h => h.ColorValuesOverride = fake);
+        var (roots, memos) = (m.Renders, memoRenders);
+
+        fake.Set(fake.Values with { AccentColor1 = Colors.Orange });
+        Pump();
+        Assert.Equal((roots + 1, memos + 1), (m.Renders, memoRenders));
+
+        // The other two accent colours (which default to the first) count as well, and the same values again render nothing.
+        fake.Set(fake.Values with { AccentColor2 = Colors.Purple });
+        Pump();
+        fake.Set(fake.Values with { AccentColor3 = Colors.Teal });
+        Pump();
+        fake.Set(fake.Values);
+        Pump();
+        Assert.Equal((roots + 3, memos + 3), (m.Renders, memoRenders));
+    }
+
+    [AvaloniaFact]
+    public void An_accent_change_while_the_host_is_out_of_the_tree_is_caught_when_it_comes_back()
+    {
+        var fake = new FakeColorValues();
+        var memoRenders = 0;
+        var m = Mount(ResolvingMemo(() => memoRenders++), ThemeVariant.Light, h => h.ColorValuesOverride = fake);
+        m.Window.Content = null;
+        Pump();
+        var memos = memoRenders;
+        fake.Set(fake.Values with { AccentColor1 = Colors.Orange }); // nothing is watching
+        m.Window.Content = m.Host;
+        Pump();
+        Assert.Equal(memos + 1, memoRenders);
+    }
+
+    [AvaloniaFact]
+    public void A_change_of_the_platforms_variant_alone_renders_nothing()
+    {
+        // UseIsDarkTheme re-renders what reads it, and the bound tokens follow on their own.
         var fake = new FakeColorValues();
         var m = Mount(_ => VStack(Memo(_ => TextBlock("a"), 1)), ThemeVariant.Light, h => h.ColorValuesOverride = fake);
         var renders = m.Renders;
-        fake.Values = fake.Values with { AccentColor1 = Colors.Orange };
-        fake.Set(ColorContrastPreference.NoPreference);
+        fake.Set(fake.Values with { ThemeVariant = PlatformThemeVariant.Dark });
         Pump();
         Assert.Equal(renders, m.Renders);
     }

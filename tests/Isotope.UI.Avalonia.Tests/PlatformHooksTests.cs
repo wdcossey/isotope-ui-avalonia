@@ -164,7 +164,7 @@ public sealed class PlatformHooksTests : IDisposable
         // The host's own watch of the contrast (#125) off, so the hook has to follow by itself.
         var m = Mount(ctx => ctx.UseHighContrast() ? "high" : "normal", setUp: h =>
         {
-            h.WatchesContrast = false;
+            h.WatchesColorValues = false;
             h.ColorValuesOverride = fake;
         });
         Assert.Equal("high", m.Text);
