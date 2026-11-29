@@ -133,6 +133,7 @@ public sealed partial class ReactorHostControl : Decorator, IDisposable
         VerifyAccess();
         _disposed = true;
         ThemeResourceListeners.Unregister(this);
+        UnwatchContrast();
         // During a pass (an effect or handler closed the window), the pass sees _disposed and drops what it mounts.
         var failures = RetireRoot();
         ReportCleanupFailures(failures)?.Throw();
@@ -164,7 +165,11 @@ public sealed partial class ReactorHostControl : Decorator, IDisposable
         {
             if (_disposed) return;
             _needsRerender = false;
-            Render();
+            RecordRenderedContrast(); // #125
+            var outer = ThemeRef.t_colorValuesInRender;
+            ThemeRef.t_colorValuesInRender = ColorValuesOverride; // null outside tests
+            try { Render(); }
+            finally { ThemeRef.t_colorValuesInRender = outer; }
         }
         finally
         {
