@@ -145,6 +145,24 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## The two one-off test failures (issues #85 and #89, 2026-11-29)
+
+- **Probable cause: #105's race, fixed by #111.** Both failures came before #111 (merged 2026-11-26 18:54 UTC) made
+  the library tests run one at a time: the Flex skip test once in 4 local net11.0 runs on 2026-11-25 (#85), and the two
+  async command tests on Windows CI on 2026-11-26, once each (#89). #105 found that plain tests registering Avalonia
+  properties beside the headless session gave two properties one id and then failures in unrelated tests; its amplifier
+  failed 16 of 16 full runs that way. Neither failure has come back.
+- **Since #111:** 16 CI runs passed (4 more were cancelled), each running the library on ubuntu and Windows on net9.0,
+  net10.0 and net11.0: 96 full runs, 48 on Windows, none needing a rerun. On Linux, 30 full net11.0 runs and 30 full
+  net9.0 runs of main (`36c5af6`) all passed.
+- **Still made sturdier (#89):** the two async command tests gave the command's thread-pool work 5 s of wall-clock time
+  from the moment they released it. The hook (upstream's) starts the action with `Task.Run`, so a slow pool counted
+  against the test. Each now waits for the action to start, then ends it from the pool, as a real action's await ends
+  (ended from the test's thread, the hook's continuation ran inline there), then waits for the render it asks for, with
+  30 s each only as a guard against a hang. The hook clears IsExecuting with a thread-safe `UseState` setter, a locked
+  write and a render request, the same code on any thread. With these changes (`62e7acd`), 30 full net10.0 runs on Linux all
+  passed. #85's test has no timer or thread in it; it is left as it is.
+
 ## The monochrome bitmap icon's edges (issue #98, 2026-11-29)
 
 - **Cause: the sample's bitmap, not the mask.** The Icons page's ring was 24 by 24 with only clear and opaque pixels (alpha
