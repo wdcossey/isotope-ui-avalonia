@@ -165,8 +165,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Not followed, for the developer to confirm:** upstream's #660 renders every host on every theme change and every
   change of the colour values. Here the hooks (`UseIsDarkTheme`, `UseHighContrast`…) re-render what reads them and the
   bound tokens follow on their own; only a contrast switch, which no hook covers for `ThemeRef.Resolve`, renders all.
-- **Tests:** library 1,440 → 1,445 (a switch while out of the tree; an event's stale values; a memoized component's resolved brush follows a switch both ways, with one render each; a change
-  that keeps the contrast renders nothing; the host watches only while in a visual tree and stops when disposed); 6
+- **Tests:** library 1,440 → 1,446 (a switch before a host that rendered is first shown; a switch while out of the tree; an event's stale values; a memoized component's resolved brush follows a switch both ways, with one render each; a change
+  that keeps the contrast renders nothing; the host watches only while in a visual tree and stops when disposed); 7
   deliberate breaks each turned tests red.
 
 ## A list box that mounts every item (issue #120, 2026-11-29)
