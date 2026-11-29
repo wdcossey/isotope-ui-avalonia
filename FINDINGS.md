@@ -155,8 +155,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Fix:** the ring is drawn again, 48 by 48 with antialiased edges (each pixel the average of 8 by 8 samples), by
   `tools/samples/draw-ring.mjs`. Headless, a monochrome icon of it in blue on white has a one-pixel soft edge: 104 partly
   covered pixels at 24, 144 at 32 and 176 at 48, against 0, 192 and 480 for the old ring (the old ring's 480 at 48 were
-  its blur). Counted by a temporary probe over the icon's square, a pixel being partly covered when its green channel
-  (255 minus the blue's coverage) is between 8 and 247. The
+  its blur). Counted by a temporary headless test that showed `Icon(BitmapIcon(ring))` at each size in blue
+  in a white window and counted the pixels of the icon's square whose green channel (255 minus the blue's coverage) was
+  between 9 and 246; the committed test counts the bitmap's own partly opaque pixels instead (alpha 17 to 238). The
   Icons checklist's bitmap line is unticked until a real-window run sees it.
 - **Tests:** library 1,422 → 1,424: a monochrome icon keeps its bitmap's partial opacity (blue at half over white), and
   the sample's ring is 48 by 48 with 120 to 260 partly opaque pixels. A node test (in CI's packages job) checks that the

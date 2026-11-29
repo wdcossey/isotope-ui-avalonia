@@ -11,6 +11,11 @@ const size = 48, outer = 22, inner = 9, samples = 8;
 const teal = [0, 128, 128], orange = [255, 140, 0];
 
 export function drawRing() {
+  return encodePng(size, size, ringPixels());
+}
+
+/** The ring's pixels: RGBA, straight alpha, row by row. */
+export function ringPixels() {
   const rgba = Buffer.alloc(size * size * 4);
   const c = size / 2;
   for (let y = 0; y < size; y++)
@@ -29,7 +34,7 @@ export function drawRing() {
       if (a > 0) { rgba[i] = Math.round(r / a); rgba[i + 1] = Math.round(g / a); rgba[i + 2] = Math.round(b / a); }
       rgba[i + 3] = Math.round((a * 255) / (samples * samples));
     }
-  return encodePng(size, size, rgba);
+  return rgba;
 }
 
 function encodePng(width, height, rgba) {
@@ -60,8 +65,14 @@ function crc32(bytes) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-// Run directly (not imported by its test); argv[1] may go through a symlink, which import.meta.url has resolved.
-if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+// Run directly (not imported by its test); argv[1] may go through a symlink, which import.meta.url has resolved, or not
+// be a file at all (node -e, or a path without its extension).
+function runDirectly() {
+  try { return !!process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); }
+  catch { return false; }
+}
+
+if (runDirectly()) {
   const out = process.argv[2] ?? fileURLToPath(new URL('../../samples/Isotope.UI.Samples/Assets/ring.png', import.meta.url));
   writeFileSync(out, drawRing());
   console.log(`wrote ${out}`);

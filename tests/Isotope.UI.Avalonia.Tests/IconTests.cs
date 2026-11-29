@@ -29,8 +29,8 @@ public class IconTests
 
     private static Control Mounted(TestHost host) => Assert.IsAssignableFrom<Control>(host.Root.Child);
 
-    // A PNG of w by h pixels, opaque red in its left half and transparent in its right half (or the other way round).
-    // A red bitmap: opaque on its left half (or its right, with left: false), and the other half the pixel given (clear).
+    // A PNG of w by h pixels: opaque red in its left half (or its right, with left: false), and the other half the
+    // premultiplied pixel given (clear by default).
     private static Uri Png(int w = 4, int h = 4, bool left = true, uint other = 0)
     {
         var path = Path.Combine(Path.GetTempPath(), "isotope-icon-" + Guid.NewGuid().ToString("N") + ".png");
