@@ -91,14 +91,16 @@ public sealed partial class Reconciler
         var placeholder = surface.Placeholder;
         if (!ReferenceEquals(placeholder.Live, surface)) return;
         placeholder.Live = null;
-        surface.Hide();
+        // The body first, while it is still shown: a dialog opened from it closes first and gives the focus back into
+        // this one, which then gives it back to the page.
         if (surface.Body is { } body)
         {
             surface.Body = null;
             body.ClearValue(DialogOwnerProperty);
-            surface.BodyHost.Child = null;
             UnmountChild(body);
         }
+        surface.Hide();
+        surface.BodyHost.Child = null;
         switch (reason)
         {
             case ContentDialogCloseReason.User:

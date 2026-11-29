@@ -190,7 +190,8 @@ internal sealed class ContentDialogSurface
     private readonly Button _primary, _secondary, _close;
     private ContentDialogButton _default = ContentDialogButton.None;
     private IInputElement? _focusBefore;
-    private bool _attachPending, _closed;
+    private TopLevel? _topLevel;
+    private bool _attachPending, _closed, _opened;
 
     public ContentDialogSurface(Reconciler reconciler, ContentDialogPlaceholder placeholder)
     {
@@ -321,20 +322,40 @@ internal sealed class ContentDialogSurface
     // Esc closes the dialog (WinUI's None) and Enter presses the default button, when nothing inside took the key (a
     // focused button takes Enter itself, a multi-line text box its new line). Every other key that reaches the overlay
     // stops there, so the window's shortcuts behind it don't run, except Tab, which the window's keyboard navigation
-    // moves the focus with (inside the card: it cycles). With the focus on the overlay itself (nothing in the card can
-    // take it), Tab stays there: the window's navigation would move it to the page.
+    // moves the focus with (inside the card, where it cycles). With the focus on the overlay itself (a click on the
+    // card's title or the dimmed page, or nothing in the card to focus), Tab moves it into the card, or stays: the
+    // window's navigation would move it to the page.
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled) return;
         if (e.Key == Key.Tab)
         {
-            if (ReferenceEquals(e.Source, Overlay)) e.Handled = true;
+            if (!ReferenceEquals(e.Source, Overlay)) return;
+            e.Handled = true;
+            var stops = Card.GetVisualDescendants().OfType<InputElement>().Where(IsTabStop).ToList();
+            if (stops.Count > 0) ((e.KeyModifiers & KeyModifiers.Shift) != 0 ? stops[^1] : stops[0]).Focus(NavigationMethod.Tab);
             return;
         }
         e.Handled = true;
-        if (e.Key == Key.Escape)
-            _reconciler.CloseContentDialog(this, ContentDialogResult.None, ContentDialogCloseReason.User);
-        else if (e.Key == Key.Enter && ButtonFor(_default) is { IsVisible: true, IsEffectivelyEnabled: true })
+        if (e.Key == Key.Escape) PressEscape();
+        else if (e.Key == Key.Enter) PressEnter(focusedButton: null);
+    }
+
+    private void PressEscape() => _reconciler.CloseContentDialog(this, ContentDialogResult.None, ContentDialogCloseReason.User);
+
+    // Enter: the focused button when there is one (a key binding took the key before it could), else the default button.
+    private void PressEnter(Button? focusedButton)
+    {
+        if (focusedButton is not null)
+        {
+            if (ReferenceEquals(focusedButton, _primary)) _reconciler.CloseContentDialog(this, ContentDialogResult.Primary, ContentDialogCloseReason.User);
+            else if (ReferenceEquals(focusedButton, _secondary)) _reconciler.CloseContentDialog(this, ContentDialogResult.Secondary, ContentDialogCloseReason.User);
+            else if (ReferenceEquals(focusedButton, _close)) _reconciler.CloseContentDialog(this, ContentDialogResult.None, ContentDialogCloseReason.User);
+            else if (Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(focusedButton)
+                     is Avalonia.Automation.Provider.IInvokeProvider invoke) invoke.Invoke();
+            return;
+        }
+        if (ButtonFor(_default) is { IsVisible: true, IsEffectivelyEnabled: true })
             _reconciler.CloseContentDialog(this, ResultOf(_default), ContentDialogCloseReason.User);
     }
 
@@ -348,6 +369,12 @@ internal sealed class ContentDialogSurface
             Show();
             return;
         }
+        WaitForAttach();
+    }
+
+    private void WaitForAttach()
+    {
+        if (_attachPending) return;
         _attachPending = true;
         Placeholder.AttachedToVisualTree += OnPlaceholderAttached;
     }
@@ -359,8 +386,7 @@ internal sealed class ContentDialogSurface
         StopWaiting();
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
-            if (!_closed && Placeholder.IsAttachedToVisualTree()) Show();
-            else if (!_closed) ShowWhenAttached();
+            if (!_closed) ShowWhenAttached();
         });
     }
 
@@ -376,22 +402,58 @@ internal sealed class ContentDialogSurface
         if (_closed || IsShown) return;
         if (OverlayLayer.GetOverlayLayer(Placeholder) is not { } layer)
         {
+            // Shown when the placeholder is next in a window that has one.
             _reconciler.LogNoOverlayLayer();
+            WaitForAttach();
             return;
         }
-        _focusBefore = TopLevel.GetTopLevel(Placeholder)?.FocusManager?.GetFocusedElement();
+        _topLevel = TopLevel.GetTopLevel(Placeholder);
+        _focusBefore = _topLevel?.FocusManager?.GetFocusedElement();
         FollowTheme();
         Placeholder.ActualThemeVariantChanged += OnPlaceholderThemeChanged;
+        Placeholder.DetachedFromVisualTree += OnPlaceholderDetached;
+        _topLevel?.AddHandler(InputElement.GotFocusEvent, OnFocusMoved, RoutingStrategies.Bubble, handledEventsToo: true);
         layer.Children.Add(Overlay);
         ShadowKeyBindings();
-        // Once it is laid out: the focus moves into it, then OnOpened.
+        // Once it is laid out: the focus moves into it, then OnOpened (once, however often it is shown).
         Avalonia.Threading.Dispatcher.UIThread.Post(Opened, Avalonia.Threading.DispatcherPriority.Loaded);
+    }
+
+    // The placeholder left the window without being unmounted (its host moved, or was taken out of the window to be put
+    // back later): the dialog goes with it, and comes back when the placeholder is in a window again.
+    private void OnPlaceholderDetached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (_closed) return;
+        TakeOffLayer();
+        WaitForAttach();
+    }
+
+    private void TakeOffLayer()
+    {
+        Placeholder.ActualThemeVariantChanged -= OnPlaceholderThemeChanged;
+        Placeholder.DetachedFromVisualTree -= OnPlaceholderDetached;
+        _topLevel?.RemoveHandler(InputElement.GotFocusEvent, OnFocusMoved);
+        _topLevel = null;
+        if (Overlay.Parent is Panel layer) layer.Children.Remove(Overlay);
+    }
+
+    // The page takes no focus while the dialog is the top one: a focus that lands on it (from code, or the window's menu
+    // opened with Alt) comes back into the dialog, and a menu it opened closes. Focus on the overlay layer (a dialog above
+    // this one, a popup hosted there) is left alone.
+    private void OnFocusMoved(object? sender, FocusChangedEventArgs e)
+    {
+        if (_closed || !IsShown || e.Source is not Visual target) return;
+        if (target.FindAncestorOfType<OverlayLayer>(includeSelf: true) is not null) return;
+        if (Overlay.Parent is Panel layer && !ReferenceEquals(layer.Children.OfType<ContentDialogOverlay>().LastOrDefault(), Overlay)) return;
+        foreach (var menu in target.GetSelfAndVisualAncestors().OfType<MenuBase>()) menu.Close();
+        FocusFirst();
     }
 
     // Avalonia runs the key bindings of the focused control and of each control above it (a window's, its hotkeys) before
     // the key goes to the controls, whether or not they take it. A dialog's focus is inside it, and the window is above
     // it, so each gesture bound above the dialog when it opens is bound on the dialog too, to nothing: the dialog's binding
-    // comes first and takes the key, and the page's shortcuts don't run while it is open.
+    // comes first and takes the key, and the page's shortcuts don't run while it is open. A bare Esc or Enter bound there
+    // does what it does in the dialog instead (Enter then presses the focused button, as it would have).
     private void ShadowKeyBindings()
     {
         Overlay.KeyBindings.Clear();
@@ -401,22 +463,30 @@ internal sealed class ContentDialogSurface
             if (v is not InputElement input) continue;
             foreach (var binding in input.KeyBindings)
                 if (binding.Gesture is { } gesture && seen.Add(gesture))
-                    Overlay.KeyBindings.Add(new KeyBinding { Gesture = gesture, Command = SwallowKey.Instance });
+                    Overlay.KeyBindings.Add(new KeyBinding { Gesture = gesture, Command = new DialogKey(this, gesture) });
         }
     }
 
-    private sealed class SwallowKey : System.Windows.Input.ICommand
+    private sealed class DialogKey(ContentDialogSurface surface, KeyGesture gesture) : System.Windows.Input.ICommand
     {
-        internal static readonly SwallowKey Instance = new();
         public event EventHandler? CanExecuteChanged { add { } remove { } }
         public bool CanExecute(object? parameter) => true;
-        public void Execute(object? parameter) { }
+
+        public void Execute(object? parameter)
+        {
+            if (gesture.KeyModifiers != KeyModifiers.None) return;
+            if (gesture.Key == Key.Escape) surface.PressEscape();
+            else if (gesture.Key == Key.Enter)
+                surface.PressEnter(surface._topLevel?.FocusManager?.GetFocusedElement() is Button b && surface.Overlay.IsVisualAncestorOf(b) ? b : null);
+        }
     }
 
     private void Opened()
     {
         if (_closed || !IsShown) return;
         FocusFirst();
+        if (_opened) return;
+        _opened = true;
         Placeholder.Current?.OnOpened?.Invoke();
     }
 
@@ -430,8 +500,9 @@ internal sealed class ContentDialogSurface
         (target ?? Overlay).Focus(NavigationMethod.Tab);
     }
 
-    private static InputElement? FirstFocusable(Visual root) =>
-        root.GetSelfAndVisualDescendants().OfType<InputElement>().FirstOrDefault(e => CanFocus(e) && KeyboardNavigation.GetIsTabStop(e));
+    private static InputElement? FirstFocusable(Visual root) => root.GetSelfAndVisualDescendants().OfType<InputElement>().FirstOrDefault(IsTabStop);
+
+    private static bool IsTabStop(InputElement e) => CanFocus(e) && KeyboardNavigation.GetIsTabStop(e);
 
     private static bool CanFocus(InputElement e) => e.Focusable && e.IsEffectivelyEnabled && e.IsEffectivelyVisible;
 
@@ -444,13 +515,12 @@ internal sealed class ContentDialogSurface
     {
         _closed = true;
         StopWaiting();
-        Placeholder.ActualThemeVariantChanged -= OnPlaceholderThemeChanged;
-        if (Overlay.Parent is not Panel layer) return;
-        var focus = TopLevel.GetTopLevel(Overlay)?.FocusManager;
+        var focus = _topLevel?.FocusManager;
         var focused = focus?.GetFocusedElement();
         var wasInside = focused is null || (focused is Visual v && (ReferenceEquals(v, Overlay) || Overlay.IsVisualAncestorOf(v)));
-        layer.Children.Remove(Overlay);
-        if (wasInside && _focusBefore is InputElement before && before.IsAttachedToVisualTree() && CanFocus(before))
+        var shown = IsShown;
+        TakeOffLayer();
+        if (shown && wasInside && _focusBefore is InputElement before && before.IsAttachedToVisualTree() && CanFocus(before))
             before.Focus(NavigationMethod.Tab);
     }
 }

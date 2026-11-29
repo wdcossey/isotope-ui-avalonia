@@ -427,6 +427,85 @@ public sealed class ContentDialogTests : IDisposable
         public void Execute(object? parameter) => run();
     }
 
+    [AvaloniaFact]
+    public void After_a_click_on_the_card_or_the_dimmed_page_Tab_goes_back_into_the_dialog()
+    {
+        var (host, window, page) = Mount(new Page { Body = VStack(TextBox("", _ => { }), CheckBox(false, _ => { }, "Remember")) });
+        Open(host, page);
+        var dialog = Only(window);
+        var box = dialog.Body!.GetVisualDescendants().OfType<TextBox>().Single();
+        foreach (Control clicked in new Control[] { dialog.TitleBlock, (Panel)dialog.Overlay.Child! })
+        {
+            if (ReferenceEquals(clicked, dialog.Overlay.Child)) window.MouseDown(new Point(5, 5), MouseButton.Left);
+            else MouseClick(window, clicked);
+            window.MouseUp(new Point(5, 5), MouseButton.Left);
+            Assert.True(Focused(window) is Visual f && (ReferenceEquals(f, dialog.Overlay) || dialog.Overlay.IsVisualAncestorOf(f)));
+            Press(window, PhysicalKey.Tab);
+            Assert.True(Focused(window) is Visual v && dialog.Card.IsVisualAncestorOf(v), $"after a click on {clicked.GetType().Name}, Tab went to {Focused(window)}");
+            dialog.Overlay.Focus();
+        }
+        Press(window, PhysicalKey.Tab);
+        Assert.Same(box, Focused(window));
+    }
+
+    [AvaloniaFact]
+    public void A_window_that_binds_Esc_and_Enter_doesnt_take_them_from_the_dialog()
+    {
+        var windowKeys = 0;
+        var (host, window, page) = Mount(new Page { Body = TextBox("", _ => { }), Shape = d => d with { SecondaryButtonText = "Keep" } });
+        window.KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.Escape), Command = new Relay(() => windowKeys++) });
+        window.KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.Enter), Command = new Relay(() => windowKeys++) });
+
+        Open(host, page);
+        Press(window, PhysicalKey.Escape);
+        Settle(host);
+        Open(host, page); // Enter in the body presses the default button
+        Press(window, PhysicalKey.Enter);
+        Settle(host);
+        Open(host, page); // Enter on a button presses that one
+        Only(window).SecondaryButton.Focus();
+        Press(window, PhysicalKey.Enter);
+        Settle(host);
+        Assert.Equal(["opened", "closed None", "opened", "closed Primary", "opened", "closed Secondary"], page.Log);
+        Assert.Equal(0, windowKeys);
+    }
+
+    [AvaloniaFact]
+    public void The_pages_menu_doesnt_open_with_Alt_and_a_focus_moved_to_the_page_comes_back()
+    {
+        var page = new Page { Body = TextBox("", _ => { }) };
+        var host = new TestHost(() => VStack(MenuBar(Menu("File", MenuItem("Open", () => { }))), Button("Behind", () => { }), Component(page.Render)));
+        var window = Show(host);
+        Open(host, page);
+        var dialog = Only(window);
+        var menu = host.All<global::Avalonia.Controls.Menu>().Single();
+
+        Press(window, PhysicalKey.AltLeft);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(menu.IsOpen);
+        Assert.True(Focused(window) is Visual v && dialog.Overlay.IsVisualAncestorOf(v), $"the focus is on {Focused(window)}");
+
+        Labelled(host.Root, "Behind").Focus();
+        Assert.True(Focused(window) is Visual w && dialog.Overlay.IsVisualAncestorOf(w), $"the focus is on {Focused(window)}");
+    }
+
+    [AvaloniaFact]
+    public void A_dialog_whose_placeholder_leaves_the_window_goes_with_it_and_comes_back_with_it()
+    {
+        var (host, window, page) = Mount();
+        Open(host, page);
+        var dialog = Only(window);
+
+        window.Content = new TextBlock { Text = "elsewhere" };
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(Dialogs(window));
+
+        window.Content = host.Root;
+        Settle(host);
+        Assert.Same(dialog.Overlay, Assert.Single(Dialogs(window)));
+        Assert.Equal(["opened"], page.Log); // OnOpened once
+    }
+
     // ── Two at once ──
 
     [AvaloniaFact]
@@ -480,6 +559,33 @@ public sealed class ContentDialogTests : IDisposable
         Settle(host);
         Assert.Empty(Dialogs(window));
         Assert.Equal(["inner None", "outer None"], log);
+    }
+
+    [AvaloniaFact]
+    public void Closing_a_dialog_with_another_open_over_it_gives_the_focus_back_to_the_page()
+    {
+        Action<bool>? setOuter = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            var (outer, set) = ctx.UseState(false);
+            setOuter = set;
+            return VStack(
+                Button("Open", () => set(true)),
+                ContentDialog("Settings", VStack(Button("More", () => { }),
+                    ContentDialog("Advanced", TextBlock("Careful")) with { IsOpen = true })) with { IsOpen = outer });
+        }));
+        var window = Show(host);
+        var open = Labelled(host.Root, "Open");
+        open.Focus();
+        setOuter!(true);
+        Settle(host);
+        Assert.Equal(2, Dialogs(window).Count);
+        Assert.Same(Dialogs(window)[1].Placeholder.Live!.PrimaryButton, Focused(window));
+
+        setOuter(false); // the app closes the one below
+        Settle(host);
+        Assert.Empty(Dialogs(window));
+        Assert.Same(open, Focused(window));
     }
 
     [AvaloniaFact]
@@ -784,13 +890,16 @@ public sealed class ContentDialogTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Closed_and_Opened_wire_the_callbacks()
+    public void The_modifiers_set_the_callbacks_and_the_buttons_enabled_state()
     {
         var d = ContentDialog("t", TextBlock("x")).Closed(_ => { }).Opened(() => { });
         Assert.NotNull(d.OnClosed);
         Assert.NotNull(d.OnOpened);
         Assert.Null(d.Closed(null).OnClosed);
         Assert.Null(d.Opened(null).OnOpened);
+        Assert.False(d.IsPrimaryButtonEnabled(false).IsPrimaryButtonEnabled);
+        Assert.True(d.IsPrimaryButtonEnabled(false).IsPrimaryButtonEnabled().IsPrimaryButtonEnabled);
+        Assert.False(d.IsSecondaryButtonEnabled(false).IsSecondaryButtonEnabled);
     }
 
     [AvaloniaFact]
