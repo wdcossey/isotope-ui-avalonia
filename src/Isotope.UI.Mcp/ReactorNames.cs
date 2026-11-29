@@ -59,8 +59,9 @@ internal static class ReactorNames
             var member = n[(dot + 1)..];
             foreach (var m in tables.Renames.Members.Where(m => m.Record == owner && Names(m, member))) hits.Add(Member(m, tables));
             // Reactor's factory name or Isotope's: the table names parameters by Isotope's factory (NumberBox.header is NumericUpDown's).
-            var isotopeFactory = tables.Renames.Factories.FirstOrDefault(f => f.Reactor == owner && f.Applied && f.Avalonia is not null)?.Avalonia;
-            foreach (var p in tables.Renames.Parameters.Where(p => (p.Factory == owner || p.Factory == isotopeFactory) && p.Reactor == member)) hits.Add(Parameter(p));
+            // Every Isotope factory it maps to: ProgressRing is ProgressIndeterminate or ProgressBar by its argument count (#142).
+            var isotopeFactories = tables.Renames.Factories.Where(f => f.Reactor == owner && f.Applied && f.Avalonia is not null).Select(f => f.Avalonia!).ToList();
+            foreach (var p in tables.Renames.Parameters.Where(p => (p.Factory == owner || isotopeFactories.Contains(p.Factory)) && p.Reactor == member)) hits.Add(Parameter(p));
             foreach (var mod in tables.Renames.Modifiers.Where(e => e.Reactor == member && e.Target == owner)) hits.Add(Name("Modifier", mod));
             if (hits.Count > found || tables.WinUI.IsWinUINamespace(n)) return hits;
             ofRecord = IsRecord(owner, tables);
@@ -195,6 +196,8 @@ internal static class ReactorNames
         if (e.Avalonia is null) return $"{what}: `{e.Reactor}` has no counterpart in Isotope.{note}";
         if (e.Status == "kept") return $"{what}: `{e.Reactor}` keeps Reactor's name in Isotope.{note}";
         var target = e.Target is null ? "" : $" (on `{e.Target}`)";
+        // A factory entry for one argument count (#142): ProgressRing() and ProgressRing(value) map to different factories.
+        if (e.Arguments is { } n) target += n switch { 0 => " with no argument", 1 => " with 1 argument", _ => $" with {n} arguments" };
         var status = e.Applied ? "" : $" ({e.Status}: Isotope's code still has Reactor's name)";
         var with = e.With is null ? "" : $" The migration writes `({e.Avalonia}(...) with {{ {e.With} }})` to keep Reactor's behaviour.";
         return $"{what}: `{e.Reactor}`{target} is `{e.Avalonia}` in Isotope{status}.{note}{with}";

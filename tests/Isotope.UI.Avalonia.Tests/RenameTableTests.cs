@@ -180,6 +180,32 @@ public class RenameTableTests
     }
 
     [Fact]
+    public void A_factory_mapped_by_argument_count_has_an_overload_for_each_count()
+    {
+        // #142: ProgressRing() is ProgressIndeterminate() and ProgressRing(value) is ProgressBar(value). Entries for one
+        // Reactor factory differ in their argument count (else the first would always win), and each names an Isotope
+        // factory that can be called with that many arguments.
+        var table = RenameTable.Load();
+        var factories = typeof(Factories).GetMethods(BindingFlags.Public | BindingFlags.Static);
+        var problems = new List<string>();
+        foreach (var group in table.Factories.Where(f => f.Status == "applied").GroupBy(f => f.Reactor).Where(g => g.Count() > 1))
+        {
+            if (group.Any(f => f.Arguments is null) || group.Select(f => f.Arguments).Distinct().Count() != group.Count())
+                problems.Add($"factories: {group.Key} has several entries, so each needs its own argument count");
+        }
+        foreach (var f in table.Factories.Where(f => f.Arguments is not null && f.Avalonia is not null))
+        {
+            var n = f.Arguments!.Value;
+            if (!factories.Any(m => m.Name == f.Avalonia && m.GetParameters().Count(p => !p.IsOptional && !IsParams(p)) <= n
+                && (m.GetParameters().Length >= n || m.GetParameters().Any(IsParams))))
+                problems.Add($"factories: {f.Reactor} with {n} arguments -> {f.Avalonia}, which has no overload taking {n}");
+        }
+        Assert.True(problems.Count == 0, string.Join("\n", problems));
+
+        static bool IsParams(ParameterInfo p) => p.IsDefined(typeof(ParamArrayAttribute), false);
+    }
+
+    [Fact]
     public void Every_record_is_named_after_its_Avalonia_control_or_kept()
     {
         // Types follow Avalonia too (#46): a record is {Control}Element, or {Control}Data for an item's data (TabItemData),
@@ -322,7 +348,7 @@ internal sealed record RenameTable(
             : Types.FirstOrDefault(t => t.Status == "applied" && t.Avalonia == isotope)?.Reactor ?? isotope;
 
     /// <summary>A rename, or a removal when <see cref="Avalonia"/> is null (then <see cref="Note"/> says what replaces it).</summary>
-    internal sealed record Rename(string Reactor, string? Avalonia, string Status, string? Note, string? Target = null);
+    internal sealed record Rename(string Reactor, string? Avalonia, string Status, string? Note, string? Target = null, int? Arguments = null);
 
     internal static RenameTable Load()
     {
@@ -356,7 +382,8 @@ internal sealed record RenameTable(
             e.GetProperty("avalonia").GetString(),
             e.TryGetProperty("status", out var status) ? status.GetString()! : "applied",
             e.TryGetProperty("note", out var note) ? note.GetString() : null,
-            e.TryGetProperty("target", out var target) ? target.GetString() : null)).ToList();
+            e.TryGetProperty("target", out var target) ? target.GetString() : null,
+            e.TryGetProperty("arguments", out var arguments) && arguments.ValueKind == JsonValueKind.Number ? arguments.GetInt32() : null)).ToList();
 
     private static string Path()
     {

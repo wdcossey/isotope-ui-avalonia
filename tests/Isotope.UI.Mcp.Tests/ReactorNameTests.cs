@@ -17,7 +17,12 @@ public class ReactorNameTests
     [InlineData("label", "Factory parameter: `Button(label: …)` is `Button(content: …)` in Isotope.")]
     [InlineData("VStack", "Factory: `VStack` keeps Reactor's name in Isotope.")]
     [InlineData("GridDefinition", "Type: `GridDefinition` has no counterpart in Isotope. Removed with GridElement.Definition")]
-    [InlineData("ProgressRing", "Factory: `ProgressRing` is a WinUI control with no Isotope counterpart. Avalonia's core has no ProgressRing: use ProgressIndeterminate()")]
+    [InlineData("PersonPicture", "Factory: `PersonPicture` is a WinUI control with no Isotope counterpart. Avalonia's core has no counterpart.")]
+    // A factory mapped by its argument count (#142): both entries answer.
+    [InlineData("ProgressRing", "Factory: `ProgressRing` with no argument is `ProgressIndeterminate` in Isotope. With no value: an indeterminate ProgressBar.")]
+    [InlineData("ProgressRing", "Factory: `ProgressRing` with 1 argument is `ProgressBar` in Isotope. With a value")]
+    [InlineData("ProgressRingElement", "Type: `ProgressRingElement` is `ProgressBarElement` in Isotope.")]
+    [InlineData("IsActive", "Modifier: `IsActive` (on `ProgressRingElement`) is `IsVisible` in Isotope.")]
     [InlineData("RelativePanel", "Factory: `RelativePanel` has no Isotope factory yet.")]
     [InlineData("ContentDialog", "Factory: `ContentDialog` keeps Reactor's name in Isotope.")]
     [InlineData("Microsoft.UI.Xaml.Controls.ContentDialogResult", "WinUI type: `Microsoft.UI.Xaml.Controls.ContentDialogResult` is `Isotope.UI.Core.ContentDialogResult`")]
@@ -106,7 +111,8 @@ public class ReactorNameTests
     [Fact]
     public void Every_renamed_type_factory_and_modifier_maps_to_its_Isotope_name()
     {
-        var entries = Tables.Renames.Types.Select(e => ("Type", e)).Concat(Tables.Renames.Factories.Select(e => ("Factory", e)))
+        // An entry for one argument count is checked by its own InlineData rows (ProgressRing), with the literal wording.
+        var entries = Tables.Renames.Types.Select(e => ("Type", e)).Concat(Tables.Renames.Factories.Where(e => e.Arguments is null).Select(e => ("Factory", e)))
             .Concat(Tables.Renames.Modifiers.Select(e => ("Modifier", e))).ToList();
         Assert.True(entries.Count > 40, entries.Count + " entries");
         foreach (var (what, e) in entries)

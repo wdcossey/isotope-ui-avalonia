@@ -39,6 +39,24 @@ internal sealed class NameEntry
     /// </summary>
     public string? With;
 
+    /// <summary>
+    /// A factory entry for calls with this many arguments only (#142: Reactor's ProgressRing() is ProgressIndeterminate(),
+    /// ProgressRing(value) is ProgressBar(value)); null: every call.
+    /// </summary>
+    public int? Arguments;
+
+    /// <summary>
+    /// A modifier's argument, written when a call has none (Reactor's default: <c>IsActive()</c> is <c>IsVisible(true)</c>,
+    /// #142); a call that names its one argument loses the name, as the Isotope modifier's parameter has another.
+    /// </summary>
+    public string? Argument;
+
+    /// <summary>
+    /// Modifiers that make this one's rename unsafe in the same chain (a ring's <c>IsActive</c> beside <c>IsVisible</c>:
+    /// both would be IsVisible, and the last would win, where WinUI needs both, #142): reported for a hand fix instead.
+    /// </summary>
+    public string[] Conflicts = [];
+
     /// <summary>Only applied entries migrate: a proposed one is still Reactor's name in Isotope's code.</summary>
     public bool Applied => Status == "applied";
 }
@@ -95,6 +113,9 @@ internal sealed class RenameTable
         {
             Reactor = Str(e, "reactor")!, Avalonia = Str(e, "avalonia"), Status = Str(e, "status")!,
             Target = Str(e, "target"), Note = Str(e, "note"), With = Str(e, "with"),
+            Arguments = e.TryGetValue("arguments", out var arguments) && arguments is double n ? (int)n : null,
+            Argument = Str(e, "argument"),
+            Conflicts = e.TryGetValue("conflicts", out var conflicts) && conflicts is List<object?> list ? [.. list.Select(x => (string)x!)] : [],
         }).ToList();
 
     internal static Dictionary<string, object?> Obj(object? o, string what) =>

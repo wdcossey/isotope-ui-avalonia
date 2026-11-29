@@ -20,7 +20,7 @@ public class MigrateCodeTests
                 return VStack(
                     TextBlock($"Clicked {n}").HAlign(HorizontalAlignment.Center),
                     TabView(Tab("One", TextBlock("1"))),
-                    ProgressRing(),
+                    PersonPicture(),
                     Button("Add", () => setN(n + 1)));
             }
         }
@@ -38,11 +38,11 @@ public class MigrateCodeTests
         Assert.DoesNotContain("Microsoft.UI", text.Split("## Left")[0]);
         Assert.Contains(".HorizontalAlignment(HorizontalAlignment.Center)", text);
         Assert.Contains("TabControl(TabItem(\"One\", TextBlock(\"1\")))", text);
-        // ProgressRing has no counterpart: reported for a hand fix, and the compiler can't find it.
+        // PersonPicture has no counterpart: reported for a hand fix, and the compiler can't find it.
         Assert.Contains("## Left for a hand fix (1)", text);
-        Assert.Contains("- ISOMIG011 (warning, line 14, column 13): 'ProgressRing' is a WinUI control with no Isotope counterpart", text);
+        Assert.Contains("- ISOMIG011 (warning, line 14, column 13): 'PersonPicture' is a WinUI control with no Isotope counterpart", text);
         Assert.Contains("## Compiler errors after the migration (1)", text);
-        Assert.Contains("- CS0103 (error, line 14, column 13): The name 'ProgressRing' does not exist", text);
+        Assert.Contains("- CS0103 (error, line 14, column 13): The name 'PersonPicture' does not exist", text);
     }
 
     [Fact]

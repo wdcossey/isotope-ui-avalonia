@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Text;
 
 namespace Isotope.UI.Migration;
 
@@ -54,9 +55,11 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         readonly INamespaceSymbol _isotope;
         readonly HashSet<string> _roots;
         readonly Lazy<HashSet<string>> _globalUsings;
-        // Applied type renames, Isotope name -> Reactor name, so a renamed record still finds its member entries. A record
+        // Applied type renames, Isotope name -> Reactor names, so a renamed record still finds its member entries. A record
         // that is also a Reactor name (ScrollViewerElement, which ScrollViewElement became) finds its own entries first.
-        readonly Dictionary<string, string> _recordAliases = new(StringComparer.Ordinal);
+        // Several Reactor records can share one Isotope record (ListViewElement and TemplatedListViewElement are
+        // ListBoxElement; ProgressElement and ProgressRingElement are ProgressBarElement, #142).
+        readonly Dictionary<string, List<string>> _recordAliases = new(StringComparer.Ordinal);
 
         public Session(MigrationTables tables, Compilation compilation, INamespaceSymbol isotope)
         {
@@ -69,7 +72,11 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     .Where(u => u.GlobalKeyword != default && u.Alias is null && u.StaticKeyword == default && u.Name is not null)
                     .Select(u => NameText(u.Name!)), StringComparer.Ordinal));
             foreach (var type in tables.Renames.Types)
-                if (type.Applied && type.Avalonia is not null) _recordAliases[type.Avalonia] = type.Reactor;
+                if (type.Applied && type.Avalonia is not null)
+                {
+                    if (!_recordAliases.TryGetValue(type.Avalonia, out var reactors)) _recordAliases[type.Avalonia] = reactors = [];
+                    reactors.Add(type.Reactor);
+                }
         }
 
         // ── using directives (ISOMIG003) ─────────────────────────────────────────────────────────────────
@@ -413,7 +420,18 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     var modifier = _t.Renames.Modifiers.FirstOrDefault(m => m.Applied && m.Reactor == text && (m.Target is null || IsOrDerivesFrom(receiver, m.Target, _recordAliases)));
                     if (modifier is not null)
                     {
+                        var inv = call.Parent as InvocationExpressionSyntax;
                         if (modifier.Avalonia is null) Report(ctx, Rules.NameRemoved, name.GetLocation(), args: ["Modifier", text, modifier.Note ?? ""]);
+                        else if (modifier.Conflicts.Length > 0 && (inv is null || !FromFactoryCall(model, inv, ctx.CancellationToken) || ChainCalls(inv).Any(c => Conflicts(modifier, c))))
+                            Report(ctx, Rules.MemberShape, name.GetLocation(), args: [receiver.Name, text, modifier.Note ?? ""]);
+                        else if (inv is not null && RewrittenArguments(inv, modifier) is { } arguments)
+                        {
+                            // The name and its arguments in one edit (#142): Reactor's default written out, or a named
+                            // argument's name dropped.
+                            var span = TextSpan.FromBounds(name.SpanStart, inv.ArgumentList.Span.End);
+                            Report(ctx, Rules.NameRenamed, Location.Create(name.SyntaxTree, span), replace: modifier.Avalonia + arguments,
+                                args: ["Modifier", text, modifier.Avalonia]);
+                        }
                         else Report(ctx, Rules.NameRenamed, name.GetLocation(), replace: modifier.Avalonia, args: ["Modifier", text, modifier.Avalonia]);
                         return;
                     }
@@ -518,7 +536,8 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         /// <summary>An unbound factory call: a factory the table renamed or removed, or a control Isotope lacks.</summary>
         void FactoryCall(SyntaxNodeAnalysisContext ctx, string name, Location location, InvocationExpressionSyntax inv)
         {
-            var factory = _t.Renames.Factories.FirstOrDefault(f => f.Applied && f.Reactor == name);
+            var arguments = inv.ArgumentList.Arguments.Count;
+            var factory = _t.Renames.Factories.FirstOrDefault(f => f.Applied && f.Reactor == name && (f.Arguments is null || f.Arguments == arguments));
             if (factory is not null)
             {
                 if (factory.Avalonia is null) Report(ctx, Rules.NameRemoved, location, args: ["Factory", name, factory.Note ?? ""]);
@@ -536,7 +555,58 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             }
             else if (_t.Controls.Factories.TryGetValue(name, out var control))
                 Report(ctx, control.WinUIOnly ? Rules.WinUIOnlyControl : Rules.ControlNotPorted, location, args: [name, control.Alternative ?? ""]);
+            else if (_t.Renames.Factories.Where(f => f.Applied && f.Reactor == name && f.Avalonia is not null && f.Arguments is not null).ToList() is { Count: > 0 } byCount)
+            {
+                // Entries for other argument counts only (#142): say this count has none, and what each count becomes.
+                var counts = string.Join("; ", byCount.Select(f => $"{Count(f.Arguments!.Value)} it is {f.Avalonia}"));
+                Report(ctx, Rules.MemberShape, location, args: ["Factories", name, $"{Count(arguments)} it has no counterpart; {counts}"]);
+            }
         }
+
+        /// <summary>
+        /// A renamed modifier's argument list, when it must change: null when it can stay as it is. Only for an entry with
+        /// an <c>argument</c> (Reactor's one parameter, with a default): its call's one named argument loses the name.
+        /// </summary>
+        static string? RewrittenArguments(InvocationExpressionSyntax inv, NameEntry modifier)
+        {
+            if (modifier.Argument is not { } argument) return null;
+            var args = inv.ArgumentList.Arguments;
+            if (args.Count == 0) return "(" + argument + ")";
+            if (args.Count == 1 && args[0].NameColon is not null) return "(" + args[0].Expression + ")";
+            return null;
+        }
+
+        /// <summary>Whether a call in the chain is one of the entry's conflicts, under its Reactor name or the one it is renamed to.</summary>
+        bool Conflicts(NameEntry modifier, string call) =>
+            modifier.Conflicts.Contains(call)
+            || _t.Renames.Modifiers.Any(m => m.Applied && m.Reactor == call && m.Avalonia is { } to && modifier.Conflicts.Contains(to));
+
+        /// <summary>
+        /// Whether the chain an invocation is in starts at one of Isotope's factories (<c>ProgressBar(...)</c>), so every
+        /// modifier on the element is in sight; a local, a parameter, an app's own method, a <c>?.</c> call or a
+        /// parenthesised part could hold one that isn't (#142: a ring's IsVisible set on a variable).
+        /// </summary>
+        bool FromFactoryCall(SemanticModel model, InvocationExpressionSyntax inv, System.Threading.CancellationToken ct)
+        {
+            ExpressionSyntax e = inv;
+            while (e is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Expression: InvocationExpressionSyntax inner } }) e = inner;
+            return e is InvocationExpressionSyntax root && root != inv
+                && model.GetSymbolInfo(root, ct).Symbol is IMethodSymbol { ContainingType: { Name: "Factories" } factories } && IsIsotope(factories);
+        }
+
+        /// <summary>The names of the calls in the fluent chain an invocation is part of: those it is called on, and after it.</summary>
+        static IEnumerable<string> ChainCalls(InvocationExpressionSyntax inv)
+        {
+            // Down: a.B().C() from C, through B to a.
+            for (ExpressionSyntax? e = inv; e is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax ma } call; e = ma.Expression)
+                if (call != inv) yield return ma.Name.Identifier.ValueText;
+            // Up: from B, the calls made on its result.
+            for (SyntaxNode node = inv; node.Parent is MemberAccessExpressionSyntax { Parent: InvocationExpressionSyntax outer } ma && ma.Expression == node; node = outer)
+                yield return ma.Name.Identifier.ValueText;
+        }
+
+        // As the MCP lookup words it.
+        static string Count(int n) => n switch { 0 => "with no argument", 1 => "with 1 argument", _ => $"with {n} arguments" };
 
         bool IsFactoryEntry(string name) =>
             _t.Controls.Factories.ContainsKey(name) || _t.Renames.Factories.Any(f => f.Applied && f.Reactor == name);
@@ -545,14 +615,15 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         {
             var methods = candidates.OfType<IMethodSymbol>().ToList();
             if (methods.Count == 0 || !methods.Any(m => m.ContainingType?.Name == "Factories" && IsIsotope(m.ContainingType))) return;
-            var reactorFactory = _t.Renames.Factories.FirstOrDefault(f => f.Applied && f.Avalonia == factory)?.Reactor;
+            // Every Reactor factory this one replaced: ProgressBar is Progress's and ProgressRing(value)'s (#142).
+            var reactorFactories = _t.Renames.Factories.Where(f => f.Applied && f.Avalonia == factory).Select(f => f.Reactor).ToList();
             var named = inv.ArgumentList.Arguments.Where(a => a.NameColon is not null).Select(a => a.NameColon!.Name.Identifier.ValueText).ToList();
             foreach (var arg in inv.ArgumentList.Arguments)
             {
                 if (arg.NameColon is null) continue;
                 var parameter = arg.NameColon.Name.Identifier.ValueText;
                 if (methods.Any(m => m.Parameters.Any(p => p.Name == parameter))) continue;
-                var entry = _t.Renames.Parameters.FirstOrDefault(p => (p.Factory == factory || p.Factory == reactorFactory) && p.Reactor == parameter);
+                var entry = _t.Renames.Parameters.FirstOrDefault(p => (p.Factory == factory || reactorFactories.Contains(p.Factory)) && p.Reactor == parameter);
                 if (entry is null) continue;
                 if (entry.Avalonia is null)
                     Report(ctx, Rules.NameRemoved, arg.GetLocation(), args: ["Parameter", factory + "(" + parameter + ": …)", entry.Note ?? ""]);
@@ -563,7 +634,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             // A positional argument for a parameter with no counterpart, where no overload takes that many (#68). By index: a
             // named argument before it stands in its own position (C# 7.2), so the index is still the position.
             var arguments = inv.ArgumentList.Arguments;
-            foreach (var gone in _t.Renames.Parameters.Where(p => p.Avalonia is null && p.Position is not null && (p.Factory == factory || p.Factory == reactorFactory)))
+            foreach (var gone in _t.Renames.Parameters.Where(p => p.Avalonia is null && p.Position is not null && (p.Factory == factory || reactorFactories.Contains(p.Factory))))
             {
                 var at = gone.Position!.Value;
                 if (at < arguments.Count && arguments[at].NameColon is null && methods.All(m => m.Parameters.Length <= at && !m.Parameters.Any(p => p.IsParams)))
@@ -669,7 +740,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         {
             for (ITypeSymbol? t = type; t is not null; t = t.BaseType)
             {
-                foreach (var name in _recordAliases.TryGetValue(t.Name, out var reactor) ? [t.Name, reactor!] : new[] { t.Name })
+                foreach (var name in _recordAliases.TryGetValue(t.Name, out var reactors) ? [t.Name, .. reactors] : new[] { t.Name })
                 {
                     var entry = _t.Renames.Members.FirstOrDefault(m => m.Record == name && m.Reactor == member);
                     if (entry is not null)
@@ -694,10 +765,10 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             return null;
         }
 
-        static bool IsOrDerivesFrom(ITypeSymbol type, string name, Dictionary<string, string> aliases)
+        static bool IsOrDerivesFrom(ITypeSymbol type, string name, Dictionary<string, List<string>> aliases)
         {
             for (ITypeSymbol? t = type; t is not null; t = t.BaseType)
-                if (t.Name == name || (aliases.TryGetValue(t.Name, out var reactor) && reactor == name)) return true;
+                if (t.Name == name || (aliases.TryGetValue(t.Name, out var reactors) && reactors.Contains(name))) return true;
             return false;
         }
 

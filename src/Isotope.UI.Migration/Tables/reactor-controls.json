@@ -28,7 +28,6 @@
     {"factory": "NavItemHeader", "status": "winui-only", "alternative": "Belongs to NavigationView, which Avalonia's core lacks: use a SplitView with a ListBox in its pane."},
     {"factory": "ParallaxView", "status": "winui-only", "alternative": "Avalonia's core has no counterpart."},
     {"factory": "PersonPicture", "status": "winui-only", "alternative": "Avalonia's core has no counterpart. Use a Border with a corner radius holding an Image or initials."},
-    {"factory": "ProgressRing", "status": "winui-only", "alternative": "Avalonia's core has no ProgressRing: use ProgressIndeterminate() (an indeterminate ProgressBar)."},
     {"factory": "RadioButtons", "status": "winui-only", "alternative": "Avalonia's core has no counterpart. Use RadioButtons in a VStack (each with the same group)."},
     {"factory": "RatingControl", "status": "winui-only", "alternative": "Avalonia's core has no counterpart."},
     {"factory": "RichEditBox", "status": "winui-only", "alternative": "Avalonia's core has no counterpart. Use a TextBox (multi-line with AcceptsReturn)."},

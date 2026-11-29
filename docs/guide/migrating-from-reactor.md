@@ -23,10 +23,15 @@ What it changes:
 - Reactor's `ScrollView(x)` becomes `(ScrollViewer(x) with { HorizontalScrollBarVisibility = ... Disabled })`. That is a
   ScrollViewer whose content is as wide as the view, as WinUI's ScrollView is. Its `ContentOrientation` is left for you
   to set as scroll bar visibilities.
+- Reactor's `ProgressRing()` becomes `ProgressIndeterminate()`, and `ProgressRing(value)` becomes `ProgressBar(value)`:
+  Avalonia's core has no ring. Its `.IsActive(b)` becomes `.IsVisible(b)`. The bar keeps the size the ring had, usually
+  small and square, so give it a width; a hidden bar takes no space, where an inactive ring kept its place.
+  A ring with both `.IsVisible(show)` and `.IsActive(active)` is left for you: WinUI drew it only when both were true,
+  so write `.IsVisible(show && active)`.
 
 What it reports, with no fix:
 
-- WinUI-only controls (`TitleBar`, `NavigationView`, `ProgressRing`…), with an alternative.
+- WinUI-only controls (`TitleBar`, `NavigationView`, `ContentDialog`…), with an alternative.
 - Reactor controls Isotope doesn't have yet (`src/Isotope.UI.Migration/Tables/reactor-controls.json`).
 - Members and modifiers Isotope lacks.
 - Shape changes the table can't apply mechanically (`GridElement.Definition`).
@@ -136,8 +141,8 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 <!-- samples-baseline: generated from tools/migration/samples-baseline.json by measure-samples.mjs --write-baseline -->
 | | Before the fixes | After |
 |---|---|---|
-| Files that build | 51 of 358 | 113 of 358 |
-| Compile errors | 13,699 | 2,838 |
+| Files that build | 51 of 358 | 115 of 358 |
+| Compile errors | 13,699 | 2,828 |
 | Projects that build | 1 of 36 | 2 of 36 |
 | Files that built before the fixes and not after | | 0 |
 | Failed `dotnet format` runs | | 0 |
@@ -148,12 +153,12 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | ISOMIG005 | 121 |
 | ISOMIG007 | 14 |
 | ISOMIG010 | 16 |
-| ISOMIG011 | 176 |
+| ISOMIG011 | 166 |
 | ISOMIG012 | 78 |
-| ISOMIG013 | 279 |
+| ISOMIG013 | 277 |
 | ISOMIG015 | 13 |
 | ISOMIG016 | 47 |
-| All | 943 |
+| All | 931 |
 <!-- end samples-baseline -->
 
 - The files that build before the fixes use no Reactor or WinUI names (the chat sample's model, for one).
