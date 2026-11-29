@@ -591,6 +591,24 @@ public sealed class ListBoxTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void An_item_that_throws_when_mounted_up_front_shows_the_fallback_in_its_place()
+    {
+        // Mounted as a realised item is (#120's review): its failure stays in its place, and the other items mount.
+        var rows = new Element[]
+        {
+            TextBlock("k0").WithKey("k0"),
+            Component(_ => throw new InvalidOperationException("row")).WithKey("k1"),
+            TextBlock("k2").WithKey("k2"),
+        };
+        var host = new TestHost(() => ListBox(rows).MountAllItems().Height(300));
+        var list = List(host);
+        Assert.Equal(3, Mounted(list));
+        Assert.Equal("k0", TextOf(ItemControl(list, 0)));
+        Assert.Contains(AllTexts(ItemControl(list, 1)), t => t.Contains("row"));
+        Assert.Equal("k2", TextOf(ItemControl(list, 2)));
+    }
+
+    [AvaloniaFact]
     public void Items_mounted_up_front_are_torn_down_once_when_a_later_sibling_fails_the_boundary()
     {
         // #120's review: the items are mounted in a realization frame, not as the pass's own children, so the boundary's
