@@ -145,6 +145,23 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## AccentButton's look under any theme (issue #119, 2026-11-29)
+
+- **What landed:** `.AccentButton(AccentButtonLook.Brushes)` sets the accent look on the button itself, for any theme;
+  `.AccentButton()` and `AccentButtonLook.ThemeClass` keep #115's Fluent `accent` class. `ReactorApp.AccentButtonLook`
+  is the look `.AccentButton()` gives when none is named (read when the element is built; the class by default).
+- **How:** each state's brush is a theme token (WinUI's AccentButtonStyle resources: `Theme.Accent`, `AccentSecondary`
+  on pointer-over, `AccentTertiary` pressed, `AccentDisabled`, and the text-on-accent foregrounds), bound on a holder
+  object with the reconciler's theme bindings, so it follows the button's theme variant, resources and contrast. Styles
+  added to the button (marked by a class, so a button inside it isn't reached) point the template's
+  `PART_ContentPresenter` at them for `:pointerover`, `:pressed` and `:disabled`, and win over the theme's own button
+  styles, being nearer the button. A template whose presenter has another name keeps the normal brushes in every state.
+- **Decided here, for the developer to confirm:** the setting lives both per button and app-wide, and the default stays
+  the class (current behaviour).
+- **Tests:** library 1,427 → 1,431 (headless, under the Fluent theme: each state's brush, the theme variant, swapping the
+  looks, the app-wide default); 5 deliberate breaks each turned a test red. Not run under another theme: the tests' app
+  has only the Fluent theme.
+
 ## The monochrome bitmap icon's edges (issue #98, 2026-11-29)
 
 - **Cause: the sample's bitmap, not the mask.** The Icons page's ring was 24 by 24 with only clear and opaque pixels (alpha
