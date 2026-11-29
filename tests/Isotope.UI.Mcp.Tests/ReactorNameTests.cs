@@ -28,6 +28,9 @@ public class ReactorNameTests
     [InlineData("NumberBox.header", "Factory parameter: `NumericUpDown(header: …)` has no counterpart in Isotope. Avalonia's NumericUpDown has no header")]
     [InlineData("TextBlockElement.IsTextSelectionEnabled", "Member: `TextBlockElement.IsTextSelectionEnabled` has no counterpart in Isotope. Avalonia's TextBlock can't be selected")]
     [InlineData("NumberBox", "It has no header (NumberBox's third argument): put a TextBlock label beside it")]
+    // An Isotope-only member (#120) answers to its own name, and says Reactor never had it.
+    [InlineData("ListBoxElement.MountAllItems", "Member: `ListBoxElement.MountAllItems` is Isotope's own: neither Reactor nor Avalonia has it.")]
+    [InlineData("MountAllItems", "Member: `ListBoxElement.MountAllItems` is Isotope's own: neither Reactor nor Avalonia has it.")]
     [InlineData("ScrollView", "The migration writes `(ScrollViewer(...) with { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled })`")]
     public void A_Reactor_name_maps_to_Isotopes(string reactor, string expected) =>
         Assert.Contains(expected, IsotopeTools.MapReactorName(reactor));
@@ -116,10 +119,21 @@ public class ReactorNameTests
     }
 
     [Fact]
+    public void An_Isotope_only_member_is_answered_once_by_its_own_name()
+    {
+        var text = IsotopeTools.MapReactorName("MountAllItems");
+        Assert.Single(text.Split('\n'), l => l.Contains("is Isotope's own", StringComparison.Ordinal));
+        Assert.DoesNotContain("Same name", text);
+    }
+
+    [Fact]
     public void Every_member_and_control_entry_is_answered()
     {
         foreach (var m in Tables.Renames.Members)
-            Assert.Contains($"Member: `{m.Record}.{m.Reactor}`", IsotopeTools.MapReactorName(m.Record + "." + m.Reactor));
+            if (m.Kind == "isotope-only") // by its own name, on Isotope's record (ListViewElement's is ListBoxElement's)
+                Assert.Contains($".{m.Avalonia[0]}` is Isotope's own", IsotopeTools.MapReactorName(m.Record + "." + m.Avalonia[0]));
+            else
+                Assert.Contains($"Member: `{m.Record}.{m.Reactor}`", IsotopeTools.MapReactorName(m.Record + "." + m.Reactor));
         foreach (var c in Tables.Controls.Factories.Values)
             Assert.Contains($"Factory: `{c.Factory}`", IsotopeTools.MapReactorName(c.Factory));
         foreach (var t in Tables.WinUI.Types)
