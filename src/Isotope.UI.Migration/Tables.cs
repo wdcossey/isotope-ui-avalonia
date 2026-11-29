@@ -39,6 +39,12 @@ internal sealed class NameEntry
     /// </summary>
     public string? With;
 
+    /// <summary>
+    /// A factory entry for calls with this many arguments only (#142: Reactor's ProgressRing() is ProgressIndeterminate(),
+    /// ProgressRing(value) is ProgressBar(value)); null: every call.
+    /// </summary>
+    public int? Arguments;
+
     /// <summary>Only applied entries migrate: a proposed one is still Reactor's name in Isotope's code.</summary>
     public bool Applied => Status == "applied";
 }
@@ -95,6 +101,7 @@ internal sealed class RenameTable
         {
             Reactor = Str(e, "reactor")!, Avalonia = Str(e, "avalonia"), Status = Str(e, "status")!,
             Target = Str(e, "target"), Note = Str(e, "note"), With = Str(e, "with"),
+            Arguments = e.TryGetValue("arguments", out var arguments) && arguments is double n ? (int)n : null,
         }).ToList();
 
     internal static Dictionary<string, object?> Obj(object? o, string what) =>

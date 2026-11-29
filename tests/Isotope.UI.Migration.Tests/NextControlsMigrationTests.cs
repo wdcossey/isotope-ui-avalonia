@@ -42,6 +42,61 @@ public class NextControlsMigrationTests
     }
 
     [Fact]
+    public void A_ProgressRing_becomes_a_progress_bar_by_its_argument_count_and_IsActive_becomes_IsVisible()
+    {
+        // #142: Avalonia's core has no ring. With no value it is an indeterminate bar, with one a bar of that value; its
+        // type and its IsActive (and Reactor's Active) follow, as the samples use them.
+        const string reactor = Usings + """
+            static class C
+            {
+                public static Element Spinner(bool busy) => ProgressRing().Width(20).Height(20).IsActive(busy);
+                public static Element Done(double value) => ProgressRing(value).Active(true);
+                public static ProgressRingElement Typed() => Factories.ProgressRing();
+            }
+            """;
+        var before = Migrate.Analyze(reactor).Describe();
+        Assert.Contains("ISOMIG009: Factory 'ProgressRing' is 'ProgressIndeterminate' in Isotope", before);
+        Assert.Contains("ISOMIG009: Factory 'ProgressRing' is 'ProgressBar' in Isotope", before);
+        Assert.DoesNotContain(before, d => d.StartsWith("ISOMIG011", StringComparison.Ordinal));
+
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("Spinner(bool busy) => ProgressIndeterminate().Width(20).Height(20).IsVisible(busy);", fixedText);
+        Assert.Contains("Done(double value) => ProgressBar(value).IsVisible(true);", fixedText);
+        Assert.Contains("ProgressBarElement Typed() => Factories.ProgressIndeterminate();", fixedText);
+        Assert.Empty(Migrate.Errors(fixedText));
+        Assert.Empty(Migrate.Analyze(fixedText));
+    }
+
+    [Fact]
+    public void A_factory_entry_for_one_argument_count_leaves_other_counts_alone()
+    {
+        // An entry with "arguments" renames only calls with that many: here ProgressRing(1, 2) matches neither entry,
+        // so it is left to the compiler (Reactor has no such overload).
+        const string reactor = Usings + """
+            static class C
+            {
+                public static Element Odd() => ProgressRing(1, 2);
+            }
+            """;
+        Assert.DoesNotContain(Migrate.Analyze(reactor).Describe(), d => d.StartsWith("ISOMIG009", StringComparison.Ordinal));
+        Assert.Contains("ProgressRing(1, 2)", Migrate.Fix(reactor));
+    }
+
+    [Fact]
+    public void A_modifier_on_a_record_two_Reactor_records_became_finds_both_records_entries()
+    {
+        // ProgressElement and ProgressRingElement are both ProgressBarElement (#142): a ring's IsActive is still found on
+        // the bar the ring became, so a record's Reactor names are a list, not the last one read.
+        const string reactor = Usings + """
+            static class C
+            {
+                public static Element Bar(ProgressBarElement bar) => bar.IsActive(false);
+            }
+            """;
+        Assert.Contains("Bar(ProgressBarElement bar) => bar.IsVisible(false);", Migrate.Fix(reactor));
+    }
+
+    [Fact]
     public void ScrollView_s_content_orientation_is_left_for_a_hand_fix_with_the_table_s_note()
     {
         const string reactor = Usings + """

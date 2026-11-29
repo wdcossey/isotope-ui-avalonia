@@ -195,6 +195,8 @@ internal static class ReactorNames
         if (e.Avalonia is null) return $"{what}: `{e.Reactor}` has no counterpart in Isotope.{note}";
         if (e.Status == "kept") return $"{what}: `{e.Reactor}` keeps Reactor's name in Isotope.{note}";
         var target = e.Target is null ? "" : $" (on `{e.Target}`)";
+        // A factory entry for one argument count (#142): ProgressRing() and ProgressRing(value) map to different factories.
+        if (e.Arguments is { } n) target += n switch { 0 => " with no argument", 1 => " with 1 argument", _ => $" with {n} arguments" };
         var status = e.Applied ? "" : $" ({e.Status}: Isotope's code still has Reactor's name)";
         var with = e.With is null ? "" : $" The migration writes `({e.Avalonia}(...) with {{ {e.With} }})` to keep Reactor's behaviour.";
         return $"{what}: `{e.Reactor}`{target} is `{e.Avalonia}` in Isotope{status}.{note}{with}";

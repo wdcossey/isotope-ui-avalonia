@@ -54,9 +54,11 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         readonly INamespaceSymbol _isotope;
         readonly HashSet<string> _roots;
         readonly Lazy<HashSet<string>> _globalUsings;
-        // Applied type renames, Isotope name -> Reactor name, so a renamed record still finds its member entries. A record
+        // Applied type renames, Isotope name -> Reactor names, so a renamed record still finds its member entries. A record
         // that is also a Reactor name (ScrollViewerElement, which ScrollViewElement became) finds its own entries first.
-        readonly Dictionary<string, string> _recordAliases = new(StringComparer.Ordinal);
+        // Several Reactor records can share one Isotope record (ListViewElement and TemplatedListViewElement are
+        // ListBoxElement; ProgressElement and ProgressRingElement are ProgressBarElement, #142).
+        readonly Dictionary<string, List<string>> _recordAliases = new(StringComparer.Ordinal);
 
         public Session(MigrationTables tables, Compilation compilation, INamespaceSymbol isotope)
         {
@@ -69,7 +71,11 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     .Where(u => u.GlobalKeyword != default && u.Alias is null && u.StaticKeyword == default && u.Name is not null)
                     .Select(u => NameText(u.Name!)), StringComparer.Ordinal));
             foreach (var type in tables.Renames.Types)
-                if (type.Applied && type.Avalonia is not null) _recordAliases[type.Avalonia] = type.Reactor;
+                if (type.Applied && type.Avalonia is not null)
+                {
+                    if (!_recordAliases.TryGetValue(type.Avalonia, out var reactors)) _recordAliases[type.Avalonia] = reactors = [];
+                    reactors.Add(type.Reactor);
+                }
         }
 
         // ── using directives (ISOMIG003) ─────────────────────────────────────────────────────────────────
@@ -518,7 +524,8 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         /// <summary>An unbound factory call: a factory the table renamed or removed, or a control Isotope lacks.</summary>
         void FactoryCall(SyntaxNodeAnalysisContext ctx, string name, Location location, InvocationExpressionSyntax inv)
         {
-            var factory = _t.Renames.Factories.FirstOrDefault(f => f.Applied && f.Reactor == name);
+            var arguments = inv.ArgumentList.Arguments.Count;
+            var factory = _t.Renames.Factories.FirstOrDefault(f => f.Applied && f.Reactor == name && (f.Arguments is null || f.Arguments == arguments));
             if (factory is not null)
             {
                 if (factory.Avalonia is null) Report(ctx, Rules.NameRemoved, location, args: ["Factory", name, factory.Note ?? ""]);
@@ -669,7 +676,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         {
             for (ITypeSymbol? t = type; t is not null; t = t.BaseType)
             {
-                foreach (var name in _recordAliases.TryGetValue(t.Name, out var reactor) ? [t.Name, reactor!] : new[] { t.Name })
+                foreach (var name in _recordAliases.TryGetValue(t.Name, out var reactors) ? [t.Name, .. reactors] : new[] { t.Name })
                 {
                     var entry = _t.Renames.Members.FirstOrDefault(m => m.Record == name && m.Reactor == member);
                     if (entry is not null)
@@ -694,10 +701,10 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             return null;
         }
 
-        static bool IsOrDerivesFrom(ITypeSymbol type, string name, Dictionary<string, string> aliases)
+        static bool IsOrDerivesFrom(ITypeSymbol type, string name, Dictionary<string, List<string>> aliases)
         {
             for (ITypeSymbol? t = type; t is not null; t = t.BaseType)
-                if (t.Name == name || (aliases.TryGetValue(t.Name, out var reactor) && reactor == name)) return true;
+                if (t.Name == name || (aliases.TryGetValue(t.Name, out var reactors) && reactors.Contains(name))) return true;
             return false;
         }
 

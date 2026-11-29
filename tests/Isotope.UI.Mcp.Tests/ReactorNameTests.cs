@@ -17,7 +17,12 @@ public class ReactorNameTests
     [InlineData("label", "Factory parameter: `Button(label: …)` is `Button(content: …)` in Isotope.")]
     [InlineData("VStack", "Factory: `VStack` keeps Reactor's name in Isotope.")]
     [InlineData("GridDefinition", "Type: `GridDefinition` has no counterpart in Isotope. Removed with GridElement.Definition")]
-    [InlineData("ProgressRing", "Factory: `ProgressRing` is a WinUI control with no Isotope counterpart. Avalonia's core has no ProgressRing: use ProgressIndeterminate()")]
+    [InlineData("PersonPicture", "Factory: `PersonPicture` is a WinUI control with no Isotope counterpart. Avalonia's core has no counterpart.")]
+    // A factory mapped by its argument count (#142): both entries answer.
+    [InlineData("ProgressRing", "Factory: `ProgressRing` with no argument is `ProgressIndeterminate` in Isotope. With no value: an indeterminate ProgressBar.")]
+    [InlineData("ProgressRing", "Factory: `ProgressRing` with 1 argument is `ProgressBar` in Isotope. With a value")]
+    [InlineData("ProgressRingElement", "Type: `ProgressRingElement` is `ProgressBarElement` in Isotope.")]
+    [InlineData("IsActive", "Modifier: `IsActive` (on `ProgressRingElement`) is `IsVisible` in Isotope.")]
     [InlineData("RelativePanel", "Factory: `RelativePanel` has no Isotope factory yet.")]
     [InlineData("Microsoft.UI.Xaml.Thickness", "WinUI type: `Microsoft.UI.Xaml.Thickness` is `Avalonia.Thickness` in Avalonia.")]
     [InlineData("Visibility", "WinUI type: `Microsoft.UI.Xaml.Visibility` has no Avalonia counterpart.")]
@@ -111,6 +116,7 @@ public class ReactorNameTests
         {
             var text = IsotopeTools.MapReactorName(e.Reactor);
             var target = e.Target is null ? "" : $" (on `{e.Target}`)";
+            target += e.Arguments switch { null => "", 0 => " with no argument", 1 => " with 1 argument", var n => $" with {n} arguments" };
             var expected = e.Avalonia is null ? $"{what}: `{e.Reactor}` has no counterpart in Isotope."
                 : e.Status == "kept" ? $"{what}: `{e.Reactor}` keeps Reactor's name in Isotope."
                 : $"{what}: `{e.Reactor}`{target} is `{e.Avalonia}` in Isotope";
