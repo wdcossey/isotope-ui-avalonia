@@ -296,6 +296,11 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   it), in the `ReactorAppGlobals` collection. Left set, it failed 9 tests later in the run (off-thread navigation tests
   that expect a throw, and an async command test), and none of the leaking class's own. The failures first looked like
   the app's theme left dark by the same tests; run apart, the theme failed none (#125). (2026-11-29)
+- **Avalonia keeps one measure per control and clamps its size to the constraint.** A panel that measures a child at
+  exactly its own size hides the child's growth: re-measured on its own at that size, it reports the same size and the
+  panel never hears (a growing text stayed cut off in a wrapped FlexPanel, #133). Leave a child measured at a
+  constraint larger than its size, and reuse a measure only for offers it provably answers (`LayoutInformation` gives
+  the previous constraint). (2026-11-29)
 - **`git mv` stages the old content, so `git checkout -- <file>` after it restores the old file.** A file renamed with
   `git mv` and then rewritten was lost when a `git add` naming the old path failed (a bad pathspec adds nothing) and
   the break that followed was undone with `checkout --`. Check that the commit landed (`git log -1`) before a break.
