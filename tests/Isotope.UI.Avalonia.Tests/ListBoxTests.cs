@@ -517,6 +517,139 @@ public sealed class ListBoxTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void MountAllItems_mounts_every_item_up_front_and_a_container_shows_the_control_mounted_for_it()
+    {
+        // #120: the opt-out from lazy items. Every item mounts once the render is over, its effect running before any item
+        // is shown, and each keeps that control.
+        var keys = Enumerable.Range(0, 1000).Select(i => "k" + i).ToArray();
+        var started = new HashSet<string>();
+        Element Row(string key) => Component(ctx =>
+        {
+            ctx.UseEffect(() => { started.Add(key); return () => { }; });
+            return TextBlock(key);
+        }).WithKey(key);
+        var host = new TestHost(() => ListBox(keys.Select(Row).ToArray()).MountAllItems().Height(300));
+        var list = List(host);
+        host.Flush();
+        Dispatcher.UIThread.RunJobs(); // mounted once the render is over
+        Assert.Equal(1000, Mounted(list));
+        Assert.Equal(1000, started.Count);
+        var far = ItemControl(list, 900)!;
+        Assert.Equal("k900", TextOf(far));
+
+        var window = Show(host);
+        ScrollTo(window, list, 900);
+        Assert.Same(far, ((ContentControl)list.ContainerFromIndex(900)!).Content);
+        Assert.Equal(1000, Mounted(list));
+    }
+
+    [AvaloniaFact]
+    public void MountAllItems_mounts_items_that_arrive_later_turning_it_on_mounts_the_rest_and_off_unmounts_nothing()
+    {
+        var keys = Enumerable.Range(0, 500).Select(i => "k" + i).ToArray();
+        var all = false;
+        var host = new TestHost(() => ListBox(Rows(keys)).MountAllItems(all).Height(300));
+        var list = List(host);
+        var window = Show(host);
+        var shown = Mounted(list);
+        Assert.InRange(shown, 1, 50); // lazy, the default
+        var first = ItemControl(list, 0);
+
+        all = true;
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(500, Mounted(list));
+        Assert.Same(first, ItemControl(list, 0)); // those shown already keep their controls
+        Assert.Equal("k499", TextOf(ItemControl(list, 499)));
+
+        keys = [.. keys, "k500"];
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(501, Mounted(list));
+        Assert.Equal("k500", TextOf(ItemControl(list, 500)));
+
+        // Turned off: what is mounted stays mounted, and a new item waits until it is shown.
+        all = false;
+        keys = [.. keys, "k501"];
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(501, Mounted(list));
+        Assert.Null(ItemControl(list, 501));
+        ScrollTo(window, list, 501);
+        Assert.Equal("k501", TextOf(ItemControl(list, 501)));
+        Assert.Equal(502, Mounted(list));
+    }
+
+    [AvaloniaFact]
+    public void MountAllItems_turned_on_with_the_same_items_array_mounts_them_all()
+    {
+        // The same array skips the items' reconcile; the setting still mounts what isn't mounted.
+        var items = Rows(Enumerable.Range(0, 300).Select(i => "k" + i));
+        var all = false;
+        var host = new TestHost(() => ListBox(items).MountAllItems(all).Height(300));
+        var list = List(host);
+        Show(host);
+        Assert.InRange(Mounted(list), 1, 50);
+        all = true;
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(300, Mounted(list));
+    }
+
+    [AvaloniaFact]
+    public void An_item_that_throws_when_mounted_up_front_shows_the_fallback_in_its_place()
+    {
+        // Mounted as a realised item is (#120's review), after the render: its failure stays in its place, and the other
+        // items mount.
+        var rows = new Element[]
+        {
+            TextBlock("k0").WithKey("k0"),
+            Component(_ => throw new InvalidOperationException("row")).WithKey("k1"),
+            TextBlock("k2").WithKey("k2"),
+        };
+        var host = new TestHost(() => ListBox(rows).MountAllItems().Height(300));
+        var list = List(host);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(3, Mounted(list));
+        Assert.Equal("k0", TextOf(ItemControl(list, 0)));
+        Assert.Contains(AllTexts(ItemControl(list, 1)), t => t.Contains("row"));
+        Assert.Equal("k2", TextOf(ItemControl(list, 2)));
+    }
+
+    [AvaloniaFact]
+    public void Items_mounted_up_front_are_torn_down_once_when_a_later_sibling_fails_the_boundary()
+    {
+        // #120's review: the items are mounted after the render, not as the pass's own children, so the boundary's rollback
+        // of a failed update doesn't reach them; unmounting the list tears them down, once each.
+        var keys = new[] { "k0", "k1" };
+        var fail = false;
+        var cleanups = new Dictionary<string, int>();
+        var started = new List<string>();
+        Element Row(string key) => Component(ctx =>
+        {
+            ctx.UseEffect(() => { started.Add(key); return () => cleanups[key] = cleanups.GetValueOrDefault(key) + 1; });
+            return TextBlock(key);
+        }).WithKey(key);
+        var host = new TestHost(() => ErrorBoundary(
+            VStack(ListBox(keys.Select(Row).ToArray()).MountAllItems().Height(300),
+                Component(_ => fail ? throw new InvalidOperationException("boom") : TextBlock("ok"))),
+            ex => TextBlock("fallback: " + ex.Message)));
+        host.Flush();
+        Dispatcher.UIThread.RunJobs();
+        keys = ["k0", "k1", "k2", "k3"];
+        fail = true;
+        host.Render();
+        host.Flush();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("fallback: boom", host.All<TextBlock>().Select(t => t.Text));
+        // The items mounted up front are torn down with the list, once each; those the failed render added were never
+        // mounted, since the list was gone when their mount came round.
+        Assert.All(cleanups.Values, n => Assert.Equal(1, n));
+        Assert.Equal(["k0", "k1"], cleanups.Keys.Order());
+        Assert.Equal(["k0", "k1"], started.Order());
+    }
+
+    [AvaloniaFact]
     public void An_item_scrolled_out_of_view_stays_mounted_keeps_its_state_and_re_renders_itself_there()
     {
         var keys = Enumerable.Range(0, 1000).Select(i => "k" + i).ToArray();

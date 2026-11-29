@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Isotope.UI.Core.V1Protocol;
 
 namespace Isotope.UI.Core;
@@ -9,8 +10,8 @@ namespace Isotope.UI.Core;
 // (ItemsControl.PreparingContainer, before the container takes the item as its content), and reconciled from then on as
 // a panel's child is: by key, else by position among the unkeyed, updated in place, moved, and a component in it keeps
 // its state. It stays mounted while it is out of view, until it leaves the items or the list box is unmounted, so
-// scrolling never loses its state either; an item never shown is never mounted. Strings (a list with no element in it)
-// keep upstream's items host, as before.
+// scrolling never loses its state either; an item never shown is never mounted, unless the list asks for every item
+// mounted up front (.MountAllItems(), #120). Strings (a list with no element in it) keep upstream's items host, as before.
 
 /// <summary>
 /// One item of a list box with element items: the list box's <see cref="ItemsControl.Items"/> hold these, one per item,
@@ -56,6 +57,14 @@ internal sealed class ListBoxItemsState
 
     /// <summary>The slot each realised container shows.</summary>
     public Dictionary<Control, ListBoxItemSlot> Realised { get; } = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Whether every element item is mounted (.MountAllItems(), #120): cleared when an item arrives.</summary>
+    public bool AllMounted { get; set; }
+
+    /// <summary>The list's last MountAllItems, and whether a mount of every item is queued (#120).</summary>
+    public bool MountAll { get; set; }
+
+    public bool MountAllPending { get; set; }
 }
 
 /// <summary>
@@ -128,6 +137,40 @@ internal sealed record ListBoxItemsHost : ChildrenStrategy<ListBoxElement, ListB
         }
         var items = state.ListBoxItems ??= new ListBoxItemsState();
         BindElements(list, items, el.Items, reconciler, requestRerender, isMount);
+        items.MountAll = el.MountAllItems;
+        if (el.MountAllItems && !items.AllMounted && !items.MountAllPending)
+        {
+            // Once the pass is over (#120, review pass 2): the list box is mounted by then, and the items mount outside
+            // the traversal, as a realised one does, so the pass's error boundaries and rollback stay out of it.
+            items.MountAllPending = true;
+            Dispatcher.UIThread.Post(() =>
+            {
+                items.MountAllPending = false;
+                if (ReferenceEquals(state.ListBoxItems, items) && items.MountAll) MountAll(list, items);
+            });
+        }
+    }
+
+    // .MountAllItems() (#120): every element item not mounted yet is mounted, after the render that gave it, as a realised
+    // one is (in a realization frame, from the providers the list was rendered under): an item that throws gets the
+    // in-tree fallback in its place. A container realised for it later just shows its control.
+    private static void MountAll(ListBox list, ListBoxItemsState items)
+    {
+        foreach (var slot in items.Slots)
+        {
+            if (slot.Mounted || slot.Source is not Element element) continue;
+            try
+            {
+                using (items.Reconciler.EnterRealization(items.Context))
+                    slot.Control = items.Reconciler.MountItem(element, items.RequestRerender);
+            }
+            finally
+            {
+                slot.Mounted = true;
+            }
+            slot.Control?.SetValue(Reconciler.ItemsOwnerProperty, list);
+        }
+        items.AllMounted = true;
     }
 
     void IItemsBinderStrategy.Unbind(FrameworkElement control, Reconciler reconciler)
@@ -250,6 +293,7 @@ internal sealed record ListBoxItemsHost : ChildrenStrategy<ListBoxElement, ListB
                 if (match < 0)
                 {
                     next.Add(new ListBoxItemSlot(child));
+                    items.AllMounted = false; // a new item, not mounted yet
                     continue;
                 }
                 used[match] = true;
