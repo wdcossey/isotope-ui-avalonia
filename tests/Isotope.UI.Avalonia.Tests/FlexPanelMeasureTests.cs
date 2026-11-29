@@ -116,6 +116,36 @@ public sealed class FlexPanelMeasureTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_child_Yoga_sizes_without_asking_keeps_its_unconstrained_measure()
+    {
+        // A basis on the main axis and a stretch on the cross axis: Yoga needs no measure, and the final sweep, which
+        // measures what Yoga didn't, answers from the child's size too.
+        var leaf = new Leaf();
+        FlexPanel.SetBasis(leaf, 40);
+        var row = new FlexPanel { Height = 50, AlignItems = FlexAlign.Stretch, Children = { leaf } };
+        Host(row);
+        Assert.Equal([Size.Infinity], leaf.Constraints);
+        Assert.Equal(new Size(40, 50), leaf.Bounds.Size);
+    }
+
+    [AvaloniaFact]
+    public void A_nested_FlexPanel_grown_by_its_outer_grows_its_child_to_the_grown_size()
+    {
+        // The leaf answers from its unconstrained measure inside the nested panel; grown to the column's 300, the
+        // nested panel's growing leaf fills it. (The nested panel itself, whose size depends on the outer's Yoga mode,
+        // #9, is measured as before: no test here tells the two apart, as the arrange lays it out again.)
+        var inner = new Leaf();
+        FlexPanel.SetGrow(inner, 1);
+        var nested = new FlexPanel { Direction = FlexDirection.Column, Children = { inner } };
+        FlexPanel.SetGrow(nested, 1);
+        var column = new FlexPanel { Direction = FlexDirection.Column, Height = 300, Children = { nested } };
+        Host(column);
+        Assert.Equal(300, nested.Bounds.Height);
+        Assert.Equal(300, inner.Bounds.Height);
+        Assert.Equal([Size.Infinity], inner.Constraints);
+    }
+
+    [AvaloniaFact]
     public void A_child_with_a_margin_keeps_it()
     {
         var leaves = Leaves(3);
