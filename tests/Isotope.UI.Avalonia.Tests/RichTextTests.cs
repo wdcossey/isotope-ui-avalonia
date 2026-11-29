@@ -401,6 +401,21 @@ public sealed class RichTextTests
     }
 
     [AvaloniaFact]
+    public void Underline_adds_to_set_decorations_and_TextDecorations_replaces_what_was_added()
+    {
+        // .Underline() and .Strikethrough() add theirs when the inline is mounted (#112): to the decorations set before
+        // them, while setting TextDecorations after them (the modifier or a with) replaces them.
+        var run = (Run)InlinesOf(new TestHost(() => TextBlock(Run("a").TextDecorations(TextDecorations.Overline).Underline())))[0];
+        Assert.Equal([TextDecorationLocation.Overline, TextDecorationLocation.Underline], run.TextDecorations!.Select(d => d.Location));
+        run = (Run)InlinesOf(new TestHost(() => TextBlock(Run("a").Underline().TextDecorations(TextDecorations.Overline))))[0];
+        Assert.Equal([TextDecorationLocation.Overline], run.TextDecorations!.Select(d => d.Location));
+        run = (Run)InlinesOf(new TestHost(() => TextBlock(Run("a").Underline() with { TextDecorations = TextDecorations.Overline })))[0];
+        Assert.Equal([TextDecorationLocation.Overline], run.TextDecorations!.Select(d => d.Location));
+        run = (Run)InlinesOf(new TestHost(() => TextBlock(Run("a").Strikethrough().Underline())))[0];
+        Assert.Equal([TextDecorationLocation.Strikethrough, TextDecorationLocation.Underline], run.TextDecorations!.Select(d => d.Location));
+    }
+
+    [AvaloniaFact]
     public void Equal_decorations_built_afresh_are_not_written_again()
     {
         // Avalonia lays the text out again on any inline change, so a write of the same decorations isn't free.

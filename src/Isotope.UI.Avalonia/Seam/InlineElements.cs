@@ -45,8 +45,30 @@ public abstract record InlineElement : Element
     /// <summary>Extra space between characters, in DIPs (upstream's <c>CharacterSpacing</c> is in 1/1000 em).</summary>
     public double? LetterSpacing { get; init; }
 
-    /// <summary>Underline, strikethrough…: <c>.Underline()</c> and <c>.Strikethrough()</c> set it.</summary>
-    public TextDecorationCollection? TextDecorations { get; init; }
+    /// <summary>
+    /// Decorations (underline, overline, strikethrough…), set with <c>.TextDecorations(...)</c>. Setting it replaces what
+    /// <c>.Underline()</c> and <c>.Strikethrough()</c> added before; those add theirs to it when the inline is mounted, so
+    /// they don't show here.
+    /// </summary>
+    /// <remarks>
+    /// So <c>Run("a").Underline().TextDecorations</c> is <see langword="null"/>, and copying it,
+    /// <c>run with { TextDecorations = other.TextDecorations }</c>, drops what <c>.Underline()</c> added to
+    /// <c>run</c>. To keep an inline's decorations, copy the inline itself (<c>other with { ... }</c>).
+    /// </remarks>
+    public TextDecorationCollection? TextDecorations
+    {
+        get => _textDecorations;
+        init { _textDecorations = value; AddedDecorations = AddedDecorations.None; }
+    }
+
+    private readonly TextDecorationCollection? _textDecorations;
+
+    /// <summary>
+    /// What <c>.Underline()</c> and <c>.Strikethrough()</c> added, in order. They don't build Avalonia's decorations
+    /// themselves (#112): a decoration is an Avalonia object, and making the first one registers its properties, which
+    /// Avalonia expects on one thread, while an element can be made on any. The reconciler builds them, on the UI thread.
+    /// </summary>
+    internal AddedDecorations AddedDecorations { get; init; }
 
     /// <summary>Where the inline sits against the line's baseline.</summary>
     public BaselineAlignment? BaselineAlignment { get; init; }
@@ -92,3 +114,13 @@ public record LineBreakElement : InlineElement;
 /// its focus.
 /// </summary>
 public record InlineUIContainerElement(Element? Child = null) : InlineElement;
+
+/// <summary>The decorations <c>.Underline()</c> and <c>.Strikethrough()</c> added to an inline, in order (#112).</summary>
+internal enum AddedDecorations : byte
+{
+    None,
+    Underline,
+    Strikethrough,
+    UnderlineThenStrikethrough,
+    StrikethroughThenUnderline,
+}

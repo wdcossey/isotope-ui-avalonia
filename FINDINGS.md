@@ -159,9 +159,35 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   in a white window and counted the pixels of the icon's square whose green channel (255 minus the blue's coverage) was
   between 9 and 246; the committed test counts the bitmap's own partly opaque pixels instead (alpha 17 to 238). The
   Icons checklist's bitmap line is unticked until a real-window run sees it.
-- **Tests:** library 1,422 → 1,424: a monochrome icon keeps its bitmap's partial opacity (blue at half over white), and
+- **Tests:** library 1,425 → 1,427: a monochrome icon keeps its bitmap's partial opacity (blue at half over white), and
   the sample's ring is 48 by 48 with 120 to 260 partly opaque pixels. A node test (in CI's packages job) checks that the
   committed ring is what the script draws.
+
+## Elements made off the UI thread (issue #112, 2026-11-29)
+
+- **It could happen:** making the first element record of a type built its generated descriptor (a static field of
+  the record), which reads its control's Avalonia properties and so registers them: 232 properties for the 35
+  generated descriptors. Avalonia 12 registers from an unlocked id counter and expects one thread (#105), so an app that
+  builds elements in a task while the UI thread registers could give two properties one id. Upstream's perf notes name
+  rendering off the UI thread as their largest pending gain, so elements should stay safe to make on any thread.
+- **Fix:** the descriptor is built at its first read, the handler factory at the first mount (on the UI thread): two
+  transform rules (`gen-lazy-descriptor-open`/`-close`) put it in a nested holder class with a static constructor,
+  read through a `Descriptor` property. `.Underline()` and `.Strikethrough()` made Avalonia `TextDecoration`s (9 more
+  properties); they now record what they add (`AddedDecorations`), and the reconciler builds the decorations at mount.
+  Setting `TextDecorations` after them (the modifier or a `with`) replaces what they added, as before; the element's
+  `TextDecorations` member no longer shows what they added.
+- **Measured:** in a fresh load context, on a plain thread, every public factory (105 elements, made-up
+  arguments) and every element modifier, on one element of each type it takes, registered 232 properties before and 0
+  after; the test fails on any call the sweep can't make. It passes null for an argument of an Avalonia type (making
+  one would register that type itself), so a branch that runs only with one isn't covered. Registering every wrapped control at
+  start-up instead (the issue's other option) cost 190–200 ms (35 descriptors, 7 fresh contexts on Linux, JIT
+  included); the lazy descriptor moves the same work to each control's first mount, so it adds nothing.
+- **Not covered:** Avalonia objects an app makes itself (a brush, a decoration collection, a control) follow Avalonia's
+  rule: the first of a type registers its properties. Avalonia 12 lets an unattached one be made off the UI thread (a
+  `SolidColorBrush` and a decoration made in a task didn't throw). The guide says so. The library tests still run one
+  at a time (#105): a plain test that makes a control still binds a dispatcher.
+- **Tests:** library 1,422 → 1,425 (2 in `OffThreadElementTests`, which load Avalonia afresh in a collectible load context,
+  and 1 rich text); 7 deliberate breaks each turned a new test red.
 
 ## Upstream sync 561c5573 → 93ecabb7 (issue #124, 2026-11-28)
 
