@@ -94,7 +94,8 @@ public sealed class SuggestAndCommandExampleTests : IDisposable
     public void Uploader_disables_its_button_while_the_upload_runs()
     {
         var upload = new TaskCompletionSource();
-        var host = new TestHost(() => Component(ctx => SuggestAndCommandExamples.Uploader(ctx, () => upload.Task)));
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var host = new TestHost(() => Component(ctx => SuggestAndCommandExamples.Uploader(ctx, () => { started.TrySetResult(); return upload.Task; })));
         var window = Show(host);
         var button = host.All<Button>()[0];
         Assert.Equal(("Upload", "Upload the file"), (button.Content, ToolTip.GetTip(button)));
@@ -106,8 +107,13 @@ public sealed class SuggestAndCommandExampleTests : IDisposable
         Assert.False(button.IsEffectivelyEnabled);
         Assert.Equal("Uploading...", host.Texts()[^1]);
 
-        upload.SetResult(); // the hook's continuation may run off this thread: wait for the render it asks for
-        var deadline = DateTime.UtcNow.AddSeconds(5);
+        // The hook runs the upload on the thread pool (as upstream's), and its end clears IsExecuting with a thread-safe
+        // setter, which asks the host for a render (#89). Wait for the upload to start, however long the pool takes; then end
+        // it from the pool, as a real upload's await ends, so that setter runs off this thread (completed here, the
+        // continuation would run inline on this thread); then wait for the render. The 30 s are only guards against a hang.
+        Assert.True(started.Task.Wait(TimeSpan.FromSeconds(30)), "the upload didn't start");
+        Assert.True(Task.Run(() => upload.SetResult()).Wait(TimeSpan.FromSeconds(30)), "the upload didn't end");
+        var deadline = DateTime.UtcNow.AddSeconds(30);
         while (host.Texts()[^1] != "Ready" && DateTime.UtcNow < deadline)
         {
             Settle(host);
