@@ -178,7 +178,7 @@ public sealed class FlexPanelMeasureTests : IDisposable
         var capped = new Capped();
         var row = new FlexPanel { Width = 400, HorizontalAlignment = HorizontalAlignment.Left, Children = { capped, new Leaf { Want = new Size(200, 20) } } };
         Host(row, width: 600);
-X
+        Assert.Equal(200, capped.Bounds.Width); // the leaf can't go below its 200, so the capped control takes the other 200
         row.InvalidateMeasure();
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(200, capped.Bounds.Width);
