@@ -57,7 +57,7 @@ internal static class ReactorNames
             // Record.Member, or Factory.parameter.
             var owner = n[..dot].Split('.')[^1];
             var member = n[(dot + 1)..];
-            foreach (var m in tables.Renames.Members.Where(m => m.Record == owner && m.Reactor == member)) hits.Add(Member(m, tables));
+            foreach (var m in tables.Renames.Members.Where(m => m.Record == owner && Names(m, member))) hits.Add(Member(m, tables));
             // Reactor's factory name or Isotope's: the table names parameters by Isotope's factory (NumberBox.header is NumericUpDown's).
             var isotopeFactory = tables.Renames.Factories.FirstOrDefault(f => f.Reactor == owner && f.Applied && f.Avalonia is not null)?.Avalonia;
             foreach (var p in tables.Renames.Parameters.Where(p => (p.Factory == owner || p.Factory == isotopeFactory) && p.Reactor == member)) hits.Add(Parameter(p));
@@ -80,10 +80,18 @@ internal static class ReactorNames
         foreach (var f in tables.Renames.Factories.Where(e => e.Reactor == n)) hits.Add(Name("Factory", f));
         foreach (var mod in tables.Renames.Modifiers.Where(e => e.Reactor == n)) hits.Add(Name("Modifier", mod));
         if (tables.Controls.Factories.TryGetValue(n, out var c)) hits.Add(Control(c));
-        foreach (var m in tables.Renames.Members.Where(m => m.Reactor == n)) hits.Add(Member(m, tables));
+        // Distinct: ListViewElement's isotope-only entry is ListBoxElement's member, as ListBoxElement's own entry is.
+        foreach (var line in tables.Renames.Members.Where(m => Names(m, n)).Select(m => Member(m, tables)).Distinct()) hits.Add(line);
         foreach (var p in tables.Renames.Parameters.Where(p => p.Reactor == n)) hits.Add(Parameter(p));
         return hits;
     }
+
+    /// <summary>
+    /// Whether a member entry answers <paramref name="name"/>: by its Reactor name, or by its own name for an Isotope-only
+    /// member, which Reactor never had (MountAllItems, #120).
+    /// </summary>
+    static bool Names(MemberEntry m, string name) =>
+        m.Kind == "isotope-only" ? m.Avalonia.Contains(name) : m.Reactor == name;
 
     /// <summary>A Reactor element record the tables know (by its Reactor name), renamed or not.</summary>
     static bool IsRecord(string name, MigrationTables tables) =>
@@ -203,6 +211,7 @@ internal static class ReactorNames
             "rename" => $"Member: `{m.Record}.{m.Reactor}` is {avalonia} in Isotope.{note}",
             "shape" => $"Member: `{m.Record}.{m.Reactor}` changed shape: it is {avalonia} in Isotope.{note}",
             "removed" => $"Member: `{m.Record}.{m.Reactor}` has no counterpart in Isotope.{note}",
+            "isotope-only" => $"Member: {avalonia} is Isotope's own: neither Reactor nor Avalonia has it.{note}",
             _ => $"Member: `{m.Record}.{m.Reactor}` keeps Reactor's name ({avalonia}).{note}",
         };
     }

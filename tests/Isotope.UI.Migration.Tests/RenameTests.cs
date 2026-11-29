@@ -282,6 +282,38 @@ public class RenameTests
     }
 
     [Fact]
+    public void Isotope_only_members_are_not_reported()
+    {
+        // MountAllItems (#120) is Isotope's own: Reactor never had it, so there is nothing to rewrite.
+        const string code = Usings + """
+            static class C
+            {
+                public static Element[] Render() =>
+                [
+                    ListBox(new[] { "a" }).MountAllItems(),
+                    ListBox(new[] { "a" }) with { MountAllItems = true },
+                    new ListBoxElement(new object[] { "a" }) { MountAllItems = true },
+                ];
+            }
+            """;
+        Assert.Contains(MigrationTables.Default.Renames.Members, m => m.Kind == "isotope-only" && m.Avalonia.SequenceEqual(["MountAllItems"]));
+        Assert.Empty(Migrate.Errors(code));
+        Assert.Empty(Migrate.Analyze(code));
+    }
+
+    [Theory]
+    // A removed member with no Reactor name, and an isotope-only one with one: either would let a Reactor name slip
+    // past the analyzer.
+    [InlineData("\"reactor\": \"Header\", \"avalonia\": null, \"kind\": \"removed\"", "\"reactor\": null, \"avalonia\": null, \"kind\": \"removed\"")]
+    [InlineData("\"reactor\": null, \"avalonia\": \"MountAllItems\", \"kind\": \"isotope-only\"", "\"reactor\": \"MountAllItems\", \"avalonia\": \"MountAllItems\", \"kind\": \"isotope-only\"")]
+    public void Only_an_isotope_only_member_has_no_reactor_name(string entry, string broken)
+    {
+        var table = MigrationTables.Resource("renames.json");
+        Assert.Contains(entry, table);
+        Assert.Throws<FormatException>(() => RenameTable.Parse(table.Replace(entry, broken)));
+    }
+
+    [Fact]
     public void Renamed_factory_parameters_take_Avalonia_names()
     {
         const string reactor = Usings + """

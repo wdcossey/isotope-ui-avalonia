@@ -189,7 +189,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   1 (one per contrast switch), and checks that the bound tokens follow before the host's render runs; the test of a change between a render
   and a hook's subscription lets the host's first read pass before the change; and the test that `UseHighContrast`
   follows the preference turns the host's watch off (`WatchesContrast`, tests only), so the hook must do it alone.
-- **Not followed, for the developer to confirm:** upstream's #660 renders every host on every theme change and every
+- **Not followed (the developer confirmed, 2026-11-29):** upstream's #660 renders every host on every theme change and every
   change of the colour values. Here the hooks (`UseIsDarkTheme`, `UseHighContrast`…) re-render what reads them and the
   bound tokens follow on their own; only a contrast switch, which no hook covers for `ThemeRef.Resolve`, renders all.
 - **Tests:** library 1,440 → 1,446 (a switch before a host that rendered is first shown; a switch while out of the tree; an event's stale values; a memoized component's resolved brush follows a switch both ways, with one render each; a change
@@ -214,9 +214,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   After the pass, the list box is mounted
   and no boundary is on the stack, as for a lazy item: one that throws gets the in-tree fallback; once mounted, its
   errors go to the nearest boundary. A flag skips the walk until a new item arrives.
-- **Name:** `MountAllItems` is Isotope's own; Avalonia's list box has no such member, so it is a "kept" entry in
-  `tools/naming/renames.json` (the table has no kind for a member Reactor never had), and the developer is asked to
-  confirm the name.
+- **Name:** `MountAllItems` is Isotope's own; Avalonia's list box has no such member. The developer kept the name
+  (2026-11-29), and the rename table gained an `isotope-only` kind for a member Reactor never had (`reactor` null),
+  which the migration leaves alone; it was a "kept" entry until then.
 - **Tests:** library 1,435 → 1,440: every item's effect runs before any is shown and a container shows the control mounted
   for it; items that arrive later are mounted, turning it on mounts the rest and off unmounts nothing; turned on with the
   same items array; an item that throws shows the fallback; a failed boundary tears each item down once. Each was turned
@@ -239,8 +239,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   can't give. A template whose presenter has another name doesn't show them.
 - **Cost, measured:** 500 shown buttons (headless, mount, layout and render, 3 rounds of each): the brushes 265–351 ms,
   the class 193–245 ms, plain buttons 217–243 ms (leaving out plain's first round, 618 ms, the JIT warm-up). Each brushes button has its own small `Styles`.
-- **Decided here, for the developer to confirm:** the setting lives both per button and app-wide, and the default stays
-  the class (current behaviour).
+- **Decided (the developer confirmed, 2026-11-29):** the setting lives both per button and app-wide, and the default
+  stays the class (current behaviour). The app-wide setting can go if no other app-wide setting joins it, or if it
+  later looks out of place.
 - **Tests:** library 1,427 → 1,435 (headless, under the Fluent theme: each state's brush, the theme variant, swapping the
   looks, a resource refresh, an element's own background under both looks, a look named before, the app-wide default
   and changing it under a memoized component); 9 deliberate breaks each turned a test red. Not run under another theme:
