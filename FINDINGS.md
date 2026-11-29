@@ -158,8 +158,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   properties); they now record what they add (`AddedDecorations`), and the reconciler builds the decorations at mount.
   Setting `TextDecorations` after them (the modifier or a `with`) replaces what they added, as before; the element's
   `TextDecorations` member no longer shows what they added.
-- **Measured:** in a fresh load context, on a plain thread, every public factory and every element modifier (100
-  elements, made-up arguments) registered 232 properties before and 0 after. Registering every wrapped control at
+- **Measured:** in a fresh load context, on a plain thread, every public factory (105 elements, made-up
+  arguments) and every element modifier, on one element of each type it takes, registered 232 properties before and 0
+  after; the test fails on any call the sweep can't make. Registering every wrapped control at
   start-up instead (the issue's other option) cost 190–200 ms (35 descriptors, 7 fresh contexts on Linux, JIT
   included); the lazy descriptor moves the same work to each control's first mount, so it adds nothing.
 - **Not covered:** Avalonia objects an app makes itself (a brush, a decoration collection, a control) follow Avalonia's
@@ -167,7 +168,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `SolidColorBrush` and a decoration made in a task didn't throw). The guide says so. The library tests still run one
   at a time (#105): a plain test that makes a control still binds a dispatcher.
 - **Tests:** library 1,422 → 1,425 (2 in `OffThreadElementTests`, which load Avalonia afresh in a collectible load context,
-  and 1 rich text); 5 deliberate breaks each turned a new test red.
+  and 1 rich text); 7 deliberate breaks each turned a new test red.
 
 ## Upstream sync 561c5573 → 93ecabb7 (issue #124, 2026-11-28)
 
