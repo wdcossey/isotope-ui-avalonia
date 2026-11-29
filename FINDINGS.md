@@ -165,9 +165,35 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Not followed, for the developer to confirm:** upstream's #660 renders every host on every theme change and every
   change of the colour values. Here the hooks (`UseIsDarkTheme`, `UseHighContrast`…) re-render what reads them and the
   bound tokens follow on their own; only a contrast switch, which no hook covers for `ThemeRef.Resolve`, renders all.
-- **Tests:** library 1,435 → 1,440 (a switch while out of the tree; an event's stale values; a memoized component's resolved brush follows a switch both ways, with one render each; a change
+- **Tests:** library 1,440 → 1,445 (a switch while out of the tree; an event's stale values; a memoized component's resolved brush follows a switch both ways, with one render each; a change
   that keeps the contrast renders nothing; the host watches only while in a visual tree and stops when disposed); 6
   deliberate breaks each turned tests red.
+
+## A list box that mounts every item (issue #120, 2026-11-29)
+
+- **What landed:** `.MountAllItems()` (the record's `MountAllItems`) mounts every element item of a list box once its
+  render is over, before it is shown, and each new item after the render that adds it; lazy stays the default (the
+  developer's decision, 2026-11-28). A container Avalonia realises later shows the control mounted for its item; an item
+  already shown keeps its control when the setting is turned on. Turning it off mounts nothing more and unmounts nothing.
+- **For:** items that must exist before they are shown, such as a component whose effect starts work or registers
+  something. Each item then costs its controls and its render up front (before #102, 10,000 rows took 0.33 to 0.52 s
+  headless), so the guide says to keep the default for long lists.
+- **Mounted as a realised item is, after the pass:** a dispatcher job, queued once per render, mounts the items in a
+  realization frame from the providers the list was rendered under, if the list still holds them. Mounting them inside
+  the pass was tried and reviewed twice: as the pass's children, a failed pass's rollback might reach them (read, not
+  reproduced); in a realization frame inside the pass, a propagated exception could lose its marker when the frame
+  closed, and items could leak if the list box's own mount failed after them (measured: mounted in the pass, the items
+  a render added were mounted, their effects running, though that render failed its boundary and the list was gone).
+  After the pass, the list box is mounted
+  and no boundary is on the stack, as for a lazy item: one that throws gets the in-tree fallback; once mounted, its
+  errors go to the nearest boundary. A flag skips the walk until a new item arrives.
+- **Name:** `MountAllItems` is Isotope's own; Avalonia's list box has no such member, so it is a "kept" entry in
+  `tools/naming/renames.json` (the table has no kind for a member Reactor never had), and the developer is asked to
+  confirm the name.
+- **Tests:** library 1,435 → 1,440: every item's effect runs before any is shown and a container shows the control mounted
+  for it; items that arrive later are mounted, turning it on mounts the rest and off unmounts nothing; turned on with the
+  same items array; an item that throws shows the fallback; a failed boundary tears each item down once. Each was turned
+  red by a deliberate break (6 breaks).
 
 ## AccentButton's look under any theme (issue #119, 2026-11-29)
 

@@ -300,7 +300,7 @@ public static Element People(RenderContext ctx, IReadOnlyList<Person> people)
 Every item's element is built on each render, but an element is mounted only when Avalonia first shows its item
 (realises a container for it), from the item's latest element. From then on it is reconciled by key as above, and it
 stays mounted while it is scrolled out of view, keeping its controls and a component's state, until it leaves the items
-or the list box goes: scrolling never loses state, and an item never shown is never mounted. 10,000 element rows realise 8
+or the list box goes: scrolling never loses state, and by default an item never shown is never mounted. 10,000 element rows realise 8
 containers in a 300-high list and mount in 14 to 36 ms headless (three invocations of `ListBoxMeasurements`, three runs
 each; 0.33 to 0.52 s when every item was mounted), and an item mounted while the list is laid out reads the context values
 the list box was rendered under. A keyed reorder moves the items, so nothing remounts, but Avalonia recycles a moved
@@ -310,6 +310,12 @@ its errors go to the nearest boundary, as any control's do, so put a boundary in
 Avalonia list box's own `Items` and `SelectedItem` hold Isotope's item slots, not the item controls: read the indexes
 or the typed callbacks instead. The selection follows its items when they move, and `OnSelectedIndexChanged` and `OnSelectionChanged`
 report the new indexes; a removed item's selection is reported as gone (-1).
+
+For items that must exist before they are shown (a component whose effect starts work or registers something, even for
+an item scrolled out of view), `.MountAllItems()` mounts every element item once the list's render is over, before the
+list is shown, and each new item after the render that adds it; a container shows the control mounted for its item. Each item then costs its controls and its render up
+front, so keep the default for long lists. An item is mounted as one shown is: one that throws gets the in-tree fallback
+in its place, and once mounted its errors go to the nearest boundary.
 
 > **Coming from Reactor?** `ListView` is `ListBox`, and `ListView<T>` is `ListBox<T>` (the migration renames both, and
 > its `viewBuilder` is `itemTemplate`). `ListViewSelectionMode.Extended` is `SelectionMode.Multiple`,
