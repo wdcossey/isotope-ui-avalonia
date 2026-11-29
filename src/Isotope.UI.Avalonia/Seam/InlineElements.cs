@@ -46,10 +46,17 @@ public abstract record InlineElement : Element
     public double? LetterSpacing { get; init; }
 
     /// <summary>
-    /// Decorations (underline, overline, strikethrough…), set with <c>.TextDecorations(...)</c>. <c>.Underline()</c> and
-    /// <c>.Strikethrough()</c> add theirs to these when the inline is mounted, so they don't show here.
+    /// Decorations (underline, overline, strikethrough…), set with <c>.TextDecorations(...)</c>. Setting it replaces what
+    /// <c>.Underline()</c> and <c>.Strikethrough()</c> added before; those add theirs to it when the inline is mounted, so
+    /// they don't show here.
     /// </summary>
-    public TextDecorationCollection? TextDecorations { get; init; }
+    public TextDecorationCollection? TextDecorations
+    {
+        get => _textDecorations;
+        init { _textDecorations = value; AddedDecorations = AddedDecorations.None; }
+    }
+
+    private readonly TextDecorationCollection? _textDecorations;
 
     /// <summary>
     /// What <c>.Underline()</c> and <c>.Strikethrough()</c> added, in order. They don't build Avalonia's decorations

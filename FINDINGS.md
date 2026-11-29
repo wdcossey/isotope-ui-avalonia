@@ -156,12 +156,12 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   transform rules (`gen-lazy-descriptor-open`/`-close`) put it in a nested holder class with a static constructor,
   read through a `Descriptor` property. `.Underline()` and `.Strikethrough()` made Avalonia `TextDecoration`s (9 more
   properties); they now record what they add (`AddedDecorations`), and the reconciler builds the decorations at mount.
-  `.TextDecorations(...)` after them replaces what they added, as before; the element's `TextDecorations` member no
-  longer shows what they added.
+  Setting `TextDecorations` after them (the modifier or a `with`) replaces what they added, as before; the element's
+  `TextDecorations` member no longer shows what they added.
 - **Measured:** in a fresh load context, on a plain thread, every public factory and every element modifier (100
   elements, made-up arguments) registered 232 properties before and 0 after. Registering every wrapped control at
-  start-up instead (the issue's other option) cost 190–200 ms (35 descriptors, 7 fresh contexts on the Linux container,
-  JIT included); the lazy descriptor moves the same work to each control's first mount, so it adds nothing.
+  start-up instead (the issue's other option) cost 190–200 ms (35 descriptors, 7 fresh contexts on Linux, JIT
+  included); the lazy descriptor moves the same work to each control's first mount, so it adds nothing.
 - **Not covered:** Avalonia objects an app makes itself (a brush, a decoration collection, a control) follow Avalonia's
   rule: the first of a type registers its properties. Avalonia 12 lets an unattached one be made off the UI thread (a
   `SolidColorBrush` and a decoration made in a task didn't throw). The guide says so. The library tests still run one

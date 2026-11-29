@@ -5,8 +5,10 @@ namespace Isotope.UI;
 
 // Rich text (#65): upstream's rich text modifiers (src/Reactor/Elements/ElementExtensions.cs, "RichTextBlock sugar" and
 // "Rich text paragraph / inline sugar"), with Avalonia's names and value types. An inline's FontSize, FontWeight,
-// FontFamily, Foreground and Background are the element-wide modifiers, which set its members. Upstream's IsBold, IsItalic
-// and IsStrikethrough are FontWeight, FontStyle and TextDecorations here, which .Bold(), .Italic() and .Strikethrough() set.
+// FontFamily, Foreground and Background are the element-wide modifiers, which set its members. Upstream's IsBold and
+// IsItalic are FontWeight and FontStyle here, which .Bold() and .Italic() set. Its IsStrikethrough is Avalonia's
+// TextDecorations: .Strikethrough() and .Underline() record what they add, and the reconciler builds the decorations
+// when the inline is mounted, on the UI thread (#112).
 
 public static partial class ElementExtensions
 {
@@ -41,7 +43,7 @@ public static partial class ElementExtensions
 
     /// <summary>Decorations, replacing any it has: <c>.TextDecorations(Avalonia.Media.TextDecorations.Overline)</c>.</summary>
     public static T TextDecorations<T>(this T el, TextDecorationCollection decorations) where T : InlineElement =>
-        el with { TextDecorations = decorations, AddedDecorations = AddedDecorations.None };
+        el with { TextDecorations = decorations }; // which also replaces what was added
 
     public static T BaselineAlignment<T>(this T el, BaselineAlignment alignment) where T : InlineElement =>
         el with { BaselineAlignment = alignment };

@@ -18,9 +18,12 @@ public sealed class OffThreadElementTests
     [Fact]
     public void Factories_and_modifiers_called_off_the_UI_thread_register_no_Avalonia_properties()
     {
-        var (report, made, registered) = InFreshAvalonia<(string, int, int)>(nameof(Fresh.CallEveryFactoryAndModifier));
+        var (report, threw, made, registered) = InFreshAvalonia<(string, string[], int, int)>(nameof(Fresh.CallEveryFactoryAndModifier));
         Assert.True(made >= 90, $"only {made} elements were made, so the sweep doesn't cover the factories\n{report}");
         Assert.True(registered == 0, $"{registered} Avalonia properties were registered\n{report}");
+        // A call that throws on the made-up arguments never reaches what it would register, so the sweep doesn't cover it.
+        // None does today: teach the sweep to call a new one (Make, StandIns), or list it in NotCovered with the reason.
+        Assert.Equal(NotCovered, threw);
     }
 
     [Fact]
@@ -31,6 +34,9 @@ public sealed class OffThreadElementTests
         // Reading the descriptor (as the first mount does, on the UI thread) registers the text block's properties.
         Assert.True(afterDescriptor > 50, $"{afterDescriptor} properties registered by TextBlockElement.Descriptor");
     }
+
+    // The factories and modifiers the sweep can't call, each with the reason; none today.
+    private static readonly string[] NotCovered = [];
 
     // Runs one of Fresh's methods on a new thread, in a fresh copy of Avalonia and the library.
     private static T InFreshAvalonia<T>(string method)
@@ -89,42 +95,61 @@ public sealed class OffThreadElementTests
         }
 
         /// <summary>
-        /// Calls every public factory, then every public modifier (an extension method on an element) on an element of
-        /// its type, with made-up arguments; a call that throws on them is skipped. Returns a line for each call that
-        /// registered properties, the elements made, and the properties registered in all.
+        /// Calls every public factory, then every public modifier (an extension method on an element) on one element of
+        /// each type it takes, with made-up arguments. Returns a line for each call that registered properties, the
+        /// methods that threw on every call (so never ran to the end), the elements made, and the properties registered.
         /// </summary>
-        public static (string, int, int) CallEveryFactoryAndModifier()
+        public static (string, string[], int, int) CallEveryFactoryAndModifier()
         {
             if (AssemblyLoadContext.GetLoadContext(typeof(global::Avalonia.AvaloniaProperty).Assembly)?.Name != nameof(FreshContext))
                 throw new InvalidOperationException("not in the fresh context");
             var start = Registered();
             var report = new System.Text.StringBuilder();
             var made = new List<Element>();
-            void Call(MethodInfo method, bool modifier)
+            var threw = new SortedSet<string>(StringComparer.Ordinal);
+            string Name(MethodInfo m) => $"{m.DeclaringType!.Name}.{m.Name}({string.Join(", ", m.GetParameters().Select(p => p.ParameterType.Name))})";
+            // Calls the method once; false when it threw.
+            bool Call(MethodInfo method, Element? receiver)
             {
                 var before = Registered();
+                var ran = true;
                 try
                 {
-                    var m = method.IsGenericMethodDefinition ? method.MakeGenericMethod(method.GetGenericArguments().Select(TypeFor).ToArray()) : method;
-                    var ps = m.GetParameters();
-                    var args = ps.Select((p, i) => modifier && i == 0 ? made.FirstOrDefault(p.ParameterType.IsInstanceOfType) : Arg(p)).ToArray();
-                    if (modifier && args[0] is null) return;
-                    if (m.Invoke(null, args) is Element e && !modifier) made.Add(e);
+                    var m = method.IsGenericMethodDefinition ? Closed(method, receiver) : method;
+                    var args = m.GetParameters().Select((p, i) => receiver is not null && i == 0 ? receiver : Arg(p)).ToArray();
+                    if (m.Invoke(null, args) is Element e && receiver is null) made.Add(e);
                 }
-                catch (Exception e) when (e is TargetInvocationException or ArgumentException or InvalidOperationException) { }
-                if (Registered() != before)
-                    report.AppendLine($"{method.DeclaringType!.Name}.{method.Name}({string.Join(", ", method.GetParameters().Select(p => p.ParameterType.Name))}) registered {Registered() - before}");
+                catch (Exception e) when (e is TargetInvocationException or ArgumentException or InvalidOperationException) { ran = false; }
+                if (Registered() != before) report.AppendLine($"{Name(method)} registered {Registered() - before}");
+                return ran;
             }
             var library = typeof(Factories).Assembly;
             foreach (var f in typeof(Factories).GetMethods(BindingFlags.Public | BindingFlags.Static).OrderBy(m => m.Name).ThenBy(m => m.GetParameters().Length))
-                Call(f, modifier: false);
+                if (!Call(f, null)) threw.Add(Name(f));
             var modifiers = library.GetExportedTypes()
                 .Where(t => t is { IsAbstract: true, IsSealed: true })
                 .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static))
                 .Where(m => m.IsDefined(typeof(ExtensionAttribute), false) && ReceivesAnElement(m))
                 .OrderBy(m => m.DeclaringType!.Name).ThenBy(m => m.Name).ThenBy(m => m.GetParameters().Length);
-            foreach (var m in modifiers) Call(m, modifier: true);
-            return (report.ToString(), made.Count, Registered() - start);
+            // One element of each type made, so a modifier that branches on the element's type runs each branch.
+            var kinds = made.GroupBy(e => e.GetType()).Select(g => g.First()).ToArray();
+            foreach (var m in modifiers)
+            {
+                var receivers = kinds.Where(e => Accepts(m, e)).ToArray();
+                if (receivers.Length == 0) { threw.Add(Name(m) + " (no element of its type)"); continue; }
+                var ranOnce = false;
+                foreach (var r in receivers) ranOnce |= Call(m, r);
+                if (!ranOnce) threw.Add(Name(m));
+            }
+            return (report.ToString(), threw.ToArray(), made.Count, Registered() - start);
+        }
+
+        // Whether the modifier takes the element as its receiver (for a generic receiver, as its type argument).
+        private static bool Accepts(MethodInfo m, Element e)
+        {
+            var receiver = m.GetParameters()[0].ParameterType;
+            if (!receiver.IsGenericParameter) return receiver.IsInstanceOfType(e);
+            return receiver.GetGenericParameterConstraints().All(c => c.IsAssignableFrom(e.GetType()));
         }
 
         private static bool ReceivesAnElement(MethodInfo m)
@@ -134,10 +159,42 @@ public sealed class OffThreadElementTests
             return typeof(Element).IsAssignableFrom(receiver);
         }
 
-        // A type argument: the constraint's class (an element type), else a string, or an int for a struct.
-        private static Type TypeFor(Type parameter) =>
-            parameter.GetGenericParameterConstraints().FirstOrDefault(c => !c.IsInterface)
-            ?? (parameter.GenericParameterAttributes.HasFlag(GenericParameterAttributes.NotNullableValueTypeConstraint) ? typeof(int) : typeof(string));
+        // The generic method closed over the receiver's type (for a modifier's receiver) and, for each other type parameter,
+        // the first of a few stand-ins its constraints accept.
+        private static MethodInfo Closed(MethodInfo method, Element? receiver)
+        {
+            var receiverType = receiver is null ? null : method.GetParameters()[0].ParameterType;
+            var parameters = method.GetGenericArguments();
+            var choices = parameters.Select(g => g == receiverType ? [receiver!.GetType()] : StandIns).ToArray();
+            foreach (var combination in Combinations(choices))
+            {
+                try { return method.MakeGenericMethod(combination); }
+                catch (ArgumentException) { } // a constraint isn't met
+            }
+            throw new ArgumentException($"no stand-in types meet {method.Name}'s constraints");
+        }
+
+        private static IEnumerable<Type[]> Combinations(Type[][] choices) => choices.Length == 0
+            ? [[]]
+            : from first in choices[0] from rest in Combinations(choices[1..]) select (Type[])[first, .. rest];
+
+        private static readonly Type[] StandIns =
+            [typeof(string), typeof(int), typeof(Keyed), typeof(Plain), typeof(WithProps), typeof(Element)];
+
+        public sealed record Keyed(string Key) : IReactorKeyed
+        {
+            public Keyed() : this("k") { }
+        }
+
+        public sealed class Plain : Component
+        {
+            public override Element Render() => new TextBlockElement("a");
+        }
+
+        public sealed class WithProps : Component<string>
+        {
+            public override Element Render() => new TextBlockElement(Props);
+        }
 
         private static object? Arg(ParameterInfo p) =>
             p.HasDefaultValue && !(p.ParameterType == typeof(string) && p.DefaultValue is null) ? (p.DefaultValue is DBNull ? null : p.DefaultValue) : Make(p.ParameterType, 0);

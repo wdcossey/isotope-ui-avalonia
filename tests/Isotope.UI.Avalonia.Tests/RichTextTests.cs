@@ -404,10 +404,12 @@ public sealed class RichTextTests
     public void Underline_adds_to_set_decorations_and_TextDecorations_replaces_what_was_added()
     {
         // .Underline() and .Strikethrough() add theirs when the inline is mounted (#112): to the decorations set before
-        // them, while .TextDecorations(...) after them replaces them.
+        // them, while setting TextDecorations after them (the modifier or a with) replaces them.
         var run = (Run)InlinesOf(new TestHost(() => TextBlock(Run("a").TextDecorations(TextDecorations.Overline).Underline())))[0];
         Assert.Equal([TextDecorationLocation.Overline, TextDecorationLocation.Underline], run.TextDecorations!.Select(d => d.Location));
         run = (Run)InlinesOf(new TestHost(() => TextBlock(Run("a").Underline().TextDecorations(TextDecorations.Overline))))[0];
+        Assert.Equal([TextDecorationLocation.Overline], run.TextDecorations!.Select(d => d.Location));
+        run = (Run)InlinesOf(new TestHost(() => TextBlock(Run("a").Underline() with { TextDecorations = TextDecorations.Overline })))[0];
         Assert.Equal([TextDecorationLocation.Overline], run.TextDecorations!.Select(d => d.Location));
         run = (Run)InlinesOf(new TestHost(() => TextBlock(Run("a").Strikethrough().Underline())))[0];
         Assert.Equal([TextDecorationLocation.Strikethrough, TextDecorationLocation.Underline], run.TextDecorations!.Select(d => d.Location));
