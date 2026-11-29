@@ -156,10 +156,15 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   added to the button (marked by a class, so a button inside it isn't reached) point the template's
   `PART_ContentPresenter` at them for `:pointerover`, `:pressed` and `:disabled`, and win over the theme's own button
   styles, being nearer the button. A template whose presenter has another name keeps the normal brushes in every state.
+- **An element's own background, measured:** with the brushes, a brush the element sets (`.Background(Brushes.Red)`)
+  wins at rest, but a token it binds (`.Background(Theme.CardBackground)`, style priority) is covered by the accent; the
+  Fluent class covers both (it sets its template's presenter). The border is clear in every state: WinUI's elevation
+  border is a gradient, which the colour tokens can't give.
 - **Decided here, for the developer to confirm:** the setting lives both per button and app-wide, and the default stays
   the class (current behaviour).
-- **Tests:** library 1,427 → 1,431 (headless, under the Fluent theme: each state's brush, the theme variant, swapping the
-  looks, the app-wide default); 5 deliberate breaks each turned a test red. Not run under another theme: the tests' app
+- **Tests:** library 1,427 → 1,434 (headless, under the Fluent theme: each state's brush, the theme variant, swapping the
+  looks, a resource refresh, an element's own background, a look named before, the app-wide default); 5 deliberate
+  breaks each turned a test red. Not run under another theme: the tests' app
   has only the Fluent theme.
 
 ## The monochrome bitmap icon's edges (issue #98, 2026-11-29)

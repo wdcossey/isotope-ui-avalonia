@@ -61,7 +61,8 @@ public partial record ButtonElement(object? Content, Action? OnClick = null) : E
             .OneWayCommand(static e => e.Command, static e => e.OnClick is not null)
             // #115: upstream's AccentButton, as the Fluent theme's accent class, or (#119) the accent brushes set on the button.
             .OneWay<bool>(get: static e => e.Accent == AccentButtonLook.ThemeClass, set: static (c, on) => c.Classes.Set(AccentClass, on))
-            .OneWay<bool>(get: static e => e.Accent == AccentButtonLook.Brushes, set: static (c, on) => AccentButtonBrushes.Set(c, on));
+            .OneWay<bool>(get: static e => e.Accent == AccentButtonLook.Brushes, set: static (c, on) => AccentButtonBrushes.Set(c, on))
+            .Imperative(mount: static (_, _) => { }, update: static (c, _, _) => AccentButtonBrushes.Refresh(c));
 }
 
 /// <summary>Children stacked in one direction, as an Avalonia <see cref="Avalonia.Controls.StackPanel"/>.</summary>

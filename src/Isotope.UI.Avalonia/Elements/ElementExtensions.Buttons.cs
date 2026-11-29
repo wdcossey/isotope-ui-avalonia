@@ -10,16 +10,21 @@ public static partial class ElementExtensions
 {
     /// <summary>
     /// The button in the accent colour, for the main action of a view: <c>Button("Save", onSave).AccentButton()</c>. It
-    /// has the look <see cref="ReactorApp.AccentButtonLook"/> chooses: by default the Fluent theme's <c>accent</c> style
-    /// class (another theme may not style it).
+    /// has the look <see cref="ReactorApp.AccentButtonLook"/> chooses (unless one was named before): by default the Fluent
+    /// theme's <c>accent</c> style class (another theme may not style it).
     /// </summary>
-    public static ButtonElement AccentButton(this ButtonElement el) => el.AccentButton(ReactorApp.AccentButtonLook);
+    public static ButtonElement AccentButton(this ButtonElement el) =>
+        el.Accent is not null ? el : el.AccentButton(ReactorApp.AccentButtonLook); // a look already named stays
 
     /// <summary>
     /// The button in the accent colour, with the <paramref name="look"/> given (#119): the theme's <c>accent</c> class, or
     /// the accent brushes set on the button itself, which show under any theme:
     /// <c>Button("Save", onSave).AccentButton(AccentButtonLook.Brushes)</c>.
     /// </summary>
-    public static ButtonElement AccentButton(this ButtonElement el, AccentButtonLook look) =>
-        el.Accent == look ? el : el with { Accent = look };
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="look"/> isn't one of the looks.</exception>
+    public static ButtonElement AccentButton(this ButtonElement el, AccentButtonLook look)
+    {
+        if (!Enum.IsDefined(look)) throw new ArgumentOutOfRangeException(nameof(look), look, "Not an AccentButtonLook.");
+        return el.Accent == look ? el : el with { Accent = look };
+    }
 }

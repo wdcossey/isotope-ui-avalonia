@@ -34,7 +34,14 @@ public static class ReactorApp
     /// for an app under another theme (<see cref="Isotope.UI.AccentButtonLook.Brushes"/>). Read when the element is built,
     /// so set it before the first render.
     /// </summary>
-    public static AccentButtonLook AccentButtonLook { get; set; } = AccentButtonLook.ThemeClass;
+    /// <exception cref="ArgumentOutOfRangeException">The value isn't one of the looks.</exception>
+    public static AccentButtonLook AccentButtonLook
+    {
+        get => s_accentButtonLook;
+        set => s_accentButtonLook = Enum.IsDefined(value) ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "Not an AccentButtonLook.");
+    }
+
+    private static AccentButtonLook s_accentButtonLook = AccentButtonLook.ThemeClass;
 
     /// <summary>The render-error handler of every host that has none of its own (<see cref="ReactorHostControl.RenderErrorHandler"/>).</summary>
     public static RenderErrorHandler? DefaultRenderErrorHandler

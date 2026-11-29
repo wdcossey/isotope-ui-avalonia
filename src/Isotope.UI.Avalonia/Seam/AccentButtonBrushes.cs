@@ -15,8 +15,13 @@ namespace Isotope.UI.Core;
 // presenter isn't named PART_ContentPresenter (Avalonia's themes name it so) shows the normal brushes in every state.
 internal static class AccentButtonBrushes
 {
-    /// <summary>The class that marks a button with these brushes, so the styles reach it and not a button inside it.</summary>
-    internal const string Class = "isotope-accent-brushes";
+    /// <summary>
+    /// The start of the class that marks a button with these brushes. Each button's is its own (a number after it), so its
+    /// styles reach it and not a button inside it, an accent one included.
+    /// </summary>
+    internal const string ClassPrefix = "isotope-accent-brushes-";
+
+    private static long s_nextClass;
 
     private sealed class Owner;
 
@@ -33,6 +38,9 @@ internal static class AccentButtonBrushes
         [nameof(Holder.Foreground)] = new("TextOnAccentFillColorPrimaryBrush"),
         [nameof(Holder.PressedForeground)] = new("TextOnAccentFillColorSecondaryBrush"),
         [nameof(Holder.DisabledForeground)] = new("TextOnAccentFillColorDisabledBrush"),
+        // WinUI's border is a gradient (AccentControlElevationBorderBrush) at rest and pointer-over, and clear when pressed
+        // or disabled; the tokens are colours, so the border is clear in every state.
+        [nameof(Holder.BorderBrush)] = new("ControlFillColorTransparentBrush"),
     };
 
     /// <summary>Gives <paramref name="button"/> the accent brushes, or takes them away.</summary>
@@ -42,20 +50,29 @@ internal static class AccentButtonBrushes
         if (on == holder is not null) return;
         if (on)
         {
-            holder = new Holder();
+            holder = new Holder { Class = ClassPrefix + Interlocked.Increment(ref s_nextClass) };
             button.SetValue(HolderProperty, holder);
             Reconciler.ApplyThemeBindings(holder, button, s_tokens);
             holder.Styles = StylesFor(holder);
             button.Styles.Add(holder.Styles);
-            button.Classes.Add(Class);
+            button.Classes.Add(holder.Class);
         }
         else
         {
-            button.Classes.Remove(Class);
+            button.Classes.Remove(holder!.Class);
             button.Styles.Remove(holder!.Styles!);
             Reconciler.ReleaseThemeBindings(holder);
             button.ClearValue(HolderProperty);
         }
+    }
+
+    /// <summary>
+    /// Every update of the button: a resource-refresh pass (<c>Theme.NotifyResourcesChanged()</c>) resolves the tokens
+    /// again, as it does an element's own theme bindings, since nothing on the button may have changed.
+    /// </summary>
+    internal static void Refresh(Button button)
+    {
+        if (button.GetValue(HolderProperty) is { } holder) Reconciler.ApplyThemeBindings(holder, button, s_tokens);
     }
 
     /// <summary>Tests only: whether the button has the accent brushes.</summary>
@@ -63,7 +80,7 @@ internal static class AccentButtonBrushes
 
     private static Styles StylesFor(Holder holder)
     {
-        Selector Marked(Selector? x) => x.OfType<Button>().Class(Class);
+        Selector Marked(Selector? x) => x.OfType<Button>().Class(holder.Class);
         Selector Presenter(Selector? x, string state) =>
             Marked(x).Class(state).Template().OfType<ContentPresenter>().Name("PART_ContentPresenter");
         Setter Bound(AvaloniaProperty property, StyledProperty<IBrush?> source) => new(property, holder.GetObservable(source).ToBinding());
@@ -72,7 +89,7 @@ internal static class AccentButtonBrushes
             Setters =
             {
                 Bound(ContentPresenter.BackgroundProperty, background),
-                Bound(ContentPresenter.BorderBrushProperty, background),
+                Bound(ContentPresenter.BorderBrushProperty, Holder.BorderBrushProperty),
                 Bound(ContentPresenter.ForegroundProperty, foreground),
             },
         };
@@ -83,7 +100,7 @@ internal static class AccentButtonBrushes
                 Setters =
                 {
                     Bound(TemplatedControl.BackgroundProperty, Holder.BackgroundProperty),
-                    Bound(TemplatedControl.BorderBrushProperty, Holder.BackgroundProperty),
+                    Bound(TemplatedControl.BorderBrushProperty, Holder.BorderBrushProperty),
                     Bound(TemplatedControl.ForegroundProperty, Holder.ForegroundProperty),
                 },
             },
@@ -104,6 +121,7 @@ internal static class AccentButtonBrushes
         public static readonly StyledProperty<IBrush?> ForegroundProperty = AvaloniaProperty.Register<Holder, IBrush?>(nameof(Foreground));
         public static readonly StyledProperty<IBrush?> PressedForegroundProperty = AvaloniaProperty.Register<Holder, IBrush?>(nameof(PressedForeground));
         public static readonly StyledProperty<IBrush?> DisabledForegroundProperty = AvaloniaProperty.Register<Holder, IBrush?>(nameof(DisabledForeground));
+        public static readonly StyledProperty<IBrush?> BorderBrushProperty = AvaloniaProperty.Register<Holder, IBrush?>(nameof(BorderBrush));
 
         public IBrush? Background => GetValue(BackgroundProperty);
         public IBrush? PointerOverBackground => GetValue(PointerOverBackgroundProperty);
@@ -112,6 +130,10 @@ internal static class AccentButtonBrushes
         public IBrush? Foreground => GetValue(ForegroundProperty);
         public IBrush? PressedForeground => GetValue(PressedForegroundProperty);
         public IBrush? DisabledForeground => GetValue(DisabledForegroundProperty);
+        public IBrush? BorderBrush => GetValue(BorderBrushProperty);
+
+        /// <summary>The class that marks this holder's button.</summary>
+        public required string Class { get; init; }
 
         /// <summary>The styles this holder's button was given, to take away again.</summary>
         public Styles? Styles { get; set; }
