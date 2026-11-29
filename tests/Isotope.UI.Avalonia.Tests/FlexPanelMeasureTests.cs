@@ -163,11 +163,17 @@ public sealed class FlexPanelMeasureTests : IDisposable
         Assert.Equal(400, half.Bounds.Width);
     }
 
-    /// <summary>Reports 0 unconstrained and at most 300 when bounded.</summary>
-    private sealed class Capped : Control
+    [AvaloniaFact]
+    public void A_control_that_takes_a_share_of_its_offer_follows_a_narrower_one()
     {
-        protected override Size MeasureOverride(Size availableSize) =>
-            new(double.IsInfinity(availableSize.Width) ? 0 : Math.Min(availableSize.Width, 300), 20);
+        // At most 400 it takes 200; narrowed to 300, an offer between its size and its bound, it takes 150.
+        var half = new Half();
+        var tiles = new FlexPanel { Wrap = FlexWrap.Wrap, AlignItems = FlexAlign.Center, Children = { half } };
+        var window = Host(tiles);
+        Assert.Equal(200, half.Bounds.Width);
+        window.Width = 300;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(150, half.Bounds.Width);
     }
 
     [AvaloniaFact]
@@ -205,7 +211,10 @@ public sealed class FlexPanelMeasureTests : IDisposable
         Host(tiles);
         tiles.Width = 30;
         Dispatcher.UIThread.RunJobs();
+        // Offered the narrower row, not answered from its 40 at 400; its min-content is 40, so it overflows at 40, as
+        // CSS has it (and main's panel did).
         Assert.Contains(leaf.Constraints, c => c.Width == 30);
+        Assert.Equal(40, leaf.Bounds.Width);
     }
 
     [AvaloniaFact]
@@ -222,12 +231,12 @@ public sealed class FlexPanelMeasureTests : IDisposable
         row.InvalidateMeasure();
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(count, leaf.Constraints.Count);
-        // Stretched shorter, the slot is between the leaf's size and the slot it was measured at: still no measure.
+        // Stretched shorter or taller, the slot is neither the bound it was measured at nor its size: measured again (a
+        // control can take a share of what it is offered).
         row.Height = 30;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(new Size(60, 30), leaf.Bounds.Size);
-        Assert.Equal(count, leaf.Constraints.Count);
-        // Taller than that slot, a larger offer than the measure's: measured again (a control can grow with the offer).
+        Assert.Equal(new Size(60, 30), leaf.Constraints[^1]);
         row.Height = 70;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(new Size(60, 70), leaf.Bounds.Size);
