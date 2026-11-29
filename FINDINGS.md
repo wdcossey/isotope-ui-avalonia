@@ -145,6 +145,45 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## What is left of the naming and migration research (issue #13, 2026-11-29)
+
+- **Most of #13 was answered by later issues.** Its three questions, and where each was settled:
+  - *Which names differ?* The rename table (`tools/naming/renames.json`, #31, #46) is the list: 91 record members
+    (30 renamed, 28 changed shape, 23 kept, 8 removed, 2 Isotope's own), 49 factory parameters, 16 modifiers (13
+    renamed), 31 types (17 renamed) and 43 factories (10 renamed; 33 kept, such as Reactor's text styles, stacks, flex
+    and menu factories).
+  - *Both name sets, or one switch?* One switch before 1.0, with no aliases (#27 answer 1, 2026-11-24). The public API
+    takes Avalonia's names, and the migration tool (#33) rewrites Reactor's.
+  - *What does a migration need beyond names?* The samples gate (#71) measures it on every push. Upstream's 36 sample
+    projects (358 files) go from 13,699 compile errors to 2,838, and from 51 files that build to 113, with 943 migration
+    diagnostics left. Those are API Isotope lacks (below), not naming work.
+- **Shorthand names** (#27 answer 3: deferred) are the one question #13 still holds. Reactor's own code uses the
+  explicit names (calls by name in `upstream/samples`, counted with `grep`): `TextBlock` 1,346, `Border` 490, `Button`
+  487, `TextBox` 120. Its only short forms are ones Isotope already keeps: `VStack` 795, `HStack` 317, and the text
+  styles (`Caption` 224, `Heading` 46, `Body` 13). A shorthand would shorten no ported code. A second name for each
+  control would double what the guide, the MCP lookup and the migration's table must say.
+- **What the migration leaves, by count** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`,
+  main `8cba12a`, upstream 93ecabb7; the counts equal the baseline's):
+
+  | Diagnostic | Left | Commonest |
+  |---|---|---|
+  | ISOMIG013, a member Isotope lacks | 279 | `Resources` 14 and `SubtleButton` 14 on buttons, `IsClosable` 11, `Click` 9, `Ref` 8 |
+  | ISOMIG002, a Reactor namespace with no counterpart | 199 | `Charting` 159, `Advanced` 11, `Docking` 8 |
+  | ISOMIG011, a WinUI-only control | 176 | `TitleBar` 24, `AppBarButton` 20, `ContentDialog` 15, `NavItem` 12, `ProgressRing` 10, `InfoBar` 9, `PersonPicture` 8 |
+  | ISOMIG005, a WinUI type with no Avalonia counterpart | 121 | `DependencyProperty` 19, `Symbol` 18, `Application` 16, `ContentDialogButton` 11, `ScrollMode` 11 |
+  | ISOMIG012, a Reactor control not ported | 78 | `CommandHost` 7 |
+  | others (ISOMIG016, 010, 007, 015) | 90 | |
+
+  The largest single gap is Reactor's charting library: 159 namespace uses, and its two charting samples have 203 of
+  the diagnostics left between them.
+  Next come window chrome and dialogs (`TitleBar`, `ContentDialog` with its button enum: 50), then a command bar
+  (`AppBarButton` 20). The member gaps are spread thin: no name passes 14.
+- **Recommendation:** close #13. Add no shorthand names unless someone asks for them. If someone does, an opt-in static
+  class (`using static Isotope.UI.Shorthand;`) keeps the explicit names the default. Pick what remains of the
+  migration by count, as #43 and #115 did. In order: a dialog (`ContentDialog`, 26 with its buttons; Avalonia has no
+  core dialog, so it would be Isotope's own overlay or window), then `ProgressRing` (10, an indeterminate ring), then a
+  command bar. Charting is a library of its own, and belongs in a decision about scope rather than in a batch.
+
 ## FlexPanel's layout cost (issue #116, 2026-11-29)
 
 - **Method:** `FlexPanelMeasurements` (skipped unless `ISOTOPE_MEASURE` names an output file), net10.0 on Linux, headless,
