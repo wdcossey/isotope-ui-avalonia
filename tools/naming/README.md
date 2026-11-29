@@ -13,7 +13,8 @@ A member of an element record has Avalonia's name when it is one of these, on th
 - `On` plus a property plus `Changed`, for a value's callback (`OnSelectedIndexChanged`, `OnIsExpandedChanged`).
 
 The generator maps members by these names, so a record that follows the rule needs no `[WrapAlias]`. A member with no
-Avalonia counterpart keeps Reactor's name and gets a `kept` entry that says why. Factory parameters are the members'
+Avalonia counterpart keeps Reactor's name and gets a `kept` entry that says why; one that Isotope added, with no
+Reactor or Avalonia counterpart, gets an `isotope-only` entry. Factory parameters are the members'
 names in camel case (`text`, `onTextChanged`).
 
 Types, factories and modifiers follow Avalonia too (#46):
@@ -35,7 +36,7 @@ or the developer chose to keep it (`VStack` and `HStack`, Reactor's shortcuts fo
 | Section | Entry | Meaning |
 |---|---|---|
 | `records` | `"<record>": "<control>"` | Each element or data record (by Reactor's type name, also when an applied `types` entry gives it an Avalonia name: `TreeViewNodeData` is `TreeViewItemData` in the code) and the full name of the Avalonia type its members are named after. Every record with `[GenerateReactorDescriptor]` is listed, with the control in that attribute. |
-| `members` | `{ "record", "reactor", "avalonia", "kind", "note"? }` | A record member whose Reactor name or shape differs, or that keeps Reactor's name. |
+| `members` | `{ "record", "reactor", "avalonia", "kind", "note"? }` | A record member whose Reactor name or shape differs, that keeps Reactor's name, or that is Isotope's own. |
 | `parameters` | `{ "factory", "reactor", "avalonia", "position"?, "note"? }` | A factory parameter renamed, in every overload of that factory (`factory` is Isotope's name). `avalonia` null: the parameter has no counterpart, `note` says what to do instead, and `position` (its index) lets the migration find a positional argument too. |
 | `modifiers` | `{ "reactor", "avalonia", "target"?, "status", "note"? }` | An extension method on elements (`target`: the record it extends, when only one). |
 | `types` | `{ "reactor", "avalonia", "status", "note"? }` | A record or data type. |
@@ -43,7 +44,8 @@ or the developer chose to keep it (`VStack` and `HStack`, Reactor's shortcuts fo
 
 In `members`:
 
-- `record` is Reactor's record name, a key of `records`; `reactor` is Reactor's member name.
+- `record` is Reactor's record name, a key of `records`; `reactor` is Reactor's member name, or null for an
+  `isotope-only` member.
 - `avalonia` is the member's name here: a string, or an array when one member became several (`GridElement.Definition`
   is `ColumnDefinitions` and `RowDefinitions`), or null for a `removed` member.
 - `kind` is one of:
@@ -54,6 +56,9 @@ In `members`:
   - `kept`: no Avalonia counterpart, so the name stays (`avalonia` equals `reactor`); `note` says why.
   - `removed`: no counterpart and no member here (`avalonia` is null); `note` says what to do instead. A migration
     reports it (`TextBlockElement.IsTextSelectionEnabled`: use a `SelectableTextBlock`).
+  - `isotope-only`: a member Isotope added, which neither Reactor nor Avalonia has (`reactor` is null, `avalonia` is
+    its name); `note` says what it does. A migration has nothing to rewrite, so it leaves it alone
+    (`ListBoxElement.MountAllItems`, #120).
 
 `status` is one of:
 

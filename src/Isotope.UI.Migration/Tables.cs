@@ -69,7 +69,8 @@ internal sealed class RenameTable
             };
             t.Members.Add(new MemberEntry
             {
-                Record = Str(m, "record")!, Reactor = Str(m, "reactor")!, Avalonia = avalonia,
+                // An isotope-only member has no Reactor name (#120): "" matches no identifier, so the analyzer leaves it alone.
+                Record = Str(m, "record")!, Reactor = Str(m, "reactor") ?? "", Avalonia = avalonia,
                 Kind = Str(m, "kind")!, Note = Str(m, "note"),
             });
         }
