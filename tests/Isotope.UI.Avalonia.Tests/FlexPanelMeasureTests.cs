@@ -177,6 +177,32 @@ public sealed class FlexPanelMeasureTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_text_wider_than_the_row_has_its_min_content_measured_again()
+    {
+        // Its measure at the row is clamped to the row, so it can't show the text growing: a later layout (a sibling's
+        // change) measures it unconstrained again, and its slot follows the longer text.
+        var text = new TextBlock { Text = new string('w', 60) };
+        var sibling = new Leaf();
+        var tiles = new FlexPanel { Wrap = FlexWrap.Wrap, Children = { text, sibling } };
+        Host(tiles);
+        var before = text.Bounds.Width;
+        Assert.True(before > 400, before.ToString());
+        text.Text = new string('w', 90);
+        Dispatcher.UIThread.RunJobs();
+        sibling.Want = new Size(50, 20);
+        sibling.InvalidateMeasure();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(text.Bounds.Width > before * 1.4, $"{before} -> {text.Bounds.Width}");
+    }
+
+    /// <summary>Reports 0 unconstrained and at most 300 when bounded.</summary>
+    private sealed class Capped : Control
+    {
+        protected override Size MeasureOverride(Size availableSize) =>
+            new(double.IsInfinity(availableSize.Width) ? 0 : Math.Min(availableSize.Width, 300), 20);
+    }
+
+    [AvaloniaFact]
     public void A_min_content_comes_from_an_unconstrained_measure_on_every_pass()
     {
         // Its min-content is 0 (unconstrained), so a row narrower than its bounded 300 shrinks it, on a later pass as on

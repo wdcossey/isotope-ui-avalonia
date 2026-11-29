@@ -288,10 +288,12 @@ public class FlexPanel : Panel
     // its content grew, so the panel never heard of it (a longer text stayed cut off). So for a child whose content
     // can't get narrower and holds no FlexPanel (the probe's test, #15; a nested panel's size depends on the outer's
     // Yoga mode, #9), a measure this panel made answers again while the child shows no change (still measured at that
-    // constraint, with the same size), and only where it holds without assuming how the child answers other offers:
-    //   • an offer open on both axes (the probe): the size from the last unconstrained measure;
-    //   • otherwise, per axis: a bounded offer only from a bounded measure, between its size and its bound (a control
-    //     can take a bounded space whole and report 0 unconstrained, or grow with a larger offer, or take half of it);
+    // constraint, with the same size), and only where little is assumed about how the child answers other offers:
+    //   • an offer open on both axes (the probe): the size from the last unconstrained measure, while the last measure
+    //     wasn't clamped (a clamped size can't show that the unconstrained one moved);
+    //   • otherwise, per axis: a bounded offer only from a bounded measure, at its bound, or at the size it gave, below
+    //     the bound (Yoga's "exactly the width you asked for"; within a step of the pixel grid, which Yoga rounds to): a
+    //     control can take a bounded space whole and report 0 unconstrained, or take a share of what it is offered;
     //     an open offer from a measure that left the axis open, or from a bounded one whose size stayed below the bound
     //     (Yoga's "exactly this wide, as tall as you like": a control that fills a bounded height reports all of it, and
     //     is measured again).
@@ -312,8 +314,8 @@ public class FlexPanel : Panel
 
     private void MeasureChild(Control child, Size constraint)
     {
-        // The unconstrained size stays known while the child shows no change.
-        Size? unconstrained = Unchanged(child, out var before) ? before.Unconstrained : null;
+        // The unconstrained size stays known while the child shows no change, behind a measure that wasn't clamped.
+        Size? unconstrained = Unchanged(child, out var before) && Unclamped(before) ? before.Unconstrained : null;
         child.Measure(constraint);
         if (double.IsPositiveInfinity(constraint.Width) && double.IsPositiveInfinity(constraint.Height)) unconstrained = child.DesiredSize;
         _measured[child] = new Measured { Constraint = constraint, Size = child.DesiredSize, Unconstrained = unconstrained };
@@ -325,6 +327,14 @@ public class FlexPanel : Panel
         _measured.TryGetValue(child, out measured) && child.IsMeasureValid
         && LayoutInformation.GetPreviousMeasureConstraint(child) == measured.Constraint && child.DesiredSize == measured.Size;
 
+    private const double Slack = 0.01; // Yoga works in floats
+
+    // Below the bound on each bounded axis: a change in the child's size would show at that constraint.
+    private static bool Unclamped(Measured m) =>
+        Below(m.Constraint.Width, m.Size.Width) && Below(m.Constraint.Height, m.Size.Height);
+
+    private static bool Below(double bound, double size) => double.IsPositiveInfinity(bound) || size < bound - Slack;
+
     // Whether a measure this panel made answers an offer (margins in, infinity on an open axis); see _contentSized.
     private bool TryReuse(Control child, Size offer, out Size size)
     {
@@ -332,20 +342,22 @@ public class FlexPanel : Panel
         if (!Unchanged(child, out var measured)) return false;
         if (double.IsPositiveInfinity(offer.Width) && double.IsPositiveInfinity(offer.Height))
         {
-            if (measured.Unconstrained is not { } unconstrained) return false;
+            if (measured.Unconstrained is not { } unconstrained || !Unclamped(measured)) return false;
             size = unconstrained;
             return true;
         }
-        if (!Holds(measured.Constraint.Width, measured.Size.Width, offer.Width)
-            || !Holds(measured.Constraint.Height, measured.Size.Height, offer.Height)) return false;
+        // Yoga rounds its layout to the pixel grid, so the size it gives back can be a step off the one asked for.
+        var step = Math.Max(Slack, 1 / Math.Max(1e-3, (double)_yogaConfig.PointScaleFactor));
+        if (!Holds(measured.Constraint.Width, measured.Size.Width, offer.Width, step)
+            || !Holds(measured.Constraint.Height, measured.Size.Height, offer.Height, step)) return false;
         size = measured.Size;
         return true;
 
-        static bool Holds(double bound, double size, double offer)
+        static bool Holds(double bound, double size, double offer, double step)
         {
-            const double Slack = 0.01; // Yoga works in floats on a pixel grid
-            if (double.IsPositiveInfinity(offer)) return double.IsPositiveInfinity(bound) || size < bound - Slack;
-            return !double.IsPositiveInfinity(bound) && offer >= size - Slack && offer <= bound + Slack;
+            if (double.IsPositiveInfinity(offer)) return Below(bound, size);
+            if (double.IsPositiveInfinity(bound)) return false;
+            return Math.Abs(offer - bound) <= Slack || (Math.Abs(offer - size) <= step && size < bound - Slack);
         }
     }
 
