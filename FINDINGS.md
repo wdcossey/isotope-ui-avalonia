@@ -163,7 +163,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Decided here, for the developer to confirm:** the setting lives both per button and app-wide, and the default stays
   the class (current behaviour).
 - **Tests:** library 1,427 → 1,434 (headless, under the Fluent theme: each state's brush, the theme variant, swapping the
-  looks, a resource refresh, an element's own background, a look named before, the app-wide default); 5 deliberate
+  looks, a resource refresh, an element's own background, a look named before, the app-wide default); 7 deliberate
   breaks each turned a test red. Not run under another theme: the tests' app
   has only the Fluent theme.
 
