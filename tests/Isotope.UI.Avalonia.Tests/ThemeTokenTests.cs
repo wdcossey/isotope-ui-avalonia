@@ -192,6 +192,65 @@ public sealed class ThemeTokenTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_contrast_switch_renders_a_memoized_component_that_resolves_a_token_in_its_render_again()
+    {
+        // #125 (upstream's #1755): only the contrast changes, not the theme variant, so neither the theme hook nor a
+        // re-render notices; the host renders its whole tree once, past memoized components.
+        var fake = new FakeColorValues();
+        var memoRenders = 0;
+        var m = Mount(_ => VStack(Memo(ctx =>
+        {
+            memoRenders++;
+            var dark = ctx.UseIsDarkTheme();
+            return TextBlock("a").Background(ThemeRef.Resolve(Theme.Accent.ResourceKey, dark));
+        }, 1)), ThemeVariant.Light, h => h.ColorValuesOverride = fake);
+        var text = m.First<TextBlock>();
+        var normal = ColorOf(text.Background);
+        var (roots, memos) = (m.Renders, memoRenders);
+
+        fake.Set(ColorContrastPreference.High);
+        Pump();
+        Assert.Same(text, m.First<TextBlock>());
+        Assert.Equal((roots + 1, memos + 1), (m.Renders, memoRenders));
+        Assert.NotEqual(normal, ColorOf(text.Background));
+        Assert.Equal(ColorOf(ThemeTokens.Resolve(null, Theme.Accent.ResourceKey, ThemeVariant.Light, true)), ColorOf(text.Background));
+
+        fake.Set(ColorContrastPreference.NoPreference);
+        Pump();
+        Assert.Equal(normal, ColorOf(text.Background));
+    }
+
+    [AvaloniaFact]
+    public void A_change_of_colour_values_that_keeps_the_contrast_renders_nothing()
+    {
+        // The accent or the platform's variant: the theme hooks and the bound tokens see those themselves.
+        var fake = new FakeColorValues();
+        var m = Mount(_ => VStack(Memo(_ => TextBlock("a"), 1)), ThemeVariant.Light, h => h.ColorValuesOverride = fake);
+        var renders = m.Renders;
+        fake.Values = fake.Values with { AccentColor1 = Colors.Orange };
+        fake.Set(ColorContrastPreference.NoPreference);
+        Pump();
+        Assert.Equal(renders, m.Renders);
+    }
+
+    [AvaloniaFact]
+    public void The_host_watches_the_contrast_only_while_it_is_in_a_visual_tree()
+    {
+        var fake = new FakeColorValues();
+        var m = Mount(_ => TextBlock("a"), ThemeVariant.Light, h => h.ColorValuesOverride = fake);
+        var watching = fake.Handlers;
+        Assert.True(watching >= 1);
+        m.Window.Content = null;
+        Pump();
+        Assert.Equal(watching - 1, fake.Handlers);
+        m.Window.Content = m.Host;
+        Pump();
+        Assert.Equal(watching, fake.Handlers);
+        m.Host.Dispose();
+        Assert.Equal(watching - 1, fake.Handlers);
+    }
+
+    [AvaloniaFact]
     public void High_contrast_gives_the_high_contrast_colours_and_follows_the_preference()
     {
         var fake = new FakeColorValues();
@@ -203,7 +262,7 @@ public sealed class ThemeTokenTests : IDisposable
         // High Contrast Black: white text on black.
         Assert.Equal(Colors.White, ColorOf(text.Foreground));
         Assert.Equal(Colors.Black, ColorOf(panel.Background));
-        Assert.Equal(2, fake.Handlers);
+        Assert.Equal(3, fake.Handlers); // the two controls' bindings, and the host's own watch of the contrast (#125)
 
         fake.Set(ColorContrastPreference.NoPreference);
         Pump();
@@ -216,7 +275,9 @@ public sealed class ThemeTokenTests : IDisposable
         // High Contrast White: black text on white.
         Assert.Equal(Colors.Black, ColorOf(text.Foreground));
         Assert.Equal(Colors.White, ColorOf(panel.Background));
-        Assert.Equal(1, m.Renders);
+        // The bound tokens followed on their own; the host also rendered once per contrast switch (#125), for tokens a
+        // render reads (ThemeRef.Resolve). Before #125, 1.
+        Assert.Equal(3, m.Renders);
 
         // Out of the window, the controls stop watching the platform.
         m.Window.Content = null;
