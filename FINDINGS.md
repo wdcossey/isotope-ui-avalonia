@@ -203,7 +203,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   The flat and nested shapes are unchanged (one measure per leaf before and after).
 - **What's left:** a change still costs the panel a pass over every Yoga node (11 ms for 1,000 leaves wrapped, 20 ms
   flat, against 1.2 ms for Avalonia's panels), now with no child measures in it. Not part of #133.
-- **Tests:** library 1,452 → 1,459 (`FlexPanelMeasureTests`: one measure each and only the changed child after, a
+- **Tests:** library 1,452 → 1,460 (7 tests and the `WrappedText` measurement, skipped unless measuring; `FlexPanelMeasureTests`: one measure each and only the changed child after, a
   text that grows widens its slot and moves the next item, one that outgrows its line moves to the next, a basis and a
   stretch below the child's size measure at that size, a child Yoga sizes without asking keeps its measure, a nested
   panel's growing leaf, margins). Breaks: never answering from the size failed 4 tests; not checking the width, or the
