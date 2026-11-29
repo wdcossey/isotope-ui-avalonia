@@ -153,24 +153,56 @@ public sealed class AccentButtonLookTests
     }
 
     [AvaloniaFact]
-    public void With_the_brushes_a_local_background_wins_at_rest_and_a_token_one_is_covered_as_with_the_Fluent_class()
+    public void Both_looks_cover_a_background_the_element_sets_itself_in_every_state()
     {
-        // Measured (#119): the brushes set the button's own Background in a style on the button, so a brush the element
-        // sets (a local value) wins at rest, but a token it binds (style priority, as upstream's) is covered by the accent.
-        // The Fluent theme's accent class sets its template's presenter instead, over both.
-        (Color Shown, Color Accent) Show(AccentButtonLook look, Func<ButtonElement, Element> background)
+        // As the Fluent theme's accent class (which sets its template's presenter), the brushes cover the element's own
+        // background, a brush or a token, at rest and pointer-over alike.
+        foreach (var look in new[] { AccentButtonLook.ThemeClass, AccentButtonLook.Brushes })
+            foreach (var background in new Func<ButtonElement, Element>[] { b => b.Background(Brushes.Red), b => b.Background(Theme.CardBackground) })
+            {
+                var host = new TestHost(() => background(Button("Save").AccentButton(look)));
+                var (button, window) = Show(host);
+                var card = Token(Theme.CardBackground, button);
+                Assert.NotEqual(Colors.Red, ColorOf(Presenter(button).Background));
+                Assert.NotEqual(card, ColorOf(Presenter(button).Background));
+                SetState(button, ":pointerover", true);
+                Assert.NotEqual(Colors.Red, ColorOf(Presenter(button).Background));
+                Assert.NotEqual(card, ColorOf(Presenter(button).Background));
+                if (look == AccentButtonLook.Brushes)
+                    Assert.Equal(Token(Theme.AccentSecondary, button), ColorOf(Presenter(button).Background));
+                window.Close();
+            }
+    }
+
+    [AvaloniaFact]
+    public void Changing_the_app_s_look_reaches_a_memoized_component()
+    {
+        var before = ReactorApp.AccentButtonLook;
+        var previousDispatcher = ReactorApp.UIDispatcher;
+        var window = new Window { Width = 300, Height = 200 };
+        var host = new ReactorHostControl(_ => Memo(_ => Button("Save").AccentButton(), 1));
+        try
         {
-            var host = new TestHost(() => background(Button("Save").AccentButton(look)));
-            var (button, window) = AccentButtonLookTests.Show(host);
-            var shown = (ColorOf(Presenter(button).Background), Token(Theme.Accent, button));
-            window.Close();
-            return shown;
+            window.Content = host;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var button = host.GetVisualDescendants().OfType<AvButton>().Single();
+            Assert.Contains("accent", button.Classes);
+
+            ReactorApp.AccentButtonLook = AccentButtonLook.Brushes;
+            Dispatcher.UIThread.RunJobs();
+            Assert.DoesNotContain("accent", button.Classes);
+            Assert.Single(button.Styles);
+            Assert.Equal(Token(Theme.Accent, button), ColorOf(Presenter(button).Background));
         }
-        Assert.Equal(Colors.Red, Show(AccentButtonLook.Brushes, b => b.Background(Brushes.Red)).Shown);
-        var (card, accent) = Show(AccentButtonLook.Brushes, b => b.Background(Theme.CardBackground));
-        Assert.Equal(accent, card);
-        var (classShown, classAccent) = Show(AccentButtonLook.ThemeClass, b => b.Background(Brushes.Red));
-        Assert.NotEqual(Colors.Red, classShown); // measured: the Fluent accent colour
+        finally
+        {
+            ReactorApp.AccentButtonLook = before;
+            host.Dispose();
+            window.Close();
+            Dispatcher.UIThread.RunJobs();
+            ReactorApp.UIDispatcher = previousDispatcher;
+        }
     }
 
     [AvaloniaFact]
@@ -191,9 +223,11 @@ public sealed class AccentButtonLookTests
             Assert.Equal(AccentButtonLook.ThemeClass, before); // the default keeps #115's class
             ReactorApp.AccentButtonLook = AccentButtonLook.Brushes;
             var host = new TestHost(() => Button("Save").AccentButton());
-            var button = host.All<AvButton>().Single();
+            var (button, window) = Show(host);
             Assert.DoesNotContain("accent", button.Classes);
-            Assert.Single(button.Styles);
+            Assert.Equal(Token(Theme.Accent, button), ColorOf(Presenter(button).Background));
+            window.Close();
+            host.Unmount();
         }
         finally { ReactorApp.AccentButtonLook = before; }
         var plain = Button("Save");

@@ -31,14 +31,22 @@ public static class ReactorApp
     /// <summary>
     /// The look <c>.AccentButton()</c> gives a button when none is named (#119): the Fluent theme's <c>accent</c> class
     /// (<see cref="Isotope.UI.AccentButtonLook.ThemeClass"/>, the default), or the accent brushes set on the button itself,
-    /// for an app under another theme (<see cref="Isotope.UI.AccentButtonLook.Brushes"/>). Read when the element is built,
-    /// so set it before the first render.
+    /// for an app under another theme (<see cref="Isotope.UI.AccentButtonLook.Brushes"/>). Read when the element is built;
+    /// a change re-renders every host's whole tree once (as <c>Theme.NotifyResourcesChanged()</c>), so all follow it.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">The value isn't one of the looks.</exception>
     public static AccentButtonLook AccentButtonLook
     {
         get => s_accentButtonLook;
-        set => s_accentButtonLook = Enum.IsDefined(value) ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "Not an AccentButtonLook.");
+        set
+        {
+            if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value), value, "Not an AccentButtonLook.");
+            if (s_accentButtonLook == value) return;
+            s_accentButtonLook = value;
+            // A change after the first render: every host renders its whole tree once, past memoized components, so each
+            // .AccentButton() is built again with the new look.
+            Theme.NotifyResourcesChanged();
+        }
     }
 
     private static AccentButtonLook s_accentButtonLook = AccentButtonLook.ThemeClass;

@@ -12,7 +12,8 @@ public enum AccentButtonLook
     /// <summary>
     /// The accent brushes set on the button itself, for its normal, pointer-over, pressed and disabled states, from the
     /// theme tokens (<c>Theme.Accent</c>, <c>Theme.AccentSecondary</c>…), so it has the accent look under any theme.
-    /// They follow the theme variant, the app's resources and the contrast preference.
+    /// They follow the theme variant, the app's resources and the contrast preference, and, as the Fluent class does,
+    /// cover a background, foreground or border the element sets itself. The border is clear.
     /// </summary>
     Brushes,
 }
