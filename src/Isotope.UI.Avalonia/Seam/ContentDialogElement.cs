@@ -221,10 +221,10 @@ internal sealed class ContentDialogSurface
         Grid.SetRow(buttons, 1);
         cardGrid.Children.Add(_top);
         cardGrid.Children.Add(buttons);
-        // WinUI's ContentDialog sizes: 320 to 548 wide, at most 756 high, with rounded corners (its overlay radius).
+        // WinUI's ContentDialog sizes: 320 to 548 wide, 184 to 756 high, with rounded corners (its overlay radius).
         Card = new ContentDialogCard
         {
-            MinWidth = 320, MaxWidth = 548, MaxHeight = 756, Margin = new Thickness(24),
+            MinWidth = 320, MaxWidth = 548, MinHeight = 184, MaxHeight = 756, Margin = new Thickness(24),
             BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8),
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             Child = cardGrid,
@@ -232,7 +232,9 @@ internal sealed class ContentDialogSurface
         // Tab stays inside the dialog, as WinUI's focus trap does.
         KeyboardNavigation.SetTabNavigation(Card, KeyboardNavigationMode.Cycle);
         _smoke = new Panel { Children = { Card } };
+        // The overlay takes the focus only when nothing in the card can (FocusFirst); it isn't a Tab stop.
         Overlay = new ContentDialogOverlay(placeholder) { Child = _smoke, Focusable = true };
+        KeyboardNavigation.SetIsTabStop(Overlay, false);
         Overlay.AddHandler(InputElement.KeyDownEvent, OnKeyDown);
         Reconciler.ApplyThemeBindings(_smoke, s_smoke);
         Reconciler.ApplyThemeBindings(Card, s_card);
@@ -319,10 +321,16 @@ internal sealed class ContentDialogSurface
     // Esc closes the dialog (WinUI's None) and Enter presses the default button, when nothing inside took the key (a
     // focused button takes Enter itself, a multi-line text box its new line). Every other key that reaches the overlay
     // stops there, so the window's shortcuts behind it don't run, except Tab, which the window's keyboard navigation
-    // moves the focus with (inside the card: it cycles).
+    // moves the focus with (inside the card: it cycles). With the focus on the overlay itself (nothing in the card can
+    // take it), Tab stays there: the window's navigation would move it to the page.
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Handled || e.Key == Key.Tab) return;
+        if (e.Handled) return;
+        if (e.Key == Key.Tab)
+        {
+            if (ReferenceEquals(e.Source, Overlay)) e.Handled = true;
+            return;
+        }
         e.Handled = true;
         if (e.Key == Key.Escape)
             _reconciler.CloseContentDialog(this, ContentDialogResult.None, ContentDialogCloseReason.User);

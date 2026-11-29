@@ -359,6 +359,25 @@ public sealed class ContentDialogTests : IDisposable
         Assert.Same(Only(window).SecondaryButton, Focused(window));
     }
 
+    [AvaloniaFact]
+    public void A_dialog_with_nothing_to_focus_takes_the_keys_itself()
+    {
+        var closed = new List<ContentDialogResult>();
+        var host = new TestHost(() => VStack(Button("Page", () => { }),
+            ContentDialog("Busy", TextBlock("Working..."), "") with { IsOpen = true, OnClosed = closed.Add }));
+        var window = Show(host);
+        var dialog = Only(window);
+        Assert.False(dialog.PrimaryButton.IsVisible);
+        Assert.Same(dialog.Overlay, Focused(window));
+        Press(window, PhysicalKey.Tab);
+        Assert.True(Focused(window) is Visual v && (ReferenceEquals(v, dialog.Overlay) || dialog.Overlay.IsVisualAncestorOf(v)),
+            $"Tab left the dialog: {Focused(window)}");
+        Press(window, PhysicalKey.Escape);
+        Settle(host);
+        Assert.Empty(Dialogs(window));
+        Assert.Equal([ContentDialogResult.None], closed);
+    }
+
     // ── The page behind ──
 
     [AvaloniaFact]
