@@ -153,11 +153,14 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   Linux run). The mask keeps partial opacity: a bitmap scaled through it gave the same edge pixels as the same bitmap
   drawn in its colours (headless renders, 4 by 4 at 24, 32 and 40).
 - **Fix:** the ring is drawn again, 48 by 48 with antialiased edges (each pixel the average of 8 by 8 samples), by
-  `tools/samples/draw-ring.mjs`. Headless, a monochrome icon of it has a one-pixel soft edge: 104 partly covered pixels
-  at 24, 144 at 32 and 176 at 48, against 0, 192 and 480 for the old ring (the old ring's 480 at 48 were its blur). The
+  `tools/samples/draw-ring.mjs`. Headless, a monochrome icon of it in blue on white has a one-pixel soft edge: 104 partly
+  covered pixels at 24, 144 at 32 and 176 at 48, against 0, 192 and 480 for the old ring (the old ring's 480 at 48 were
+  its blur). Counted by a temporary probe over the icon's square, a pixel being partly covered when its green channel
+  (255 minus the blue's coverage) is between 8 and 247. The
   Icons checklist's bitmap line is unticked until a real-window run sees it.
 - **Tests:** library 1,422 → 1,424: a monochrome icon keeps its bitmap's partial opacity (blue at half over white), and
-  the sample's ring is 48 by 48 with 120 to 260 partly opaque pixels.
+  the sample's ring is 48 by 48 with 120 to 260 partly opaque pixels. A node test (in CI's packages job) checks that the
+  committed ring is what the script draws.
 
 ## Upstream sync 561c5573 → 93ecabb7 (issue #124, 2026-11-28)
 

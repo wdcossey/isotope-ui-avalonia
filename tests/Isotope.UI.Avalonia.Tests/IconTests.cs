@@ -30,7 +30,8 @@ public class IconTests
     private static Control Mounted(TestHost host) => Assert.IsAssignableFrom<Control>(host.Root.Child);
 
     // A PNG of w by h pixels, opaque red in its left half and transparent in its right half (or the other way round).
-    private static Uri Png(int w = 4, int h = 4, bool left = true)
+    // A red bitmap: opaque on its left half (or its right, with left: false), and the other half the pixel given (clear).
+    private static Uri Png(int w = 4, int h = 4, bool left = true, uint other = 0)
     {
         var path = Path.Combine(Path.GetTempPath(), "isotope-icon-" + Guid.NewGuid().ToString("N") + ".png");
         using (var bitmap = new WriteableBitmap(new PixelSize(w, h), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul))
@@ -38,7 +39,7 @@ public class IconTests
             using (var fb = bitmap.Lock())
                 for (int y = 0; y < h; y++)
                     for (int x = 0; x < w; x++)
-                        Marshal.WriteInt32(fb.Address + y * fb.RowBytes + x * 4, (x < w / 2) == left ? unchecked((int)0xFFFF0000) : 0);
+                        Marshal.WriteInt32(fb.Address + y * fb.RowBytes + x * 4, unchecked((int)((x < w / 2) == left ? 0xFFFF0000 : other)));
             bitmap.Save(path, new PngBitmapEncoderOptions());
         }
         return new Uri(path);
@@ -456,7 +457,7 @@ public class IconTests
     {
         // #98: the bitmap's opacity masks the foreground, partial opacity included, so a bitmap with antialiased edges
         // gives smooth ones. Here the right half is half opaque: blue at half over white.
-        var png = HalfOpaqueRight(4, 4);
+        var png = Png(4, 4, other: 0x80800000); // premultiplied red at half
         try
         {
             var host = new TestHost(() => HStack(Icon(BitmapIcon(png)).Width(40).Height(40).Foreground(Brushes.Blue)));
@@ -469,21 +470,6 @@ public class IconTests
             window.Close();
         }
         finally { Delete(png); }
-    }
-
-    // A red bitmap, opaque on the left half and half opaque on the right.
-    private static Uri HalfOpaqueRight(int w, int h)
-    {
-        var path = Path.Combine(Path.GetTempPath(), "isotope-icon-" + Guid.NewGuid().ToString("N") + ".png");
-        using (var bitmap = new WriteableBitmap(new PixelSize(w, h), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul))
-        {
-            using (var fb = bitmap.Lock())
-                for (int y = 0; y < h; y++)
-                    for (int x = 0; x < w; x++)
-                        Marshal.WriteInt32(fb.Address + y * fb.RowBytes + x * 4, x < w / 2 ? unchecked((int)0xFFFF0000) : unchecked((int)0x80800000));
-            bitmap.Save(path, new PngBitmapEncoderOptions());
-        }
-        return new Uri(path);
     }
 
     [AvaloniaFact]

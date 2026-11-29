@@ -3,7 +3,7 @@
 // pixel is partly transparent, as a monochrome bitmap icon (its opacity masks the foreground) needs for smooth edges.
 //
 //   node tools/samples/draw-ring.mjs [<out.png>]
-import { writeFileSync } from 'node:fs';
+import { realpathSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
@@ -60,7 +60,8 @@ function crc32(bytes) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// Run directly (not imported by its test); argv[1] may go through a symlink, which import.meta.url has resolved.
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const out = process.argv[2] ?? fileURLToPath(new URL('../../samples/Isotope.UI.Samples/Assets/ring.png', import.meta.url));
   writeFileSync(out, drawRing());
   console.log(`wrote ${out}`);

@@ -16,8 +16,8 @@ the first run on Linux, and the first in a real window of the **Publish** accent
 (#117). On Windows, the window and menu lines, the Lists page and the first three Basics lines last passed on
 2026-11-26 at `512633f` (#100), the Rich text and Icons pages earlier that day at `cf10271` (#73, #92), and the rest on
 2026-11-24 at `3678918` (#34), except #117's two lines, which haven't been run on Windows. macOS hasn't been run in a
-real window yet. The Long lists page (#121), and the first two window lines, which now name it, haven't been run
-in a real window. Before a new run, clear the ticks.
+real window yet. The Long lists page (#121), the first two window lines, which now name it, and the Icons page's bitmap
+row, whose ring was drawn again (#98), haven't been run in a real window. Before a new run, clear the ticks.
 
 ## Checklist
 
