@@ -570,7 +570,51 @@ public sealed class ListBoxTests : IDisposable
         host.Render();
         Assert.Equal(501, Mounted(list));
         Assert.Null(ItemControl(list, 501));
-        Layout(window);
+        ScrollTo(window, list, 501);
+        Assert.Equal("k501", TextOf(ItemControl(list, 501)));
+        Assert.Equal(502, Mounted(list));
+    }
+
+    [AvaloniaFact]
+    public void MountAllItems_turned_on_with_the_same_items_array_mounts_them_all()
+    {
+        // The same array skips the items' reconcile; the setting still mounts what isn't mounted.
+        var items = Rows(Enumerable.Range(0, 300).Select(i => "k" + i));
+        var all = false;
+        var host = new TestHost(() => ListBox(items).MountAllItems(all).Height(300));
+        var list = List(host);
+        Show(host);
+        Assert.InRange(Mounted(list), 1, 50);
+        all = true;
+        host.Render();
+        Assert.Equal(300, Mounted(list));
+    }
+
+    [AvaloniaFact]
+    public void Items_mounted_up_front_are_torn_down_once_when_a_later_sibling_fails_the_boundary()
+    {
+        // #120's review: the items are mounted in a realization frame, not as the pass's own children, so the boundary's
+        // rollback of a failed update doesn't tear them down too; unmounting the list does, once each.
+        var keys = new[] { "k0", "k1" };
+        var fail = false;
+        var cleanups = new Dictionary<string, int>();
+        Element Row(string key) => Component(ctx =>
+        {
+            ctx.UseEffect(() => () => cleanups[key] = cleanups.GetValueOrDefault(key) + 1);
+            return TextBlock(key);
+        }).WithKey(key);
+        var host = new TestHost(() => ErrorBoundary(
+            VStack(ListBox(keys.Select(Row).ToArray()).MountAllItems().Height(300),
+                Component(_ => fail ? throw new InvalidOperationException("boom") : TextBlock("ok"))),
+            ex => TextBlock("fallback: " + ex.Message)));
+        host.Flush();
+        keys = ["k0", "k1", "k2", "k3"];
+        fail = true;
+        host.Render();
+        host.Flush();
+        Assert.Contains("fallback: boom", host.All<TextBlock>().Select(t => t.Text));
+        Assert.All(cleanups.Values, n => Assert.Equal(1, n));
+        Assert.Equal(["k0", "k1", "k2", "k3"], cleanups.Keys.Order());
     }
 
     [AvaloniaFact]

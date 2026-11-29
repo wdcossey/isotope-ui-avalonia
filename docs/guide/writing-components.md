@@ -300,7 +300,7 @@ public static Element People(RenderContext ctx, IReadOnlyList<Person> people)
 Every item's element is built on each render, but an element is mounted only when Avalonia first shows its item
 (realises a container for it), from the item's latest element. From then on it is reconciled by key as above, and it
 stays mounted while it is scrolled out of view, keeping its controls and a component's state, until it leaves the items
-or the list box goes: scrolling never loses state, and an item never shown is never mounted. 10,000 element rows realise 8
+or the list box goes: scrolling never loses state, and by default an item never shown is never mounted. 10,000 element rows realise 8
 containers in a 300-high list and mount in 14 to 36 ms headless (three invocations of `ListBoxMeasurements`, three runs
 each; 0.33 to 0.52 s when every item was mounted), and an item mounted while the list is laid out reads the context values
 the list box was rendered under. A keyed reorder moves the items, so nothing remounts, but Avalonia recycles a moved
@@ -314,8 +314,8 @@ report the new indexes; a removed item's selection is reported as gone (-1).
 For items that must exist before they are shown (a component whose effect starts work or registers something, even for
 an item scrolled out of view), `.MountAllItems()` mounts every element item when the list renders, as each new item
 arrives, and a container shows the control mounted for its item. Each item then costs its controls and its render up
-front, so keep the default for long lists. An item that throws when mounted this way goes to the nearest error boundary,
-as a panel's child does.
+front, so keep the default for long lists. An item that throws when mounted this way gets the in-tree fallback in its
+place, as one mounted when it is shown does.
 
 > **Coming from Reactor?** `ListView` is `ListBox`, and `ListView<T>` is `ListBox<T>` (the migration renames both, and
 > its `viewBuilder` is `itemTemplate`). `ListViewSelectionMode.Extended` is `SelectionMode.Multiple`,
@@ -423,6 +423,14 @@ public static Element SaveBar(RenderContext ctx)
         .LandmarkType(AutomationLandmarkType.Form);
 }
 ```
+
+Another theme may not style the `accent` class, and the button then looks plain. For an app under such a theme,
+`.AccentButton(AccentButtonLook.Brushes)` sets the accent brushes on the button itself instead: its normal, pointer-over,
+pressed and disabled states take the accent theme tokens (`Theme.Accent`, `Theme.AccentSecondary`, `Theme.AccentTertiary`,
+`Theme.AccentDisabled`, and the text-on-accent ones), which follow the theme variant, the app's resources and the
+contrast preference. As with the Fluent class, the accent covers a background the element sets itself.
+`ReactorApp.AccentButtonLook = AccentButtonLook.Brushes` makes it the look of every `.AccentButton()` that names none
+(a change re-renders every host once); the default is the theme's class.
 
 `Rectangle()` and `Ellipse()` are Avalonia's shapes, with `.Fill(...)`, `.Stroke(...)` (a brush or a colour string)
 and `.StrokeThickness(...)` (a stroke is 1 wide unless set, as WinUI's; Avalonia's own is 0); a rectangle's `RadiusX` and `RadiusY` round

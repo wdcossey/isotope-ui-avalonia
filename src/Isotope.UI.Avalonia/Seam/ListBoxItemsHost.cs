@@ -56,6 +56,9 @@ internal sealed class ListBoxItemsState
 
     /// <summary>The slot each realised container shows.</summary>
     public Dictionary<Control, ListBoxItemSlot> Realised { get; } = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Whether every element item is mounted (.MountAllItems(), #120): cleared when the items change.</summary>
+    public bool AllMounted { get; set; }
 }
 
 /// <summary>
@@ -128,20 +131,31 @@ internal sealed record ListBoxItemsHost : ChildrenStrategy<ListBoxElement, ListB
         }
         var items = state.ListBoxItems ??= new ListBoxItemsState();
         BindElements(list, items, el.Items, reconciler, requestRerender, isMount);
-        if (el.MountAllItems) MountAll(list, items, reconciler, requestRerender);
+        if (el.MountAllItems) MountAll(list, items, reconciler);
     }
 
-    // .MountAllItems() (#120): every element item not mounted yet is mounted now, in the render, as a panel's child is;
-    // a container realised for it later just shows its control.
-    private static void MountAll(ListBox list, ListBoxItemsState items, Reconciler reconciler, Action requestRerender)
+    // .MountAllItems() (#120): every element item not mounted yet is mounted now, as a realised one is (in a realization
+    // frame, from the providers the list was rendered under), so the pass's error-boundary rollback, which can't reach a
+    // control with no parent, leaves it alone, and an item that throws gets the in-tree fallback in its place. A
+    // container realised for it later just shows its control. Skipped when every item is mounted already.
+    private static void MountAll(ListBox list, ListBoxItemsState items, Reconciler reconciler)
     {
+        if (items.AllMounted) return;
         foreach (var slot in items.Slots)
         {
             if (slot.Mounted || slot.Source is not Element element) continue;
-            slot.Control = reconciler.Mount(element, requestRerender);
-            slot.Mounted = true;
+            try
+            {
+                using (reconciler.EnterRealization(items.Context))
+                    slot.Control = reconciler.MountItem(element, items.RequestRerender);
+            }
+            finally
+            {
+                slot.Mounted = true;
+            }
             slot.Control?.SetValue(Reconciler.ItemsOwnerProperty, list);
         }
+        items.AllMounted = true;
     }
 
     void IItemsBinderStrategy.Unbind(FrameworkElement control, Reconciler reconciler)
@@ -330,6 +344,7 @@ internal sealed record ListBoxItemsHost : ChildrenStrategy<ListBoxElement, ListB
 
         items.Slots = next;
         items.Source = source;
+        items.AllMounted = false;
         items.AnyThemeSensitive = themeSensitive;
     }
 

@@ -103,7 +103,8 @@ public partial record ComboBoxElement(
 /// mounted when Avalonia first shows it (realises its container) and from then on reconciled as a panel's children are
 /// (by key, else by position among the unkeyed; updated in place, a keyed one moved, and a component in one keeps its
 /// state). A mounted item stays mounted, keeping its state, while it is scrolled out of view, until it leaves the items;
-/// an item never shown is never mounted, unless <see cref="MountAllItems"/> mounts every item up front. <see cref="SelectedIndex"/> defaults to <see cref="Optional{T}.Unset"/>, so the
+/// an item never shown is never mounted, unless <see cref="MountAllItems"/> mounts every item up front.
+/// <see cref="SelectedIndex"/> defaults to <see cref="Optional{T}.Unset"/>, so the
 /// control owns its selection until one is given; -1 selects nothing.
 /// </summary>
 /// <remarks>
@@ -124,7 +125,8 @@ public partial record ListBoxElement(object[] Items) : Element
     /// Whether every element item is mounted when the list renders (<c>.MountAllItems()</c>), as before #102, rather than
     /// when Avalonia first shows it (the default). For items that must exist before they are shown: a component whose
     /// effect starts work, or registers something, from an item scrolled out of view. Every item then costs its controls
-    /// and its render up front, so keep the default for long lists.
+    /// and its render up front, so keep the default for long lists. An item mounted this way that throws gets the in-tree
+    /// fallback in its place, as one mounted when it is shown does.
     /// </summary>
     public bool MountAllItems { get; init; }
 

@@ -154,10 +154,55 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **For:** items that must exist before they are shown, such as a component whose effect starts work or registers
   something. Each item then costs its controls and its render up front (before #102, 10,000 rows took 0.33 to 0.52 s
   headless), so the guide says to keep the default for long lists.
-- **Unlike a lazy item:** one that throws when mounted this way goes to the nearest error boundary, as a panel's child
-  does (a lazy one, mounted during layout, gets the in-tree fallback).
-- **Tests:** library 1,427 → 1,429 (every item's effect runs before any is shown, and a container shows the control mounted for it;
+- **Mounted as a realised item is:** in a realization frame, from the providers the list was rendered under, so the
+  pass's error-boundary rollback (which can't reach a control with no parent) leaves the items alone, and one that
+  throws gets the in-tree fallback in its place, as a lazy one does. A flag skips the walk when every item is mounted.
+- **Name:** `MountAllItems` is Isotope's own; Avalonia's list box has no such member (the naming rule maps a member to
+  Avalonia's), so the developer is asked to confirm it.
+- **Tests:** library 1,435 → 1,437 (every item's effect runs before any is shown, and a container shows the control mounted for it;
   items that arrive later are mounted, and turning it on mounts the rest); 2 deliberate breaks each turned one red.
+
+## AccentButton's look under any theme (issue #119, 2026-11-29)
+
+- **What landed:** `.AccentButton(AccentButtonLook.Brushes)` sets the accent look on the button itself, for any theme;
+  `.AccentButton()` and `AccentButtonLook.ThemeClass` keep #115's Fluent `accent` class. `ReactorApp.AccentButtonLook`
+  is the look `.AccentButton()` gives when none is named before it (the class by default); changing it renders every
+  host's whole tree once (as `Theme.NotifyResourcesChanged()`), so memoized components follow.
+- **How:** each state's brush is a theme token (WinUI's AccentButtonStyle resources: `Theme.Accent`, `AccentSecondary`
+  on pointer-over, `AccentTertiary` pressed, `AccentDisabled`, and the text-on-accent foregrounds), bound on a holder
+  object with the reconciler's theme bindings, so it follows the button's theme variant, resources and contrast, and a
+  resource-refresh pass. Styles added to the button (marked by a class of its own, so no button inside it is reached)
+  set the template's `PART_ContentPresenter` at rest and for `:pointerover`, `:pressed` and `:disabled`, as the Fluent
+  accent class does with its resources. So, like the class, they cover a background, foreground or border the element
+  sets itself (a brush or a token) in every state (measured: both looks). A token that resolves to nothing leaves the
+  theme's brush. The border is clear in every state: WinUI's elevation border is a gradient, which the colour tokens
+  can't give. A template whose presenter has another name doesn't show them.
+- **Cost, measured:** 500 shown buttons (headless, mount, layout and render, 3 rounds of each): the brushes 265–351 ms,
+  the class 193–245 ms, plain buttons 217–243 ms (leaving out plain's first round, 618 ms, the JIT warm-up). Each brushes button has its own small `Styles`.
+- **Decided here, for the developer to confirm:** the setting lives both per button and app-wide, and the default stays
+  the class (current behaviour).
+- **Tests:** library 1,427 → 1,435 (headless, under the Fluent theme: each state's brush, the theme variant, swapping the
+  looks, a resource refresh, an element's own background under both looks, a look named before, the app-wide default
+  and changing it under a memoized component); 9 deliberate breaks each turned a test red. Not run under another theme:
+  the tests' app has only the Fluent theme.
+
+## The two one-off test failures (issues #85 and #89, 2026-11-29)
+
+- **Probable cause: #105's race, fixed by #111.** Both failures came before #111 (merged 2026-11-26 18:54 UTC) made
+  the library tests run one at a time: the Flex skip test once in 4 local net11.0 runs on 2026-11-25 (#85), and the two
+  async command tests on Windows CI on 2026-11-26, once each (#89). #105 found that plain tests registering Avalonia
+  properties beside the headless session gave two properties one id and then failures in unrelated tests; its amplifier
+  failed 16 of 16 full runs that way. Neither failure has come back.
+- **Since #111:** 16 CI runs passed (4 more were cancelled), each running the library on ubuntu and Windows on net9.0,
+  net10.0 and net11.0: 96 full runs, 48 on Windows, none needing a rerun. On Linux, 30 full net11.0 runs and 30 full
+  net9.0 runs of main (`36c5af6`) all passed.
+- **Still made sturdier (#89):** the two async command tests gave the command's thread-pool work 5 s of wall-clock time
+  from the moment they released it. The hook (upstream's) starts the action with `Task.Run`, so a slow pool counted
+  against the test. Each now waits for the action to start, then ends it from the pool, as a real action's await ends
+  (ended from the test's thread, the hook's continuation ran inline there), then waits for the render it asks for, with
+  30 s each only as a guard against a hang. The hook clears IsExecuting with a thread-safe `UseState` setter, a locked
+  write and a render request, the same code on any thread. With these changes (`62e7acd`), 30 full net10.0 runs on Linux all
+  passed. #85's test has no timer or thread in it; it is left as it is.
 
 ## The monochrome bitmap icon's edges (issue #98, 2026-11-29)
 
