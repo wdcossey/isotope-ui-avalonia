@@ -154,7 +154,7 @@ public class NamespaceAndWinUITests
                 static object[] Values() =>
                 [
                     Visibility.Collapsed,
-                    Microsoft.UI.Xaml.Controls.ContentDialogButton.Primary,
+                    Microsoft.UI.Xaml.Controls.ScrollMode.Enabled,
                     VirtualKey.GamepadA,
                     Windows.System.VirtualKey.NoSuchKey,
                     Microsoft.UI.Xaml.Controls.InfoBarSeverity.Error,
@@ -166,12 +166,51 @@ public class NamespaceAndWinUITests
             "ISOMIG003: 'Microsoft.UI.Xaml' is a WinUI namespace: remove it",
             "ISOMIG003: 'Windows.System' is a WinUI namespace: replace it with Avalonia's Avalonia.Input",
             "ISOMIG005: 'Microsoft.UI.Xaml.Visibility' has no Avalonia counterpart: Avalonia has IsVisible (bool): Visible is true, Collapsed is false.",
-            "ISOMIG005: 'Microsoft.UI.Xaml.Controls.ContentDialogButton' has no Avalonia counterpart: Avalonia's core has no ContentDialog: use a Window shown as a dialog, or an overlay.",
+            "ISOMIG005: 'Microsoft.UI.Xaml.Controls.ScrollMode' has no Avalonia counterpart: Avalonia's ScrollViewer has no scroll mode: use ScrollBarVisibility (Disabled turns scrolling off on that axis).",
             "ISOMIG005: 'VirtualKey.GamepadA' has no Avalonia counterpart",
             "ISOMIG005: 'Windows.System.VirtualKey.NoSuchKey' has no Avalonia counterpart ('NoSuchKey' isn't a member of Avalonia.Input.Key)",
             "ISOMIG016: 'Microsoft.UI.Xaml.Controls.InfoBarSeverity.Error' is a WinUI name the migration's table doesn't list: find its Avalonia counterpart by hand",
             "ISOMIG005: 'Microsoft.UI.Xaml.Input.KeyboardAccelerator' has no Avalonia counterpart: Avalonia uses a KeyGesture (new KeyGesture(Key.S, KeyModifiers.Control)) as a button's or menu item's HotKey; its key and modifiers are set in the constructor.",
         ], Migrate.Analyze(reactor).Describe());
+    }
+
+    [Fact]
+    public void A_Reactor_dialog_migrates_with_WinUIs_dialog_enums_as_Isotopes()
+    {
+        // #144: ContentDialog is Isotope's own control, and WinUI's ContentDialogButton and ContentDialogResult are
+        // Isotope's enums of the same names and members.
+        const string reactor = """
+            using System;
+            using Microsoft.UI.Reactor;
+            using Microsoft.UI.Reactor.Core;
+            using Microsoft.UI.Xaml.Controls;
+            using static Microsoft.UI.Reactor.Factories;
+
+            static class C
+            {
+                public static Element Confirm(bool open, Action<bool> setOpen, Action delete) =>
+                    ContentDialog("Delete the file?", TextBlock("It can't be undone."), "Delete") with
+                    {
+                        IsOpen = open,
+                        SecondaryButtonText = "Cancel",
+                        DefaultButton = ContentDialogButton.Secondary,
+                        OnClosed = r =>
+                        {
+                            if (r == ContentDialogResult.Primary) delete();
+                            setOpen(false);
+                        },
+                    };
+
+                static object Close => Microsoft.UI.Xaml.Controls.ContentDialogButton.Close;
+            }
+            """;
+        Assert.DoesNotContain(Migrate.Analyze(reactor).Describe(), d => d.StartsWith("ISOMIG011") || d.StartsWith("ISOMIG005"));
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("DefaultButton = ContentDialogButton.Secondary", fixedText);
+        Assert.Contains("r == ContentDialogResult.Primary", fixedText);
+        Assert.Contains("Isotope.UI.Core.ContentDialogButton.Close", fixedText);
+        Assert.DoesNotContain("Microsoft.UI", fixedText);
+        Assert.Empty(Migrate.Errors(fixedText));
     }
 
     [Fact]

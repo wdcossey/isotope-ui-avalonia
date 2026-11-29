@@ -19,6 +19,8 @@ public class ReactorNameTests
     [InlineData("GridDefinition", "Type: `GridDefinition` has no counterpart in Isotope. Removed with GridElement.Definition")]
     [InlineData("ProgressRing", "Factory: `ProgressRing` is a WinUI control with no Isotope counterpart. Avalonia's core has no ProgressRing: use ProgressIndeterminate()")]
     [InlineData("RelativePanel", "Factory: `RelativePanel` has no Isotope factory yet.")]
+    [InlineData("ContentDialog", "Factory: `ContentDialog` keeps Reactor's name in Isotope.")]
+    [InlineData("Microsoft.UI.Xaml.Controls.ContentDialogResult", "WinUI type: `Microsoft.UI.Xaml.Controls.ContentDialogResult` is `Isotope.UI.Core.ContentDialogResult`")]
     [InlineData("Microsoft.UI.Xaml.Thickness", "WinUI type: `Microsoft.UI.Xaml.Thickness` is `Avalonia.Thickness` in Avalonia.")]
     [InlineData("Visibility", "WinUI type: `Microsoft.UI.Xaml.Visibility` has no Avalonia counterpart.")]
     [InlineData("Microsoft.UI.Reactor.Core", "`Microsoft.UI.Reactor.Core` is `Isotope.UI.Core`")]

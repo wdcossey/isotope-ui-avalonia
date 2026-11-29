@@ -17,7 +17,6 @@
     {"factory": "ColorPicker", "status": "winui-only", "alternative": "Avalonia's ColorPicker is in the separate Avalonia.Controls.ColorPicker package; Isotope has no element for it."},
     {"factory": "CommandBar", "status": "winui-only", "alternative": "Avalonia's core has no CommandBar: use a StackPanel of Buttons, or a Menu."},
     {"factory": "CommandBarFlyout", "status": "winui-only", "alternative": "Avalonia's core has no CommandBarFlyout: use a context menu (.ContextFlyout(MenuItems(...)))."},
-    {"factory": "ContentDialog", "status": "winui-only", "alternative": "Avalonia's core has no ContentDialog: use a Window shown as a dialog, or an overlay."},
     {"factory": "Frame", "status": "winui-only", "alternative": "Avalonia's core has no counterpart. Render the current page from state (Isotope.UI.Navigation)."},
     {"factory": "InfoBadge", "status": "winui-only", "alternative": "Avalonia's core has no counterpart. Use a Border holding a TextBlock."},
     {"factory": "InfoBar", "status": "winui-only", "alternative": "Avalonia's core has no counterpart. Use a Border holding a TextBlock and a Button."},
