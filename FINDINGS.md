@@ -145,6 +145,30 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Elements made off the UI thread (issue #112, 2026-11-29)
+
+- **It could happen:** making the first element record of a type built its generated descriptor (a static field of
+  the record), which reads its control's Avalonia properties and so registers them: 232 properties for the 35
+  generated descriptors. Avalonia 12 registers from an unlocked id counter and expects one thread (#105), so an app that
+  builds elements in a task while the UI thread registers could give two properties one id. Upstream's perf notes name
+  rendering off the UI thread as their largest pending gain, so elements should stay safe to make on any thread.
+- **Fix:** the descriptor is built at its first read, the handler factory at the first mount (on the UI thread): two
+  transform rules (`gen-lazy-descriptor-open`/`-close`) put it in a nested holder class with a static constructor,
+  read through a `Descriptor` property. `.Underline()` and `.Strikethrough()` made Avalonia `TextDecoration`s (9 more
+  properties); they now record what they add (`AddedDecorations`), and the reconciler builds the decorations at mount.
+  `.TextDecorations(...)` after them replaces what they added, as before; the element's `TextDecorations` member no
+  longer shows what they added.
+- **Measured:** in a fresh load context, on a plain thread, every public factory and every element modifier (100
+  elements, made-up arguments) registered 232 properties before and 0 after. Registering every wrapped control at
+  start-up instead (the issue's other option) cost 190–200 ms (35 descriptors, 7 fresh contexts on the Linux container,
+  JIT included); the lazy descriptor moves the same work to each control's first mount, so it adds nothing.
+- **Not covered:** Avalonia objects an app makes itself (a brush, a decoration collection, a control) follow Avalonia's
+  rule: the first of a type registers its properties. Avalonia 12 lets an unattached one be made off the UI thread (a
+  `SolidColorBrush` and a decoration made in a task didn't throw). The guide says so. The library tests still run one
+  at a time (#105): a plain test that makes a control still binds a dispatcher.
+- **Tests:** library 1,422 → 1,425 (2 in `OffThreadElementTests`, which load Avalonia afresh in a collectible load context,
+  and 1 rich text); 5 deliberate breaks each turned a new test red.
+
 ## Upstream sync 561c5573 → 93ecabb7 (issue #124, 2026-11-28)
 
 - **Range:** 56 first-parent commits (2026-11-23 to 2026-11-27); 12 vendored files changed and one added

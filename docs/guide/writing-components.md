@@ -718,6 +718,12 @@ The window's content is a `ReactorHostControl` (`using Isotope.UI.Hosting;`), wh
 anywhere in an existing Avalonia layout. It renders on Avalonia's dispatcher: however many state changes arrive before
 a pass runs, the root renders once. Leaving the visual tree doesn't unmount it; `Dispose` does.
 
+Elements are plain data, so work done in a task can build elements and hand them back, through a state setter for
+example. Making an element registers nothing with Avalonia: a control's properties are registered when its first
+element mounts, on the UI thread. Avalonia objects you make yourself, such as a brush, a `TextDecorationCollection` or a
+control, are different: the first one of a type registers its properties, which Avalonia expects on one thread. Make
+those on the UI thread, or once up front, and share them.
+
 When a render throws, the host's `RenderErrorHandler` is told (or `ReactorApp.DefaultRenderErrorHandler`, for every
 host that has none), and what it returns is shown instead. With no handler, or one that returns `null`, the exception
 is shown.

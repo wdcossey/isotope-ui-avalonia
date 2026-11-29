@@ -143,7 +143,7 @@ public sealed class OffThreadElementTests
             p.HasDefaultValue && !(p.ParameterType == typeof(string) && p.DefaultValue is null) ? (p.DefaultValue is DBNull ? null : p.DefaultValue) : Make(p.ParameterType, 0);
 
         // A made-up value of a type: a colour name for a string (a brush modifier parses it), empty collections, a delegate
-        // that returns a default or a text block, a record made with its smallest constructor. Never an Avalonia object
+        // that returns a default or a text block, a record made with its smallest constructor (for an abstract one of ours, the first type deriving from it). Never an Avalonia object
         // (a brush, a control): making one would register its type's properties here, which the test would then count.
         private static object? Make(Type t, int depth)
         {
@@ -165,7 +165,13 @@ public sealed class OffThreadElementTests
                         : System.Linq.Expressions.Expression.Default(invoke.ReturnType);
                 return System.Linq.Expressions.Expression.Lambda(t, body, ps).Compile();
             }
-            if (t.IsAbstract || t.IsInterface || t.Assembly.GetName().Name!.StartsWith("Avalonia", StringComparison.Ordinal)) return null;
+            if (t.Assembly.GetName().Name!.StartsWith("Avalonia", StringComparison.Ordinal)) return null;
+            if (t.IsAbstract || t.IsInterface)
+            {
+                // One of the library's own types that derives from it (an IconData, say).
+                var concrete = t.Assembly.GetExportedTypes().FirstOrDefault(c => !c.IsAbstract && !c.IsGenericTypeDefinition && t.IsAssignableFrom(c));
+                return concrete is null || t.Assembly != typeof(Factories).Assembly ? null : Make(concrete, depth + 1);
+            }
             foreach (var c in t.GetConstructors().OrderBy(c => c.GetParameters().Length))
             {
                 try { return c.Invoke(c.GetParameters().Select(p => p.HasDefaultValue ? (p.DefaultValue is DBNull ? null : p.DefaultValue) : Make(p.ParameterType, depth + 1)).ToArray()); }
