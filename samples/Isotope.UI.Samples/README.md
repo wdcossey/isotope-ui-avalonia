@@ -16,8 +16,8 @@ the first run on Linux, and the first in a real window of the **Publish** accent
 (#117). On Windows, the window and menu lines, the Lists page and the first three Basics lines last passed on
 2026-11-26 at `512633f` (#100), the Rich text and Icons pages earlier that day at `cf10271` (#73, #92), and the rest on
 2026-11-24 at `3678918` (#34), except #117's two lines, which haven't been run on Windows. macOS hasn't been run in a
-real window yet. The Long lists page (#121), and the first two window lines, which now name it, haven't been run
-in a real window. Before a new run, clear the ticks.
+real window yet. The Long lists page (#121), the first two window lines, which now name it, and the Icons page's bitmap
+row, whose ring was drawn again (#98), haven't been run in a real window. Before a new run, clear the ticks.
 
 ## Checklist
 
@@ -123,10 +123,10 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   Icons). On Linux or macOS the star is missing, a box or another font's glyph: note which. On Windows, 2026-11-26: the
   star is centred in its box. On Fedora 44, 2026-11-28: another font's glyph shows in its place (an alien), in steel
   blue.
-- [x] The third row: a steel-blue ring (the bitmap's shape in the foreground), the same ring in its own teal and orange,
-  and a bigger teal and orange ring (an image). **Change the colour** turns the first ring sea green. On Windows,
-  2026-11-26: the first ring is an even colour, but its edges aren't smooth (#98). On Fedora 44, 2026-11-28: the same,
-  a little blurry as on Windows.
+- [ ] The third row: a steel-blue ring (the bitmap's shape in the foreground), the same ring in its own teal and orange,
+  and a bigger teal and orange ring (an image), all three with smooth edges. **Change the colour** turns the first ring
+  sea green. Before #98 the ring was a 24 by 24 bitmap with hard edges, and the first ring's edges weren't smooth (on
+  Windows 2026-11-26, and a little blurry on Fedora 44 2026-11-28); it is now 48 by 48 with antialiased edges.
 - [x] **Next kind** → the last icon shows a glyph ("Aa"), then the ring as a shape, then the ring in its colours, then the
   tick again, with the line above saying which. The row doesn't flicker or shift.
 - [x] The last row: a square with rounded corners, a ring and a small dot, all steel blue, the shapes' edges smooth.
