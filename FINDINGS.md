@@ -177,8 +177,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **What landed (upstream's #1755):** while a host is in a visual tree it watches its colour values (the platform's, or a
   test's stand-in) and, when the contrast preference switches, clears `ThemeRef`'s cache and renders its whole tree once,
   past memoized components, as `Theme.NotifyResourcesChanged()` does. A component that pairs `UseIsDarkTheme()` with
-  `ThemeRef.Resolve(key, dark)` then shows the high-contrast brush; before, only the bound tokens followed. Another
-  change of the colour values (the accent, the platform's variant) renders nothing, as the hooks and bindings see those.
+  `ThemeRef.Resolve(key, dark)` then shows the high-contrast brush; before, only the bound tokens followed. A change of
+  the platform's variant alone renders nothing, as `UseIsDarkTheme` and the bindings see it. (An accent change renders
+  too since the follow-up below.)
   The host records the contrast each render pass renders under and keeps it while it is out of the tree, so a switch
   then, or before it is first shown, is caught when it comes in, and it reads the values when it compares them, not those an event carried (a call posted from another
   thread can outlive them).
@@ -191,7 +192,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   follows the preference turns the host's watch off (`WatchesContrast`, tests only), so the hook must do it alone.
 - **Not followed (the developer confirmed, 2026-11-29):** upstream's #660 renders every host on every theme change and every
   change of the colour values. Here the hooks (`UseIsDarkTheme`, `UseHighContrast`…) re-render what reads them and the
-  bound tokens follow on their own; only a contrast switch, which no hook covers for `ThemeRef.Resolve`, renders all.
+  bound tokens follow on their own; only a contrast switch (and, since the follow-up below, an accent change), which
+  no hook covers for `ThemeRef.Resolve`, renders all.
 - **Tests:** library 1,440 → 1,446 (a switch before a host that rendered is first shown; a switch while out of the tree; an event's stale values; a memoized component's resolved brush follows a switch both ways, with one render each; a change
   that keeps the contrast renders nothing; the host watches only while in a visual tree and stops when disposed); 7
   deliberate breaks each turned tests red.
@@ -200,6 +202,17 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   View menu switches the app between the system's theme, light and dark (`Application.RequestedThemeVariant`, set in an
   effect of the chosen state). Headless tests choose each theme from the menu and fake a contrast switch on the app's
   own host; high contrast and the accent colour in a real window are checklist lines.
+- **Follow-up: an accent change renders too (the developer's answer, 2026-11-29).** The sample's Theme page showed the
+  gap: a bound token (Publish, Send, the card) follows a new system accent, but a colour a component resolves in its
+  render kept the old one until something else rendered it. The host now compares the accent colours (`AccentColor1`
+  to `3`) with the contrast, and a change of any renders its whole tree once, the same way. An accent change is rare (a
+  settings change), so one whole-tree render each is cheap; a change of the platform's variant alone still renders
+  nothing, as `UseIsDarkTheme` re-renders what reads it. Avalonia's `AccentColor2` and `3` default to `AccentColor1`,
+  so a test of them sets them to other colours. Tests: library 1,452 → 1,454 (an accent change renders a memoized
+  component once per colour that changes and not for the same values again; one while the host is out of the tree is
+  caught when it comes back; the old "a change that keeps the contrast renders nothing" is now "the platform's variant
+  alone renders nothing"). Two breaks (comparing only the contrast; only `AccentColor1`) each turned tests red. Headless
+  tests can't change the Fluent theme's accent, so the strip taking the new colour is a checklist line.
 
 ## A list box that mounts every item (issue #120, 2026-11-29)
 

@@ -9,7 +9,7 @@ namespace Isotope.UI.Samples;
 /// The theme (#125): the View menu switches the app between the system's theme, light and dark, and high contrast and
 /// the accent colour come from the system's settings. The page follows them three ways: hooks read in its render, theme
 /// tokens bound to its controls (no render), and a token resolved in a memoized component's render, which the host
-/// renders again on a contrast switch.
+/// renders again on a contrast switch or an accent change.
 /// </summary>
 public static class ThemePage
 {
@@ -28,8 +28,8 @@ public static class ThemePage
                     TextBlock("A card drawn with theme tokens").Foreground(Theme.PrimaryText),
                     TextBlock("Its colours follow the theme with no render").Foreground(Theme.SecondaryText)))
                 .Background(Theme.CardBackground).WithBorder(Theme.CardStroke).Padding(12),
-            // Memoized, with nothing to change: only a theme change (its hook) or a contrast switch (the host renders
-            // its whole tree, #125) renders it again.
+            // Memoized, with nothing to change: only a theme change (its hook), a contrast switch or an accent change
+            // (the host renders its whole tree, #125) renders it again.
             Memo(Swatch));
     }
 

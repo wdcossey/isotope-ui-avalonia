@@ -153,9 +153,8 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   the card and the strip change to high-contrast colours; turn it off → back as before. On Linux or macOS, note whether
   the system has a contrast setting and whether the page follows it.
 - [ ] Change the system's accent colour (on Windows, Settings > Personalization > Colors) → **Publish** and **Send** on
-  the Buttons page take the new colour. The strip keeps the old one: it is resolved in a render, and an accent change
-  renders nothing (#125 re-renders only on a contrast switch); **View > Dark theme** and back renders it, in the new
-  colour.
+  the Buttons page take the new colour, and so does the Theme page's strip (resolved in a render: the host renders
+  its whole tree once on an accent change, #125).
 
 ### Lists
 

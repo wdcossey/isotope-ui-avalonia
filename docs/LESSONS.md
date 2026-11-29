@@ -296,6 +296,13 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   it), in the `ReactorAppGlobals` collection. Left set, it failed 9 tests later in the run (off-thread navigation tests
   that expect a throw, and an async command test), and none of the leaking class's own. The failures first looked like
   the app's theme left dark by the same tests; run apart, the theme failed none (#125). (2026-11-29)
+- **`git mv` stages the old content, so `git checkout -- <file>` after it restores the old file.** A file renamed with
+  `git mv` and then rewritten was lost when a `git add` naming the old path failed (a bad pathspec adds nothing) and
+  the break that followed was undone with `checkout --`. Check that the commit landed (`git log -1`) before a break.
+  (2026-11-29)
+- **`pgrep -f` matches the shell that runs it.** A `while pgrep -f "dotnet test"; do sleep; done` guard waited forever:
+  its own command line holds the pattern. Use `pgrep -x` on a process name, or a bracket (`"[d]otnet test"`).
+  (2026-11-29)
 
 ## Working with the developer
 
