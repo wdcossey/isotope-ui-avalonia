@@ -14,11 +14,27 @@ namespace Isotope.UI.Hosting;
 public sealed partial class ReactorHostControl
 {
     private IColorValuesSource? _contrastSource;
-    // The contrast the host last rendered under, kept while it is out of the tree; null before it was first in one.
+    // The contrast the host last rendered under (recorded by each pass, and by each look at the values), kept while it is
+    // out of the tree; null before either.
     private bool? _highContrast;
+    private bool _watchesContrast = true;
 
     /// <summary>Tests only: whether the host watches the contrast (on by default), to test a hook's own following.</summary>
-    internal bool WatchesContrast { get; set; } = true;
+    internal bool WatchesContrast
+    {
+        get => _watchesContrast;
+        set
+        {
+            _watchesContrast = value;
+            WatchContrast();
+        }
+    }
+
+    /// <summary>Called by each render pass: the contrast it renders under, which a later look compares against.</summary>
+    private void RecordRenderedContrast()
+    {
+        if (ThemeRef.ColorValuesSource(this) is { } source) _highContrast = ThemeTokens.IsHighContrast(source.GetColorValues());
+    }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -36,7 +52,7 @@ public sealed partial class ReactorHostControl
     internal void WatchContrast()
     {
         UnwatchContrast();
-        if (_disposed || !WatchesContrast || VisualRoot is null || ThemeRef.ColorValuesSource(this) is not { } source) return;
+        if (_disposed || !_watchesContrast || VisualRoot is null || ThemeRef.ColorValuesSource(this) is not { } source) return;
         _contrastSource = source;
         source.ColorValuesChanged += OnColorValuesChanged;
         Compare();
@@ -62,7 +78,7 @@ public sealed partial class ReactorHostControl
         var high = ThemeTokens.IsHighContrast(source.GetColorValues());
         var was = _highContrast;
         _highContrast = high;
-        if (was is null || was == high) return; // the first look, or another colour value (the hooks and bindings see it)
+        if (was is null || was == high) return; // nothing rendered yet, or another colour value (the hooks and bindings see it)
         ThemeRef.InvalidateResolutionCache();
         ((IThemeResourceListener)this).OnThemeResourcesChanged();
     }

@@ -193,11 +193,12 @@ public sealed class PlatformHooksTests : IDisposable
         fake.Values = fake.Values with { ContrastPreference = ColorContrastPreference.High };
         // The first read (the render's) sees high contrast; the preference then flips, with no event, before the
         // effect subscribes.
-        // The host reads the contrast first, when it joins the window (#125); the render's read is the next one.
+        // The host reads the contrast twice first (#125: when it joins the window, and when its pass starts); the render's
+        // read is the next one.
         var reads = 0;
         fake.OnRead = () =>
         {
-            if (++reads < 2) return;
+            if (++reads < 3) return;
             fake.Values = fake.Values with { ContrastPreference = ColorContrastPreference.NoPreference };
             fake.OnRead = null;
         };

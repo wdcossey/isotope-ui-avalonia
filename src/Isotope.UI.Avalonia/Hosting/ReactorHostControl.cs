@@ -165,6 +165,7 @@ public sealed partial class ReactorHostControl : Decorator, IDisposable
         {
             if (_disposed) return;
             _needsRerender = false;
+            RecordRenderedContrast(); // #125
             var outer = ThemeRef.t_colorValuesInRender;
             ThemeRef.t_colorValuesInRender = ColorValuesOverride; // null outside tests
             try { Render(); }

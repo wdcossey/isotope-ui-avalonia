@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Isotope.UI;
 using Isotope.UI.Core;
 using Isotope.UI.Hosting;
@@ -244,6 +245,23 @@ public sealed class ThemeTokenTests : IDisposable
         m.Window.Content = m.Host;
         Pump();
         Assert.Same(text, m.First<TextBlock>());
+        Assert.Equal(HighContrastAccent, ColorOf(text.Background));
+    }
+
+    [AvaloniaFact]
+    public void A_contrast_switch_before_a_host_that_rendered_is_first_shown_is_caught_when_it_is()
+    {
+        var fake = new FakeColorValues();
+        var window = new Window { Width = 400, Height = 300, RequestedThemeVariant = ThemeVariant.Light };
+        _windows.Add(window);
+        var host = new ReactorHostControl(ResolvingMemo()) { ColorValuesOverride = fake };
+        _hosts.Add(host);
+        Pump(); // renders while out of any tree
+        fake.Set(ColorContrastPreference.High); // nothing is watching
+        window.Content = host;
+        window.Show();
+        Pump();
+        var text = host.GetVisualDescendants().OfType<TextBlock>().Single();
         Assert.Equal(HighContrastAccent, ColorOf(text.Background));
     }
 

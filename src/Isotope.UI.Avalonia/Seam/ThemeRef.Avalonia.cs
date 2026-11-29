@@ -49,8 +49,9 @@ public readonly partial record struct ThemeRef
 
     /// <summary>
     /// Tests only: during a render pass of a host with a test's colour values (<c>ColorValuesOverride</c>), those values,
-    /// so <c>Resolve(key, isDark)</c> in that host's components sees the stand-in's contrast as its bound tokens do. Only
-    /// the host's render pass: an item realised during layout, a handler or an effect resolves with the platform's.
+    /// so <c>Resolve(key, isDark)</c> in that host's components sees the stand-in's contrast as its bound tokens do. The
+    /// whole pass sees them, the effects it flushes included (and anything a nested dispatcher frame runs during it); an
+    /// item realised during a later layout, a handler or a later effect resolves with the platform's.
     /// </summary>
     [ThreadStatic] internal static IColorValuesSource? t_colorValuesInRender;
 

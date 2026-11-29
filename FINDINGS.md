@@ -152,14 +152,14 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   past memoized components, as `Theme.NotifyResourcesChanged()` does. A component that pairs `UseIsDarkTheme()` with
   `ThemeRef.Resolve(key, dark)` then shows the high-contrast brush; before, only the bound tokens followed. Another
   change of the colour values (the accent, the platform's variant) renders nothing, as the hooks and bindings see those.
-  The host keeps the contrast it last rendered under while it is out of the tree, so a switch then is caught when it
-  comes back, and it reads the values when it compares them, not those an event carried (a call posted from another
+  The host records the contrast each render pass renders under and keeps it while it is out of the tree, so a switch
+  then, or before it is first shown, is caught when it comes in, and it reads the values when it compares them, not those an event carried (a call posted from another
   thread can outlive them).
 - **Tests only:** during a render of a host with a test's colour values, `ThemeRef.Resolve(key, isDark)` takes the
   contrast from them, uncached, as the host's bound tokens already did; outside tests nothing changes.
-- **Five existing tests changed, each with its reason in a comment:** four count the stand-in's subscriptions and now
-  count the host's own as well (one more each); the high-contrast token test counted 1 render, now 3 (one per contrast
-  switch), and checks that the bound tokens follow before the host's render runs; the test of a change between a render
+- **Five existing tests changed, each with its reason in a comment:** two count the stand-in's subscriptions and now
+  count the host's own as well (one more each); the high-contrast token test counts it too (3, not 2) and 3 renders, not
+  1 (one per contrast switch), and checks that the bound tokens follow before the host's render runs; the test of a change between a render
   and a hook's subscription lets the host's first read pass before the change; and the test that `UseHighContrast`
   follows the preference turns the host's watch off (`WatchesContrast`, tests only), so the hook must do it alone.
 - **Not followed, for the developer to confirm:** upstream's #660 renders every host on every theme change and every

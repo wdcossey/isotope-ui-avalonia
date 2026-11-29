@@ -23,7 +23,10 @@ public sealed partial class ReactorHostControl : IContentOwner
         return ContentOwnerStatus.Available;
     }
 
-    /// <summary>Tests only: colour values to report instead of the platform's (headless can't change them).</summary>
+    /// <summary>
+    /// Tests only: colour values to report instead of the platform's (headless can't change them). Set it before the host
+    /// is shown: the host's own contrast watch moves to new values, but controls and hooks already watching keep theirs.
+    /// </summary>
     internal IColorValuesSource? ColorValuesOverride
     {
         get => _colorValuesOverride;
