@@ -154,13 +154,18 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **For:** items that must exist before they are shown, such as a component whose effect starts work or registers
   something. Each item then costs its controls and its render up front (before #102, 10,000 rows took 0.33 to 0.52 s
   headless), so the guide says to keep the default for long lists.
-- **Mounted as a realised item is:** in a realization frame, from the providers the list was rendered under, so the
-  pass's error-boundary rollback (which can't reach a control with no parent) leaves the items alone, and one that
-  throws gets the in-tree fallback in its place, as a lazy one does. A flag skips the walk when every item is mounted.
+- **Mounted as a realised item is:** in a realization frame, from the providers the list was rendered under, as a lazy
+  item. Review pass 1 read that an item mounted in the pass itself would be recorded as one of the pass's roots, with no
+  parent, so a failed pass's rollback might tear it down while the list keeps it; that didn't reproduce in two shapes
+  (a sibling failing a boundary, and failing a root pass, after items were added), but the frame keeps the up-front
+  items on the same path as lazy ones. An item that throws gets the in-tree fallback in its place. A flag skips the walk
+  when every item is mounted.
 - **Name:** `MountAllItems` is Isotope's own; Avalonia's list box has no such member (the naming rule maps a member to
   Avalonia's), so the developer is asked to confirm it.
-- **Tests:** library 1,435 → 1,437 (every item's effect runs before any is shown, and a container shows the control mounted for it;
-  items that arrive later are mounted, and turning it on mounts the rest); 2 deliberate breaks each turned one red.
+- **Tests:** library 1,435 → 1,440: every item's effect runs before any is shown and a container shows the control mounted
+  for it; items that arrive later are mounted, turning it on mounts the rest and off unmounts nothing; turned on with the
+  same items array; an item that throws shows the fallback; a failed boundary tears each item down once. Each was turned
+  red by a deliberate break (4 breaks).
 
 ## AccentButton's look under any theme (issue #119, 2026-11-29)
 
