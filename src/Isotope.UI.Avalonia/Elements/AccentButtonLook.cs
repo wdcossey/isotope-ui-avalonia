@@ -4,8 +4,9 @@ namespace Isotope.UI;
 public enum AccentButtonLook
 {
     /// <summary>
-    /// The theme's <c>accent</c> style class: Avalonia's Fluent theme styles it in the accent colour, as WinUI's
-    /// AccentButtonStyle; another theme may not style it, and the button looks plain. The default.
+    /// The theme's <c>accent</c> style class: Avalonia's Fluent theme styles it in its own shade of the accent colour,
+    /// in both theme variants (not WinUI's accent fill, which <see cref="Brushes"/> uses); another theme may not style
+    /// it, and the button looks plain. The default.
     /// </summary>
     ThemeClass,
 

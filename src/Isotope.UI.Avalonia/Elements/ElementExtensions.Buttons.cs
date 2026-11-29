@@ -3,8 +3,9 @@ using Isotope.UI.Core;
 namespace Isotope.UI;
 
 // The accent button (#115), from upstream's src/Reactor/Elements/ElementExtensions.NamedStyles.cs. Upstream applies
-// WinUI's AccentButtonStyle; Avalonia's Fluent theme has the same look as a style class, accent. Or (#119) the accent
-// brushes set on the button itself (AccentButtonBrushes), for any theme.
+// WinUI's AccentButtonStyle; Avalonia's Fluent theme has an accent button as a style class, accent, in its own shade of
+// the accent. Or (#119) the accent brushes set on the button itself (AccentButtonBrushes), for any theme: WinUI's
+// accent fill, Reactor's look.
 
 public static partial class ElementExtensions
 {

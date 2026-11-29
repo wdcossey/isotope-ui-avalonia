@@ -40,7 +40,8 @@ public static class ButtonsPage
                     .AutomationId("PublishButton").Tip(tips, "An accent button, for the main action"),
                 TextBlock(published == 1 ? "Published once" : $"Published {published} times")),
             SampleApp.Row(
-                // The accent brushes set on the button itself (#119): the same look, under any theme.
+                // The accent brushes set on the button itself (#119), under any theme: WinUI's accent fill, as Reactor's
+                // accent button has it, so a shade apart from Publish's Fluent class.
                 Button("Send", () => setSent(sent + 1)).AccentButton(AccentButtonLook.Brushes)
                     .AutomationId("SendButton").Tip(tips, "An accent button whose brushes are set on it"),
                 TextBlock(sent == 1 ? "Sent once" : $"Sent {sent} times")),
