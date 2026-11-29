@@ -542,7 +542,7 @@ public sealed class ListBoxTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void MountAllItems_mounts_items_that_arrive_later_and_turning_it_on_mounts_the_rest()
+    public void MountAllItems_mounts_items_that_arrive_later_turning_it_on_mounts_the_rest_and_off_unmounts_nothing()
     {
         var keys = Enumerable.Range(0, 500).Select(i => "k" + i).ToArray();
         var all = false;
@@ -563,6 +563,13 @@ public sealed class ListBoxTests : IDisposable
         host.Render();
         Assert.Equal(501, Mounted(list));
         Assert.Equal("k500", TextOf(ItemControl(list, 500)));
+
+        // Turned off: what is mounted stays mounted, and a new item waits until it is shown.
+        all = false;
+        keys = [.. keys, "k501"];
+        host.Render();
+        Assert.Equal(501, Mounted(list));
+        Assert.Null(ItemControl(list, 501));
         Layout(window);
     }
 
