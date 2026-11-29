@@ -161,7 +161,12 @@ public sealed class PlatformHooksTests : IDisposable
     {
         var fake = new FakeColorValues();
         fake.Set(ColorContrastPreference.High);
-        var m = Mount(ctx => ctx.UseHighContrast() ? "high" : "normal", setUp: h => h.ColorValuesOverride = fake);
+        // The host's own watch of the contrast (#125) off, so the hook has to follow by itself.
+        var m = Mount(ctx => ctx.UseHighContrast() ? "high" : "normal", setUp: h =>
+        {
+            h.WatchesContrast = false;
+            h.ColorValuesOverride = fake;
+        });
         Assert.Equal("high", m.Text);
         Assert.Equal(1, fake.Handlers);
 
@@ -188,8 +193,12 @@ public sealed class PlatformHooksTests : IDisposable
         fake.Values = fake.Values with { ContrastPreference = ColorContrastPreference.High };
         // The first read (the render's) sees high contrast; the preference then flips, with no event, before the
         // effect subscribes.
+        // The host reads the contrast twice first (#125: when it joins the window, and when its pass starts); the render's
+        // read is the next one.
+        var reads = 0;
         fake.OnRead = () =>
         {
+            if (++reads < 3) return;
             fake.Values = fake.Values with { ContrastPreference = ColorContrastPreference.NoPreference };
             fake.OnRead = null;
         };
@@ -369,7 +378,7 @@ public sealed class PlatformHooksTests : IDisposable
         var fake = new FakeColorValues();
         var before = PlatformHookDiagnostics.LiveSubscriptions;
         var m = Mount(ctx => $"{ctx.UseColorScheme()} {ctx.UseHighContrast()}", setUp: h => h.ColorValuesOverride = fake);
-        Assert.Equal(1, fake.Handlers);
+        Assert.Equal(2, fake.Handlers); // the contrast hook's, and the host's own watch of the contrast (#125)
 
         m.Window.Content = null;
         Pump();
@@ -382,7 +391,7 @@ public sealed class PlatformHooksTests : IDisposable
         other.Content = m.Host;
         other.Show();
         Pump();
-        Assert.Equal(1, fake.Handlers);
+        Assert.Equal(2, fake.Handlers);
         Assert.Equal("Dark False", m.Text);
     }
 
@@ -393,7 +402,7 @@ public sealed class PlatformHooksTests : IDisposable
         var before = PlatformHookDiagnostics.LiveSubscriptions;
         var m = Mount(ctx => { var (w, _) = ctx.UseWindowSize(); return $"{w} {ctx.UseHighContrast()}"; },
             setUp: h => h.ColorValuesOverride = fake);
-        Assert.Equal(1, fake.Handlers);
+        Assert.Equal(2, fake.Handlers); // the contrast hook's, and the host's own watch of the contrast (#125)
 
         m.Window.Close();
         Pump();

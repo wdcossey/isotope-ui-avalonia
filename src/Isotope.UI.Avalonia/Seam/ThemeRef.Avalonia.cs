@@ -26,6 +26,13 @@ public readonly partial record struct ThemeRef
     private static IBrush? ResolveForTheme(string resourceKey, string themeName)
     {
         if (Application.Current is not { } app) return null;
+        if (t_colorValuesInRender is { } standIn)
+        {
+            // In a render of a host with a test's colour values (#125): those decide the contrast, and nothing is cached,
+            // so the platform's resolutions aren't mixed with the stand-in's.
+            var asked = themeName == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
+            return ThemeTokens.Resolve(app, resourceKey, asked, ThemeTokens.IsHighContrast(standIn.GetColorValues()));
+        }
         // Off the UI thread before anything subscribed, nothing would clear what is cached: resolve, don't cache.
         bool watched = WatchApplication(app);
         var cacheKey = (resourceKey, themeName);
@@ -39,6 +46,14 @@ public readonly partial record struct ThemeRef
             s_resolutionCache[cacheKey] = (generation, resolved);
         return resolved;
     }
+
+    /// <summary>
+    /// Tests only: during a render pass of a host with a test's colour values (<c>ColorValuesOverride</c>), those values,
+    /// so <c>Resolve(key, isDark)</c> in that host's components sees the stand-in's contrast as its bound tokens do. The
+    /// whole pass sees them, the effects it flushes included (and anything a nested dispatcher frame runs during it); an
+    /// item realised during a later layout, a handler or a later effect resolves with the platform's.
+    /// </summary>
+    [ThreadStatic] internal static IColorValuesSource? t_colorValuesInRender;
 
     // The application whose changes clear the cache: its resources (and its styles', such as the Fluent theme's
     // accent colours) and the platform's colour values (the accent, the contrast preference). Upstream's hosts clear it

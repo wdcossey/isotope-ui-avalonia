@@ -172,6 +172,30 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Review pass 1 caught** that the first run of this measurement gave the wrapped panels an unbounded width (a scroll
   viewer's horizontal Auto), so they never wrapped; the numbers above are from the corrected run.
 
+## A contrast switch re-renders (issue #125, 2026-11-29)
+
+- **What landed (upstream's #1755):** while a host is in a visual tree it watches its colour values (the platform's, or a
+  test's stand-in) and, when the contrast preference switches, clears `ThemeRef`'s cache and renders its whole tree once,
+  past memoized components, as `Theme.NotifyResourcesChanged()` does. A component that pairs `UseIsDarkTheme()` with
+  `ThemeRef.Resolve(key, dark)` then shows the high-contrast brush; before, only the bound tokens followed. Another
+  change of the colour values (the accent, the platform's variant) renders nothing, as the hooks and bindings see those.
+  The host records the contrast each render pass renders under and keeps it while it is out of the tree, so a switch
+  then, or before it is first shown, is caught when it comes in, and it reads the values when it compares them, not those an event carried (a call posted from another
+  thread can outlive them).
+- **Tests only:** during a render of a host with a test's colour values, `ThemeRef.Resolve(key, isDark)` takes the
+  contrast from them, uncached, as the host's bound tokens already did; outside tests nothing changes.
+- **Five existing tests changed, each with its reason in a comment:** two count the stand-in's subscriptions and now
+  count the host's own as well (one more each); the high-contrast token test counts it too (3, not 2) and 3 renders, not
+  1 (one per contrast switch), and checks that the bound tokens follow before the host's render runs; the test of a change between a render
+  and a hook's subscription lets the host's first read pass before the change; and the test that `UseHighContrast`
+  follows the preference turns the host's watch off (`WatchesContrast`, tests only), so the hook must do it alone.
+- **Not followed, for the developer to confirm:** upstream's #660 renders every host on every theme change and every
+  change of the colour values. Here the hooks (`UseIsDarkTheme`, `UseHighContrast`…) re-render what reads them and the
+  bound tokens follow on their own; only a contrast switch, which no hook covers for `ThemeRef.Resolve`, renders all.
+- **Tests:** library 1,440 → 1,446 (a switch before a host that rendered is first shown; a switch while out of the tree; an event's stale values; a memoized component's resolved brush follows a switch both ways, with one render each; a change
+  that keeps the contrast renders nothing; the host watches only while in a visual tree and stops when disposed); 7
+  deliberate breaks each turned tests red.
+
 ## A list box that mounts every item (issue #120, 2026-11-29)
 
 - **What landed:** `.MountAllItems()` (the record's `MountAllItems`) mounts every element item of a list box once its
