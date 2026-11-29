@@ -152,6 +152,8 @@ public sealed class FlexPanelMeasurements
                 panel.Children.AddRange(texts);
                 var viewer = new ScrollViewer { HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
                 var window = new Window { Width = 400, Height = 400, Content = viewer };
+                try
+                {
                 window.Show();
                 Dispatcher.UIThread.RunJobs();
                 CountingText.Measures = 0;
@@ -170,8 +172,12 @@ public sealed class FlexPanelMeasurements
                 var change = clock.Elapsed.TotalMilliseconds;
                 if (run > 0)
                     Log($"wrapped text {(flex ? "FlexPanel" : "WrapPanel")} run {run}: first layout {first:F1} ms, {firstMeasures / (double)Count:F2} measures per text; one text grows {change:F1} ms, {CountingText.Measures} text measures, its slot {before:F0} -> {text.Bounds.Width:F0}");
-                window.Close();
-                Dispatcher.UIThread.RunJobs();
+                }
+                finally
+                {
+                    window.Close(); // also when a run throws, so the next measurements don't share the session with it
+                    Dispatcher.UIThread.RunJobs();
+                }
             }
         }
     }
