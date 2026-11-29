@@ -188,19 +188,22 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   ones the panel recorded), and only where little is assumed about how it answers other offers:
   - the probe's fully open offer: the size from the last unconstrained measure, while the last measure wasn't clamped
     (a clamped size can't show that the unconstrained one moved);
-  - a bounded offer: from a bounded measure, at its bound, or at the size it gave when that was below the bound (Yoga's
-    "exactly the width you asked for", within a step of the pixel grid);
-  - an open axis: from a measure that left it open, or from a bounded one whose size stayed below the bound (Yoga's
-    "exactly this wide, as tall as you like").
+  - a bounded offer: from a bounded measure, at its bound, or, when Yoga asks for exactly that size, at the size it gave
+    below the bound (Yoga's "exactly the width you asked for", within a step of the pixel grid);
+  - an open axis: from a measure that left it open, or, when the other axis is asked for exactly, from a bounded one
+    whose size stayed below the bound (Yoga's "exactly this wide, as tall as you like"). This is the one guess left: a
+    control whose height takes a share of a bounded height, below it, would keep that height here.
 
   Otherwise the child is measured, as before. A wrapped child is measured unconstrained and at the row; exactly its
   own width reuses the second, so it stays measured at the row and its growth reaches the panel.
-- **Reviews changed the rule three times.** Pass 1: a bounded offer answered from the unconstrained measure gave a
+- **Reviews changed the rule four times.** Pass 1: a bounded offer answered from the unconstrained measure gave a
   control that takes a bounded space whole and reports 0 unconstrained (a chart may) 0 by 0. Pass 2: larger offers and
   the probe answered from a bounded measure kept a stale size for a control that grows with its offer, and gave one
   that reports 0 unconstrained its bounded size as min-content on a later pass. Pass 3: any offer between the size and
   the bound kept a stale size for a control that takes a share of its offer when the row narrowed, and the probe's
-  unconstrained size could go stale behind a clamped measure. Each case has a test.
+  unconstrained size could go stale behind a clamped measure. Pass 4: an "at most" offer equal to the old size, and an
+  open width beside a bounded height, still answered from a bounded measure; now the size match needs Yoga's
+  "exactly", and an open axis from a bounded measure needs the other axis exact. Each case has a test.
 - **A case main gets wrong too, fixed here:** a text wider than the row that grows, then a sibling's change. On main the
   text keeps its slot (661 DIPs before and after, headless); here it is measured unconstrained again and the slot
   follows.
@@ -225,8 +228,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   changed, so nothing is reused). The flat and nested shapes are unchanged (one measure per leaf before and after).
 - **What's left:** a change still costs the panel a pass over every Yoga node (13 ms for 1,000 leaves wrapped, 20 ms
   flat, against 1.2 ms for Avalonia's panels), with no other child measured. Not part of #133.
-- **Tests:** library 1,452 → 1,467 (14 tests and the `WrappedText` measurement, skipped unless measuring;
-  `FlexPanelMeasureTests`). Main's panel fails 6 of the 14. Deliberate breaks against the FlexPanel tests: never
+- **Tests:** library 1,452 → 1,469 (16 tests and the `WrappedText` measurement, skipped unless measuring;
+  `FlexPanelMeasureTests`). Main's panel fails 6 of the 16. Pass 4's two: the size match in any mode failed 1, an open
+  axis from any unclamped bounded measure failed 1. Deliberate breaks against the FlexPanel tests: never
   reusing failed 6; any offer between size and bound failed 2; no answer at the size failed 5; none at the bound
   failed 3; a bounded offer from an open measure failed 6 or more; an open axis only from an open measure failed 5; no
   check that the child is unchanged failed 3; the final sweep measuring failed 1; the unconstrained size kept behind
