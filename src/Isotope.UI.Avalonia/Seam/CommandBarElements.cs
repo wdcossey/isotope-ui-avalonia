@@ -83,18 +83,22 @@ public partial record CommandBarElement(
 
     internal Action<CommandBar>[] Setters { get; init; } = [];
 
-    // The items are written on every update, by position, after the generated members (DefaultLabelPosition, IsOpen) and
-    // the content slot's strategy; their icons are elements the bar owns, so its teardown unmounts them.
+    // The items are written on every update, by position. This entry comes before the generated ones (DefaultLabelPosition,
+    // then IsOpen), so it runs first; the bar applies its label position to items whenever either changes. The items'
+    // icons are elements the bar owns, so its teardown unmounts them. Null items are refused before anything is written,
+    // so a refused render mounts no icon it can't tear down.
     private static partial ControlDescriptor<CommandBarElement, CommandBar> Customize(ControlDescriptor<CommandBarElement, CommandBar> d)
         => d.ImperativeBridged(
             mount: static (ctx, c, e) =>
             {
+                CommandBarItemsSync.RejectNulls(e);
                 var owner = new CommandBarItemsSync.Owner(c, ctx.Reconciler, ctx.RequestRerender);
                 CommandBarItemsSync.Sync(owner, c.PrimaryCommands, e.PrimaryCommands);
                 CommandBarItemsSync.Sync(owner, c.SecondaryCommands, e.SecondaryCommands);
             },
             update: static (ctx, c, oldEl, newEl) =>
             {
+                CommandBarItemsSync.RejectNulls(newEl);
                 var owner = new CommandBarItemsSync.Owner(c, ctx.Reconciler, ctx.RequestRerender);
                 CommandBarItemsSync.Sync(owner, c.PrimaryCommands, newEl.PrimaryCommands);
                 CommandBarItemsSync.Sync(owner, c.SecondaryCommands, newEl.SecondaryCommands);
@@ -129,13 +133,27 @@ internal static class CommandBarItemsSync
     /// <summary>The data an item control was last written with, or null for a control this sync didn't make.</summary>
     internal static CommandBarItemBase? DataOf(Control item) => item.GetValue(StateProperty)?.Data;
 
+    /// <summary>Throws when either list of a bar's items holds a null.</summary>
+    internal static void RejectNulls(CommandBarElement element)
+    {
+        Check(element.PrimaryCommands, nameof(CommandBarElement.PrimaryCommands));
+        Check(element.SecondaryCommands, nameof(CommandBarElement.SecondaryCommands));
+
+        static void Check(CommandBarItemBase[]? items, string name)
+        {
+            if (items is null) return;
+            for (int i = 0; i < items.Length; i++)
+                if (items[i] is null) throw new ArgumentException($"A command bar's items can't be null ({name}[{i}]).", name);
+        }
+    }
+
     /// <summary>Makes <paramref name="items"/> show <paramref name="data"/>: each item updated in place when its kind matches.</summary>
     internal static void Sync(Owner owner, IList<ICommandBarElement> items, CommandBarItemBase[]? data)
     {
         var count = data?.Length ?? 0;
         for (int i = 0; i < count; i++)
         {
-            var next = data![i] ?? throw new ArgumentException($"A command bar's items can't be null (item {i}).", nameof(data));
+            var next = data![i];
             var existing = i < items.Count ? items[i] : null;
             if (TryUpdate(owner, existing, next)) continue;
             var created = Create(owner, next);

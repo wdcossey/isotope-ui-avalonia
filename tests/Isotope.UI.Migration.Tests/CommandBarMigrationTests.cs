@@ -86,6 +86,7 @@ public class CommandBarMigrationTests
                     AppBarToggleButton("Bold", bold, setBold, icon: "Bold"),
                     AppBarButton("Delete") with { Icon = "Delete" },
                     AppBarButton("Keep", add, icon: null),
+                    new AppBarButtonData("Built", add, "Save"),
                 ];
             }
             """;
@@ -101,6 +102,31 @@ public class CommandBarMigrationTests
             "ISOMIG007: 'AppBarButtonData.Icon' changed shape in Isotope: " + Note,
             "ISOMIG007: 'AppBarToggleButtonData.Icon' changed shape in Isotope: " + Note,
             "ISOMIG007: 'AppBarButtonData.Icon' changed shape in Isotope: " + Note,
+            "ISOMIG007: 'AppBarButtonData.Icon' changed shape in Isotope: " + Note,
         ], left);
+    }
+
+    [Fact]
+    public void A_call_that_fails_for_another_reason_is_not_reported_as_a_retyped_member()
+    {
+        // The check judges only values of a known type, and an overload that may take one (a params array, a generic
+        // parameter) is a fit: a lambda naming something not migrated yet, or elements for ListBox's params, aren't
+        // reported as CheckBoxElement.OnIsCheckedChanged or ListBoxElement.Items changing shape.
+        const string source = """
+            using System;
+            using Isotope.UI;
+            using Isotope.UI.Core;
+            using static Isotope.UI.Factories;
+
+            static class C
+            {
+                public static Element[] Render(bool on, Element[] rows) =>
+                [
+                    CheckBox(on, v => { NotMigrated.Flag = v; }, content: "Highlight"),
+                    ListBox(rows, 1),
+                ];
+            }
+            """;
+        Assert.DoesNotContain(Migrate.Analyze(source).Describe(), d => d.StartsWith("ISOMIG007", StringComparison.Ordinal));
     }
 }

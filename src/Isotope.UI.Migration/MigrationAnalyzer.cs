@@ -360,6 +360,8 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 else
                     Report(ctx, Rules.MemberShape, arg.NameColon.Name.GetLocation(), args: [record, parameter, entry.Note ?? ""]);
             }
+            // A value a retyped member no longer takes, by name or position (#147: `new AppBarButtonData(label, onClick, "Add")`).
+            RetypedArguments(ctx, list.Arguments, ctors);
         }
 
         public void MemberAccess(SyntaxNodeAnalysisContext ctx)
@@ -650,32 +652,50 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         }
 
         /// <summary>
-        /// An argument for a factory parameter whose record member was retyped (a <c>shape</c> entry that keeps the name)
-        /// where the value no longer fits, as for the member in an initializer: Reactor's <c>AppBarButton(label, onClick,
-        /// "Add")</c>, a WinUI symbol name, where Isotope's <c>CommandBarButton</c> takes IconData (#147). The parameter is
-        /// found by name or position in each overload; one that takes the value means the call is fine.
+        /// An argument for a factory or record constructor parameter whose record member was retyped (a <c>shape</c> entry
+        /// that keeps the name) where the value no longer fits, as for the member in an initializer: Reactor's
+        /// <c>AppBarButton(label, onClick, "Add")</c>, a WinUI symbol name, where Isotope's <c>CommandBarButton</c> takes
+        /// IconData (#147). The parameter is found by name or position in each overload. Only a value whose type is known
+        /// is judged, and an overload that may take it (it does, or its parameter is a params array or generic) means the
+        /// call fails for another reason: a lambda, or a Reactor name not migrated yet, could fail to convert for one.
         /// </summary>
         void RetypedArguments(SyntaxNodeAnalysisContext ctx, SeparatedSyntaxList<ArgumentSyntax> arguments, List<IMethodSymbol> methods)
         {
             for (var i = 0; i < arguments.Count; i++)
             {
                 var arg = arguments[i];
+                if (ctx.SemanticModel.GetTypeInfo(arg.Expression, ctx.CancellationToken).Type is null or IErrorTypeSymbol) continue;
                 var name = arg.NameColon?.Name.Identifier.ValueText;
                 (string Record, string Member, MemberEntry Entry)? retyped = null;
                 var fits = false;
                 foreach (var m in methods)
                 {
-                    var p = name is null ? (i < m.Parameters.Length ? m.Parameters[i] : null) : m.Parameters.FirstOrDefault(x => x.Name == name);
-                    if (p is null || p.IsParams) continue;
-                    if (Converts(ctx.SemanticModel, arg.Expression, p.Type)) fits = true;
+                    var p = name is null
+                        ? (i < m.Parameters.Length ? m.Parameters[i] : m.Parameters.LastOrDefault(x => x.IsParams))
+                        : m.Parameters.FirstOrDefault(x => x.Name == name);
+                    if (p is null) continue;
+                    if (p.IsParams || ContainsTypeParameter(p.Type) || Converts(ctx.SemanticModel, arg.Expression, p.Type))
+                    {
+                        fits = true;
+                        break;
+                    }
                     var member = char.ToUpperInvariant(p.Name[0]) + p.Name.Substring(1);
-                    if (FindMember(m.ReturnType, member, out var record) is { Kind: "shape" } entry && entry.SingleAvalonia == member)
-                        retyped ??= (record, member, entry);
+                    var record = m.MethodKind == MethodKind.Constructor ? m.ContainingType : m.ReturnType;
+                    if (FindMember(record, member, out var recordName) is { Kind: "shape" } entry && entry.SingleAvalonia == member)
+                        retyped ??= (recordName, member, entry);
                 }
                 if (retyped is { } r && !fits)
                     Report(ctx, Rules.MemberShape, arg.GetLocation(), args: [r.Record, r.Member, r.Entry.Note ?? ""]);
             }
         }
+
+        static bool ContainsTypeParameter(ITypeSymbol type) => type switch
+        {
+            ITypeParameterSymbol => true,
+            IArrayTypeSymbol array => ContainsTypeParameter(array.ElementType),
+            INamedTypeSymbol named => named.TypeArguments.Any(ContainsTypeParameter),
+            _ => false,
+        };
 
         void Hosting(SyntaxNodeAnalysisContext ctx, InvocationExpressionSyntax inv, string name, SymbolInfo info)
         {

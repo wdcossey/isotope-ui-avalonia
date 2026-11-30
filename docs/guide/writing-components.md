@@ -169,8 +169,8 @@ public static Element Uploader(RenderContext ctx, Func<Task> upload)
 A menu item's `KeyboardAccelerators` and `Description` are its shortcut and tooltip:
 `MenuItem("Save", save) with { KeyboardAccelerators = [new(Key.S, KeyModifiers.Control)] }`.
 
-> **Coming from Reactor?** `AutoCompleteBox` (Reactor's `AutoSuggestBox`) has no `Header` or `QueryIcon` here, a command's `AccessKey` isn't written
-> (Avalonia's access keys come from an underscore in the content), and menu items have no icons yet: a command's `Icon`
+> **Coming from Reactor?** `AutoCompleteBox` (Reactor's `AutoSuggestBox`) has no `Header` or `QueryIcon` here, a command's `AccessKey` is written only on a
+> command bar button, for assistive technology (Avalonia's access keys come from an underscore in the content), and menu items have no icons yet: a command's `Icon`
 > is drawn on a command bar button only, not on a menu item or a button. A click on a
 > suggestion doesn't submit the query.
 
