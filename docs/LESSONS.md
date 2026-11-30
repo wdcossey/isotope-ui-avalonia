@@ -322,6 +322,16 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 - **A build in the worktree while `measure-samples.mjs` runs makes the measurement fail** with "Isotope.UI.Avalonia.dll
   isn't among the project's built references" (a review agent rebuilt the library mid-run). Run the measurement with
   nothing else building that worktree, and don't start a review then (#147). (2026-11-30)
+- **A fresh-clone test build writes about 6.3 GB under `tests/`.** Each test project copies Skia's and HarfBuzz's
+  natives for every runtime (17 folders, 0.55 GB) into its output, once per framework. Measured with `du
+  --apparent-size` after running the four suites from a fresh clone (#155):
+  - the library's tests 1.78 GB (0.59 GB per framework);
+  - the devtools' tests and their test app 3.43 GB;
+  - the migration's and the MCP server's tests 0.60 GB each.
+
+  A compressing disk stores about half of it (3.2 GB), but a memory-backed temp folder holds all of it. There, clone
+  to disk instead, or run one suite at a time and delete `bin` and `obj` between suites. The devtools suite alone needs
+  3.4 GB. (2026-11-30)
 
 ## Working with the developer
 
