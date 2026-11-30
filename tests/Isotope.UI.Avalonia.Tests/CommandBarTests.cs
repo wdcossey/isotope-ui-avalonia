@@ -438,9 +438,29 @@ public sealed class CommandBarTests : IDisposable
         Assert.Equal("Settings", Assert.IsType<AvCommandBarButton>(Assert.Single(bar.SecondaryCommands)).Label);
     }
 
+    private sealed record UnknownItem : CommandBarItemBase;
+
     [AvaloniaFact]
-    public void A_null_item_is_rejected()
+    public void A_null_item_or_one_of_an_unknown_kind_is_refused_before_any_item_is_written()
     {
-        Assert.Throws<ArgumentException>(() => new TestHost(() => CommandBar([CommandBarButton("Add"), null!])));
+        var png = Png(2);
+        try
+        {
+            Assert.Throws<ArgumentException>(() => new TestHost(() => CommandBar([CommandBarButton("Add"), null!])));
+            Assert.Throws<NotSupportedException>(() => new TestHost(() => CommandBar([CommandBarSeparator()], [new UnknownItem()])));
+
+            // On an update: the earlier items keep the last render's, and no icon was loaded for them.
+            var bad = false;
+            var host = new TestHost(() => bad
+                ? CommandBar([CommandBarButton("New", icon: ImageIcon(png)), new UnknownItem()])
+                : CommandBar([CommandBarButton("Old")]));
+            var bar = Bar(host);
+            bad = true;
+            Assert.Throws<NotSupportedException>(host.Render);
+            var item = Assert.IsType<AvCommandBarButton>(Assert.Single(bar.PrimaryCommands));
+            Assert.Equal("Old", item.Label);
+            Assert.Null(item.Icon);
+        }
+        finally { File.Delete(png.LocalPath); }
     }
 }

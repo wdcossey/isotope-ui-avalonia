@@ -109,8 +109,9 @@ public class CommandBarMigrationTests
     [Fact]
     public void A_call_that_fails_for_another_reason_is_not_reported_as_a_retyped_member()
     {
-        // The check judges only values of a known type: a lambda naming something not migrated yet isn't reported as
-        // CheckBoxElement.OnIsCheckedChanged changing shape.
+        // The check judges only values of a known type, and only a parameter of the member's own type: a lambda naming
+        // something not migrated yet, or an Action<bool?> for CheckBox's Action<bool> parameter (the record's member is the
+        // Action<bool?>), isn't reported as CheckBoxElement.OnIsCheckedChanged changing shape.
         const string source = """
             using System;
             using Isotope.UI;
@@ -120,6 +121,7 @@ public class CommandBarMigrationTests
             static class C
             {
                 public static Element Render(bool on) => CheckBox(on, v => { NotMigrated.Flag = v; }, content: "Highlight");
+            public static Element Typed(bool on, Action<bool?> changed) => CheckBox(on, changed, content: "Typed");
             }
             """;
         Assert.DoesNotContain(Migrate.Analyze(source).Describe(), d => d.StartsWith("ISOMIG007", StringComparison.Ordinal));

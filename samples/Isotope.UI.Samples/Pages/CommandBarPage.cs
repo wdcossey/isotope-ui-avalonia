@@ -66,7 +66,8 @@ public static class CommandBarPage
             {
                 Content = Border(TextBlock("notes.txt")) with { Padding = new Thickness(8, 0) },
                 DefaultLabelPosition = Positions[position],
-                // Kept open: the overflow menu opens, and stays open when a command in it is chosen or the page is clicked.
+                // Kept open: the overflow menu opens, and stays open when a command in it is chosen or the page is clicked. Its
+                // "..." button still closes it, which the bar doesn't report, so the box opens it again only after a change.
                 IsOpen = keepOpen,
             }).Set(b => b.IsSticky = keepOpen),
             TextBlock($"Last command: {last}").AutomationId("CommandReadout"),

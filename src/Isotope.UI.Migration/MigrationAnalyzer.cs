@@ -656,7 +656,8 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         /// that keeps the name) where the value no longer fits, as for the member in an initializer: Reactor's
         /// <c>AppBarButton(label, onClick, "Add")</c>, a WinUI symbol name, where Isotope's <c>CommandBarButton</c> takes
         /// IconData (#147). The parameter is found by name or position in each overload, and an overload that takes the
-        /// value means the call fails for another reason. Only a value whose type is known is judged: a lambda, or a value
+        /// value means the call fails for another reason. Only a parameter of the member's own type tells: a factory's
+        /// parameter of another type (CheckBox's Action&lt;bool&gt; for the record's Action&lt;bool?&gt;) isn't the retyped member. Only a value whose type is known is judged: a lambda, or a value
         /// built from a Reactor name not migrated yet, could fail to convert for another reason.
         /// </summary>
         void RetypedArguments(SyntaxNodeAnalysisContext ctx, SeparatedSyntaxList<ArgumentSyntax> arguments, List<IMethodSymbol> methods)
@@ -679,7 +680,8 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     }
                     var member = char.ToUpperInvariant(p.Name[0]) + p.Name.Substring(1);
                     var record = m.MethodKind == MethodKind.Constructor ? m.ContainingType : m.ReturnType;
-                    if (FindMember(record, member, out var recordName) is { Kind: "shape" } entry && entry.SingleAvalonia == member)
+                    if (FindMember(record, member, out var recordName) is { Kind: "shape" } entry && entry.SingleAvalonia == member
+                        && FindProperty(record, member) is { } property && SymbolEqualityComparer.Default.Equals(property.Type, p.Type))
                         retyped ??= (recordName, member, entry);
                 }
                 if (retyped is { } r && !fits)

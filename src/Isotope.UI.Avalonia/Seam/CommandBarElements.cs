@@ -85,20 +85,20 @@ public partial record CommandBarElement(
 
     // The items are written on every update, by position. This entry comes before the generated ones (DefaultLabelPosition,
     // then IsOpen), so it runs first; the bar applies its label position to items whenever either changes. The items'
-    // icons are elements the bar owns, so its teardown unmounts them. Null items are refused before anything is written,
-    // so a refused render mounts no icon it can't tear down.
+    // icons are elements the bar owns, so its teardown unmounts them. Null items, and items of a kind the bar doesn't know,
+    // are refused before anything is written, so a refused render mounts no icon it can't tear down.
     private static partial ControlDescriptor<CommandBarElement, CommandBar> Customize(ControlDescriptor<CommandBarElement, CommandBar> d)
         => d.ImperativeBridged(
             mount: static (ctx, c, e) =>
             {
-                CommandBarItemsSync.RejectNulls(e);
+                CommandBarItemsSync.Validate(e);
                 var owner = new CommandBarItemsSync.Owner(c, ctx.Reconciler, ctx.RequestRerender);
                 CommandBarItemsSync.Sync(owner, c.PrimaryCommands, e.PrimaryCommands);
                 CommandBarItemsSync.Sync(owner, c.SecondaryCommands, e.SecondaryCommands);
             },
             update: static (ctx, c, oldEl, newEl) =>
             {
-                CommandBarItemsSync.RejectNulls(newEl);
+                CommandBarItemsSync.Validate(newEl);
                 var owner = new CommandBarItemsSync.Owner(c, ctx.Reconciler, ctx.RequestRerender);
                 CommandBarItemsSync.Sync(owner, c.PrimaryCommands, newEl.PrimaryCommands);
                 CommandBarItemsSync.Sync(owner, c.SecondaryCommands, newEl.SecondaryCommands);
@@ -133,8 +133,8 @@ internal static class CommandBarItemsSync
     /// <summary>The data an item control was last written with, or null for a control this sync didn't make.</summary>
     internal static CommandBarItemBase? DataOf(Control item) => item.GetValue(StateProperty)?.Data;
 
-    /// <summary>Throws when either list of a bar's items holds a null.</summary>
-    internal static void RejectNulls(CommandBarElement element)
+    /// <summary>Throws when either list of a bar's items holds a null, or an item of a kind the bar doesn't know.</summary>
+    internal static void Validate(CommandBarElement element)
     {
         Check(element.PrimaryCommands, nameof(CommandBarElement.PrimaryCommands));
         Check(element.SecondaryCommands, nameof(CommandBarElement.SecondaryCommands));
@@ -143,7 +143,16 @@ internal static class CommandBarItemsSync
         {
             if (items is null) return;
             for (int i = 0; i < items.Length; i++)
-                if (items[i] is null) throw new ArgumentException($"A command bar's items can't be null ({name}[{i}]).", name);
+                switch (items[i])
+                {
+                    case null:
+                        throw new ArgumentException($"A command bar's items can't be null ({name}[{i}]).", name);
+                    case CommandBarButtonData or CommandBarToggleButtonData or CommandBarSeparatorData:
+                        break;
+                    default:
+                        throw new NotSupportedException(
+                            $"A command bar's item is a CommandBarButtonData, CommandBarToggleButtonData or CommandBarSeparatorData, not {items[i].GetType().Name} ({name}[{i}]).");
+                }
         }
     }
 
@@ -185,9 +194,7 @@ internal static class CommandBarItemsSync
         {
             CommandBarButtonData => new CommandBarButton(),
             CommandBarToggleButtonData => new CommandBarToggleButton(),
-            CommandBarSeparatorData => new CommandBarSeparator(),
-            _ => throw new NotSupportedException(
-                $"A command bar's item is a CommandBarButtonData, CommandBarToggleButtonData or CommandBarSeparatorData, not {data.GetType().Name}."),
+            _ => new CommandBarSeparator(), // Validate refused any other kind
         };
         if (item is Button button) button.Click += OnClick;
         var state = new ItemState(data, owner.Bar);

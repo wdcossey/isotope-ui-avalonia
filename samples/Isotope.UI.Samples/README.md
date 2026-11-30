@@ -108,7 +108,8 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [ ] Pick **Labels beside the icons** → each label moves to the right of its icon, and the buttons get wider; **No labels**
   → icons only. Back to **Labels under the icons**.
 - [ ] Tick **Keep the overflow menu open** → the menu opens and stays open when **Help** is chosen and when the page is
-  clicked; untick it → it closes.
+  clicked; untick it → it closes. With it ticked, "..." still closes the menu, and the box stays ticked: the bar doesn't
+  report the user closing it, so the menu opens again only when the box is unticked and ticked.
 - [ ] Make the window narrow enough that the bar can't show all its commands → note what happens (Avalonia's dynamic
   overflow, which moves commands into the menu, is off unless `IsDynamicOverflowEnabled` is set, and the page doesn't).
 
