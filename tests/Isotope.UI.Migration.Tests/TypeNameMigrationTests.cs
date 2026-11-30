@@ -72,6 +72,7 @@ public class TypeNameMigrationTests
                 public static void Bind(Microsoft.UI.Reactor.Core.V1Protocol.ReactorBinding<Isotope.UI.Core.TextBlockElement> b) { }
                 public static void Bind2(global::Microsoft.UI.Reactor.Core.V1Protocol.ReactorBinding<Isotope.UI.Core.ButtonElement> b) { }
                 public static void Bind3(Binding b) { }
+                public static void Bind4(Microsoft.UI.Reactor.Core.V1Protocol.ReactorBinding<Microsoft.UI.Reactor.Core.TextBlockElement> b) { }
             }
             """;
         var fixedText = Migrate.Fix(reactor);
@@ -80,6 +81,8 @@ public class TypeNameMigrationTests
         Assert.Contains("public static Isotope.UI.Hosting.IsotopeHostControl? Host;", fixedText);
         Assert.Contains("Bind(Isotope.UI.Core.V1Protocol.IsotopeBinding<Isotope.UI.Core.TextBlockElement> b)", fixedText);
         Assert.Contains("Bind2(global::Isotope.UI.Core.V1Protocol.IsotopeBinding<Isotope.UI.Core.ButtonElement> b)", fixedText);
+        // A Reactor name inside the type arguments is its own edit, in the same pass.
+        Assert.Contains("Bind4(Isotope.UI.Core.V1Protocol.IsotopeBinding<Isotope.UI.Core.TextBlockElement> b)", Migrate.FixOnce(reactor));
         Assert.Empty(Migrate.Errors(fixedText));
     }
 
@@ -121,6 +124,9 @@ public class TypeNameMigrationTests
         // What is left to build is only these types, under Isotope's names, until #155 compiles them.
         Assert.NotEmpty(Migrate.Errors(fixedText));
         Assert.All(Migrate.Errors(fixedText).Describe(), e => Assert.Matches("'Isotope(SourceTransparent|SourceMap|HostInfo|HostKind|StaticInfoBuilder)", e));
+        // Under its Reactor namespace, the source map's is a namespace Isotope doesn't have yet: reported, not renamed.
+        Assert.Equal(["ISOMIG002: 'Microsoft.UI.Reactor.Diagnostics' has no Isotope counterpart ('Isotope.UI.Diagnostics' doesn't exist)"],
+            Migrate.Analyze("static class D { public static bool On => Microsoft.UI.Reactor.Diagnostics.ReactorSourceMap.Enabled; }").Describe());
     }
 
     [Fact]

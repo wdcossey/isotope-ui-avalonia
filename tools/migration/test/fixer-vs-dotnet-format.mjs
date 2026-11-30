@@ -74,9 +74,10 @@ test('the in-process fixes give the files and the summary dotnet format gives', 
     // names resolve), and a third changes nothing.
     assert.deepEqual(inProcess.results.map(r => [r.project, r.formatRuns]), [['Lib/Lib.csproj', 3], ['App/App.csproj', 3]]);
     assert.equal(inProcess.summary.formatFailures, 0);
-    // Renames the namespace fix had to come first for (ISOMIG006, ISOMIG009: members and factories of Isotope's types).
+    // Renames the namespace fix had to come first for (ISOMIG006, ISOMIG009: members and factories of Isotope's types),
+    // and the type rename (ISOMIG009: ReactorApp is IsotopeApp, #161).
     const program = fs.readFileSync(path.join(tmp, 'in-process', 'samples', 'App', 'Program.cs'), 'utf8');
-    for (const s of ['using Isotope.UI;', 'Minimum = 1', 'with { Text = "again" }', '(ScrollViewer((ScrollViewer(']) assert.ok(program.includes(s), s);
+    for (const s of ['using Isotope.UI;', 'Minimum = 1', 'with { Text = "again" }', '(ScrollViewer((ScrollViewer(', 'IsotopeApp.Run<App>(']) assert.ok(program.includes(s), s);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

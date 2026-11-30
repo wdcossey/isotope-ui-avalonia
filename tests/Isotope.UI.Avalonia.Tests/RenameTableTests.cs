@@ -325,8 +325,8 @@ public class RenameTableTests
     }
 
     private static readonly System.Text.RegularExpressions.Regex VendoredDeclaration = new(
-        @"^[ \t]*(?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|ref|file|unsafe|new)\s+)*" +
-        @"(?:class|struct|enum|interface|record(?:\s+(?:class|struct))?)\s+(\w+)",
+        @"^[ \t]*(?:\[[^\]\r\n]*\][ \t]*)*(?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|ref|file|unsafe|new)\s+)*" +
+        @"(?:class|struct|enum|interface|record(?:\s+(?:class|struct))?|delegate\s+[\w.<>?\[\], ]+?)\s+(\w+)\s*[<({:;\r\n]",
         System.Text.RegularExpressions.RegexOptions.Multiline);
 
     /// <summary>A record's public instance members, without the ones every element has.</summary>

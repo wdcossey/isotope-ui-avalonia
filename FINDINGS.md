@@ -158,7 +158,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
     `ReactorEventSource` and a member such as `ReactorSourceMapMetadataName` stay.
   - `type-name-isotope-window` renames `ReactorWindow` where it names the type, not where it names upstream's members of
     the same name (`IContentOwner.ReactorWindow`, `ReactorHostInfo.ReactorWindow`): a declaration followed by `{` or an
-    assignment, and any name after a dot other than `Microsoft.UI.Reactor.`, stay. So Isotope's host declares
+    assignment, a member named in a pattern or an argument (`ReactorWindow:`), and any name after a dot other than
+    `Microsoft.UI.Reactor.`, stay. So Isotope's host declares
     `IsotopeWindow? IContentOwner.ReactorWindow`. A text rule, not a Roslyn one, because it must also reach doc
     comments and tier 1 files.
   - `source-map-switch-isotope` renames `REACTOR_SOURCEMAP` to `ISOTOPE_SOURCEMAP` (not the diagnostic ID
@@ -176,12 +177,14 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   spike J and the guides. Text that describes upstream keeps upstream's names.
 - **The migration** reads 12 new `types` entries in `tools/naming/renames.json`, all `applied` (the 11, and the
   attribute's short name, `[ReactorSourceTransparent]`). ISOMIG009 rewrites each old name, plain, generic
-  (`ReactorBinding<T>`, a new case for the analyzer) or after a Reactor or Isotope namespace; a project's own type of
-  that name is left alone. The startup checks (ISOMIG014, ISOMIG015) read `ReactorApp` before the fix and `IsotopeApp`
-  after it, and ISOMIG015 names `IsotopeApp.Run<TRoot>`. The five types Isotope doesn't compile yet (the source map's
-  and the host list's) are renamed too, so ported code is right once #155 compiles them. `RenameTableTests` now checks
-  type entries against the desktop package and the vendored declarations as well as the library. The MCP server's
-  `map_reactor_name` answers the old names from the same table.
+  (`ReactorBinding<T>`, a new case for the analyzer) or after a Reactor or Isotope namespace that Isotope has; a
+  project's own type of that name is left alone. Under `Microsoft.UI.Reactor.Diagnostics`, the source map's namespace,
+  which Isotope doesn't compile yet, a name is reported (ISOMIG002) rather than renamed. The startup checks (ISOMIG014,
+  ISOMIG015) read `ReactorApp` before the fix and `IsotopeApp` after it, and ISOMIG015 names `IsotopeApp.Run<TRoot>`.
+  The five types Isotope doesn't compile yet (the source map's and the host list's) are renamed too, so ported code is
+  right once #155 compiles them; until then those names are what is left to build. `RenameTableTests` checks type
+  entries against the desktop package as well as the library, and an applied rename against the vendored files'
+  declarations too. The MCP server's `map_reactor_name` answers the old names from the same table.
 - **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`, upstream
   93ecabb7; before is main `5ed0825`, measured from a fresh clone, and it matched the baseline). Every gated count is
   the same, so `tools/migration/samples-baseline.json` and the guide's table don't change: 120 of 358 files build,

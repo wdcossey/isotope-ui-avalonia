@@ -210,9 +210,9 @@ test('the tracked type-name rules rename the Reactor-named types and the source-
     ...types.map((t) => 'Reactor' + t + ' x' + t + ';'),
     'Microsoft.UI.Reactor.ReactorApp.Run(); new ReactorBinding<T>(c); [ReactorSourceTransparent] global::Microsoft.UI.Reactor.Hosting.ReactorHostControl h;',
     'Microsoft.UI.Reactor.ReactorWindow? w; ReactorWindow? ReactorWindow { get; } public ReactorWindow? ReactorWindow { get; }',
-    'ReactorWindow = reactorWindow; _owner?.ReactorWindow; <see cref="ReactorHostInfo.ReactorWindow"/> ReactorWindow.Mount; a == ReactorWindow',
+    'ReactorWindow = reactorWindow; _owner?.ReactorWindow; <see cref="ReactorHostInfo.ReactorWindow"/> ReactorWindow.Mount; typeof(ReactorWindow)',
     'info.ReactorWindow is null; entry.ReactorWindow?.Target; <see cref="IContentOwner.ReactorWindow"/> global::Microsoft.UI.Reactor.ReactorWindow.X',
-    'new ReactorWindow { Title = t }; sealed class ReactorWindow\n{ } ReactorWindow? Owner => null;',
+    'new ReactorWindow { Title = t }; sealed class ReactorWindow\n{ } ReactorWindow? Owner => null; w is ReactorWindow { IsOpen: true }; info is { ReactorWindow: { } x }; F(ReactorWindow: w);',
     'ReactorApplication ReactorHost ReactorEventSource ReactorSourceMapMetadataName OwningReactorWindow ReactorAppX MyReactorApp',
     'TryGetValue("build_property.ReactorSourceMap"); GetEnvironmentVariable("REACTOR_SOURCEMAP"); REACTOR_SOURCEMAP_001 REACTOR_DIAGNOSTICS',
   ].join('\n');
@@ -222,9 +222,9 @@ test('the tracked type-name rules rename the Reactor-named types and the source-
     ...types.map((t) => 'Isotope' + t + ' x' + t + ';'),
     'Microsoft.UI.Reactor.IsotopeApp.Run(); new IsotopeBinding<T>(c); [IsotopeSourceTransparent] global::Microsoft.UI.Reactor.Hosting.IsotopeHostControl h;',
     'Microsoft.UI.Reactor.IsotopeWindow? w; IsotopeWindow? ReactorWindow { get; } public IsotopeWindow? ReactorWindow { get; }',
-    'ReactorWindow = reactorWindow; _owner?.ReactorWindow; <see cref="IsotopeHostInfo.ReactorWindow"/> IsotopeWindow.Mount; a == IsotopeWindow',
+    'ReactorWindow = reactorWindow; _owner?.ReactorWindow; <see cref="IsotopeHostInfo.ReactorWindow"/> IsotopeWindow.Mount; typeof(IsotopeWindow)',
     'info.ReactorWindow is null; entry.ReactorWindow?.Target; <see cref="IContentOwner.ReactorWindow"/> global::Microsoft.UI.Reactor.IsotopeWindow.X',
-    'new IsotopeWindow { Title = t }; sealed class IsotopeWindow\n{ } IsotopeWindow? Owner => null;',
+    'new IsotopeWindow { Title = t }; sealed class IsotopeWindow\n{ } IsotopeWindow? Owner => null; w is IsotopeWindow { IsOpen: true }; info is { ReactorWindow: { } x }; F(ReactorWindow: w);',
     'ReactorApplication ReactorHost ReactorEventSource ReactorSourceMapMetadataName OwningReactorWindow ReactorAppX MyReactorApp',
     'TryGetValue("build_property.IsotopeSourceMap"); GetEnvironmentVariable("ISOTOPE_SOURCEMAP"); REACTOR_SOURCEMAP_001 REACTOR_DIAGNOSTICS',
   ].join('\n'));

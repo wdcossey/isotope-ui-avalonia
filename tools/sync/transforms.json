@@ -1377,9 +1377,9 @@
     },
     {
       "id": "type-name-isotope-window",
-      "find": "(?<=\\b(?:new|class|struct|record|interface)\\s+)ReactorWindow\\b|(?<!(?<!\\bMicrosoft\\.UI\\.Reactor)\\.)\\bReactorWindow\\b(?!\\s*(?:\\{|=(?!=)))",
+      "find": "(?<=\\b(?:new|class|struct|record|interface|is|as|case)\\s+)ReactorWindow\\b|(?<!(?<!\\bMicrosoft\\.UI\\.Reactor)\\.)\\bReactorWindow\\b(?!\\s*(?:\\{|=(?!=)|:(?!:)))",
       "replace": "IsotopeWindow",
-      "why": "Upstream's ReactorWindow type is IsotopeWindow (#161, decided 2026-11-30: Isotope isn't a Reactor library). Members keep upstream's names, and two members share the type's name (IContentOwner.ReactorWindow, ReactorHostInfo.ReactorWindow): their declarations (followed by { or an assignment, unless after new or a type keyword) and every member access (a name after a dot, unless the dot ends the namespace Microsoft.UI.Reactor) stay. Runs before the namespace rename, so a qualified type still reads Microsoft.UI.Reactor.ReactorWindow.",
+      "why": "Upstream's ReactorWindow type is IsotopeWindow (#161, decided 2026-11-30: Isotope isn't a Reactor library). Members keep upstream's names, and two members share the type's name (IContentOwner.ReactorWindow, ReactorHostInfo.ReactorWindow): their declarations (followed by { or an assignment, unless after new, is, as, case or a type keyword), a member named in a pattern or an argument (followed by :) and every member access (a name after a dot, unless the dot ends the namespace Microsoft.UI.Reactor) stay. Runs before the namespace rename, so a qualified type still reads Microsoft.UI.Reactor.ReactorWindow. A text rule, so it reaches doc comments and tier 1 files; what it can't tell apart (a bare read of the member inside its own type, the type in a base list just before {) fails the library's build when the file is compiled: fix the rule then.",
       "glob": "**/*.cs"
     },
     {

@@ -206,9 +206,12 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 else
                 {
                     var isotope = "Isotope.UI" + string.Concat(segs.Skip(3).Take(consumed - 3).Select(s => "." + s)) + "." + type.Avalonia;
-                    // A generic type keeps its type arguments (ReactorBinding<T> is IsotopeBinding<T>, #161).
-                    var typeArguments = LastName(nodes[consumed]) is GenericNameSyntax generic ? generic.TypeArgumentList.ToString() : "";
-                    Report(ctx, Rules.NameRenamed, nodes[consumed].GetLocation(), replace: Prefix(nodes) + isotope + typeArguments, args: ["Type", name, isotope]);
+                    // A generic type keeps its type arguments (ReactorBinding<T> is IsotopeBinding<T>, #161): the edit ends at
+                    // the name, so a rename inside the arguments is an edit of its own.
+                    var location = LastName(nodes[consumed]) is GenericNameSyntax generic
+                        ? Location.Create(generic.SyntaxTree, TextSpan.FromBounds(nodes[consumed].SpanStart, generic.Identifier.Span.End))
+                        : nodes[consumed].GetLocation();
+                    Report(ctx, Rules.NameRenamed, location, replace: Prefix(nodes) + isotope, args: ["Type", name, isotope]);
                 }
                 return;
             }
