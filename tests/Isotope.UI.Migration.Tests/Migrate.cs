@@ -19,7 +19,7 @@ internal static class Migrate
     {
         // Load the library, the desktop startup and Avalonia, so they are among the process's assemblies.
         _ = typeof(Isotope.UI.Factories).Assembly;
-        _ = typeof(Isotope.UI.ReactorAppDesktop).Assembly;
+        _ = typeof(Isotope.UI.IsotopeAppDesktop).Assembly;
         _ = typeof(Avalonia.Controls.Button).Assembly;
         var tpa = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
         return [.. tpa.Where(p => !Path.GetFileName(p).StartsWith("Isotope.UI.Migration", StringComparison.Ordinal))

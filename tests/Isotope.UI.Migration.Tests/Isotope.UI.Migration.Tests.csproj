@@ -15,7 +15,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
     <!-- The tests compile their code with the pinned SDK's compiler version (5.12), as dotnet format does: the desktop
-         startup's ReactorApp.Run<TRoot> is a C# 14 extension member, which Roslyn 4.14 can't read. The analyzer itself
+         startup's IsotopeApp.Run<TRoot> is a C# 14 extension member, which Roslyn 4.14 can't read. The analyzer itself
          is built against 4.14 and runs on either. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
   </ItemGroup>

@@ -1,10 +1,10 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/RenderPassRequests.cs, last changed upstream in 1b9fbc3b6093; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/RenderPassRequests.cs, last changed upstream in 1b9fbc3b6093; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 namespace Isotope.UI.Core.Diagnostics;
 
 /// <summary>
 /// Who scheduled a host's next render pass, for the <c>requesterId</c> / <c>requesterName</c> /
 /// <c>requestCount</c> fields of the perf <c>RenderPass</c> Start. Shared by <c>ReactorHost</c>
-/// and <c>ReactorHostControl</c> so the two hosts cannot drift.
+/// and <c>IsotopeHostControl</c> so the two hosts cannot drift.
 /// </summary>
 /// <remarks>
 /// <para><b>How a request is attributed.</b> A component's re-render request runs through its

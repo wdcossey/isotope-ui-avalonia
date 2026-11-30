@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/DiagnosticText.cs, last changed upstream in 73328ebabb6c; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/DiagnosticText.cs, last changed upstream in 73328ebabb6c; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -6,7 +6,7 @@ using System.Globalization;
 namespace Isotope.UI.Core.Diagnostics;
 
 /// <summary>
-/// How <see cref="ReactorDiagnostics"/> turns live values into text and text back into values:
+/// How <see cref="IsotopeDiagnostics"/> turns live values into text and text back into values:
 /// formatting (quoted strings, summarised collections, truncation) and state parsing. Reactor
 /// owns this so every inspector shows and parses values the same way and never has to hold a
 /// live object to do it. Values are shown as they are: whether to hide any (a password field,

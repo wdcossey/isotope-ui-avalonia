@@ -1376,6 +1376,27 @@
       ]
     },
     {
+      "id": "type-name-isotope-window",
+      "find": "(?<!\\?\\.|Info\\.)\\bReactorWindow\\b(?!\\s*(?:\\{|=(?!=)))",
+      "replace": "IsotopeWindow",
+      "why": "Upstream's ReactorWindow type is IsotopeWindow (#161, decided 2026-11-30: Isotope isn't a Reactor library). Members keep upstream's names, and two members share the type's name (IContentOwner.ReactorWindow, ReactorHostInfo.ReactorWindow): their declarations (followed by { or an assignment) and their uses (after ?. or Info.) stay. Runs before type-names-isotope, so ReactorHostInfo.ReactorWindow still reads as written upstream.",
+      "glob": "**/*.cs"
+    },
+    {
+      "id": "type-names-isotope",
+      "find": "\\bReactor(App|HostControl|Diagnostics|Binding|HostKind|HostInfo|SourceMap|SourceTransparentAttribute|SourceTransparent|StaticInfoBuilder)\\b",
+      "replace": "Isotope$1",
+      "why": "Upstream's public types that name Reactor take Isotope's prefix (#161, decided 2026-11-30: Isotope isn't a Reactor library): ReactorApp, ReactorHostControl, ReactorDiagnostics, ReactorBinding, ReactorHostKind, ReactorHostInfo, ReactorSourceMap, ReactorSourceTransparent(Attribute) and ReactorStaticInfoBuilder. Whole words only, so ReactorApplication, ReactorHost, ReactorEventSource and member names that start with these (ReactorSourceMapMetadataName) stay. It also renames the wrappers generator's build_property.ReactorSourceMap, the source map's MSBuild switch, to IsotopeSourceMap. Isotope's own types (Hosting/IsotopeApp.cs…) are renamed in the code; tools/naming/renames.json maps the old names for the migration.",
+      "glob": "**/*.cs"
+    },
+    {
+      "id": "source-map-switch-isotope",
+      "find": "\\bREACTOR_SOURCEMAP\\b",
+      "replace": "ISOTOPE_SOURCEMAP",
+      "why": "The source map's switch (the define, and the environment variable upstream reads under the same name) is ISOTOPE_SOURCEMAP, with the MSBuild property IsotopeSourceMap (#161, decided 2026-11-30; wired up by #155). Whole word, so diagnostic IDs such as REACTOR_SOURCEMAP_001 stay.",
+      "glob": "**/*.cs"
+    },
+    {
       "id": "event-provider-isotope",
       "find": "Microsoft-UI-Reactor",
       "replace": "Isotope-UI",

@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/MountContext.cs, last changed upstream in 10dc04081369; transforms: winui-usings, add-handler-routing, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/MountContext.cs, last changed upstream in 10dc04081369; transforms: winui-usings, add-handler-routing, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Diagnostics.CodeAnalysis;
 
 
@@ -88,9 +88,9 @@ public readonly ref struct MountContext
     /// The returned binding closes over the control identity, not the element
     /// — handlers re-fetch the live element via <c>ReactorState.Element</c> on
     /// each event fire, so the same binding survives element re-renders.</summary>
-    public ReactorBinding<TElement> BindFor<TElement>(FrameworkElement control, TElement element)
+    public IsotopeBinding<TElement> BindFor<TElement>(FrameworkElement control, TElement element)
         where TElement : Element
-        => new ReactorBinding<TElement>(_reconciler, control, element);
+        => new IsotopeBinding<TElement>(_reconciler, control, element);
 
     /// <summary>Rent a control instance from the per-type pool, or allocate
     /// a fresh one if the pool is empty / the policy opts out.</summary>
@@ -108,7 +108,7 @@ public readonly ref struct MountContext
 
     /// <summary>Escape hatch (Q11) — attach a raw routed handler directly to
     /// the control. Handlers should prefer the typed <c>On*</c> family on
-    /// <see cref="ReactorBinding{TElement}"/>; use this only for events the
+    /// <see cref="IsotopeBinding{TElement}"/>; use this only for events the
     /// binding doesn't cover (e.g. <c>UIElement.PreviewKeyDown</c> on a
     /// non-FrameworkElement, or app-side custom routed events).</summary>
     public void AddRawRoutedHandler(UIElement target, RoutedEvent re, Delegate h, bool handledEventsToo)
@@ -148,9 +148,9 @@ public readonly ref struct UpdateContext
 
     public void ApplySetters<T>(Action<T>[] setters, T control) where T : class
         => Reconciler.ApplySetters(setters, control);
-    public ReactorBinding<TElement> BindFor<TElement>(FrameworkElement control, TElement element)
+    public IsotopeBinding<TElement> BindFor<TElement>(FrameworkElement control, TElement element)
         where TElement : Element
-        => new ReactorBinding<TElement>(_reconciler, control, element);
+        => new IsotopeBinding<TElement>(_reconciler, control, element);
     public IDisposable PushContext<T>(Context<T> context, T value) => _reconciler.PushContextDisposable(context, value);
     public IDisposable PushStaggerScope(TimeSpan delay) => _reconciler.PushStaggerScopeDisposable(delay);
     public void AddRawRoutedHandler(UIElement target, RoutedEvent re, Delegate h, bool handledEventsToo)

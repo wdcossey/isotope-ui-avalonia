@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/ChangeEchoSuppressor.cs, last changed upstream in a60545539ed3; transforms: winui-usings, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/ChangeEchoSuppressor.cs, last changed upstream in a60545539ed3; transforms: winui-usings, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 
 
 namespace Isotope.UI.Core;
@@ -8,9 +8,9 @@ namespace Isotope.UI.Core;
 ///
 /// <para><b>Custom-control authors: do NOT use this type directly.</b> It is
 /// <c>internal</c> by design (issue #206). The supported, RCW-safe PUBLIC entry
-/// point is <see cref="ReactorBinding"/>'s <c>WriteSuppressed</c> method
+/// point is <see cref="IsotopeBinding"/>'s <c>WriteSuppressed</c> method
 /// (and the per-binding wrapper
-/// <see cref="V1Protocol.ReactorBinding{TElement}"/>,
+/// <see cref="V1Protocol.IsotopeBinding{TElement}"/>,
 /// reached in a handler via <c>ctx.BindFor(ctrl, el).WriteSuppressed(...)</c>),
 /// or — for descriptor
 /// authors — the <c>.Controlled</c> / <c>.HandCodedControlled</c> opt-ins,

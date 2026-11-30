@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/Pending.cs, last changed upstream in 27ed66626235; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/Pending.cs, last changed upstream in 27ed66626235; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 using Isotope.UI.Diagnostics;
 
@@ -27,8 +27,8 @@ public static class PendingFactory
     /// element simply chooses which rendered tree to show — there is no unwinding
     /// of rendering, and no reconciler involvement.
     /// <para>
-    /// Marked <c>[ReactorSourceTransparent]</c> (see
-    /// <see cref="ReactorSourceTransparentAttribute"/>, spec 010) because it is a
+    /// Marked <c>[IsotopeSourceTransparent]</c> (see
+    /// <see cref="IsotopeSourceTransparentAttribute"/>, spec 010) because it is a
     /// pure forwarder: the element is really built by the <c>Component&lt;,&gt;</c> call
     /// on the next line, inside Reactor's own assembly, where no consumer call site
     /// exists to intercept. Without the annotation a <c>Pending(...)</c> element reports
@@ -36,7 +36,7 @@ public static class PendingFactory
     /// the line they wrote <c>Pending(</c> on, which is the answer they were looking for.
     /// </para>
     /// </remarks>
-    [ReactorSourceTransparent]
+    [IsotopeSourceTransparent]
     public static Element Pending(Element fallback, Element child)
         => Isotope.UI.Factories.Component<PendingComponent, PendingProps>(new PendingProps(fallback, child));
 }

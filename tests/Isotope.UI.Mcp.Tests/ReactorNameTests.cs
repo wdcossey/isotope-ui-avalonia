@@ -34,7 +34,11 @@ public class ReactorNameTests
     // #149: the command bar flyout keeps Reactor's name; WinUI's type is Avalonia's Flyout.
     [InlineData("CommandBarFlyout", "Factory: `CommandBarFlyout` keeps Reactor's name in Isotope.")]
     [InlineData("Microsoft.UI.Xaml.Controls.CommandBarFlyout", "WinUI type: `Microsoft.UI.Xaml.Controls.CommandBarFlyout` is `Avalonia.Controls.Flyout` in Avalonia.")]
-    [InlineData("Microsoft.UI.Xaml.Thickness", "WinUI type: `Microsoft.UI.Xaml.Thickness` is `Avalonia.Thickness` in Avalonia.")]
+    // #161: the types that named Reactor take Isotope's prefix.
+    [InlineData("ReactorApp", "Type: `ReactorApp` is `IsotopeApp` in Isotope.")]
+    [InlineData("ReactorHostControl", "Type: `ReactorHostControl` is `IsotopeHostControl` in Isotope.")]
+    [InlineData("ReactorSourceMap", "Type: `ReactorSourceMap` is `IsotopeSourceMap` in Isotope.")]
+    [InlineData("Microsoft.UI.Xaml.Thickness","WinUI type: `Microsoft.UI.Xaml.Thickness` is `Avalonia.Thickness` in Avalonia.")]
     [InlineData("Visibility", "WinUI type: `Microsoft.UI.Xaml.Visibility` has no Avalonia counterpart.")]
     [InlineData("Microsoft.UI.Reactor.Core", "`Microsoft.UI.Reactor.Core` is `Isotope.UI.Core`")]
     [InlineData("Microsoft.UI.Reactor.Factories.ScrollView", "Factory: `ScrollView` is `ScrollViewer` in Isotope.")]

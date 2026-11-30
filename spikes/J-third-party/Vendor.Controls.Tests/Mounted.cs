@@ -10,20 +10,20 @@ using Xunit;
 namespace Vendor.Controls.Tests;
 
 /// <summary>
-/// A root component mounted as an app mounts one: a <see cref="ReactorHostControl"/> in a shown (headless) window, so
+/// A root component mounted as an app mounts one: an <see cref="IsotopeHostControl"/> in a shown (headless) window, so
 /// templates are applied and controls attach to a visual tree. <see cref="Renders"/> counts the root's renders.
 /// </summary>
 internal sealed class Mounted : IDisposable
 {
     public Window Window { get; }
-    public ReactorHostControl Host { get; }
+    public IsotopeHostControl Host { get; }
     public int Renders { get; private set; }
 
     public Mounted(Func<RenderContext, Element> render, ThemeVariant? theme = null)
     {
         Window = new Window { Width = 600, Height = 400 };
         if (theme is not null) Window.RequestedThemeVariant = theme;
-        Host = new ReactorHostControl(ctx =>
+        Host = new IsotopeHostControl(ctx =>
         {
             Renders++;
             return render(ctx);

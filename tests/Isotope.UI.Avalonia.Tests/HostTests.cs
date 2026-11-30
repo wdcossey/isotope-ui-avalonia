@@ -15,18 +15,18 @@ namespace Isotope.UI.Avalonia.Tests;
 
 /// <summary>
 /// The app host (#16), headless: mount, coalesced re-renders, unmount, and the render-error path. A host sets the
-/// process-wide <see cref="ReactorApp.UIDispatcher"/> (as upstream's does), so these run alone and restore it.
+/// process-wide <see cref="IsotopeApp.UIDispatcher"/> (as upstream's does), so these run alone and restore it.
 /// </summary>
 [Collection(ReactorAppGlobals.Name)]
 public sealed class HostTests : IDisposable
 {
-    private readonly DispatcherQueue? _previousDispatcher = ReactorApp.UIDispatcher;
-    private readonly RenderErrorHandler? _previousHandler = ReactorApp.DefaultRenderErrorHandler;
+    private readonly DispatcherQueue? _previousDispatcher = IsotopeApp.UIDispatcher;
+    private readonly RenderErrorHandler? _previousHandler = IsotopeApp.DefaultRenderErrorHandler;
 
     public void Dispose()
     {
-        ReactorApp.UIDispatcher = _previousDispatcher;
-        ReactorApp.DefaultRenderErrorHandler = _previousHandler;
+        IsotopeApp.UIDispatcher = _previousDispatcher;
+        IsotopeApp.DefaultRenderErrorHandler = _previousHandler;
     }
 
     private static void Pump() => Dispatcher.UIThread.RunJobs();
@@ -71,7 +71,7 @@ public sealed class HostTests : IDisposable
     [AvaloniaFact]
     public void Mount_renders_from_the_dispatcher_and_a_click_rerenders()
     {
-        var host = new ReactorHostControl(Examples.Counter);
+        var host = new IsotopeHostControl(Examples.Counter);
         Assert.Null(host.Child);
         Assert.False(host.IsIdle);
         Pump();
@@ -89,7 +89,7 @@ public sealed class HostTests : IDisposable
     {
         int renders = 0;
         Action<int>? set = null;
-        var host = new ReactorHostControl(ctx =>
+        var host = new IsotopeHostControl(ctx =>
         {
             renders++;
             var (n, setN) = ctx.UseState(0);
@@ -111,7 +111,7 @@ public sealed class HostTests : IDisposable
     public void A_change_during_a_pass_queues_one_more_pass()
     {
         int renders = 0;
-        var host = new ReactorHostControl(ctx =>
+        var host = new IsotopeHostControl(ctx =>
         {
             renders++;
             var (n, setN) = ctx.UseState(0);
@@ -133,7 +133,7 @@ public sealed class HostTests : IDisposable
             ctx.UseEffect(() => () => cleanups++, Array.Empty<object>());
             return Component(Examples.Counter);
         }
-        var host = new ReactorHostControl(Root);
+        var host = new IsotopeHostControl(Root);
         var window = new Window { Content = host };
         window.Show();
         Pump();
@@ -162,7 +162,7 @@ public sealed class HostTests : IDisposable
     public void Mount_replaces_the_root_and_cleans_up_the_old_one()
     {
         int cleanups = 0;
-        var host = new ReactorHostControl(ctx =>
+        var host = new IsotopeHostControl(ctx =>
         {
             ctx.UseEffect(() => () => cleanups++, Array.Empty<object>());
             return TextBlock("first");
@@ -193,7 +193,7 @@ public sealed class HostTests : IDisposable
     public void A_root_error_with_no_handler_shows_the_exception_and_the_next_pass_recovers_with_state()
     {
         var app = new Failing();
-        var host = new ReactorHostControl(app.Root);
+        var host = new IsotopeHostControl(app.Root);
         Pump();
         Click(ButtonLabelled(host, "Click"));
         Pump();
@@ -216,9 +216,9 @@ public sealed class HostTests : IDisposable
     public void The_handler_gets_the_error_and_its_element_replaces_the_content()
     {
         var errors = new List<RenderError>();
-        ReactorApp.DefaultRenderErrorHandler = e => throw new InvalidOperationException("the host's own handler wins");
+        IsotopeApp.DefaultRenderErrorHandler = e => throw new InvalidOperationException("the host's own handler wins");
         var app = new Failing { Fail = true };
-        var host = new ReactorHostControl(app.Root)
+        var host = new IsotopeHostControl(app.Root)
         {
             RenderErrorHandler = e => { errors.Add(e); return TextBlock("fallback: " + e.Exception.Message); },
         };
@@ -238,17 +238,17 @@ public sealed class HostTests : IDisposable
     public void The_app_default_handler_is_used_and_errors_are_attributed_to_their_phase()
     {
         var sources = new List<RenderErrorSource>();
-        ReactorApp.DefaultRenderErrorHandler = e => { sources.Add(e.Source); return TextBlock("fallback"); };
+        IsotopeApp.DefaultRenderErrorHandler = e => { sources.Add(e.Source); return TextBlock("fallback"); };
 
-        new ReactorHostControl(ctx =>
+        new IsotopeHostControl(ctx =>
         {
             ctx.UseEffect(() => throw new InvalidOperationException("effect"), Array.Empty<object>());
             return TextBlock("x");
         });
         // A child component's render: shown in its slot (#28).
-        new ReactorHostControl(_ => Component(_ => throw new InvalidOperationException("child")));
+        new IsotopeHostControl(_ => Component(_ => throw new InvalidOperationException("child")));
         // A control that fails to mount: the host's reconcile.
-        new ReactorHostControl(_ => TextBlock("x").Width(-1));
+        new IsotopeHostControl(_ => TextBlock("x").Width(-1));
         Pump();
         Assert.Equal([RenderErrorSource.Effects, RenderErrorSource.ComponentRender, RenderErrorSource.Reconcile], sources);
     }
@@ -272,7 +272,7 @@ public sealed class HostTests : IDisposable
     {
         int cleanups = 0;
         var app = new BreakingControl();
-        var host = new ReactorHostControl(ctx => VStack(
+        var host = new IsotopeHostControl(ctx => VStack(
             Component(c => { c.UseEffect(() => () => cleanups++, Array.Empty<object>()); return TextBlock("child"); }),
             Component(app.Render)))
         {
@@ -281,7 +281,7 @@ public sealed class HostTests : IDisposable
         Pump();
         app.SetBroken!(true); // a control that fails to mount: a reconcile error
         Pump();
-        Assert.Equal([ReactorHostControl.SafeText], Texts(host));
+        Assert.Equal([IsotopeHostControl.SafeText], Texts(host));
         Assert.Equal(1, cleanups);
     }
 
@@ -289,7 +289,7 @@ public sealed class HostTests : IDisposable
     public void Propagate_shows_nothing_and_rethrows_out_of_the_dispatcher()
     {
         var app = new Failing { Fail = true };
-        var host = new ReactorHostControl(app.Root);
+        var host = new IsotopeHostControl(app.Root);
         host.RenderErrorHandler = e =>
         {
             e.Propagate();
@@ -323,8 +323,8 @@ public sealed class HostTests : IDisposable
                 Component(c => { c.UseEffect(() => () => otherCleanups++, Array.Empty<object>()); return TextBlock("b"); }));
         }
 
-        var unhandled = new ReactorHostControl(Root);
-        var reported = new ReactorHostControl(Root);
+        var unhandled = new IsotopeHostControl(Root);
+        var reported = new IsotopeHostControl(Root);
         var sources = new List<RenderErrorSource>();
         reported.RenderErrorHandler = e => { sources.Add(e.Source); return null; };
         Pump();
@@ -342,9 +342,9 @@ public sealed class HostTests : IDisposable
     [AvaloniaFact]
     public void Root_effects_run_once_the_tree_is_committed()
     {
-        ReactorHostControl? host = null;
+        IsotopeHostControl? host = null;
         var seen = new List<string?>();
-        host = new ReactorHostControl(ctx =>
+        host = new IsotopeHostControl(ctx =>
         {
             ctx.UseEffect(() => seen.AddRange(Texts(host!)), Array.Empty<object>());
             return TextBlock("mounted");
@@ -356,9 +356,9 @@ public sealed class HostTests : IDisposable
     [AvaloniaFact]
     public void Dispose_during_a_pass_drops_what_the_pass_mounted()
     {
-        ReactorHostControl? host = null;
+        IsotopeHostControl? host = null;
         int cleanups = 0;
-        host = new ReactorHostControl(_ => Component(c =>
+        host = new IsotopeHostControl(_ => Component(c =>
         {
             c.UseEffect(() => { host!.Dispose(); return () => cleanups++; }, Array.Empty<object>());
             return TextBlock("x");
@@ -374,7 +374,7 @@ public sealed class HostTests : IDisposable
     {
         int cleanups = 0;
         var app = new BreakingControl();
-        var host = new ReactorHostControl(_ => VStack(
+        var host = new IsotopeHostControl(_ => VStack(
             Component(c => { c.UseEffect(() => () => cleanups++, Array.Empty<object>()); return TextBlock("sibling"); }),
             Component(app.Render)));
         Pump();
@@ -394,7 +394,7 @@ public sealed class HostTests : IDisposable
         window.Show();
         #region host-control
         // A root component inside any Avalonia layout: here, a window's content.
-        var host = new ReactorHostControl(Counter)
+        var host = new IsotopeHostControl(Counter)
         {
             // Optional: what to show when a render throws (null keeps the built-in panel with the exception).
             RenderErrorHandler = error => TextBlock($"Something broke: {error.Exception.Message}"),
@@ -413,9 +413,9 @@ public sealed class HostTests : IDisposable
     [AvaloniaFact]
     public void The_sample_renders_in_a_window_and_closing_it_disposes_the_host()
     {
-        var window = ReactorApp.OpenWindow("Isotope samples", SampleApp.Root, width: SampleApp.WindowWidth, height: SampleApp.WindowHeight);
+        var window = IsotopeApp.OpenWindow("Isotope samples", SampleApp.Root, width: SampleApp.WindowWidth, height: SampleApp.WindowHeight);
         Pump();
-        var host = Assert.IsType<ReactorHostControl>(window.Content);
+        var host = Assert.IsType<IsotopeHostControl>(window.Content);
         // The counter and the todo app are the first tab's content, which only the visual tree reaches.
         var texts = host.GetSelfAndVisualDescendantsOfType<TextBlock>().Select(t => t.Text).ToList();
         Assert.Contains("Clicked 0 times", texts);

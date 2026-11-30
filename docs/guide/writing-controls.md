@@ -78,7 +78,7 @@ doesn't).
 - **The frameworks are Isotope's:** `net9.0`, `net10.0` and `net11.0`. Target the ones your users need; each needs the
   matching runtime to run its tests.
 - **No `LangVersion`:** each framework's default (C# 13 on `net9.0`, 14 on `net10.0`, 15 on `net11.0`) builds the
-  records, factories and modifiers on this page. An app that calls `ReactorApp.Run` on `net9.0` needs C# 14, but a control
+  records, factories and modifiers on this page. An app that calls `IsotopeApp.Run` on `net9.0` needs C# 14, but a control
   library doesn't.
 - **The generator comes with the package.** `Isotope.UI.Avalonia` carries it as an analyzer (a `netstandard2.0`
   assembly), and it runs in your build on every framework, so there is nothing else to reference. Everything it writes

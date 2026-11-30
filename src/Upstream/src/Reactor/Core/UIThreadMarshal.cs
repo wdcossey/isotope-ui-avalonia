@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/UIThreadMarshal.cs, last changed upstream in fe0d7b52a27d; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/UIThreadMarshal.cs, last changed upstream in fe0d7b52a27d; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 namespace Isotope.UI.Core;
 
 /// <summary>
@@ -94,7 +94,7 @@ internal static class UIThreadMarshal
     /// callers can write
     /// <c>if (IsOffUIThread(id) &amp;&amp; MarshalOffUIThread(...)) return;</c>.
     /// <para>
-    /// When no <see cref="Isotope.UI.ReactorApp.UIDispatcher"/> has been
+    /// When no <see cref="Isotope.UI.IsotopeApp.UIDispatcher"/> has been
     /// captured (unit-test / headless contexts) or when the dispatcher has already
     /// begun shutting down, this throws <see cref="InvalidOperationException"/>
     /// instead of silently racing the reconciler or dropping the mutation &#8212;
@@ -115,7 +115,7 @@ internal static class UIThreadMarshal
     /// </param>
     public static bool MarshalOffUIThread(int uiThreadId, string operation, global::System.Action work)
     {
-        var dq = Isotope.UI.ReactorApp.UIDispatcher;
+        var dq = Isotope.UI.IsotopeApp.UIDispatcher;
         return EnqueueOrThrow(
             dq is null ? null : w => dq.TryEnqueue(w.Invoke),
             work,

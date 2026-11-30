@@ -41,7 +41,7 @@ internal sealed class Harness : IDisposable
 
     public DevtoolsTools Tools { get; }
     public Window Window => _windows[0];
-    public ReactorHostControl Host => (ReactorHostControl)Window.Content!;
+    public IsotopeHostControl Host => (IsotopeHostControl)Window.Content!;
 
     public static Harness Open(Func<RenderContext, Element> root, double width = 600, double height = 600)
     {
@@ -52,7 +52,7 @@ internal sealed class Harness : IDisposable
 
     public Window OpenWindow(Func<RenderContext, Element> root, string title, double width = 600, double height = 600)
     {
-        var host = new ReactorHostControl();
+        var host = new IsotopeHostControl();
         var window = new Window
         {
             Title = title, Width = width, Height = height, SizeToContent = SizeToContent.Manual, Background = Brushes.White, Content = host,

@@ -1,14 +1,14 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Diagnostics/ReactorSourceMap.RootMount.cs, last changed upstream in 0f84736ee949; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Diagnostics/ReactorSourceMap.RootMount.cs, last changed upstream in 0f84736ee949; transforms: type-name-isotope-window, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.ComponentModel;
 using Isotope.UI.Core;
 
 namespace Isotope.UI.Diagnostics;
 
 /// <summary>
-/// Root mount call sites — where an app called <c>ReactorApp.Run</c>,
-/// <c>ReactorApp.OpenWindow</c>, <c>ReactorWindow.Mount</c>, <c>ReactorHost.Mount</c> or
-/// <c>ReactorHostControl.Mount</c>. Surfaced to inspectors through
-/// <see cref="Isotope.UI.Core.Diagnostics.ReactorHostInfo.MountSite"/>.
+/// Root mount call sites — where an app called <c>IsotopeApp.Run</c>,
+/// <c>IsotopeApp.OpenWindow</c>, <c>IsotopeWindow.Mount</c>, <c>ReactorHost.Mount</c> or
+/// <c>IsotopeHostControl.Mount</c>. Surfaced to inspectors through
+/// <see cref="Isotope.UI.Core.Diagnostics.IsotopeHostInfo.MountSite"/>.
 ///
 /// <para><b>How the site gets here.</b> A root is not an element, so there is no
 /// <see cref="Element.CallSite"/> to stamp. Instead the source-map generator intercepts
@@ -29,7 +29,7 @@ namespace Isotope.UI.Diagnostics;
 ///
 /// <para><b>When the flag is read.</b> The scope opens whatever
 /// <see cref="Enabled"/> says at call time, and the host decides at mount time
-/// (<see cref="KeepIfEnabled"/>). That ordering matters for <c>ReactorApp.Run</c>: under
+/// (<see cref="KeepIfEnabled"/>). That ordering matters for <c>IsotopeApp.Run</c>: under
 /// <c>--devtools app</c> the flag is switched on by the devtools bootstrap inside Run,
 /// after Run's own call site has already been taken, and the primary window mounts later
 /// still. Gating the capture on the flag would lose exactly the site an inspector came
@@ -39,7 +39,7 @@ namespace Isotope.UI.Diagnostics;
 /// process), and only in builds compiled with source mapping, since nothing else
 /// calls these hooks.</para>
 /// </summary>
-public static partial class ReactorSourceMap
+public static partial class IsotopeSourceMap
 {
     [ThreadStatic] private static RootMountFrame? t_rootMountTop;
 
@@ -149,7 +149,7 @@ public static partial class ReactorSourceMap
 }
 
 /// <summary>
-/// A host's root mount site, published so <c>ReactorDiagnostics.GetHosts()</c> can read it
+/// A host's root mount site, published so <c>IsotopeDiagnostics.GetHosts()</c> can read it
 /// from any thread. A <see cref="SourceLocation"/>? is several words (a reference, an
 /// <c>int</c> and a has-value flag), so a plain field can be read half-old, half-new while
 /// the UI thread remounts. Storing it behind one immutable box makes every write and read a

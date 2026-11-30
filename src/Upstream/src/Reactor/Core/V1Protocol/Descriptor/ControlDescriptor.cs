@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/Descriptor/ControlDescriptor.cs, last changed upstream in db2cf25e805c; transforms: winui-usings, routed-event-handler, drop-ControlDescriptor-Reference, drop-ControlDescriptor-ReferenceUntyped, drop-ControlDescriptor-ReferenceList, drop-ControlDescriptor-Immediate, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/Descriptor/ControlDescriptor.cs, last changed upstream in db2cf25e805c; transforms: winui-usings, routed-event-handler, drop-ControlDescriptor-Reference, drop-ControlDescriptor-ReferenceUntyped, drop-ControlDescriptor-ReferenceList, drop-ControlDescriptor-Immediate, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Diagnostics.CodeAnalysis;
 
 
@@ -53,7 +53,7 @@ public delegate void DescriptorUnmountCallback<TControl>(in UnmountContext ctx, 
 /// <para><b>Echo suppression (issue #206).</b> A <c>.Controlled</c> /
 /// <c>.HandCodedControlled</c> entry suppresses the echo of its own
 /// programmatic write automatically — the interpreter wraps the write in the
-/// public <see cref="Isotope.UI.Core.ReactorBinding"/> <c>WriteSuppressed</c> primitive
+/// public <see cref="Isotope.UI.Core.IsotopeBinding"/> <c>WriteSuppressed</c> primitive
 /// (or arms a value-diff predicate when <c>valueDiffEcho</c> is set),
 /// so a framework-driven write never echoes back into the user's
 /// <c>OnChanged</c> callback. Descriptor authors therefore never touch the
@@ -397,7 +397,7 @@ public sealed class ControlDescriptor<TElement, TControl>
     /// controlled prop's value (e.g. <c>Slider.Minimum</c> coercing
     /// <c>Slider.Value</c>). When <paramref name="coercesController"/>
     /// returns true the write is wrapped in
-    /// <c>ReactorBinding.WriteSuppressed</c> so the coercion-driven change
+    /// <c>IsotopeBinding.WriteSuppressed</c> so the coercion-driven change
     /// event is dropped.
     ///
     /// <para>Declarative replacement for the imperative

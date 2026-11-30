@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Isotope.UI.Devtools (#63): live devtools over a running Isotope app, for coding agents. With the app's
-       builder.UseDevtools() call and the command-line flag (ReactorApp.DevtoolsFlag), the app runs on Avalonia's headless platform
+       builder.UseDevtools() call and the command-line flag (IsotopeApp.DevtoolsFlag), the app runs on Avalonia's headless platform
        and speaks MCP over its own stdin and stdout: its windows, element tree, screenshots, component state, and input
        through Avalonia's own pointer and keyboard. A package of its own, so an app that doesn't reference it carries no
        devtools code and no headless platform. -->

@@ -21,8 +21,8 @@ public static Element Counter(RenderContext ctx)
 ```
 
 With `using Isotope.UI.Core;` and `using static Isotope.UI.Factories;`. Host a component in any Avalonia app with
-`new ReactorHostControl(Counter)` (namespace `Isotope.UI.Hosting`), or open it in a window with one line from the
-**Isotope.UI.Avalonia.Desktop** package: `ReactorApp.Run("Counter", Counter, width: 400, height: 300)`.
+`new IsotopeHostControl(Counter)` (namespace `Isotope.UI.Hosting`), or open it in a window with one line from the
+**Isotope.UI.Avalonia.Desktop** package: `IsotopeApp.Run("Counter", Counter, width: 400, height: 300)`.
 
 ## What is in the package
 

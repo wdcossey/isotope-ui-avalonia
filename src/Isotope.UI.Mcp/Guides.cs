@@ -73,7 +73,7 @@ internal static partial class Guides
     // an app doesn't have, so they aren't examples of Isotope's own API (#80).
     static readonly HashSet<string> NotApiExamples = new(StringComparer.Ordinal) { "writing-controls" };
 
-    // Guides about a tool rather than writing an app (devtools, #63: its start-up code calls ReactorApp.Run with
+    // Guides about a tool rather than writing an app (devtools, #63: its start-up code calls IsotopeApp.Run with
     // UseDevtools): their snippets are a name's example only when no other guide has one.
     static readonly HashSet<string> ToolGuides = new(StringComparer.Ordinal) { "devtools" };
 

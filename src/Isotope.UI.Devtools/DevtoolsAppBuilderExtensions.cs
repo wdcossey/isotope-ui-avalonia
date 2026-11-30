@@ -27,7 +27,7 @@ namespace Isotope.UI;
 public static class DevtoolsAppBuilderExtensions
 {
     /// <summary>The command-line flag that turns devtools on: <c>dotnet run --project MyApp -- --isotope-devtools</c>.</summary>
-    public const string Flag = ReactorApp.DevtoolsFlag;
+    public const string Flag = IsotopeApp.DevtoolsFlag;
 
     private static bool s_started;
 
@@ -38,7 +38,7 @@ public static class DevtoolsAppBuilderExtensions
     /// Turns devtools on for this run when the process was started with <see cref="Flag"/>: the headless platform instead
     /// of the one the builder chose, and the MCP server over stdin and stdout once the app is set up. Without the flag,
     /// returns <paramref name="builder"/> unchanged. Call it after the builder's platform calls (<c>UsePlatformDetect</c>)
-    /// and before <c>ReactorApp.Run</c> (or the builder's own start).
+    /// and before <c>IsotopeApp.Run</c> (or the builder's own start).
     /// </summary>
     /// <param name="builder">The app's builder.</param>
     /// <returns>The same builder.</returns>
@@ -58,7 +58,7 @@ public static class DevtoolsAppBuilderExtensions
         var stdin = input ?? Console.OpenStandardInput();
         var stdout = output ?? Console.OpenStandardOutput();
         Console.SetOut(Console.Error);
-        ReactorApp.DevtoolsEnabled = true;
+        IsotopeApp.DevtoolsEnabled = true;
         return builder
             .UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
@@ -83,7 +83,7 @@ public static class DevtoolsAppBuilderExtensions
     // The package reads the library's internals (the reconciler's component nodes, hook tables): one version of both.
     internal static void CheckVersions()
     {
-        var library = Versions.Of(typeof(ReactorApp).Assembly);
+        var library = Versions.Of(typeof(IsotopeApp).Assembly);
         var devtools = Versions.Of(typeof(DevtoolsAppBuilderExtensions).Assembly);
         if (library != devtools)
             throw new InvalidOperationException($"Isotope.UI.Devtools {devtools} needs Isotope.UI.Avalonia {devtools}, not {library}: " +

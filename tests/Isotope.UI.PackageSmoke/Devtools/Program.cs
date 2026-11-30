@@ -5,9 +5,9 @@ using Isotope.UI;
 using Isotope.UI.Core;
 using static Isotope.UI.Factories;
 
-var builder = ReactorApp.CreateDefaultAppBuilder();
+var builder = IsotopeApp.CreateDefaultAppBuilder();
 builder.UseDevtools();
-return ReactorApp.Run(builder, "Isotope devtools smoke", Smoke.Counter, args, width: 300, height: 200);
+return IsotopeApp.Run(builder, "Isotope devtools smoke", Smoke.Counter, args, width: 300, height: 200);
 
 static class Smoke
 {

@@ -30,17 +30,17 @@ namespace Isotope.UI.Avalonia.Tests;
 public sealed class SampleAppTests : IDisposable
 {
     private readonly List<Window> _windows = new();
-    private readonly List<ReactorHostControl> _hosts = new();
+    private readonly List<IsotopeHostControl> _hosts = new();
 
-    // View > Dark theme sets the app's theme (#125), and a ReactorHostControl sets the UI dispatcher: put both back.
+    // View > Dark theme sets the app's theme (#125), and an IsotopeHostControl sets the UI dispatcher: put both back.
     private readonly ThemeVariant? _appTheme = Application.Current!.RequestedThemeVariant;
-    private readonly DispatcherQueue? _previousDispatcher = ReactorApp.UIDispatcher;
+    private readonly DispatcherQueue? _previousDispatcher = IsotopeApp.UIDispatcher;
 
     public void Dispose()
     {
         foreach (var w in _windows) w.Close();
         foreach (var h in _hosts) h.Dispose();
-        ReactorApp.UIDispatcher = _previousDispatcher;
+        IsotopeApp.UIDispatcher = _previousDispatcher;
         Application.Current!.RequestedThemeVariant = _appTheme;
         Dispatcher.UIThread.RunJobs();
     }
@@ -377,10 +377,10 @@ public sealed class SampleAppTests : IDisposable
     [AvaloniaFact]
     public void Theme_page_follows_a_contrast_switch_and_its_memoized_swatch_too()
     {
-        // The app's own host (ReactorApp.Run's) with the system's contrast faked: the hook's readout, the bound card and
+        // The app's own host (IsotopeApp.Run's) with the system's contrast faked: the hook's readout, the bound card and
         // the swatch a memoized component resolved in its render all follow (#125).
         var fake = new FakeColorValues();
-        var host = new ReactorHostControl(ThemePage.Render) { ColorValuesOverride = fake };
+        var host = new IsotopeHostControl(ThemePage.Render) { ColorValuesOverride = fake };
         _hosts.Add(host);
         var window = new Window { Width = 600, Height = 400, RequestedThemeVariant = ThemeVariant.Light, Content = host };
         _windows.Add(window);

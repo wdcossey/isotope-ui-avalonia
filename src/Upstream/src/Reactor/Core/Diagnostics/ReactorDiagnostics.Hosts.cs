@@ -1,24 +1,24 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/ReactorDiagnostics.Hosts.cs, last changed upstream in 73328ebabb6c; transforms: winui-usings, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/ReactorDiagnostics.Hosts.cs, last changed upstream in 73328ebabb6c; transforms: winui-usings, type-name-isotope-window, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Hosting;
 
 
 namespace Isotope.UI.Core.Diagnostics;
 
-/// <summary>Which kind of Reactor host a <see cref="ReactorHostInfo"/> describes.</summary>
-public enum ReactorHostKind
+/// <summary>Which kind of Reactor host a <see cref="IsotopeHostInfo"/> describes.</summary>
+public enum IsotopeHostKind
 {
     /// <summary>
     /// A <see cref="Isotope.UI.Hosting.ReactorHost"/> rendering into a WinUI
     /// <see cref="Microsoft.UI.Xaml.Window"/> — either a window opened through
-    /// <c>ReactorApp.Run</c> / <c>ReactorApp.OpenWindow</c> (see
-    /// <see cref="ReactorHostInfo.ReactorWindow"/>) or a <c>new ReactorHost(window)</c>
+    /// <c>IsotopeApp.Run</c> / <c>IsotopeApp.OpenWindow</c> (see
+    /// <see cref="IsotopeHostInfo.ReactorWindow"/>) or a <c>new ReactorHost(window)</c>
     /// on any window, optionally redirected into a
     /// <see cref="Isotope.UI.Hosting.ReactorHost.ContentTarget"/>.
     /// </summary>
     WindowHost,
 
     /// <summary>
-    /// A <see cref="Isotope.UI.Hosting.ReactorHostControl"/> embedded in a XAML
+    /// A <see cref="Isotope.UI.Hosting.IsotopeHostControl"/> embedded in a XAML
     /// tree (a hybrid "island").
     /// </summary>
     HostControl,
@@ -26,7 +26,7 @@ public enum ReactorHostKind
 
 /// <summary>
 /// Point-in-time description of one live Reactor host: where it renders, what its root
-/// is, and where that root was mounted. Returned by <see cref="ReactorDiagnostics.GetHosts"/>.
+/// is, and where that root was mounted. Returned by <see cref="IsotopeDiagnostics.GetHosts"/>.
 /// </summary>
 /// <remarks>
 /// <para>Provisional diagnostics API for external inspectors (for example
@@ -43,15 +43,15 @@ public enum ReactorHostKind
 /// with the visual tree you are about to walk. Touching the returned WinUI objects is
 /// subject to their usual UI-thread rules.</para>
 /// <para>Holding a snapshot keeps its host, window and root control alive; the registry
-/// behind <see cref="ReactorDiagnostics.GetHosts"/> does not.</para>
+/// behind <see cref="IsotopeDiagnostics.GetHosts"/> does not.</para>
 /// </remarks>
-public sealed class ReactorHostInfo
+public sealed class IsotopeHostInfo
 {
-    internal ReactorHostInfo(
-        ReactorHostKind kind,
+    internal IsotopeHostInfo(
+        IsotopeHostKind kind,
         ReactorHost? host,
-        ReactorHostControl? hostControl,
-        ReactorWindow? reactorWindow,
+        IsotopeHostControl? hostControl,
+        IsotopeWindow? reactorWindow,
         Window? window,
         FrameworkElement? hostElement,
         UIElement? rootControl,
@@ -72,30 +72,30 @@ public sealed class ReactorHostInfo
     }
 
     /// <summary>Which host shape this is.</summary>
-    public ReactorHostKind Kind { get; }
+    public IsotopeHostKind Kind { get; }
 
-    /// <summary>The window host, when <see cref="Kind"/> is <see cref="ReactorHostKind.WindowHost"/>.</summary>
+    /// <summary>The window host, when <see cref="Kind"/> is <see cref="IsotopeHostKind.WindowHost"/>.</summary>
     public ReactorHost? Host { get; }
 
-    /// <summary>The embedded host control, when <see cref="Kind"/> is <see cref="ReactorHostKind.HostControl"/>.</summary>
-    public ReactorHostControl? HostControl { get; }
+    /// <summary>The embedded host control, when <see cref="Kind"/> is <see cref="IsotopeHostKind.HostControl"/>.</summary>
+    public IsotopeHostControl? HostControl { get; }
 
     /// <summary>
-    /// The <c>ReactorApp</c> window that owns the host (its <c>Id</c>, <c>Key</c> and
+    /// The <c>IsotopeApp</c> window that owns the host (its <c>Id</c>, <c>Key</c> and
     /// <c>NativeWindow</c> identify it), or null for a host constructed directly on a
-    /// window and for every <see cref="ReactorHostKind.HostControl"/>.
+    /// window and for every <see cref="IsotopeHostKind.HostControl"/>.
     /// </summary>
-    public ReactorWindow? ReactorWindow { get; }
+    public IsotopeWindow? ReactorWindow { get; }
 
     /// <summary>
-    /// The WinUI window a <see cref="ReactorHostKind.WindowHost"/> renders into. Null for
-    /// <see cref="ReactorHostKind.HostControl"/>, which does not own a window; use
+    /// The WinUI window a <see cref="IsotopeHostKind.WindowHost"/> renders into. Null for
+    /// <see cref="IsotopeHostKind.HostControl"/>, which does not own a window; use
     /// <see cref="HostElement"/>'s <c>XamlRoot</c> to place it.
     /// </summary>
     public Window? Window { get; }
 
     /// <summary>
-    /// The element whose content is the Reactor root: the <see cref="ReactorHostControl"/>
+    /// The element whose content is the Reactor root: the <see cref="IsotopeHostControl"/>
     /// itself, a window host's <see cref="ReactorHost.ContentTarget"/>, or null when a
     /// window host renders straight into <c>Window.Content</c>.
     /// </summary>
@@ -128,13 +128,13 @@ public sealed class ReactorHostInfo
     public string? RootRenderFunctionName { get; }
 
     /// <summary>
-    /// Where the root was mounted — the <c>ReactorApp.Run</c>, <c>ReactorApp.OpenWindow</c>,
-    /// <c>ReactorWindow.Mount</c>, <c>ReactorHost.Mount</c> or <c>ReactorHostControl.Mount</c>
+    /// Where the root was mounted — the <c>IsotopeApp.Run</c>, <c>IsotopeApp.OpenWindow</c>,
+    /// <c>IsotopeWindow.Mount</c>, <c>ReactorHost.Mount</c> or <c>IsotopeHostControl.Mount</c>
     /// call in app code. Null unless the calling project was built with source mapping
-    /// (<c>ReactorSourceMap=true</c>, the Debug default) and
-    /// <see cref="Isotope.UI.Diagnostics.ReactorSourceMap.Enabled"/> was true at mount
-    /// time; also null for a root created from <see cref="ReactorHostControl.ComponentFactory"/>
-    /// or <see cref="ReactorHostControl.ComponentType"/>, or mounted by framework code, none of
+    /// (<c>IsotopeSourceMap=true</c>, the Debug default) and
+    /// <see cref="Isotope.UI.Diagnostics.IsotopeSourceMap.Enabled"/> was true at mount
+    /// time; also null for a root created from <see cref="IsotopeHostControl.ComponentFactory"/>
+    /// or <see cref="IsotopeHostControl.ComponentType"/>, or mounted by framework code, none of
     /// which has a call site in app code.
     /// </summary>
     public SourceLocation? MountSite { get; }
@@ -143,11 +143,11 @@ public sealed class ReactorHostInfo
     /// Builds the snapshot for a host's current root. A component root wins when both are set,
     /// matching what the hosts actually render.
     /// </summary>
-    internal static ReactorHostInfo ForRoot(
-        ReactorHostKind kind,
+    internal static IsotopeHostInfo ForRoot(
+        IsotopeHostKind kind,
         ReactorHost? host,
-        ReactorHostControl? hostControl,
-        ReactorWindow? reactorWindow,
+        IsotopeHostControl? hostControl,
+        IsotopeWindow? reactorWindow,
         Window? window,
         FrameworkElement? hostElement,
         UIElement? rootControl,
@@ -286,7 +286,7 @@ internal static class RootNames
 internal interface IReactorDiagnosticHost
 {
     /// <summary>A snapshot of the host, or null once it has been disposed.</summary>
-    ReactorHostInfo? CaptureDiagnosticInfo();
+    IsotopeHostInfo? CaptureDiagnosticInfo();
 
     /// <summary>
     /// Tags every already-mounted component boundary (see
@@ -369,25 +369,25 @@ internal static class ReactorHostRegistry
     }
 }
 
-public static partial class ReactorDiagnostics
+public static partial class IsotopeDiagnostics
 {
     /// <summary>
     /// Snapshot of every live Reactor host in the process, in creation order: windows
-    /// opened through <c>ReactorApp</c> (including ones not yet mounted), hosts created
-    /// with <c>new ReactorHost(window)</c>, and <see cref="ReactorHostControl"/> islands.
+    /// opened through <c>IsotopeApp</c> (including ones not yet mounted), hosts created
+    /// with <c>new ReactorHost(window)</c>, and <see cref="IsotopeHostControl"/> islands.
     /// Disposed hosts are excluded. Safe to call from any thread; see
-    /// <see cref="ReactorHostInfo"/> for consistency rules.
+    /// <see cref="IsotopeHostInfo"/> for consistency rules.
     /// </summary>
     /// <remarks>
     /// Provisional diagnostics API for external inspectors. A
-    /// <see cref="ReactorHostControl"/> that was removed from the tree but never disposed
+    /// <see cref="IsotopeHostControl"/> that was removed from the tree but never disposed
     /// stays listed until it is collected — Reactor cannot tell a transient reparent from
     /// a removal (issue #344); check its <c>XamlRoot</c> to skip detached islands.
     /// </remarks>
-    public static IReadOnlyList<ReactorHostInfo> GetHosts()
+    public static IReadOnlyList<IsotopeHostInfo> GetHosts()
     {
         var hosts = ReactorHostRegistry.Snapshot();
-        if (hosts.Length == 0) return global::System.Array.Empty<ReactorHostInfo>();
+        if (hosts.Length == 0) return global::System.Array.Empty<IsotopeHostInfo>();
 
         return hosts
             .Select(static host => host.CaptureDiagnosticInfo())

@@ -12,12 +12,12 @@ namespace Isotope.UI
     /// <c>OwningReactorWindow</c> is <c>null</c> and window-scoped persisted state falls back to the
     /// application scope, as upstream does for content without an owning window.
     /// </summary>
-    public sealed class ReactorWindow
+    public sealed class IsotopeWindow
     {
-        private ReactorWindow() { }
+        private IsotopeWindow() { }
 
         internal WindowPersistedScope PersistedScope
-            => throw new NotSupportedException("ReactorWindow is tier 3: not on Avalonia yet.");
+            => throw new NotSupportedException("IsotopeWindow is tier 3: not on Avalonia yet.");
     }
 
     /// <summary>Tier 3 placeholder for a top-level window's identity.</summary>

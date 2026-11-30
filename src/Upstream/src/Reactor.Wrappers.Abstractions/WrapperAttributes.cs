@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs, last changed upstream in 0234f14f3f97; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs, last changed upstream in 0234f14f3f97; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 // Authoring attributes for Reactor.Wrappers.Generator.
 //
 // These were previously emitted into every consuming compilation by the source
@@ -103,7 +103,7 @@ namespace Isotope.UI.Wrappers
         /// default synchronous value-diff <c>Controlled</c>. Required for controlled values whose change event is NOT a
         /// synchronous, exact-comparable round-trip — deferred / coercing string boxes such as
         /// <c>PasswordBox.Password</c>, <c>AutoSuggestBox.Text</c>, <c>RichEditBox</c>. The generated trampoline gates on
-        /// the public <c>ReactorBinding.ShouldSuppressEcho</c> primitive and re-reads the control value.
+        /// the public <c>IsotopeBinding.ShouldSuppressEcho</c> primitive and re-reads the control value.
         /// This selects the single-controlled fast path (single <see cref="ChangedEvent"/> only).
         /// Composite wrappers instead track each property's native readback and support all
         /// declared events without requiring this flag.</summary>

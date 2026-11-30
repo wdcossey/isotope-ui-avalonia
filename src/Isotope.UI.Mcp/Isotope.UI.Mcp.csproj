@@ -29,7 +29,7 @@
   <ItemGroup>
     <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
-    <!-- The pinned SDK's compiler version, as the migration's tests: the desktop startup's ReactorApp.Run<TRoot> is a
+    <!-- The pinned SDK's compiler version, as the migration's tests: the desktop startup's IsotopeApp.Run<TRoot> is a
          C# 14 extension member, which Roslyn 4.14 (the analyzer's build version) can't read. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
   </ItemGroup>

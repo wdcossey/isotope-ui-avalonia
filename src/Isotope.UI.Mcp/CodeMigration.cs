@@ -26,7 +26,7 @@ internal static class CodeMigration
     static readonly Lazy<ImmutableArray<MetadataReference>> References = new(() =>
     {
         _ = typeof(Factories).Assembly;
-        _ = typeof(ReactorAppDesktop).Assembly;
+        _ = typeof(IsotopeAppDesktop).Assembly;
         var tpa = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
         return [.. tpa.Where(p => p.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
             .Where(p => !Path.GetFileName(p).StartsWith("Isotope.UI.Migration", StringComparison.Ordinal)

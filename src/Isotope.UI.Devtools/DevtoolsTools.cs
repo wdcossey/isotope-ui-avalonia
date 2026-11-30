@@ -552,7 +552,7 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
             ["pid"] = Environment.ProcessId,
             ["transport"] = "stdio",
             ["platform"] = "headless",
-            ["isotope"] = Versions.Of(typeof(ReactorApp).Assembly),
+            ["isotope"] = Versions.Of(typeof(IsotopeApp).Assembly),
             ["devtools"] = Versions.Of(typeof(DevtoolsTools).Assembly),
             ["avalonia"] = Versions.Of(typeof(AvaloniaObject).Assembly),
         });

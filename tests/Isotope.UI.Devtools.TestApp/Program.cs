@@ -13,11 +13,11 @@ public static class Program
     #region devtools-start
     public static int Main(string[] args)
     {
-        var builder = ReactorApp.CreateDefaultAppBuilder();
+        var builder = IsotopeApp.CreateDefaultAppBuilder();
         #if DEBUG
         builder.UseDevtools(); // with --isotope-devtools: headless, and an MCP server over stdin and stdout
         #endif
-        return ReactorApp.Run(builder, "Devtools test app", App, args, width: 600, height: 600);
+        return IsotopeApp.Run(builder, "Devtools test app", App, args, width: 600, height: 600);
     }
     #endregion
 

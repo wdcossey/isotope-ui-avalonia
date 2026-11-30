@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Isotope.UI.Avalonia.Desktop (#32): upstream's one-line startup, ReactorApp.Run<TRoot>(title, width, height),
+  <!-- Isotope.UI.Avalonia.Desktop (#32): upstream's one-line startup, IsotopeApp.Run<TRoot>(title, width, height),
        over a default app builder (Avalonia's platform detection and the Fluent theme). A package of its own, as
        Avalonia.Desktop is: the library stays free of the desktop backends (Win32, X11, macOS) for other heads. -->
   <PropertyGroup>
@@ -9,7 +9,7 @@
     <AssemblyName>Isotope.UI.Avalonia.Desktop</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- ReactorApp.Run is a C# 14 extension member, and net9.0's default is C# 13 (#67): 15, as the library, for every
+    <!-- IsotopeApp.Run is a C# 14 extension member, and net9.0's default is C# 13 (#67): 15, as the library, for every
          framework. No ClosedTypeAttributes polyfill: this project has no closed hierarchies. -->
     <LangVersion>15</LangVersion>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
@@ -22,7 +22,7 @@
          WinUI types or members this library doesn't have. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1574;CS0419;CS1734</NoWarn>
-    <Description>The one-line desktop startup for Isotope.UI.Avalonia: ReactorApp.Run&lt;TRoot&gt;(title, width, height) on Windows, macOS and Linux, over a default Avalonia app builder (platform detection and the Fluent theme).</Description>
+    <Description>The one-line desktop startup for Isotope.UI.Avalonia: IsotopeApp.Run&lt;TRoot&gt;(title, width, height) on Windows, macOS and Linux, over a default Avalonia app builder (platform detection and the Fluent theme).</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />

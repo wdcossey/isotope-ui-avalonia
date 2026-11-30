@@ -25,15 +25,15 @@ namespace Isotope.UI.Avalonia.Tests;
 public sealed class ContentDialogTests : IDisposable
 {
     private readonly List<Window> _windows = new();
-    private readonly List<ReactorHostControl> _hosts = new();
-    private readonly DispatcherQueue? _previousDispatcher = ReactorApp.UIDispatcher;
+    private readonly List<IsotopeHostControl> _hosts = new();
+    private readonly DispatcherQueue? _previousDispatcher = IsotopeApp.UIDispatcher;
 
     public void Dispose()
     {
         foreach (var h in _hosts) h.Dispose();
         foreach (var w in _windows) w.Close();
         Dispatcher.UIThread.RunJobs();
-        ReactorApp.UIDispatcher = _previousDispatcher;
+        IsotopeApp.UIDispatcher = _previousDispatcher;
     }
 
     private Window Show(TestHost host)
@@ -907,7 +907,7 @@ public sealed class ContentDialogTests : IDisposable
     {
         var closed = 0;
         var cleanups = 0;
-        var host = new ReactorHostControl(_ => VStack(ContentDialog("Bye", Component(c =>
+        var host = new IsotopeHostControl(_ => VStack(ContentDialog("Bye", Component(c =>
         {
             c.UseEffect(() => () => cleanups++, Array.Empty<object>());
             return TextBlock("body");
@@ -961,7 +961,7 @@ public sealed class ContentDialogTests : IDisposable
     {
         var fake = new FakeColorValues();
         if (highContrast) fake.Set(ColorContrastPreference.High);
-        var host = new ReactorHostControl(_ => VStack(ContentDialog("Themed", TextBlock("body")) with { IsOpen = true }))
+        var host = new IsotopeHostControl(_ => VStack(ContentDialog("Themed", TextBlock("body")) with { IsOpen = true }))
         {
             ColorValuesOverride = fake,
         };
@@ -983,7 +983,7 @@ public sealed class ContentDialogTests : IDisposable
     public void The_card_follows_a_theme_switch_and_a_contrast_switch_while_open()
     {
         var fake = new FakeColorValues();
-        var host = new ReactorHostControl(_ => VStack(ContentDialog("Themed", TextBlock("body")) with { IsOpen = true }))
+        var host = new IsotopeHostControl(_ => VStack(ContentDialog("Themed", TextBlock("body")) with { IsOpen = true }))
         {
             ColorValuesOverride = fake,
         };

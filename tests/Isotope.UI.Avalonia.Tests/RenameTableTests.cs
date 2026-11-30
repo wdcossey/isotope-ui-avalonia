@@ -149,7 +149,7 @@ public class RenameTableTests
         // applying it later is a rename in the code and a status change here. A kept one is in the code under Reactor's
         // name, with the reason: no Avalonia counterpart (#44), or Avalonia's name is taken or set aside (#46).
         var table = RenameTable.Load();
-        var types = Library.GetExportedTypes().Select(t => t.Name).ToHashSet();
+        var types = TypeNames();
         var factories = typeof(Factories).GetMethods(BindingFlags.Public | BindingFlags.Static).Select(m => m.Name).ToHashSet();
         var modifiers = typeof(ElementExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static).Select(m => m.Name).ToHashSet();
         var problems = new List<string>();
@@ -301,6 +301,29 @@ public class RenameTableTests
         return false;
     }
 
+    /// <summary>
+    /// The type names the code has: the library's and the desktop package's public types (without a generic arity), and
+    /// the types declared in the vendored upstream files, which the library doesn't all compile yet (IsotopeSourceMap,
+    /// #161), as the transform rules leave them; an attribute also under its short name (IsotopeSourceTransparent).
+    /// </summary>
+    internal static HashSet<string> TypeNames()
+    {
+        var names = Library.GetExportedTypes().Concat(typeof(IsotopeAppDesktop).Assembly.GetExportedTypes())
+            .Select(t => t.Name.Split('`')[0]).ToHashSet();
+        var vendored = System.IO.Path.Combine(RenameTable.Root(), "src", "Upstream", "src");
+        foreach (var file in Directory.EnumerateFiles(vendored, "*.cs", SearchOption.AllDirectories))
+            foreach (System.Text.RegularExpressions.Match m in VendoredDeclaration.Matches(File.ReadAllText(file)))
+                names.Add(m.Groups[1].Value);
+        foreach (var attribute in names.Where(n => n.Length > "Attribute".Length && n.EndsWith("Attribute", StringComparison.Ordinal)).ToList())
+            names.Add(attribute[..^"Attribute".Length]);
+        return names;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex VendoredDeclaration = new(
+        @"^[ \t]*(?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|ref|file|unsafe|new)\s+)*" +
+        @"(?:class|struct|enum|interface|record(?:\s+(?:class|struct))?)\s+(\w+)",
+        System.Text.RegularExpressions.RegexOptions.Multiline);
+
     /// <summary>A record's public instance members, without the ones every element has.</summary>
     internal static IEnumerable<string> Members(Type record) =>
         record.GetProperties(BindingFlags.Public | BindingFlags.Instance)
@@ -385,11 +408,14 @@ internal sealed record RenameTable(
             e.TryGetProperty("target", out var target) ? target.GetString() : null,
             e.TryGetProperty("arguments", out var arguments) && arguments.ValueKind == JsonValueKind.Number ? arguments.GetInt32() : null)).ToList();
 
-    private static string Path()
+    private static string Path() => System.IO.Path.Combine(Root(), "tools", "naming", "renames.json");
+
+    /// <summary>The repository's root: the folder above the tests that holds UPSTREAM.lock.</summary>
+    internal static string Root()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
             if (File.Exists(System.IO.Path.Combine(dir.FullName, "UPSTREAM.lock")))
-                return System.IO.Path.Combine(dir.FullName, "tools", "naming", "renames.json");
+                return dir.FullName;
         throw new InvalidOperationException("no UPSTREAM.lock above " + AppContext.BaseDirectory);
     }
 }

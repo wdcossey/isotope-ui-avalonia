@@ -70,7 +70,7 @@ public sealed partial class Reconciler
         public required object Payload;
     }
 
-    /// <summary>Keeps the trampolines <c>ReactorBinding.OnCustomEvent</c> subscribed alive with the control.</summary>
+    /// <summary>Keeps the trampolines <c>IsotopeBinding.OnCustomEvent</c> subscribed alive with the control.</summary>
     private sealed class CustomEventAnchorPayload
     {
         public readonly List<Delegate> Trampolines = new();

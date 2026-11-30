@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/PoolPolicy.cs, last changed upstream in 789c91b5013c; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/PoolPolicy.cs, last changed upstream in 789c91b5013c; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Diagnostics.CodeAnalysis;
 
 namespace Isotope.UI.Core;
@@ -15,7 +15,7 @@ namespace Isotope.UI.Core;
 /// Pool key is <c>typeof(TControl)</c> only (Q18). Finer keys (e.g. by
 /// style hash) are a Phase 3+ addition.
 ///
-/// Provisional surface — see <see cref="ReactorBinding"/> for the
+/// Provisional surface — see <see cref="IsotopeBinding"/> for the
 /// <c>REACTOR_V1_PREVIEW</c> diagnostic id.
 /// </summary>
 public sealed class PoolPolicy<TControl> where TControl : class

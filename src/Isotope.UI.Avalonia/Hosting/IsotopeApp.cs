@@ -14,15 +14,15 @@ namespace Isotope.UI;
 /// </summary>
 /// <remarks>
 /// These overloads take the app's own <see cref="AppBuilder"/>. The package <c>Isotope.UI.Avalonia.Desktop</c> adds
-/// upstream's one-line forms, <c>ReactorApp.Run&lt;TRoot&gt;(title, width, height)</c> and
-/// <c>ReactorApp.Run(title, rootRender, width, height)</c>, over a default builder.
+/// upstream's one-line forms, <c>IsotopeApp.Run&lt;TRoot&gt;(title, width, height)</c> and
+/// <c>IsotopeApp.Run(title, rootRender, width, height)</c>, over a default builder.
 /// </remarks>
-public static class ReactorApp
+public static class IsotopeApp
 {
     private static RenderErrorHandler? s_defaultRenderErrorHandler;
 
     /// <summary>
-    /// The UI thread's queue, captured at startup (<see cref="Run"/>) or by the first <see cref="ReactorHostControl"/>;
+    /// The UI thread's queue, captured at startup (<see cref="Run"/>) or by the first <see cref="IsotopeHostControl"/>;
     /// <c>null</c> until then (headless and unit-test contexts), when an off-thread state setter throws rather than
     /// racing the render.
     /// </summary>
@@ -51,7 +51,7 @@ public static class ReactorApp
 
     private static AccentButtonLook s_accentButtonLook = AccentButtonLook.ThemeClass;
 
-    /// <summary>The render-error handler of every host that has none of its own (<see cref="ReactorHostControl.RenderErrorHandler"/>).</summary>
+    /// <summary>The render-error handler of every host that has none of its own (<see cref="IsotopeHostControl.RenderErrorHandler"/>).</summary>
     public static RenderErrorHandler? DefaultRenderErrorHandler
     {
         get => Volatile.Read(ref s_defaultRenderErrorHandler);
@@ -59,7 +59,7 @@ public static class ReactorApp
     }
 
     /// <summary>
-    /// Opens a window titled <paramref name="title"/> whose content is a <see cref="ReactorHostControl"/> rendering
+    /// Opens a window titled <paramref name="title"/> whose content is an <see cref="IsotopeHostControl"/> rendering
     /// <paramref name="rootRender"/>. Closing the window disposes the host (its effects are cleaned up). Call it on
     /// the UI thread once the app runs.
     /// </summary>
@@ -70,15 +70,15 @@ public static class ReactorApp
     /// <param name="fullScreen">Opens the window full screen (<see cref="WindowState.FullScreen"/>).</param>
     /// <param name="icon">The window's icon; <c>null</c> leaves Avalonia's default.</param>
     /// <param name="configure">Called with the host, already the window's content, before the root mounts (for example
-    /// to set its <see cref="ReactorHostControl.RenderErrorHandler"/>), as upstream's <c>configure</c>. If it throws,
+    /// to set its <see cref="IsotopeHostControl.RenderErrorHandler"/>), as upstream's <c>configure</c>. If it throws,
     /// the host is disposed and the window closed, and the exception propagates; if it closes the window, the host is
     /// disposed and an <see cref="InvalidOperationException"/> is thrown.</param>
     public static Window OpenWindow(string title, Func<RenderContext, Element> rootRender, double? width = null, double? height = null,
-        bool fullScreen = false, WindowIcon? icon = null, Action<ReactorHostControl>? configure = null)
+        bool fullScreen = false, WindowIcon? icon = null, Action<IsotopeHostControl>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(title);
         ArgumentNullException.ThrowIfNull(rootRender);
-        var host = new ReactorHostControl();
+        var host = new IsotopeHostControl();
         var window = new Window { Title = title, Content = host };
         if (width is { } w) window.Width = w;
         if (height is { } h) window.Height = h;
@@ -118,10 +118,10 @@ public static class ReactorApp
     /// MTA thread (top-level statements, an async <c>Main</c>) is moved: on Windows the app runs on a new STA thread,
     /// which the clipboard and drag-and-drop need, and the call returns when it ends.
     /// </remarks>
-    /// <example><c>ReactorApp.Run(AppBuilder.Configure&lt;App&gt;().UsePlatformDetect(), "Counter", Counter, args)</c></example>
+    /// <example><c>IsotopeApp.Run(AppBuilder.Configure&lt;App&gt;().UsePlatformDetect(), "Counter", Counter, args)</c></example>
     public static int Run(AppBuilder builder, string title, Func<RenderContext, Element> rootRender, string[]? args = null,
         double? width = null, double? height = null, bool fullScreen = false, Func<WindowIcon>? icon = null,
-        Action<ReactorHostControl>? configure = null)
+        Action<IsotopeHostControl>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(title);
@@ -131,12 +131,12 @@ public static class ReactorApp
 
     /// <summary>
     /// Runs an app with one window around a <see cref="Component"/> class, as
-    /// <see cref="Run(AppBuilder, string, Func{RenderContext, Element}, string[], double?, double?, bool, Func{WindowIcon}, Action{ReactorHostControl})"/>.
+    /// <see cref="Run(AppBuilder, string, Func{RenderContext, Element}, string[], double?, double?, bool, Func{WindowIcon}, Action{IsotopeHostControl})"/>.
     /// Returns the exit code.
     /// </summary>
-    /// <example><c>ReactorApp.Run&lt;CounterApp&gt;(AppBuilder.Configure&lt;App&gt;().UsePlatformDetect(), "Counter", args)</c></example>
+    /// <example><c>IsotopeApp.Run&lt;CounterApp&gt;(AppBuilder.Configure&lt;App&gt;().UsePlatformDetect(), "Counter", args)</c></example>
     public static int Run<TRoot>(AppBuilder builder, string title, string[]? args = null, double? width = null,
-        double? height = null, bool fullScreen = false, Func<WindowIcon>? icon = null, Action<ReactorHostControl>? configure = null)
+        double? height = null, bool fullScreen = false, Func<WindowIcon>? icon = null, Action<IsotopeHostControl>? configure = null)
         where TRoot : Component, new()
         => Run(builder, title, static _ => Factories.Component<TRoot>(), args, width, height, fullScreen, icon, configure);
 
@@ -177,7 +177,7 @@ public static class ReactorApp
         {
             var error = ErrorOutputForTest ?? Console.Error;
             error.WriteLine($"{DevtoolsFlag}: this app has no devtools. Reference the package Isotope.UI.Devtools and call " +
-                "UseDevtools() on the app's AppBuilder before ReactorApp.Run; it reads the flag from the process's command line " +
+                "UseDevtools() on the app's AppBuilder before IsotopeApp.Run; it reads the flag from the process's command line " +
                 "(docs/guide/devtools.md).");
             return DevtoolsMissingExitCode;
         }

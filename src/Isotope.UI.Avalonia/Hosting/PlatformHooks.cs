@@ -16,10 +16,10 @@ namespace Isotope.UI.Hosting;
 /// reconciler), the host's top level (null while the host isn't in one; for a host in a popup, the top level the
 /// popup belongs to) and, through them, the window and the app.
 /// </summary>
-internal readonly record struct PlatformView(ReactorHostControl? Host, TopLevel? TopLevel)
+internal readonly record struct PlatformView(IsotopeHostControl? Host, TopLevel? TopLevel)
 {
     /// <summary>The view of <paramref name="host"/> right now.</summary>
-    public static PlatformView Of(ReactorHostControl? host) => new(host, OwningTopLevel(host));
+    public static PlatformView Of(IsotopeHostControl? host) => new(host, OwningTopLevel(host));
 
     /// <summary>
     /// The top level <paramref name="host"/> is in; for a popup (flyout, tooltip, menu), which is a top level of its
@@ -122,7 +122,7 @@ internal static class Subscriptions
 /// </summary>
 internal sealed class HostLink : IDisposable
 {
-    private readonly ReactorHostControl? _host;
+    private readonly IsotopeHostControl? _host;
     private readonly Func<PlatformView, Action, IDisposable?> _attach;
     private readonly Action<PlatformView>? _changed;
     private readonly Action _signal;
@@ -130,7 +130,7 @@ internal sealed class HostLink : IDisposable
     private PlatformView _view;
     private bool _disposed;
 
-    public HostLink(ReactorHostControl? host, Func<PlatformView, Action, IDisposable?> attach, Action<PlatformView>? changed)
+    public HostLink(IsotopeHostControl? host, Func<PlatformView, Action, IDisposable?> attach, Action<PlatformView>? changed)
     {
         _host = host;
         _attach = attach;

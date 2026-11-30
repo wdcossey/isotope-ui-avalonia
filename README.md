@@ -22,7 +22,7 @@ public static Element Counter(RenderContext ctx)
 }
 ```
 
-`ReactorApp.Run("Counter", Counter, width: 400, height: 300)` opens it in a window (`Isotope.UI.Avalonia.Desktop`).
+`IsotopeApp.Run("Counter", Counter, width: 400, height: 300)` opens it in a window (`Isotope.UI.Avalonia.Desktop`).
 The factories (`using static Isotope.UI.Factories;`), elements and modifiers take Avalonia's names (`TabControl`,
 `NumericUpDown`, `.HorizontalAlignment(...)`), and so do their parameters and the elements' members (`Text`, `Minimum`,
 `IsChecked`), with Avalonia's value types. `VStack`, `HStack` and names with no Avalonia counterpart keep Reactor's. See
@@ -51,7 +51,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   own controls, and the generator in Isotope's package does the rest ([guide](docs/guide/writing-controls.md)).
 - **Function and class components**, keyed lists (reorders move controls instead of rebuilding them), and **error
   boundaries** ([guide](docs/guide/error-boundaries.md)).
-- **A one-line app startup**, `ReactorApp.Run<TRoot>(title, width, height)`, and a sample app
+- **A one-line app startup**, `IsotopeApp.Run<TRoot>(title, width, height)`, and a sample app
   ([`samples/Isotope.UI.Samples`](samples/Isotope.UI.Samples)).
 - **A Reactor → Isotope migration tool:** a Roslyn analyzer with code fixes, run with `dotnet format analyzers`
   ([guide](docs/guide/migrating-from-reactor.md)).
@@ -113,7 +113,7 @@ Upstream gets several commits a day. The approach, measured in four spikes (see 
 | Path | What |
 |---|---|
 | `src/Isotope.UI.Avalonia/` | The library (`Isotope.UI.*`): our Avalonia seam (`Element`, `ElementModifiers`, `Reconciler`, …) plus upstream's engine files, compiled from the vendored `src/Upstream/` (listed in `UpstreamFiles.props`) |
-| `src/Isotope.UI.Avalonia.Desktop/` | The one-line startup, `ReactorApp.Run<TRoot>(title, width, height)`, over a default app builder (platform detection, Fluent theme); desktop only |
+| `src/Isotope.UI.Avalonia.Desktop/` | The one-line startup, `IsotopeApp.Run<TRoot>(title, width, height)`, over a default app builder (platform detection, Fluent theme); desktop only |
 | `src/Isotope.UI.Avalonia.Generators/` | Upstream's wrappers generator built for Avalonia (vendored, `gen-*` rules), referenced by the library as an analyzer |
 | `src/Isotope.UI.Migration/` | The Reactor → Isotope migration analyzer and code fixes, run with `dotnet format analyzers` |
 | `src/Isotope.UI.Mcp/` | The MCP server for coding agents, a `dotnet tool` (`isotope-mcp`) over stdio: the API by reflection over the library and its XML docs, Reactor's names from the migration's tables, the migration itself, the guides |
@@ -143,8 +143,8 @@ git clone https://github.com/microsoft/microsoft-ui-reactor upstream
 git -C upstream checkout "$(sed -n 's/^baseline=\([0-9a-f]*\).*/\1/p' UPSTREAM.lock)"
 
 dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (1571 tests on each of net9.0, net10.0, net11.0; no upstream/)
-dotnet test tests/Isotope.UI.Migration.Tests             # the migration analyzer (82 tests)
-dotnet test tests/Isotope.UI.Mcp.Tests                   # the MCP server (68 tests)
+dotnet test tests/Isotope.UI.Migration.Tests             # the migration analyzer (86 tests)
+dotnet test tests/Isotope.UI.Mcp.Tests                   # the MCP server (71 tests)
 dotnet test tests/Isotope.UI.Devtools.Tests              # the devtools (28 tests on each of net9.0, net10.0, net11.0)
 node tools/sync/sync.mjs --check --no-fetch              # vendored files match upstream + transforms
 node tools/sync/test/all.mjs                             # the sync harness's own tests (needs dotnet: the Roslyn step)

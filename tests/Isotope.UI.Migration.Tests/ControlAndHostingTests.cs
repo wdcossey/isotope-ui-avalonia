@@ -28,7 +28,7 @@ public class ControlAndHostingTests
             }
             """;
         Assert.Equal([
-            "ISOMIG011: 'TitleBar' is a WinUI control with no Isotope counterpart: Avalonia's core has no TitleBar element: the window title comes from ReactorApp.Run's title.",
+            "ISOMIG011: 'TitleBar' is a WinUI control with no Isotope counterpart: Avalonia's core has no TitleBar element: the window title comes from IsotopeApp.Run's title.",
             "ISOMIG011: 'PersonPicture' is a WinUI control with no Isotope counterpart: Avalonia's core has no counterpart. Use a Border with a corner radius holding an Image or initials.",
             "ISOMIG012: 'RelativePanel' has no Isotope factory: Not in Isotope yet (Avalonia: RelativePanel).",
         ], Migrate.Analyze(reactor).Describe());
@@ -78,8 +78,10 @@ public class ControlAndHostingTests
         Assert.Equal([
             "ISOMIG013: 'TextBoxElement' has no member 'Header' in Isotope",
             "ISOMIG013: 'TextBlockElement' has no member 'Backdrop' in Isotope",
-            "ISOMIG013: 'ReactorApp' has no member 'PrimaryWindow' in Isotope",
+            "ISOMIG009: Type 'ReactorApp' is 'IsotopeApp' in Isotope",
         ], Migrate.Analyze(reactor).Describe());
+        // Once the type is renamed (#161), its member Isotope lacks is reported.
+        Assert.Contains("ISOMIG013: 'IsotopeApp' has no member 'PrimaryWindow' in Isotope", Migrate.Analyze(Migrate.Fix(reactor)).Describe());
     }
 
     [Fact]
@@ -106,10 +108,13 @@ public class ControlAndHostingTests
             }
             """;
         Assert.Equal([
+            "ISOMIG009: Type 'ReactorApp' is 'IsotopeApp' in Isotope",
             "ISOMIG014: Isotope's window icon is a factory, called when the window opens: 'WindowIcon.FromPath(\"Assets/chat.ico\")' is '() => new Avalonia.Controls.WindowIcon(\"Assets/chat.ico\")'",
         ], Migrate.Analyze(reactor).Describe());
         var fixedText = Migrate.Fix(reactor);
-        Assert.Contains("icon: () => new Avalonia.Controls.WindowIcon(\"Assets/chat.ico\"))", fixedText);
+        Assert.Contains("IsotopeApp.Run<App>(\"Chat\", width: 1200, height: 800, icon: () => new Avalonia.Controls.WindowIcon(\"Assets/chat.ico\"))", fixedText);
+        // The icon is found after the type rename too (#161).
+        Assert.Contains(Migrate.Analyze(reactor.Replace("ReactorApp.Run", "IsotopeApp.Run")), d => d.Id == "ISOMIG014");
         Assert.Empty(Migrate.Errors(fixedText));
 
         // A named argument to FromPath: Avalonia's constructor names it otherwise.
@@ -141,17 +146,26 @@ public class ControlAndHostingTests
         Assert.Contains(Migrate.Analyze(Usings + "ReactorApp.Run((app) => { });"), d => d.Id == "ISOMIG015");
         Assert.DoesNotContain(Migrate.Analyze(Usings + "ReactorApp.Run(app => { }, 1);"), d => d.Id == "ISOMIG015");
         Assert.Equal([
-            "ISOMIG015: ReactorApp.Run(startup) (several windows): an Isotope app starts with ReactorApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop); Isotope has one window per app for now",
-            "ISOMIG015: ReactorApp.OpenWindow (another window): an Isotope app starts with ReactorApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop); Isotope has one window per app for now",
-            "ISOMIG015: WinUI Application 'App' with OnLaunched: an Isotope app starts with ReactorApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop)",
-            "ISOMIG015: Application.Start (WinUI startup): an Isotope app starts with ReactorApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop)",
+            "ISOMIG015: ReactorApp.Run(startup) (several windows): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop); Isotope has one window per app for now",
+            "ISOMIG015: ReactorApp.OpenWindow (another window): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop); Isotope has one window per app for now",
+            "ISOMIG015: WinUI Application 'App' with OnLaunched: an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop)",
+            "ISOMIG015: Application.Start (WinUI startup): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop)",
         ], startup);
+        // After the type rename's fix (#161), the same startups are reported under Isotope's name, and IsotopeApp's
+        // missing OpenWindow is the startup's report, not a member Isotope lacks.
+        var after = Migrate.Analyze(Migrate.Fix(reactor)).Where(d => d.Id is "ISOMIG013" or "ISOMIG015").Describe();
+        Assert.Equal([
+            "ISOMIG015: IsotopeApp.Run(startup) (several windows): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop); Isotope has one window per app for now",
+            "ISOMIG015: IsotopeApp.OpenWindow (another window): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop); Isotope has one window per app for now",
+            "ISOMIG015: WinUI Application 'App' with OnLaunched: an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop)",
+            "ISOMIG015: Application.Start (WinUI startup): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop)",
+        ], after);
     }
 
     [Fact]
-    public void One_line_startup_needs_no_change()
+    public void One_line_startup_needs_only_the_type_renamed()
     {
-        const string code = Usings + """
+        const string reactor = Usings + """
             ReactorApp.Run<App>("Hello", width: 480, height: 240);
 
             sealed class App : Component
@@ -159,7 +173,11 @@ public class ControlAndHostingTests
                 public override Element Render() => TextBlock("Hello");
             }
             """;
-        Assert.Empty(Migrate.Errors(code));
-        Assert.Empty(Migrate.Analyze(code));
+        // #161: ReactorApp is IsotopeApp; the call itself is the same.
+        Assert.Equal(["ISOMIG009: Type 'ReactorApp' is 'IsotopeApp' in Isotope"], Migrate.Analyze(reactor).Describe());
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("IsotopeApp.Run<App>(\"Hello\", width: 480, height: 240);", fixedText);
+        Assert.Empty(Migrate.Errors(fixedText));
+        Assert.Empty(Migrate.Analyze(fixedText));
     }
 }

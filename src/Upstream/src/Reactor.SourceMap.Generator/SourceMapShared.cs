@@ -1,4 +1,4 @@
-﻿// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.SourceMap.Generator/SourceMapShared.cs, last changed upstream in e8825993408b; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+﻿// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.SourceMap.Generator/SourceMapShared.cs, last changed upstream in e8825993408b; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -747,7 +747,7 @@ internal static class WrapperFactoryCalls
 }
 
 /// <summary>
-/// Spec 010 mechanism 1 — the <c>[ReactorSourceTransparent]</c> rules. Shared so a call to a
+/// Spec 010 mechanism 1 — the <c>[IsotopeSourceTransparent]</c> rules. Shared so a call to a
 /// wrapper-generated factory written inside a transparent helper defers to the helper's
 /// caller exactly like a call to any other factory does. The rationale for each rule is
 /// documented on the forwarding members of <c>SourceMapInterceptorGenerator</c>.
@@ -755,7 +755,7 @@ internal static class WrapperFactoryCalls
 internal static class ReactorSourceTransparency
 {
     internal const string TransparentAttributeMetadataName =
-        "Isotope.UI.Diagnostics.ReactorSourceTransparentAttribute";
+        "Isotope.UI.Diagnostics.IsotopeSourceTransparentAttribute";
 
     internal static bool IsTransparent(IMethodSymbol method)
         => method.GetAttributes()

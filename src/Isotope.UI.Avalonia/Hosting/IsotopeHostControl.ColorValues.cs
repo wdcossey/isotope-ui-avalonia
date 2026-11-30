@@ -13,7 +13,7 @@ namespace Isotope.UI.Hosting;
 // as Theme.NotifyResourcesChanged() does. A change while it was out of the tree is caught when it comes back. Tokens
 // bound to controls (.Background(Theme.CardBackground)) follow the colour values on their own, and a change of the
 // platform's variant alone renders nothing: UseIsDarkTheme re-renders what reads it.
-public sealed partial class ReactorHostControl
+public sealed partial class IsotopeHostControl
 {
     // What a render depends on in the colour values: the contrast preference and the accent colours.
     private readonly record struct RenderedColors(bool HighContrast, Color Accent1, Color Accent2, Color Accent3)

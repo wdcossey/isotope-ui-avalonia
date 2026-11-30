@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/ReactorDiagnostics.Components.cs, last changed upstream in 587dd6ae6169; transforms: winui-usings, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/ReactorDiagnostics.Components.cs, last changed upstream in 587dd6ae6169; transforms: winui-usings, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 
 
 namespace Isotope.UI.Core.Diagnostics;
@@ -18,7 +18,7 @@ namespace Isotope.UI.Core.Diagnostics;
 /// props type whose members were trimmed away (NativeAOT), described as
 /// <c>&lt;Type&gt; (members unavailable)</c>. Empty for function components and propless classes.</param>
 /// <param name="State">The component's hooks in call order. <see cref="DiagnosticValue.Index"/> is
-/// the index <see cref="ReactorDiagnostics.TrySetState"/> takes.</param>
+/// the index <see cref="IsotopeDiagnostics.TrySetState"/> takes.</param>
 /// <param name="Contexts">The contexts the component reads through <c>UseContext</c>.</param>
 public sealed record ComponentSnapshot(
     string Name,
@@ -46,7 +46,7 @@ public sealed record ComponentSnapshot(
 /// its count — it is never enumerated), long values cut at 200 characters. Values are not
 /// redacted: an inspector that shows them where a secret must not appear hides them itself.
 /// Empty when the hook has no value (effects).</param>
-/// <param name="Editable">True when <see cref="ReactorDiagnostics.TrySetState"/> can set it from
+/// <param name="Editable">True when <see cref="IsotopeDiagnostics.TrySetState"/> can set it from
 /// text: a state, reducer or persisted hook of a text-typed value.</param>
 /// <param name="MigratedByHotReload">For hooks: true when the most recent hot-reload pass
 /// migrated this value to an edited type. Always false for props and contexts.</param>
@@ -77,13 +77,13 @@ public sealed record AppliedProperty(
     string Property,
     string Value);
 
-public static partial class ReactorDiagnostics
+public static partial class IsotopeDiagnostics
 {
     /// <summary>
     /// Describes the component hosted at <paramref name="element"/>: a component's wrapper
     /// <c>Border</c> (every class, function and memo component is mounted into one), or a host's
     /// root content (its rendered root control, the window content or <c>ContentTarget</c> it was
-    /// installed into, or a <c>ReactorHostControl</c> itself). Returns <c>null</c> for any other
+    /// installed into, or a <c>IsotopeHostControl</c> itself). Returns <c>null</c> for any other
     /// element. Works with or without source mapping.
     /// </summary>
     /// <remarks>
@@ -93,7 +93,7 @@ public static partial class ReactorDiagnostics
     /// <c>Shell</c>'s wrapper. The wrapper wins — the element describes <c>Shell</c>, the innermost
     /// component it hosts — and <see cref="TrySetState"/> / <see cref="Rerender"/> address the same
     /// component. The root stays reachable through its other anchors: a <c>ContentTarget</c>, a
-    /// <c>ReactorHostControl</c>, or the dev-overlay wrapper. A host that installs straight into
+    /// <c>IsotopeHostControl</c>, or the dev-overlay wrapper. A host that installs straight into
     /// <c>Window.Content</c> has none of those, so in that one shape its root is not reachable.</para>
     /// </remarks>
     [Isotope.UI.Hosting.UIThreadOnly]
@@ -160,7 +160,7 @@ public static partial class ReactorDiagnostics
     /// overwritten when the element's value changes). Empty when the control is not tagged with
     /// its element — Reactor tags only controls something reads back (callbacks, a key, or a
     /// stamped source location), so turn on
-    /// <see cref="Isotope.UI.Diagnostics.ReactorSourceMap.Enabled"/> for full coverage.
+    /// <see cref="Isotope.UI.Diagnostics.IsotopeSourceMap.Enabled"/> for full coverage.
     /// </summary>
     /// <remarks>
     /// Covers <see cref="ElementModifiers"/> and <see cref="AccessibilityModifiers"/>, plus the
@@ -177,7 +177,7 @@ public static partial class ReactorDiagnostics
         EnsureUIThread(control);
         var tag = Reconciler.GetMountedElement(control);
         if (tag is null) return global::System.Array.Empty<AppliedProperty>();
-        var chain = Isotope.UI.Diagnostics.ReactorSourceMap.DecoratorChain(tag);
+        var chain = Isotope.UI.Diagnostics.IsotopeSourceMap.DecoratorChain(tag);
         if (Isotope.UI.Core.V1Protocol.OverlayLifecycle.IsAttributionOnlyTag(control, chain[^1]))
             return global::System.Array.Empty<AppliedProperty>();
 
@@ -195,7 +195,7 @@ public static partial class ReactorDiagnostics
     /// Every public member is UI-thread-affine: component tables are unsynchronized and
     /// hook cells are owned by the render thread. Off-thread calls fail loudly instead of
     /// racing. The supplied element's own dispatcher decides (it is set for every live WinUI
-    /// element, including in an embedded <c>ReactorHostControl</c> with no <c>ReactorApp.Run</c>,
+    /// element, including in an embedded <c>IsotopeHostControl</c> with no <c>IsotopeApp.Run</c>,
     /// and is right per window thread); <c>ThreadAffinity</c>'s process-wide rule covers the rest.
     /// </summary>
     internal static void EnsureUIThread(UIElement element)
@@ -204,16 +204,16 @@ public static partial class ReactorDiagnostics
         {
             if (!queue.HasThreadAccess)
                 throw new InvalidOperationException(
-                    "ReactorDiagnostics must be called on the UI thread that owns the element. " +
+                    "IsotopeDiagnostics must be called on the UI thread that owns the element. " +
                     "Use element.DispatcherQueue.TryEnqueue(...) to marshal the call.");
             return;
         }
-        Isotope.UI.Hosting.ThreadAffinity.ThrowIfNotOnUIThread("ReactorDiagnostics component inspection");
+        Isotope.UI.Hosting.ThreadAffinity.ThrowIfNotOnUIThread("IsotopeDiagnostics component inspection");
     }
 }
 
 /// <summary>
-/// Internal resolution of a component for <see cref="ReactorDiagnostics"/>: the render context
+/// Internal resolution of a component for <see cref="IsotopeDiagnostics"/>: the render context
 /// plus identity. Never exposed — the public surface only returns text snapshots of it.
 /// </summary>
 internal sealed class ComponentHandle
@@ -424,7 +424,7 @@ internal sealed class ComponentHandle
     {
         if (!_context.IsOnRenderThread)
             throw new InvalidOperationException(
-                "ReactorDiagnostics writes must run on the UI thread that renders the component.");
+                "IsotopeDiagnostics writes must run on the UI thread that renders the component.");
     }
 
     internal static string HookKindText(HookKind kind) => kind switch

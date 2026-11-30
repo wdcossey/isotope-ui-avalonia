@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/Descriptor/PropEntry.cs, last changed upstream in 82f92dc04c27; transforms: winui-usings, routed-event-handler, descriptor-clearvalue-isset, drop-PropEntry-ReferencePropEntry, drop-PropEntry-UntypedReferencePropEntry, drop-PropEntry-ReferenceListPropEntry, drop-PropEntry-ImmediatePropEntry, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/Descriptor/PropEntry.cs, last changed upstream in 82f92dc04c27; transforms: winui-usings, routed-event-handler, descriptor-clearvalue-isset, drop-PropEntry-ReferencePropEntry, drop-PropEntry-UntypedReferencePropEntry, drop-PropEntry-ReferenceListPropEntry, drop-PropEntry-ImmediatePropEntry, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Diagnostics.CodeAnalysis;
 
 
@@ -30,7 +30,7 @@ namespace Isotope.UI.Core.V1Protocol.Descriptor;
 ///   subscription gate (so pool-reused controls do not double-subscribe).</item>
 /// </list>
 /// On Update, <see cref="Update(TControl, TElement, TElement)"/> runs and writes through
-/// <c>ReactorBinding.WriteSuppressed</c> when the entry is controlled.</para>
+/// <c>IsotopeBinding.WriteSuppressed</c> when the entry is controlled.</para>
 /// </summary>
 public abstract class PropEntry<TElement, TControl>
     where TElement : Element
@@ -41,7 +41,7 @@ public abstract class PropEntry<TElement, TControl>
     public abstract void Mount(TControl ctrl, TElement el);
 
     /// <summary>Diff old/new element and apply the minimal write. Controlled
-    /// entries write through <c>ReactorBinding.WriteSuppressed</c>.</summary>
+    /// entries write through <c>IsotopeBinding.WriteSuppressed</c>.</summary>
     public abstract void Update(TControl ctrl, TElement oldEl, TElement newEl);
 
     /// <summary>Spec 047 §14 Phase 3-final — context-carrying Mount overload.
@@ -69,7 +69,7 @@ public abstract class PropEntry<TElement, TControl>
     /// the entry list so all bare initial writes complete before any event
     /// trampoline goes live (KD-1b ordering invariant).</para></summary>
     public virtual void EnsureSubscribed(
-        ReactorBinding<TElement> binding,
+        IsotopeBinding<TElement> binding,
         TControl ctrl,
         TElement el) { }
 }
@@ -292,7 +292,7 @@ internal sealed class ControlledPropEntry<TElement, TControl, TValue, TArgs> : P
             DescriptorControlledPayload<TElement, TControl, TValue, TArgs>>(state);
 
         // Counter / setter-scope suppression still wins on this control: an
-        // external ReactorBinding.WriteSuppressed token or an ApplySetters
+        // external IsotopeBinding.WriteSuppressed token or an ApplySetters
         // `.Set(...)` scope (which carry no expected value) are honored first.
         // But if a value-diff echo is also armed and THIS suppressed event is
         // that echo (readback matches), drain it here — otherwise the pending
@@ -414,7 +414,7 @@ internal sealed class ControlledPropEntry<TElement, TControl, TValue, TArgs> : P
     }
 
     public override void EnsureSubscribed(
-        ReactorBinding<TElement> binding,
+        IsotopeBinding<TElement> binding,
         TControl ctrl,
         TElement el)
     {
@@ -680,7 +680,7 @@ internal sealed class DescriptorControlledPayload<TElement, TControl, TValue, TA
 ///
 /// <para><b>Mount / Update writes:</b> both write only on control drift
 /// (readback differs from the element value). Mount writes bare. Update wraps
-/// the write in <see cref="ReactorBinding.WriteSuppressed(UIElement,Action)"/>,
+/// the write in <see cref="IsotopeBinding.WriteSuppressed(UIElement,Action)"/>,
 /// or, with <c>valueDiffEcho</c>, arms the spec 047 §8 value-diff echo and
 /// writes bare. With <c>armOnMount</c> the Mount write is armed the same way,
 /// for a control whose change event is raised after the write returns (so the
@@ -783,7 +783,7 @@ internal sealed class HandCodedControlledPropEntry<TElement, TControl, TPayload,
         if (_valueDiffEcho)
             WriteArmed(ctrl, newEl, nv);
         else
-            ReactorBinding.WriteSuppressed(ctrl, () => _set(ctrl, nv));
+            IsotopeBinding.WriteSuppressed(ctrl, () => _set(ctrl, nv));
     }
 
     // §8 value-diff write. The hand-written trampoline consumes the arm on the
@@ -812,7 +812,7 @@ internal sealed class HandCodedControlledPropEntry<TElement, TControl, TPayload,
     }
 
     public override void EnsureSubscribed(
-        ReactorBinding<TElement> binding,
+        IsotopeBinding<TElement> binding,
         TControl ctrl,
         TElement el)
     {
@@ -865,7 +865,7 @@ internal sealed class HandCodedEventPropEntry<TElement, TControl, TPayload, TDel
     public override void Update(TControl ctrl, TElement oldEl, TElement newEl) { /* no DP write */ }
 
     public override void EnsureSubscribed(
-        ReactorBinding<TElement> binding,
+        IsotopeBinding<TElement> binding,
         TControl ctrl,
         TElement el)
     {
@@ -882,7 +882,7 @@ internal sealed class HandCodedEventPropEntry<TElement, TControl, TPayload, TDel
 /// on the same control (e.g. <c>Slider.Minimum</c> raising Value).
 ///
 /// <para>When the <c>coercesController</c> predicate returns true, the
-/// write is wrapped in <c>ReactorBinding.WriteSuppressed</c> so the
+/// write is wrapped in <c>IsotopeBinding.WriteSuppressed</c> so the
 /// coercion-driven change event is dropped. Mirrors the Slider audit's
 /// "tolerance" treatment (§8 Phase 4 plan — declarative replacement for the
 /// imperative `if (ctrl.Value &lt; n.Min) WriteSuppressed(...)` pattern in
@@ -922,7 +922,7 @@ internal sealed class CoercingOneWayPropEntry<TElement, TControl, TValue> : Prop
         if (_comparer.Equals(_get(oldEl), nv)) return;
 
         if (_coercesController(ctrl, nv))
-            ReactorBinding.WriteSuppressed(ctrl, () => _set(ctrl, nv));
+            IsotopeBinding.WriteSuppressed(ctrl, () => _set(ctrl, nv));
         else
             _set(ctrl, nv);
     }
@@ -1268,7 +1268,7 @@ internal sealed class CollectionDiffControlledPropEntry<TElement, TControl, TPay
     }
 
     public override void EnsureSubscribed(
-        ReactorBinding<TElement> binding,
+        IsotopeBinding<TElement> binding,
         TControl ctrl,
         TElement el)
     {

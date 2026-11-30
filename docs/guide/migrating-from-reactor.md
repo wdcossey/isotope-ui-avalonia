@@ -8,6 +8,11 @@ counterpart, and reports what has none, saying what to use instead.
 What it changes:
 
 - `Microsoft.UI.Reactor.*` namespaces become `Isotope.UI.*`, where Isotope has the namespace or type.
+- Reactor's types that name Reactor take Isotope's prefix (#161): `ReactorApp` is `IsotopeApp` (so
+  `ReactorApp.Run<App>(...)` is `IsotopeApp.Run<App>(...)`), `ReactorHostControl` is `IsotopeHostControl`, and
+  `ReactorWindow`, `ReactorDiagnostics`, `ReactorBinding`, `ReactorHostKind`, `ReactorHostInfo`, `ReactorSourceMap`,
+  `ReactorSourceTransparentAttribute` and `ReactorStaticInfoBuilder` take `Isotope` in place of `Reactor` too. Their
+  members keep Reactor's names. Isotope doesn't compile the source map's types yet (#155).
 - WinUI usings become the Avalonia namespaces the file needs.
 - WinUI types become Avalonia's: `Thickness`, `HorizontalAlignment`, `Colors`, `FontWeights` (Avalonia's
   `FontWeight`), `VirtualKey` (`Key`, with `Number1` as `D1`)…
@@ -58,7 +63,7 @@ The analyzer binds to Isotope's types, so it runs in the project *after* its ref
      `SupportedOSPlatformVersion`, and the WinUI packages (`Microsoft.WindowsAppSDK`, `CommunityToolkit.WinUI.*`).
    - Remove `App.xaml` and any XAML pages.
    - Reference Isotope instead of Reactor: `src/Isotope.UI.Avalonia`, and `src/Isotope.UI.Avalonia.Desktop` for
-     `ReactorApp.Run<TRoot>(title, width, height)`. No packages are published yet, so these are project references.
+     `IsotopeApp.Run<TRoot>(title, width, height)`. No packages are published yet, so these are project references.
    - Add the analyzer:
 
      ```xml

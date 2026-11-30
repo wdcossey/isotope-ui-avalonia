@@ -288,7 +288,7 @@ internal sealed class ContentDialogSurface
         WriteButton(_secondary, element.SecondaryButtonText, element.IsSecondaryButtonEnabled);
         WriteButton(_close, element.CloseButtonText, true);
         _default = element.DefaultButton;
-        var look = ReactorApp.AccentButtonLook;
+        var look = IsotopeApp.AccentButtonLook;
         foreach (var (button, kind) in new[] { (_primary, ContentDialogButton.Primary), (_secondary, ContentDialogButton.Secondary), (_close, ContentDialogButton.Close) })
         {
             var accent = kind == _default;

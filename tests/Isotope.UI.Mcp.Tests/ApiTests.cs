@@ -92,14 +92,14 @@ public class ApiTests
     [Fact]
     public void Get_api_reads_a_CSharp_14_extension_member_from_its_declaration()
     {
-        // ReactorApp.Run<TRoot> is declared in an extension block of the desktop package's ReactorAppDesktop: it is
-        // listed under ReactorApp, with the signature and doc of the block's member (its implementation's doc is an
+        // IsotopeApp.Run<TRoot> is declared in an extension block of the desktop package's IsotopeAppDesktop: it is
+        // listed under IsotopeApp, with the signature and doc of the block's member (its implementation's doc is an
         // inheritdoc pointing there).
-        var text = IsotopeTools.GetApi("ReactorApp.Run");
-        Assert.Contains("static int ReactorApp.Run<TRoot>(string title = \"Isotope App\", double? width = null", text);
+        var text = IsotopeTools.GetApi("IsotopeApp.Run");
+        Assert.Contains("static int IsotopeApp.Run<TRoot>(string title = \"Isotope App\", double? width = null", text);
         Assert.Contains("Runs an app whose one window holds a `TRoot` component", text);
         Assert.Contains("- `title`: The window's title.", text);
-        // Its example names ReactorApp and Run.
+        // Its example names IsotopeApp and Run.
         Assert.Contains("tested snippet `run-app`", text);
     }
 
@@ -171,7 +171,7 @@ public class ApiTests
     [Fact]
     public void Doc_ids_from_reflection_are_the_compilers()
     {
-        var assemblies = new[] { typeof(Factories).Assembly, typeof(ReactorAppDesktop).Assembly };
+        var assemblies = new[] { typeof(Factories).Assembly, typeof(IsotopeAppDesktop).Assembly };
         var tpa = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
         var compilation = CSharpCompilation.Create("Probe", references: tpa.Select(p => MetadataReference.CreateFromFile(p)));
         foreach (var assembly in assemblies)

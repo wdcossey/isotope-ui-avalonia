@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/LogCategory.cs, last changed upstream in 25a753d21b27; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/LogCategory.cs, last changed upstream in 25a753d21b27; transforms: type-name-isotope-window, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 namespace Isotope.UI.Core.Diagnostics;
 
 /// <summary>
@@ -18,7 +18,7 @@ internal enum LogCategory
     /// <summary>Reactor core (reconciler, render context, hooks, element pooling).</summary>
     Reactor,
 
-    /// <summary>App / window hosting: <c>ReactorApp</c>, <c>ReactorWindow</c>, AppWindow, DPI, backdrop.</summary>
+    /// <summary>App / window hosting: <c>IsotopeApp</c>, <c>IsotopeWindow</c>, AppWindow, DPI, backdrop.</summary>
     Hosting,
 
     /// <summary>Settings, window-placement, JSON file store, packaged settings store.</summary>

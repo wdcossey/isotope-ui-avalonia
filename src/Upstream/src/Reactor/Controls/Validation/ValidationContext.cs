@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Controls/Validation/ValidationContext.cs, last changed upstream in a4dcfdf558aa; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Controls/Validation/ValidationContext.cs, last changed upstream in a4dcfdf558aa; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 namespace Isotope.UI.Controls.Validation;
 
 /// <summary>
@@ -153,7 +153,7 @@ public sealed class ValidationContext
     /// </summary>
     internal void NotifyDeferred()
     {
-        var dispatcher = global::Isotope.UI.ReactorApp.UIDispatcher;
+        var dispatcher = global::Isotope.UI.IsotopeApp.UIDispatcher;
         if (dispatcher is not null && dispatcher.TryEnqueue(DeliverDeferred))
             return;
 

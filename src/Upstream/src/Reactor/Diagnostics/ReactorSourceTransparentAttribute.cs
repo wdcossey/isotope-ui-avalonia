@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Diagnostics/ReactorSourceTransparentAttribute.cs, last changed upstream in 27ed66626235; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Diagnostics/ReactorSourceTransparentAttribute.cs, last changed upstream in 27ed66626235; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System;
 
 namespace Isotope.UI.Diagnostics;
@@ -30,7 +30,7 @@ namespace Isotope.UI.Diagnostics;
 ///
 /// <example>
 /// <code>
-/// [ReactorSourceTransparent]
+/// [IsotopeSourceTransparent]
 /// internal static Element Field(string label, string value)
 ///     =&gt; HStack(TextBlock(label), TextBlock(value));
 ///
@@ -60,7 +60,7 @@ namespace Isotope.UI.Diagnostics;
 /// applies in the compilation that <em>declares</em> the method; rule 2 (stamping
 /// at the call site) applies in the compilation that <em>calls</em> it. Both need
 /// the source-map generator loaded, so annotating a method in a library whose
-/// consumer has not enabled <c>ReactorSourceMap</c> simply leaves those elements
+/// consumer has not enabled <c>IsotopeSourceMap</c> simply leaves those elements
 /// unstamped.
 /// </para>
 /// <para>
@@ -70,6 +70,6 @@ namespace Isotope.UI.Diagnostics;
 /// </para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Method, Inherited = false)]
-public sealed class ReactorSourceTransparentAttribute : Attribute
+public sealed class IsotopeSourceTransparentAttribute : Attribute
 {
 }

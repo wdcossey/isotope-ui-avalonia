@@ -13,7 +13,7 @@ Every code block on this page is a region of the test project, run by `PlatformH
 - **They re-render only on a real change.** A hook subscribes to the platform after the render is applied, and when the
   platform signals it reads the value again: the component re-renders only if it differs from what it rendered.
   `UseBreakpoint` re-renders only when the width crosses the breakpoint, not on every resize.
-- **They unsubscribe on unmount**, and follow the host: a `ReactorHostControl` moved to another window re-subscribes there.
+- **They unsubscribe on unmount**, and follow the host: an `IsotopeHostControl` moved to another window re-subscribes there.
   A host taken out of its window (or whose window closed) without being disposed watches nothing app-wide until it
   joins a window again, so the application's events don't keep it alive.
 - **They work outside a window too.** With no window (a test host, or a host not yet in a window) each returns
@@ -83,8 +83,8 @@ What differs from upstream's hooks:
 - **Avalonia's types:** `UseWindow` returns Avalonia's `Window` (upstream: `ReactorWindow`), `UseWindowState` Avalonia's
   `WindowState` (the same four states), and the explicit overloads take a `TopLevel` (upstream: a WinUI `Window`).
   `DisplayInfo` keeps upstream's members with Avalonia's `Rect`; its `Id` is the display's platform handle.
-- **The host's window, also in a `ReactorHostControl`.** Upstream's window hooks return their fallbacks in a
-  `ReactorHostControl` (it has no `ReactorWindow`); here they read the window the host control is in.
+- **The host's window, also in an `IsotopeHostControl`.** Upstream's window hooks return their fallbacks in an
+  `IsotopeHostControl` (it has no `IsotopeWindow`); here they read the window the host control is in.
 - **The theme is the host's, not only the app's.** Upstream's `UseColorScheme` reads the application's theme and misses
   a window's own; here a window's `RequestedThemeVariant` counts too.
 - **Outside a window**, `UseDpi` returns 96 (upstream: the system DPI) and `UseDisplays` is empty (upstream lists the

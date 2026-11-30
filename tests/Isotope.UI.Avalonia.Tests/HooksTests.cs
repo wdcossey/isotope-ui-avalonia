@@ -288,7 +288,7 @@ public class HooksTests
 
 /// <summary>
 /// Off-thread state setters, through the DispatcherQueue seam over Avalonia's dispatcher. These set the process-wide
-/// <see cref="ReactorApp.UIDispatcher"/>, which upstream's vendored hook tests read (they expect none), so they run
+/// <see cref="IsotopeApp.UIDispatcher"/>, which upstream's vendored hook tests read (they expect none), so they run
 /// alone.
 /// </summary>
 [Collection(ReactorAppGlobals.Name)]
@@ -297,8 +297,8 @@ public class ThreadingTests
     [AvaloniaFact]
     public void An_off_thread_setter_with_no_captured_dispatcher_throws()
     {
-        var previous = ReactorApp.UIDispatcher;
-        ReactorApp.UIDispatcher = null;
+        var previous = IsotopeApp.UIDispatcher;
+        IsotopeApp.UIDispatcher = null;
         try
         {
             Action<int>? set = null;
@@ -313,15 +313,15 @@ public class ThreadingTests
         }
         finally
         {
-            ReactorApp.UIDispatcher = previous;
+            IsotopeApp.UIDispatcher = previous;
         }
     }
 
     [AvaloniaFact]
     public void An_off_thread_setter_is_marshalled_to_the_UI_thread()
     {
-        var previous = ReactorApp.UIDispatcher;
-        ReactorApp.UIDispatcher = DispatcherQueue.ForUIThread;
+        var previous = IsotopeApp.UIDispatcher;
+        IsotopeApp.UIDispatcher = DispatcherQueue.ForUIThread;
         try
         {
             Action<int>? set = null;
@@ -342,15 +342,15 @@ public class ThreadingTests
         }
         finally
         {
-            ReactorApp.UIDispatcher = previous;
+            IsotopeApp.UIDispatcher = previous;
         }
     }
 
     [AvaloniaFact]
     public void A_thread_safe_setter_off_the_UI_thread_asks_for_a_render_on_it()
     {
-        var previous = ReactorApp.UIDispatcher;
-        ReactorApp.UIDispatcher = DispatcherQueue.ForUIThread;
+        var previous = IsotopeApp.UIDispatcher;
+        IsotopeApp.UIDispatcher = DispatcherQueue.ForUIThread;
         try
         {
             Action<int>? set = null;
@@ -371,7 +371,7 @@ public class ThreadingTests
         }
         finally
         {
-            ReactorApp.UIDispatcher = previous;
+            IsotopeApp.UIDispatcher = previous;
         }
     }
 
@@ -392,7 +392,7 @@ public class ThreadingTests
 }
 
 /// <summary>
-/// Tests that change <see cref="ReactorApp"/>'s process-wide state, which must run alone. The assembly runs one test at a
+/// Tests that change <see cref="IsotopeApp"/>'s process-wide state, which must run alone. The assembly runs one test at a
 /// time anyway, and must (#105, TestApp.cs): this collection only marks the tests that share that state.
 /// </summary>
 [CollectionDefinition(Name, DisableParallelization = true)]

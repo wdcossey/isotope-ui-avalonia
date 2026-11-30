@@ -9,13 +9,13 @@ namespace Isotope.UI.Core.V1Protocol;
 /// Upstream's typed families for WinUI routed input (pointer, tap, key, focus) and its reference edges are not
 /// here yet: they take WinUI event-argument types and element refs, and come with Avalonia's input vocabulary.
 /// </remarks>
-public readonly struct ReactorBinding<TElement> where TElement : Element
+public readonly struct IsotopeBinding<TElement> where TElement : Element
 {
     private readonly Reconciler _reconciler;
     private readonly FrameworkElement _control;
     private readonly TElement _element;
 
-    internal ReactorBinding(Reconciler reconciler, FrameworkElement control, TElement element)
+    internal IsotopeBinding(Reconciler reconciler, FrameworkElement control, TElement element)
     {
         _reconciler = reconciler;
         _control = control;
@@ -52,5 +52,5 @@ public readonly struct ReactorBinding<TElement> where TElement : Element
     }
 
     /// <summary>Runs <paramref name="mutate"/> so the change event it raises doesn't reach the element's callback.</summary>
-    public void WriteSuppressed(Action mutate) => ReactorBinding.WriteSuppressed(_control, mutate);
+    public void WriteSuppressed(Action mutate) => IsotopeBinding.WriteSuppressed(_control, mutate);
 }

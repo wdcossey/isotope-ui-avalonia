@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/IDecoratorElementHandler.cs, last changed upstream in 33a35999279f; transforms: winui-usings, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/IDecoratorElementHandler.cs, last changed upstream in 33a35999279f; transforms: winui-usings, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Diagnostics.CodeAnalysis;
 
 
@@ -94,7 +94,7 @@ public interface IDecoratorElementHandler<TElement>
     /// <summary>Optional source-map override for target-wrapping decorators
     /// that return a child element's control but tag that control with the
     /// decorator element. Return the child element that created the control so
-    /// <see cref="Isotope.UI.Diagnostics.ReactorSourceMap.GetSource(UIElement)"/> reports
+    /// <see cref="Isotope.UI.Diagnostics.IsotopeSourceMap.GetSource(UIElement)"/> reports
     /// the target's call site rather than the decorator's.</summary>
     Element? GetSourceTarget(TElement element) => null;
 }

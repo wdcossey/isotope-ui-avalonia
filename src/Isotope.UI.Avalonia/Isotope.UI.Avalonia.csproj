@@ -31,7 +31,7 @@
     <!-- Tier 3 controls written for Avalonia (FlexPanel, over the vendored Yoga). -->
     <Compile Include="Layout/**/*.cs" />
     <Compile Include="Elements/**/*.cs" />
-    <!-- Tier 3 hosting written for Avalonia: ReactorHostControl and ReactorApp (#16). -->
+    <!-- Tier 3 hosting written for Avalonia: IsotopeHostControl and IsotopeApp (#16). -->
     <Compile Include="Hosting/**/*.cs" />
   </ItemGroup>
   <ItemGroup>

@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/ReactorDiagnostics.cs, last changed upstream in 74791562c117; transforms: winui-qualified-element, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/ReactorDiagnostics.cs, last changed upstream in 74791562c117; transforms: winui-qualified-element, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 
@@ -6,7 +6,7 @@ namespace Isotope.UI.Core.Diagnostics;
 
 /// <summary>
 /// Kind of structural list diagnostic surfaced through
-/// <see cref="ReactorDiagnostics"/>. Tracked separately so the dev tools
+/// <see cref="IsotopeDiagnostics"/>. Tracked separately so the dev tools
 /// overlay can filter and color by severity-of-cause without parsing the
 /// message string.
 /// </summary>
@@ -83,7 +83,7 @@ public sealed record KeyedListDiagnostic(
 /// Reads are lock-free against a snapshot; writes take a short lock.
 /// </para>
 /// </remarks>
-public static partial class ReactorDiagnostics
+public static partial class IsotopeDiagnostics
 {
     /// <summary>Maximum number of distinct (control, kind, sample-set) entries
     /// retained. New entries beyond this drop the oldest.</summary>

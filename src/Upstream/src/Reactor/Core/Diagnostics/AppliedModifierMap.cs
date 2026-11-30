@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/AppliedModifierMap.cs, last changed upstream in 90598cb39b6c; transforms: winui-usings, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/AppliedModifierMap.cs, last changed upstream in 90598cb39b6c; transforms: winui-usings, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 
 
 namespace Isotope.UI.Core.Diagnostics;
@@ -6,7 +6,7 @@ namespace Isotope.UI.Core.Diagnostics;
 /// <summary>
 /// Which WinUI property each common modifier is written to — the read-side mirror of
 /// <c>Reconciler.ApplyModifiers</c> / <c>ApplyAccessibilityModifiers</c> /
-/// <c>ApplyModifierReferenceEdges</c>, for <see cref="ReactorDiagnostics.GetAppliedProperties"/>.
+/// <c>ApplyModifierReferenceEdges</c>, for <see cref="IsotopeDiagnostics.GetAppliedProperties"/>.
 ///
 /// <para>Owner resolution follows the same type tests the apply path uses (Padding goes to
 /// <c>Control</c>, <c>Border</c>, <c>StackPanel</c>, … in that order; IsEnabled only to a

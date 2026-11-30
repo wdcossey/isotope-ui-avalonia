@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/RenderErrorDispatch.cs, last changed upstream in 68fabe31855d; transforms: winui-usings, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/RenderErrorDispatch.cs, last changed upstream in 68fabe31855d; transforms: winui-usings, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System;
 using System.Runtime.ExceptionServices;
 using Microsoft.Extensions.Logging;
@@ -69,7 +69,7 @@ internal static class RenderErrorDispatch
 
     /// <summary>A host's own handler wins; otherwise the app-wide default.</summary>
     internal static RenderErrorHandler? Resolve(RenderErrorHandler? hostHandler) =>
-        hostHandler ?? ReactorApp.DefaultRenderErrorHandler;
+        hostHandler ?? IsotopeApp.DefaultRenderErrorHandler;
 
     /// <summary>
     /// Whether <paramref name="ex"/> is on its way out to the unhandled-exception path and
@@ -512,7 +512,7 @@ internal static class RenderErrorDispatch
 
     /// <summary>
     /// Delivers <paramref name="ex"/> to <see cref="ReactorApplication.OnUnhandledException"/>
-    /// (logging through <see cref="ReactorApp.AppLogger"/>). Returns whether the app marked
+    /// (logging through <see cref="IsotopeApp.AppLogger"/>). Returns whether the app marked
     /// it handled.
     /// </summary>
     internal static bool TryReportUnhandled(Exception ex) => ReactorApplication.ReportUnhandled(ex);

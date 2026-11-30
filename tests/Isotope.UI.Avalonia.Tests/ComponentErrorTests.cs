@@ -16,20 +16,20 @@ namespace Isotope.UI.Avalonia.Tests;
 /// A component that fails outside every error boundary (#28), headless: its slot shows a fallback and the rest of the
 /// tree keeps its state, as upstream's; the host's handler is told and its outcomes apply to the slot; a pass that
 /// throws tears down what it mounted; and a control's unmount hook that throws inside an isolated teardown. Some run
-/// in a <see cref="ReactorHostControl"/>, which sets process-wide state, so the class runs alone and restores it.
+/// in an <see cref="IsotopeHostControl"/>, which sets process-wide state, so the class runs alone and restores it.
 /// </summary>
 [Collection(ReactorAppGlobals.Name)]
 public sealed class ComponentErrorTests : IDisposable
 {
-    private readonly DispatcherQueue? _previousDispatcher = ReactorApp.UIDispatcher;
-    private readonly RenderErrorHandler? _previousHandler = ReactorApp.DefaultRenderErrorHandler;
+    private readonly DispatcherQueue? _previousDispatcher = IsotopeApp.UIDispatcher;
+    private readonly RenderErrorHandler? _previousHandler = IsotopeApp.DefaultRenderErrorHandler;
 
-    public ComponentErrorTests() => ReactorApp.DefaultRenderErrorHandler = null;
+    public ComponentErrorTests() => IsotopeApp.DefaultRenderErrorHandler = null;
 
     public void Dispose()
     {
-        ReactorApp.UIDispatcher = _previousDispatcher;
-        ReactorApp.DefaultRenderErrorHandler = _previousHandler;
+        IsotopeApp.UIDispatcher = _previousDispatcher;
+        IsotopeApp.DefaultRenderErrorHandler = _previousHandler;
     }
 
     private static void Pump() => Dispatcher.UIThread.RunJobs();
@@ -82,7 +82,7 @@ public sealed class ComponentErrorTests : IDisposable
     public void A_component_whose_state_change_throws_shows_a_fallback_in_its_slot_and_its_sibling_keeps_its_state()
     {
         var errors = new List<RenderError>();
-        using var host = new ReactorHostControl(_ => VStack(
+        using var host = new IsotopeHostControl(_ => VStack(
             Component(Examples.Counter),
             Component(c =>
             {
@@ -170,7 +170,7 @@ public sealed class ComponentErrorTests : IDisposable
     public void An_effect_that_throws_is_reported_as_Effects_with_the_class_components_name()
     {
         var errors = new List<RenderError>();
-        ReactorApp.DefaultRenderErrorHandler = e => { errors.Add(e); return TextBlock("slot"); };
+        IsotopeApp.DefaultRenderErrorHandler = e => { errors.Add(e); return TextBlock("slot"); };
 
         var host = new TestHost(() => VStack(TextBlock("sibling"), new ComponentElement(typeof(EffectThrows))));
 
@@ -184,7 +184,7 @@ public sealed class ComponentErrorTests : IDisposable
     [AvaloniaFact]
     public void A_handler_that_throws_gets_the_neutral_text_in_the_slot()
     {
-        ReactorApp.DefaultRenderErrorHandler = _ => throw new InvalidOperationException("handler");
+        IsotopeApp.DefaultRenderErrorHandler = _ => throw new InvalidOperationException("handler");
 
         var host = new TestHost(() => VStack(TextBlock("sibling"), Throws("boom")));
 
@@ -195,7 +195,7 @@ public sealed class ComponentErrorTests : IDisposable
     public void A_handler_element_that_throws_gets_the_neutral_text_and_the_handler_is_not_asked_again()
     {
         int calls = 0;
-        ReactorApp.DefaultRenderErrorHandler = _ =>
+        IsotopeApp.DefaultRenderErrorHandler = _ =>
         {
             calls++;
             return Component(_ => throw new InvalidOperationException("the fallback"));
@@ -211,7 +211,7 @@ public sealed class ComponentErrorTests : IDisposable
     public void Inside_a_boundary_the_boundary_catches_and_the_handler_is_not_told()
     {
         int calls = 0;
-        ReactorApp.DefaultRenderErrorHandler = _ => { calls++; return TextBlock("slot"); };
+        IsotopeApp.DefaultRenderErrorHandler = _ => { calls++; return TextBlock("slot"); };
 
         var host = new TestHost(() => VStack(ErrorBoundary(
             VStack(TextBlock("inside"), Throws("boom")),
@@ -226,7 +226,7 @@ public sealed class ComponentErrorTests : IDisposable
     {
         var sibling = new StrongBox<int>(0);
         int calls = 0;
-        using var host = new ReactorHostControl(_ => VStack(Tracked(sibling, "sibling"), Throws("boom")))
+        using var host = new IsotopeHostControl(_ => VStack(Tracked(sibling, "sibling"), Throws("boom")))
         {
             RenderErrorHandler = e => { calls++; e.Propagate(); return null; },
         };
@@ -246,7 +246,7 @@ public sealed class ComponentErrorTests : IDisposable
     public void A_host_fallback_with_a_component_that_throws_gets_the_neutral_text_and_the_handler_is_asked_once()
     {
         var errors = new List<RenderError>();
-        using var host = new ReactorHostControl(_ => throw new InvalidOperationException("root"))
+        using var host = new IsotopeHostControl(_ => throw new InvalidOperationException("root"))
         {
             RenderErrorHandler = e =>
             {
@@ -267,7 +267,7 @@ public sealed class ComponentErrorTests : IDisposable
         bool fromRoot = false;
         Action<int>? rerender = null;
         var sources = new List<RenderErrorSource>();
-        using var host = new ReactorHostControl(ctx =>
+        using var host = new IsotopeHostControl(ctx =>
         {
             var (n, set) = ctx.UseState(0);
             rerender = set;
@@ -296,8 +296,8 @@ public sealed class ComponentErrorTests : IDisposable
     [AvaloniaFact]
     public void Propagate_still_rethrows_when_the_pass_disposed_the_host()
     {
-        ReactorHostControl? host = null;
-        host = new ReactorHostControl(_ => VStack(
+        IsotopeHostControl? host = null;
+        host = new IsotopeHostControl(_ => VStack(
             Component(c =>
             {
                 c.UseEffect(() => host!.Dispose(), Array.Empty<object>()); // closes the window during the pass
@@ -321,7 +321,7 @@ public sealed class ComponentErrorTests : IDisposable
         var cleanups = new StrongBox<int>(0);
         bool returnElement = true;
         Action<int>? rerender = null;
-        using var host = new ReactorHostControl(ctx =>
+        using var host = new IsotopeHostControl(ctx =>
         {
             var (n, set) = ctx.UseState(0);
             rerender = set;
@@ -372,7 +372,7 @@ public sealed class ComponentErrorTests : IDisposable
         var added = new StrongBox<int>(0);
         var parent = new StrongBox<int>(0);
         Action<bool>? setBroken = null;
-        var host = new ReactorHostControl(_ => Component(c =>
+        var host = new IsotopeHostControl(_ => Component(c =>
         {
             var (broken, set) = c.UseState(false);
             setBroken = set;
@@ -434,7 +434,7 @@ public sealed class ComponentErrorTests : IDisposable
         var inside = new StrongBox<int>(0);
         var sibling = new StrongBox<int>(0);
         var reported = new List<RenderError>();
-        var host = new ReactorHostControl(_ => VStack(
+        var host = new IsotopeHostControl(_ => VStack(
             new ThrowingUnmountElement(Tracked(inside, "inside")),
             Tracked(sibling, "sibling")))
         {
@@ -459,7 +459,7 @@ public sealed class ComponentErrorTests : IDisposable
         var second = new StrongBox<int>(0);
         var sibling = new StrongBox<int>(0);
         var reported = new List<RenderError>();
-        var host = new ReactorHostControl(_ => VStack(
+        var host = new IsotopeHostControl(_ => VStack(
             new ThrowingUnmountPanelElement(Tracked(first, "first"), Tracked(second, "second")),
             Tracked(sibling, "sibling")))
         {

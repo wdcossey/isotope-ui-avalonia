@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/RenderError.cs, last changed upstream in 00cd489208b1; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/RenderError.cs, last changed upstream in 00cd489208b1; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System;
 
 namespace Isotope.UI.Core;
@@ -15,10 +15,10 @@ namespace Isotope.UI.Core;
 /// <see cref="RenderError.Propagate"/> was called.
 /// </returns>
 /// <remarks>
-/// <para>Set it app-wide with <see cref="ReactorApp.DefaultRenderErrorHandler"/>, per window
+/// <para>Set it app-wide with <see cref="IsotopeApp.DefaultRenderErrorHandler"/>, per window
 /// with <see cref="WindowSpec.RenderErrorHandler"/>, or per host with
 /// <see cref="Hosting.ReactorHost.RenderErrorHandler"/> /
-/// <see cref="Hosting.ReactorHostControl.RenderErrorHandler"/>. A host's own handler
+/// <see cref="Hosting.IsotopeHostControl.RenderErrorHandler"/>. A host's own handler
 /// wins; otherwise the app-wide default is used. Exceptions caught by an
 /// <c>ErrorBoundary</c> are handled by that boundary and never reach this handler.</para>
 /// <para>Failure is closed, not open: if the handler throws, or the element it returns
@@ -101,7 +101,7 @@ public sealed class RenderError
 
     /// <summary>
     /// Show no fallback and route the exception to the app's unhandled-exception path
-    /// instead: <see cref="ReactorApp.AppLogger"/> and
+    /// instead: <see cref="IsotopeApp.AppLogger"/> and
     /// <see cref="ReactorApplication.OnUnhandledException"/>. The handler's return value is
     /// ignored. Has no effect if the handler throws afterwards.
     /// </summary>
@@ -110,7 +110,7 @@ public sealed class RenderError
     /// nothing is shown where the failure happened and the app keeps running. Otherwise the
     /// exception is rethrown (stack preserved) out of whatever ran the render:</para>
     /// <list type="bullet">
-    /// <item>Re-renders, and every render of a <see cref="Hosting.ReactorHostControl"/>, run
+    /// <item>Re-renders, and every render of a <see cref="Hosting.IsotopeHostControl"/>, run
     /// from a <c>DispatcherQueue</c> callback. WinUI ends the process for an exception that
     /// escapes one, without raising <c>Application.UnhandledException</c> or
     /// <c>AppDomain.UnhandledException</c> (microsoft/microsoft-ui-xaml#8940). The
@@ -118,12 +118,12 @@ public sealed class RenderError
     /// therefore the only managed hook the app gets, and returning <c>false</c> (or not
     /// setting it) ends the process.</item>
     /// <item>The first render of a <see cref="Hosting.ReactorHost"/> runs synchronously
-    /// inside <c>Mount</c> / <c>ReactorApp.OpenWindow</c>, so there the exception is thrown
+    /// inside <c>Mount</c> / <c>IsotopeApp.OpenWindow</c>, so there the exception is thrown
     /// to that caller.</item>
     /// </list>
     /// <para><see cref="ReactorApplication.OnUnhandledException"/> is static and is called
     /// even when the app's <c>Application</c> is not a <see cref="ReactorApplication"/> — for
-    /// example a XAML app that hosts Reactor content in <see cref="Hosting.ReactorHostControl"/>.
+    /// example a XAML app that hosts Reactor content in <see cref="Hosting.IsotopeHostControl"/>.
     /// For such an app it is the only way to observe a propagated render error.</para>
     /// </remarks>
     public void Propagate() => IsPropagationRequested = true;

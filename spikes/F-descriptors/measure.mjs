@@ -86,7 +86,7 @@ const customize = recordLines.flatMap((l, i) => {
 });
 console.log('hand-written records (Seam/ControlElements.cs): ' + lines(records) + ' lines, of which ' + customize.length + ' Customize bodies: ' +
   customize.reduce((s, n) => s + n, 0) + ' lines (' + customize.join(', ') + ')');
-const tier3 = ['src/Isotope.UI.Avalonia/Seam/Reconciler.V1.cs', 'src/Isotope.UI.Avalonia/Seam/V1Protocol/ReactorBinding.cs',
+const tier3 = ['src/Isotope.UI.Avalonia/Seam/Reconciler.V1.cs', 'src/Isotope.UI.Avalonia/Seam/V1Protocol/IsotopeBinding.cs',
   'src/Isotope.UI.Avalonia/Seam/V1Protocol/ControlEventPayloads.cs', 'src/Isotope.UI.Avalonia/Seam/V1Protocol/ItemsList.cs',
   'src/Isotope.UI.Avalonia.Generators/WrapperGenerator.Avalonia.cs'];
 for (const f of tier3) console.log('ours ' + f + ': ' + lines(readFileSync(path.join(repo, ...f.split('/')), 'utf8')) + ' lines');

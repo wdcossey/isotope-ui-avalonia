@@ -16,7 +16,7 @@ namespace Isotope.UI.Avalonia.Tests;
 /// <summary>
 /// The accent button's two looks (#119): the Fluent theme's accent class (the default, #115), or the accent brushes set
 /// on the button itself for its normal, pointer-over, pressed and disabled states, from the theme tokens, so it has the
-/// look under any theme. ReactorApp.AccentButtonLook picks the look .AccentButton() gives when none is named.
+/// look under any theme. IsotopeApp.AccentButtonLook picks the look .AccentButton() gives when none is named.
 /// </summary>
 public sealed class AccentButtonLookTests
 {
@@ -117,12 +117,12 @@ public sealed class AccentButtonLookTests
     public void Brushes_resolve_again_on_a_resource_refresh_with_no_event_from_the_platform()
     {
         // As the element's own theme bindings (#41): Theme.NotifyResourcesChanged() reaches the accent brushes too.
-        var previousDispatcher = ReactorApp.UIDispatcher; // a host captures it; later tests expect it back
+        var previousDispatcher = IsotopeApp.UIDispatcher; // a host captures it; later tests expect it back
         try
         {
             var fake = new FakeColorValues();
             var window = new Window { Width = 300, Height = 200, RequestedThemeVariant = ThemeVariant.Dark };
-            var host = new ReactorHostControl(_ => Button("Save").AccentButton(AccentButtonLook.Brushes)) { ColorValuesOverride = fake };
+            var host = new IsotopeHostControl(_ => Button("Save").AccentButton(AccentButtonLook.Brushes)) { ColorValuesOverride = fake };
             window.Content = host;
             window.Show();
             Dispatcher.UIThread.RunJobs();
@@ -140,7 +140,7 @@ public sealed class AccentButtonLookTests
             window.Close();
             Dispatcher.UIThread.RunJobs();
         }
-        finally { ReactorApp.UIDispatcher = previousDispatcher; }
+        finally { IsotopeApp.UIDispatcher = previousDispatcher; }
     }
 
     private sealed class FakeColorValues : IColorValuesSource
@@ -177,10 +177,10 @@ public sealed class AccentButtonLookTests
     [AvaloniaFact]
     public void Changing_the_app_s_look_reaches_a_memoized_component()
     {
-        var before = ReactorApp.AccentButtonLook;
-        var previousDispatcher = ReactorApp.UIDispatcher;
+        var before = IsotopeApp.AccentButtonLook;
+        var previousDispatcher = IsotopeApp.UIDispatcher;
         var window = new Window { Width = 300, Height = 200 };
-        var host = new ReactorHostControl(_ => Memo(_ => Button("Save").AccentButton(), 1));
+        var host = new IsotopeHostControl(_ => Memo(_ => Button("Save").AccentButton(), 1));
         try
         {
             window.Content = host;
@@ -189,7 +189,7 @@ public sealed class AccentButtonLookTests
             var button = host.GetVisualDescendants().OfType<AvButton>().Single();
             Assert.Contains("accent", button.Classes);
 
-            ReactorApp.AccentButtonLook = AccentButtonLook.Brushes;
+            IsotopeApp.AccentButtonLook = AccentButtonLook.Brushes;
             Dispatcher.UIThread.RunJobs();
             Assert.DoesNotContain("accent", button.Classes);
             Assert.Single(button.Styles);
@@ -197,11 +197,11 @@ public sealed class AccentButtonLookTests
         }
         finally
         {
-            ReactorApp.AccentButtonLook = before;
+            IsotopeApp.AccentButtonLook = before;
             host.Dispose();
             window.Close();
             Dispatcher.UIThread.RunJobs();
-            ReactorApp.UIDispatcher = previousDispatcher;
+            IsotopeApp.UIDispatcher = previousDispatcher;
         }
     }
 
@@ -210,18 +210,18 @@ public sealed class AccentButtonLookTests
     {
         Assert.Equal(AccentButtonLook.Brushes, Button("Save").AccentButton(AccentButtonLook.Brushes).AccentButton().Accent);
         Assert.Throws<ArgumentOutOfRangeException>(() => Button("Save").AccentButton((AccentButtonLook)7));
-        Assert.Throws<ArgumentOutOfRangeException>(() => ReactorApp.AccentButtonLook = (AccentButtonLook)7);
-        Assert.Equal(AccentButtonLook.ThemeClass, ReactorApp.AccentButtonLook);
+        Assert.Throws<ArgumentOutOfRangeException>(() => IsotopeApp.AccentButtonLook = (AccentButtonLook)7);
+        Assert.Equal(AccentButtonLook.ThemeClass, IsotopeApp.AccentButtonLook);
     }
 
     [AvaloniaFact]
     public void AccentButton_without_a_look_takes_the_app_s_and_the_looks_are_not_equal()
     {
-        var before = ReactorApp.AccentButtonLook;
+        var before = IsotopeApp.AccentButtonLook;
         try
         {
             Assert.Equal(AccentButtonLook.ThemeClass, before); // the default keeps #115's class
-            ReactorApp.AccentButtonLook = AccentButtonLook.Brushes;
+            IsotopeApp.AccentButtonLook = AccentButtonLook.Brushes;
             var host = new TestHost(() => Button("Save").AccentButton());
             var (button, window) = Show(host);
             Assert.DoesNotContain("accent", button.Classes);
@@ -229,7 +229,7 @@ public sealed class AccentButtonLookTests
             window.Close();
             host.Unmount();
         }
-        finally { ReactorApp.AccentButtonLook = before; }
+        finally { IsotopeApp.AccentButtonLook = before; }
         var plain = Button("Save");
         Assert.False(Element.ShallowEquals(plain.AccentButton(AccentButtonLook.Brushes), plain.AccentButton(AccentButtonLook.ThemeClass)));
         Assert.True(Element.ShallowEquals(plain.AccentButton(AccentButtonLook.Brushes), plain.AccentButton(AccentButtonLook.Brushes)));

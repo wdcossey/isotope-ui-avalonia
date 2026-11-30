@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Diagnostics/ReactorSourceMap.cs, last changed upstream in 587dd6ae6169; transforms: winui-usings, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Diagnostics/ReactorSourceMap.cs, last changed upstream in 587dd6ae6169; transforms: winui-usings, type-names-isotope, source-map-switch-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 using Isotope.UI.Core.V1Protocol;
 
@@ -29,16 +29,16 @@ namespace Isotope.UI.Diagnostics;
 /// can find where each component starts — one allocation per component, never per
 /// leaf.</para>
 ///
-/// <para><b>Who turns it on.</b> The devtools session switch. <c>ReactorApp</c>
+/// <para><b>Who turns it on.</b> The devtools session switch. <c>IsotopeApp</c>
 /// sets <see cref="Enabled"/> when the process was launched with
 /// <c>--devtools app</c> / <c>--devtools run</c>, so a retail session never
 /// pays. It is public-settable so a host that embeds its own inspector (or a
 /// test) can opt in without going through the CLI.</para>
 /// </summary>
-public static partial class ReactorSourceMap
+public static partial class IsotopeSourceMap
 {
     /// <summary>
-    /// Seeded from the <c>REACTOR_SOURCEMAP</c> environment variable so a
+    /// Seeded from the <c>ISOTOPE_SOURCEMAP</c> environment variable so a
     /// process that does not go through the devtools CLI (a benchmark host, a
     /// harness, a one-off repro) can still turn source mapping on.
     ///
@@ -49,7 +49,7 @@ public static partial class ReactorSourceMap
     /// </summary>
     private static int s_enabled =
         IsEnabledAtStartup(
-            global::System.Environment.GetEnvironmentVariable("REACTOR_SOURCEMAP"),
+            global::System.Environment.GetEnvironmentVariable("ISOTOPE_SOURCEMAP"),
             // Guarded inline so a build without Reactor.DevtoolsSupport folds the read (and
             // the variable's name) away.
             global::Isotope.UI.Hosting.ReactorFeatures.DevtoolsSupported
@@ -57,7 +57,7 @@ public static partial class ReactorSourceMap
                 : null) ? 1 : 0;
 
     /// <summary>
-    /// The startup value of <see cref="Enabled"/>: <c>REACTOR_SOURCEMAP=1</c>, or the
+    /// The startup value of <see cref="Enabled"/>: <c>ISOTOPE_SOURCEMAP=1</c>, or the
     /// diagnostics launch opt-in <c>REACTOR_DIAGNOSTICS=1</c> in a build with the
     /// <c>Reactor.DevtoolsSupport</c> switch (diagnostics mode needs call sites, including on
     /// elements an app builds before its first host exists, such as a page's field
@@ -68,7 +68,7 @@ public static partial class ReactorSourceMap
             || (global::Isotope.UI.Hosting.ReactorFeatures.DevtoolsSupported && IsEnabledByEnvironment(diagnosticsValue));
 
     /// <summary>
-    /// The <c>REACTOR_SOURCEMAP</c> contract: exactly <c>"1"</c> enables, anything else
+    /// The <c>ISOTOPE_SOURCEMAP</c> contract: exactly <c>"1"</c> enables, anything else
     /// (including <c>"true"</c>, <c>"0"</c>, empty and unset) does not.
     ///
     /// <para>Factored out so the contract can be tested directly. Asserting it through
@@ -141,7 +141,7 @@ public static partial class ReactorSourceMap
             // child it forwarded to was not tagged; under JIT the child's tag stays and names the
             // child. The published value still describes the child, so it answers instead.
             if (Reconciler.SkipsCallSiteOnlyTags
-                && control.GetValue(global::Isotope.UI.Core.Diagnostics.ReactorDiagnostics.SourceProperty) is string published
+                && control.GetValue(global::Isotope.UI.Core.Diagnostics.IsotopeDiagnostics.SourceProperty) is string published
                 && global::Isotope.UI.Core.Diagnostics.ReactorSourcePublisher.AtKey(published) is not null
                 && global::Isotope.UI.Core.Diagnostics.ReactorSourcePublisher.DescribesAnotherElement(published, element))
                 return global::Isotope.UI.Core.Diagnostics.ReactorSourcePublisher.ResolvePublishedSource(control);
@@ -153,7 +153,7 @@ public static partial class ReactorSourceMap
         if (!global::Isotope.UI.Hosting.ReactorFeatures.DevtoolsSupported
             || !global::Isotope.UI.Core.Diagnostics.ReactorSourcePublisher.IsEnabled)
             return null;
-        if (global::Isotope.UI.Core.Diagnostics.ReactorDiagnostics.GetItemSite(control) is { } itemSite)
+        if (global::Isotope.UI.Core.Diagnostics.IsotopeDiagnostics.GetItemSite(control) is { } itemSite)
             return itemSite;
         return global::Isotope.UI.Core.Diagnostics.ReactorSourcePublisher.ResolvePublishedSource(control);
     }

@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Theme.cs, last changed upstream in 93ecabb7c9bc; transforms: drop-ThemeRef-Resolve-element, drop-ThemeRef-ResolveForTheme, drop-ThemeRef-ResolveForThemeUncached, drop-ThemeRef-ResolveFromDictionaries, drop-ThemeRef-GetEffectiveThemeName, drop-ThemeRef-TryResolveFromThemeDictionaries, drop-ThemeRef-ResolveFromDictionariesForTest, theme-ref-partial, theme-brush-alias, winui-usings, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Theme.cs, last changed upstream in 93ecabb7c9bc; transforms: drop-ThemeRef-Resolve-element, drop-ThemeRef-ResolveForTheme, drop-ThemeRef-ResolveForThemeUncached, drop-ThemeRef-ResolveFromDictionaries, drop-ThemeRef-GetEffectiveThemeName, drop-ThemeRef-TryResolveFromThemeDictionaries, drop-ThemeRef-ResolveFromDictionariesForTest, theme-ref-partial, theme-brush-alias, winui-usings, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 
 using Brush = Avalonia.Media.IBrush;
 
@@ -331,7 +331,7 @@ public static class Theme
     /// already picked up.</para>
     /// <para>What it does: clears the resolution cache behind <see cref="ThemeRef"/>, then
     /// asks every live <see cref="Isotope.UI.Hosting.ReactorHost"/> and
-    /// <see cref="Isotope.UI.Hosting.ReactorHostControl"/> for a full re-render that
+    /// <see cref="Isotope.UI.Hosting.IsotopeHostControl"/> for a full re-render that
     /// bypasses component memoization and the reconciler's skip of unchanged elements, so
     /// memoized and reused subtrees are refreshed too. That re-resolves
     /// <c>.Resources(...)</c> theme overrides, re-applies <see cref="ThemeRef"/> modifiers
