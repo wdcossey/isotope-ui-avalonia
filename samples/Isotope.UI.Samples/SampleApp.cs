@@ -38,6 +38,7 @@ public static class SampleApp
         ("Basics", Basics),
         ("Buttons", ButtonsPage.Render),
         ("Menus", MenusPage.Render),
+        ("Command bar", CommandBarPage.Render),
         ("Dialogs", DialogsPage.Render),
         ("Numbers", NumbersPage.Render),
         ("Split view", SplitViewPage.Render),

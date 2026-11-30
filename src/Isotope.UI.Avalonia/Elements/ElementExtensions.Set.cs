@@ -130,6 +130,14 @@ public static partial class ElementExtensions
     public static MenuElement Set(this MenuElement el, Action<global::Avalonia.Controls.Menu> configure) =>
         el with { Setters = [.. el.Setters, configure] };
 
+    /// <summary>
+    /// Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.CommandBar"/> after every mount and
+    /// update: Avalonia's members the record hasn't, such as <c>IsSticky</c>, <c>IsDynamicOverflowEnabled</c> and
+    /// <c>OverflowButtonVisibility</c>.
+    /// </summary>
+    public static CommandBarElement Set(this CommandBarElement el, Action<global::Avalonia.Controls.CommandBar> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
     /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.TreeView"/> after every mount and update.</summary>
     public static TreeViewElement Set(this TreeViewElement el, Action<global::Avalonia.Controls.TreeView> configure) =>
         el with { Setters = [.. el.Setters, configure] };

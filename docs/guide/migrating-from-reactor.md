@@ -28,10 +28,14 @@ What it changes:
   small and square, so give it a width; a hidden bar takes no space, where an inactive ring kept its place.
   A ring with both `.IsVisible(show)` and `.IsActive(active)` is left for you: WinUI drew it only when both were true,
   so write `.IsVisible(show && active)`.
+- Reactor's `AppBarButton`, `AppBarToggleButton` and `AppBarSeparator` become `CommandBarButton`,
+  `CommandBarToggleButton` and `CommandBarSeparator`, after Avalonia's controls, and their records and their base
+  (`AppBarItemBase`) follow; an item's `IconElement` becomes `Icon`. `CommandBar` keeps its name. An icon given as a WinUI
+  symbol name (`icon: "Add"`) is reported for a hand fix: Isotope's icon is icon data, `PathIcon(...)` or `FontIcon(...)`.
 
 What it reports, with no fix:
 
-- WinUI-only controls (`TitleBar`, `NavigationView`, `ContentDialog`…), with an alternative.
+- WinUI-only controls (`TitleBar`, `NavigationView`, `CommandBarFlyout`…), with an alternative.
 - Reactor controls Isotope doesn't have yet (`src/Isotope.UI.Migration/Tables/reactor-controls.json`).
 - Members and modifiers Isotope lacks.
 - Shape changes the table can't apply mechanically (`GridElement.Definition`).

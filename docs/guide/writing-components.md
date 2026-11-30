@@ -74,6 +74,7 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `TreeView(TreeViewItem(header, items...), ...)` | `TreeViewElement` | `TreeView` (a `TreeViewItem` per `TreeViewItemData`; `OnItemInvoked` and `OnExpanding` get the node's data) |
 | `SplitView(pane, content)` | `SplitViewElement` | `SplitView` (open by default, as Reactor's) |
 | `MenuBar(Menu(header, items...), ...)` | `MenuElement` | `Menu` (items: `MenuItem(header, onClick)` or `MenuItem(command)`, `ToggleMenuItem`, `RadioMenuItem`, `MenuSubItem`, `MenuSeparator()`) |
+| `CommandBar(primaryCommands, secondaryCommands)` | `CommandBarElement` | `CommandBar` (items: `CommandBarButton(label, onClick, icon)` or `CommandBarButton(command)`, `CommandBarToggleButton`, `CommandBarSeparator()`; see command bars below) |
 | `ContentDialog(title, content, primaryButtonText)` | `ContentDialogElement` | none: Isotope's own dialog, drawn inside the window over the page (see dialogs below) |
 | `Separator()` | `SeparatorElement` | `Separator` (Avalonia-only, so Avalonia's name) |
 | `Grid(columnDefinitions, rowDefinitions, ...)` | `GridElement` | `Grid` (tracks are `GridSize.Auto`, `GridSize.Star(weight)`, `GridSize.Px(size)`) |
@@ -94,9 +95,11 @@ namespace: see [Writing controls for Isotope](writing-controls.md).
 > same element upstream's `RenderEachTime(render)` builds. Both exist here, and `RenderEachTime` works as it does in
 > Reactor. Factories, elements and modifiers take Avalonia's names where Reactor's differ: `TabControl` and `TabItem`
 > for `TabView` and `Tab`, `NumericUpDown` for `NumberBox`, `AutoCompleteBox` for `AutoSuggestBox`, `ProgressBar` for
-> `Progress`, `ScrollViewer` for `ScrollView`, `TreeViewItem` for `TreeNode`, `.HorizontalAlignment` and
+> `Progress`, `ScrollViewer` for `ScrollView`, `TreeViewItem` for `TreeNode`, `CommandBarButton`, `CommandBarToggleButton` and `CommandBarSeparator` for
+> `AppBarButton`, `AppBarToggleButton` and `AppBarSeparator`, `.HorizontalAlignment` and
 > `.VerticalAlignment` for `.HAlign` and `.VAlign` (Reactor has them as aliases), and `.ContextFlyout` for
-> `.WithContextFlyout`. The elements follow (`StackPanelElement` for `StackElement`, `MenuElement` for `MenuBarElement`).
+> `.WithContextFlyout`. The elements and item records follow (`StackPanelElement` for `StackElement`, `MenuElement` for `MenuBarElement`,
+> `CommandBarButtonData` for `AppBarButtonData`, `CommandBarItemBase` for `AppBarItemBase`).
 > `VStack`, `HStack` and the menu factories (`MenuBar`, `Menu`, `MenuItem`, `MenuItems`…) keep Reactor's names.
 > Members and parameters take Avalonia's names too (`Text` for `Content`, `Minimum` for `Min`, `IsChecked` for `IsOn`,
 > one `Content` for `Label` and `ContentElement`). `tools/naming/renames.json` lists every one, with the reason for each
@@ -168,7 +171,7 @@ A menu item's `KeyboardAccelerators` and `Description` are its shortcut and tool
 
 > **Coming from Reactor?** `AutoCompleteBox` (Reactor's `AutoSuggestBox`) has no `Header` or `QueryIcon` here, a command's `AccessKey` isn't written
 > (Avalonia's access keys come from an underscore in the content), and menu items have no icons yet: a command's `Icon`
-> isn't drawn, on a menu item or a button. A click on a
+> is drawn on a command bar button only, not on a menu item or a button. A click on a
 > suggestion doesn't submit the query.
 
 Text is styled with upstream's modifiers, which take Avalonia's value types: `.FontSize(20)`, `.Bold()`,
@@ -498,6 +501,51 @@ public static Element DeleteButton(RenderContext ctx, Action delete)
 > one is on top. It has no `.Set(...)`, as there is no Avalonia dialog control to run it on, and its card takes theme
 > tokens from the window's and the app's resources, and its text the window's font, not the resources or font set on the
 > controls around its element (it follows their theme variant and flow direction).
+
+A command bar is Avalonia's `CommandBar`: `CommandBar(primaryCommands, secondaryCommands)` puts the primary commands
+in the bar and the secondary ones in the overflow menu its "..." button opens, with `Content` (an element) at its start.
+Its items are data, as a menu's are: `CommandBarButton(label, onClick, icon)` or `CommandBarButton(command)`,
+`CommandBarToggleButton(label, isChecked, onIsCheckedChanged, icon)` and `CommandBarSeparator()`, updated in place by
+position, and a click calls the current render's callback. An icon is the icon data `Icon(...)` shows
+(`PathIcon(...)`, `FontIcon(...)`, …). A button's `IsEnabled`, `Description` (its tooltip and help text) and
+`KeyboardAccelerators` (the first is its shortcut) are written when they change; a toggle's `IsChecked` is written when
+it changes, as a `ToggleButton`'s. `DefaultLabelPosition` puts the labels under the icons, beside them or nowhere, and
+`IsOpen` opens the overflow menu, written when it changes. A command chosen in the overflow menu closes it, unless the bar
+is sticky; Avalonia's other members, such as `IsSticky` and `IsDynamicOverflowEnabled`, are set with `.Set(b => ...)`:
+
+<!-- snippet: command-bar -->
+```csharp
+public static Element Toolbar(RenderContext ctx, Action save)
+{
+    var (bold, setBold) = ctx.UseState(false);
+    var saveCommand = ctx.UseCommand(new Command
+    {
+        Label = "Save", Execute = save, Icon = PathIcon("M5,3H17L21,7V21H3V3H5M7,5V9H15V5H7Z"),
+        Accelerator = new(Key.S, KeyModifiers.Control), Description = "Save the file",
+    });
+    return CommandBar(
+        [
+            CommandBarButton(saveCommand),
+            CommandBarSeparator(),
+            CommandBarToggleButton("Bold", bold, setBold, PathIcon("M7,4H13A4,4 0 0,1 13,12H7V4M7,12H14A4,4 0 0,1 14,20H7V12Z")),
+        ],
+        [CommandBarButton("Settings", () => { })]) with
+    {
+        Content = TextBlock("notes.txt"),
+        DefaultLabelPosition = CommandBarDefaultLabelPosition.Right,
+    };
+}
+```
+
+> **Coming from Reactor?** `AppBarButton`, `AppBarToggleButton` and `AppBarSeparator` are `CommandBarButton`,
+> `CommandBarToggleButton` and `CommandBarSeparator`, after Avalonia's controls; `CommandBar` keeps its name, and
+> `DefaultLabelPosition` takes Avalonia's `CommandBarDefaultLabelPosition`, with WinUI's members. An item's icon is
+> icon data, Reactor's `IconElement` (now `Icon`), not a WinUI symbol name: the migration renames the rest and reports
+> `icon: "Add"` for a hand fix (see WinUI symbols, above). A button's `AccessKey` is written as its
+> `AutomationProperties.AccessKey`, which assistive technology announces, but Alt and the key don't press it: Avalonia's
+> access keys come from an underscore in a text, and the button's label isn't one. A shortcut on a secondary command
+> works only while the overflow menu is open (it is in the menu's popup), and the bar doesn't report the user opening or
+> closing the overflow menu: `IsOpen` is written when the app's value changes. `CommandBarFlyout` isn't here yet.
 
 More factories arrive with their controls. An app host that opens a window on a component is #16; the tests mount
 components with a test host.

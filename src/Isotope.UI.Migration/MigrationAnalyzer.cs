@@ -646,6 +646,35 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 && ctx.SemanticModel.GetTypeInfo(arguments[0].Expression, ctx.CancellationToken).Type?.SpecialType == SpecialType.System_String
                 && _t.WinUI.ByFullName.TryGetValue("Microsoft.UI.Xaml.Controls.Symbol", out var symbol))
                 Report(ctx, Rules.NameRemoved, arguments[0].GetLocation(), args: ["Factory", "Icon(string symbol)", symbol.Note ?? ""]);
+            RetypedArguments(ctx, arguments, methods);
+        }
+
+        /// <summary>
+        /// An argument for a factory parameter whose record member was retyped (a <c>shape</c> entry that keeps the name)
+        /// where the value no longer fits, as for the member in an initializer: Reactor's <c>AppBarButton(label, onClick,
+        /// "Add")</c>, a WinUI symbol name, where Isotope's <c>CommandBarButton</c> takes IconData (#147). The parameter is
+        /// found by name or position in each overload; one that takes the value means the call is fine.
+        /// </summary>
+        void RetypedArguments(SyntaxNodeAnalysisContext ctx, SeparatedSyntaxList<ArgumentSyntax> arguments, List<IMethodSymbol> methods)
+        {
+            for (var i = 0; i < arguments.Count; i++)
+            {
+                var arg = arguments[i];
+                var name = arg.NameColon?.Name.Identifier.ValueText;
+                (string Record, string Member, MemberEntry Entry)? retyped = null;
+                var fits = false;
+                foreach (var m in methods)
+                {
+                    var p = name is null ? (i < m.Parameters.Length ? m.Parameters[i] : null) : m.Parameters.FirstOrDefault(x => x.Name == name);
+                    if (p is null || p.IsParams) continue;
+                    if (Converts(ctx.SemanticModel, arg.Expression, p.Type)) fits = true;
+                    var member = char.ToUpperInvariant(p.Name[0]) + p.Name.Substring(1);
+                    if (FindMember(m.ReturnType, member, out var record) is { Kind: "shape" } entry && entry.SingleAvalonia == member)
+                        retyped ??= (record, member, entry);
+                }
+                if (retyped is { } r && !fits)
+                    Report(ctx, Rules.MemberShape, arg.GetLocation(), args: [r.Record, r.Member, r.Entry.Note ?? ""]);
+            }
         }
 
         void Hosting(SyntaxNodeAnalysisContext ctx, InvocationExpressionSyntax inv, string name, SymbolInfo info)
