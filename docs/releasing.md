@@ -115,6 +115,11 @@ secrets or variables without the developer).
      key and pushes the five packages, each with its symbols. A re-run skips what is already there.
 5. nuget.org validates and indexes the packages, which takes a few minutes. Check each package page: version, README,
    licence, the source repository link, and the symbols.
+6. **First release only:** add a NuGet version badge to the top of the root `README.md`, next to the CI badges, e.g.
+   `[![NuGet](https://img.shields.io/nuget/vpre/Isotope.UI.Avalonia)](https://www.nuget.org/packages/Isotope.UI.Avalonia)`
+   (`vpre` while every release is a preview), and drop "no packages are published yet" from its status note. The CI
+   badges use paths relative to the repo (`../../actions/…`), which GitHub resolves on `main`, so the README names no
+   account; a GitHub release badge would have to name one, so there is none.
 
 **If it fails before publishing,** delete the tag (`git push origin :refs/tags/v0.1.0-preview.1` and
 `git tag -d v0.1.0-preview.1`), fix `main`, and tag again. **Once published,** a version can't be replaced: unlist it
