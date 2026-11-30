@@ -191,6 +191,44 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   boxes, as the window's binding pre-empts a text box on the page too.
 - **Not yet checked:** how it looks in a real window (the sample app's Dialogs checklist).
 
+## FlexPanel's cost per change, on optimised code (issue #139, 2026-11-30)
+
+- **Most of #116's absolute cost was unoptimised code; FlexPanel still costs about 10 times StackPanel.**
+  `FlexPanelMeasurements` runs for about 2 seconds, so much of it times methods that .NET's tiered JIT hasn't optimised
+  yet, on both sides of the comparison. With `DOTNET_TieredCompilation=0`, which compiles every method optimised from
+  its first call, one change costs about a tenth as much. The ratio to Avalonia's panels narrows, but stays near 10 in
+  the flat column. Both columns come from the same build, `-c Release`; only the variable differs:
+
+  | Shape, 1,000 children | FlexPanel, tiered | Avalonia's panel, tiered | FlexPanel, optimised | Avalonia's panel, optimised |
+  |---|---|---|---|---|
+  | Flat column | 24.5–49.7 ms | StackPanel 1.0–1.1 ms | 2.3 ms | StackPanel 0.2 ms |
+  | Wrapped rows | 10.3–10.5 ms | WrapPanel 1.3 ms | 1.6–1.7 ms | WrapPanel 0.2–0.3 ms |
+  | Nested 10×10×10 | 2.3–10.2 ms | StackPanel 0.4 ms | 0.5–0.6 ms (one run 4.6) | StackPanel 0.1 ms |
+  | Wrapped text | 17.6–21.4 ms | WrapPanel 3.8–4.0 ms | 2.8–3.1 ms | WrapPanel 1.1–1.2 ms |
+
+  (`[DOTNET_TieredCompilation=0] ISOTOPE_MEASURE=<file> dotnet test tests/Isotope.UI.Avalonia.Tests -c Release -f
+  net10.0 --filter FullyQualifiedName~FlexPanelMeasurements`, main `1b670d2`, net10.0, headless on Linux; 3 runs each
+  after a warm-up. The tiered run is from before the Yoga-alone measurement was added: the tiered timings move with the
+  test order, and with that measurement running first the flat column took 5.6–5.7 ms tiered.) Optimised, FlexPanel
+  costs about 2 µs per child per change in the flat column, so a 1,000-child panel takes about 2 ms of a 16 ms frame.
+- **The vendored Yoga alone is fast** (the new `YogaAlone` measurement: a column of leaf nodes with a fixed-size measure
+  function, the median of 21 layouts, optimised): with one leaf dirty, 0.05 ms for 100 leaves, 0.49 ms for 1,000 and
+  5.6–6.1 ms for 10,000 (two runs), calling the measure function once. Tiered, it took 0.7 ms for 1,000.
+- **Where FlexPanel's 2.3 ms goes** (Stopwatch probes in a local copy of the clean-node version below, not
+  committed; optimised; flat column): the child sync about 0.4 ms, Yoga's measure-time layout about 0.7 ms, and a second layout in arrange about 0.9 ms. The
+  second one runs because this shape measures at an unbounded width and is then arranged at the window's width. A panel
+  measured at the width it is arranged at, as a stretched panel in a window is, skips it.
+- **Tried and dropped: keeping Yoga's nodes clean.** The vendored Yoga marks a node dirty on every property write,
+  even of an equal value, and FlexPanel writes every child's properties on every pass, so Yoga re-measures every node.
+  A version that wrote only changed values left 999 of 1,000 nodes clean and cut the measure function's calls from
+  1,000 to 2. On optimised code the change still took 2.3–2.5 ms (wrapped 1.3 ms against 1.6), since Yoga's pass over
+  the root's children costs about the same either way. To keep the gain, the arrange-time layout would also have to stop
+  caching answers taken from the children's last sizes. That puts #133's measure rules at risk for little, so the change
+  isn't kept.
+- **Not changed:** FlexPanel and the vendored Yoga. Options left, none needed now: skip the arrange-time layout when
+  only the cross-axis size changed, or make the sync skip children with no change. The tiered numbers in #116's and
+  #133's tables stand as measured, read as cold-start costs.
+
 ## The migration rewrites Reactor's ProgressRing (issue #142, 2026-11-29)
 
 - **What landed (the developer's choice from #13's report: a mapping, not a control):** Avalonia's core has no ring,
