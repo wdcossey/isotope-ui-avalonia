@@ -26,6 +26,11 @@ public class ReactorNameTests
     [InlineData("RelativePanel", "Factory: `RelativePanel` has no Isotope factory yet.")]
     [InlineData("ContentDialog", "Factory: `ContentDialog` keeps Reactor's name in Isotope.")]
     [InlineData("Microsoft.UI.Xaml.Controls.ContentDialogResult", "WinUI type: `Microsoft.UI.Xaml.Controls.ContentDialogResult` is `Isotope.UI.Core.ContentDialogResult`")]
+    // #147: the command bar's items take the names of Avalonia's controls; CommandBar keeps its own.
+    [InlineData("AppBarButton", "Factory: `AppBarButton` is `CommandBarButton` in Isotope. WinUI's AppBarButton is Avalonia's CommandBarButton")]
+    [InlineData("AppBarItemBase", "Type: `AppBarItemBase` is `CommandBarItemBase` in Isotope.")]
+    [InlineData("AppBarButtonData.IconElement", "Member: `AppBarButtonData.IconElement` is `CommandBarButtonData.Icon` in Isotope.")]
+    [InlineData("Microsoft.UI.Xaml.Controls.CommandBarDefaultLabelPosition", "WinUI type: `Microsoft.UI.Xaml.Controls.CommandBarDefaultLabelPosition` is `Avalonia.Controls.CommandBarDefaultLabelPosition` in Avalonia.")]
     [InlineData("Microsoft.UI.Xaml.Thickness", "WinUI type: `Microsoft.UI.Xaml.Thickness` is `Avalonia.Thickness` in Avalonia.")]
     [InlineData("Visibility", "WinUI type: `Microsoft.UI.Xaml.Visibility` has no Avalonia counterpart.")]
     [InlineData("Microsoft.UI.Reactor.Core", "`Microsoft.UI.Reactor.Core` is `Isotope.UI.Core`")]

@@ -4,7 +4,7 @@ namespace Isotope.UI;
 
 // The Command factories (#29), as part of our own version (tier 3) of upstream's src/Reactor/Elements/Dsl.cs:
 // upstream's names and parameters, returning the same records. A button's command is Avalonia's ICommand
-// (CommandBindings); a menu item's is copied into its data, as upstream's.
+// (CommandBindings); a menu item's and a command bar button's are copied into their data, as upstream's.
 
 public static partial class Factories
 {
@@ -60,6 +60,24 @@ public static partial class Factories
         {
             IsEnabled = command.IsEnabled,
             KeyboardAccelerators = command.Accelerator is { } accelerator ? [accelerator] : null,
+            Description = command.Description,
+        };
+    }
+
+    /// <summary>
+    /// A command bar button driven by a command (upstream's <c>AppBarButton(Command)</c>): its label, icon, action, enabled
+    /// state, shortcut, access key and description are the command's. As <see cref="MenuItem(Core.Command)"/>, an
+    /// <see cref="Core.Command.ExecuteAsync"/> runs too.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="command"/> is null.</exception>
+    public static CommandBarButtonData CommandBarButton(Core.Command command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return new(command.Label, CommandBindings.Invokable(command) is null ? null : () => CommandBindings.Invoke(command), command.Icon)
+        {
+            IsEnabled = command.IsEnabled,
+            KeyboardAccelerators = command.Accelerator is { } accelerator ? [accelerator] : null,
+            AccessKey = command.AccessKey,
             Description = command.Description,
         };
     }

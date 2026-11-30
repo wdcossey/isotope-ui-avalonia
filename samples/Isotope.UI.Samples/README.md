@@ -18,7 +18,7 @@ the first run on Linux, and the first in a real window of the **Publish** accent
 2026-11-24 at `3678918` (#34), except #117's two lines, which haven't been run on Windows. macOS hasn't been run in a
 real window yet. The Long lists page (#121), the first two window lines, which now name it, and the Icons page's bitmap
 row, whose ring was drawn again (#98), haven't been run in a real window, nor have the Theme page, the View menu's
-theme items and the Buttons page's **Send** line (#125, #119), nor the Dialogs page (#144). Before a new run, clear the ticks.
+theme items and the Buttons page's **Send** line (#125, #119), nor the Dialogs page (#144), nor the Commands page (#147). Before a new run, clear the ticks.
 
 ## Checklist
 
@@ -38,10 +38,10 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 ### The window and its menus
 
 - [ ] The window opens titled "Isotope samples", with a menu bar (Go, View) above a list of the pages on the left, each
-  name on one line and none cut off: Basics, Buttons, Menus, Dialogs, Numbers, Split view, Rich text, Icons, Theme, Lists,
+  name on one line and none cut off: Basics, Buttons, Menus, Commands, Dialogs, Numbers, Split view, Rich text, Icons, Theme, Lists,
   Long lists, Errors.
   Basics is selected, and its page fills the rest of the window; no page is cut off on the right.
-- [ ] Click **Go** with the mouse → its menu drops down, listing the twelve pages with a radio mark on Basics.
+- [ ] Click **Go** with the mouse → its menu drops down, listing the thirteen pages with a radio mark on Basics.
 - [x] Choose **Go > Numbers** → Numbers is selected in the list and its page shows. Click **Buttons** in the list, then
   open **Go** again → the radio mark is on Buttons.
 - [x] Hover over the menu bar with Go open, then over View → the open menu follows the pointer. Esc or a click outside
@@ -92,6 +92,26 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   ends in "[green]"; the next time, the mark is on green.
 - [x] **Delete** → the row goes and "Last command: Deleted …". **Bring the files back** → all three return.
 - [x] Esc, or a click outside, closes an open context menu without choosing anything.
+
+### Commands
+
+- [ ] A grey bar across the page: "notes.txt" on the left; on the right **New**, **Save** and **Undo** with their icons
+  above their labels, a thin line, **Bold** (a "B" icon), and a "..." button. **Undo** is greyed out. With **View > Dark
+  theme**, the bar is dark and its icons and labels light.
+- [ ] Hover **Save** for about a second → its tooltip, "Save the notes (Ctrl+S)". **New** → "Last command: New note",
+  "Notes: 1", and **Undo** is enabled; **Undo** → "Undone", and it is greyed out again.
+- [ ] **Bold** → it stays pressed (accent colour), "Last command: Bold on"; again → released, "Bold off".
+- [ ] Click "..." → a menu drops down under it: **Word wrap** (pressed), a line, **Settings**, **Help**, each a label with
+  no icon. **Settings** → "Last command: Settings", and the menu closes. Open it again and click outside it → it closes
+  with nothing chosen.
+- [ ] Press Ctrl+S anywhere on the page (with no text box focused) → "Last command: Saved".
+- [ ] Pick **Labels beside the icons** → each label moves to the right of its icon, and the buttons get wider; **No labels**
+  → icons only. Back to **Labels under the icons**.
+- [ ] Tick **Keep the overflow menu open** → the menu opens and stays open when **Help** is chosen and when the page is
+  clicked; untick it → it closes. With it ticked, "..." still closes the menu, and the box stays ticked: the bar doesn't
+  report the user closing it, so the menu opens again only when the box is unticked and ticked.
+- [ ] Make the window narrow enough that the bar can't show all its commands → note what happens (Avalonia's dynamic
+  overflow, which moves commands into the menu, is off unless `IsDynamicOverflowEnabled` is set, and the page doesn't).
 
 ### Dialogs
 

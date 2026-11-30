@@ -191,6 +191,48 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   boxes, as the window's binding pre-empts a text box on the page too.
 - **Not yet checked:** how it looks in a real window (the sample app's Dialogs checklist).
 
+## Command bar on Avalonia's CommandBar (issue #147, 2026-11-30)
+
+- **What landed:** `CommandBar(primaryCommands, secondaryCommands)` on Avalonia 12.1's `CommandBar`, with Reactor's
+  `DefaultLabelPosition`, `IsOpen` and `Content` (an element in the content slot). The items are `CommandBarButton`,
+  `CommandBarToggleButton` and `CommandBarSeparator`: Reactor's `AppBar*` under Avalonia's control names, with records
+  to match and `CommandBarItemBase` as their base. `CommandBarButton(Command)` is added, and other members are set
+  through `.Set(b => ...)`.
+- **Items are data, as menu items are:** Avalonia controls updated in place by position. A click reads the item's
+  current data. A toggle's `IsChecked` is written when it changes, or when the label changes (a new item at that
+  position). Null items and unknown kinds are refused before anything is written.
+- **Icons:** an item's icon is `IconData`, not Reactor's WinUI symbol name. It is mounted as an `IconElement` the bar
+  owns: reconciled in place, and unmounted with its item or the bar (bitmaps disposed).
+- **Button members:** the first `KeyboardAccelerators` entry is the button's HotKey, and `Description` is the tooltip
+  and help text. `AccessKey` is written only as `AutomationProperties.AccessKey`, because Avalonia's access keys need an
+  AccessText, and its registration of them is internal.
+- **Choices made in the build, open to change:**
+  - `IsOpen` is written when the app's value changes, with no callback (Reactor's record has none), so the app doesn't
+    hear that the user closed the overflow menu.
+  - A command chosen in the overflow menu closes it unless `IsSticky` is set. WinUI does this; Avalonia 12.1.6 doesn't.
+  - A secondary command's shortcut works only while the overflow menu is open.
+  - The toggle has no `IsEnabled` (Reactor's has none), and `CommandBarButtonData` has no `.Command(...)` (menu items
+    have none either).
+- **Migration:** the `AppBar*` factories, records and `IconElement` are renamed. A value that no longer fits a retyped
+  member's parameter (a known type only, and a parameter of the member's own type) is reported for a hand fix, as
+  ISOMIG007: this catches `icon: "Add"`. `CommandBarFlyout` stays WinUI-only.
+- **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`, upstream
+  93ecabb7; before is main `1b670d2`):
+
+  | | main | #147 |
+  |---|---|---|
+  | Files that build | 118 | 118 |
+  | Compile errors | 2,803 | 2,773 |
+  | Migration diagnostics left | 903 | 879 |
+  | ISOMIG011 (WinUI-only controls) | 151 | 123 |
+  | ISOMIG007 (hand fixes) | 14 | 23 (the gallery's nine symbol-name icons) |
+
+  No file broken by the migration.
+- **Tests:** library 1,525 → 1,543 on each framework (1,544 with #139's measurement); migration 71 → 74; MCP 62 → 66. 27
+  deliberate breaks each turned tests red. Review: pass 1 (high, 160.6k tokens) found 5 nits, and pass 2 (medium,
+  133.2k tokens) 1 important finding and 2 nits; all were fixed.
+- **Not yet checked:** a real window (the sample's Commands checklist).
+
 ## FlexPanel's cost per change, on optimised code (issue #139, 2026-11-30)
 
 - **Most of #116's absolute cost was unoptimised code; FlexPanel still costs about 10 times StackPanel.**

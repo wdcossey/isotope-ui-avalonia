@@ -360,6 +360,8 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 else
                     Report(ctx, Rules.MemberShape, arg.NameColon.Name.GetLocation(), args: [record, parameter, entry.Note ?? ""]);
             }
+            // A value a retyped member no longer takes, by name or position (#147: `new AppBarButtonData(label, onClick, "Add")`).
+            RetypedArguments(ctx, list.Arguments, ctors);
         }
 
         public void MemberAccess(SyntaxNodeAnalysisContext ctx)
@@ -646,6 +648,45 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 && ctx.SemanticModel.GetTypeInfo(arguments[0].Expression, ctx.CancellationToken).Type?.SpecialType == SpecialType.System_String
                 && _t.WinUI.ByFullName.TryGetValue("Microsoft.UI.Xaml.Controls.Symbol", out var symbol))
                 Report(ctx, Rules.NameRemoved, arguments[0].GetLocation(), args: ["Factory", "Icon(string symbol)", symbol.Note ?? ""]);
+            RetypedArguments(ctx, arguments, methods);
+        }
+
+        /// <summary>
+        /// An argument for a factory or record constructor parameter whose record member was retyped (a <c>shape</c> entry
+        /// that keeps the name) where the value no longer fits, as for the member in an initializer: Reactor's
+        /// <c>AppBarButton(label, onClick, "Add")</c>, a WinUI symbol name, where Isotope's <c>CommandBarButton</c> takes
+        /// IconData (#147). The parameter is found by name or position in each overload, and an overload that takes the
+        /// value means the call fails for another reason. Only a parameter of the member's own type tells: a factory's
+        /// parameter of another type (CheckBox's Action&lt;bool&gt; for the record's Action&lt;bool?&gt;) isn't the retyped member. Only a value whose type is known is judged: a lambda, or a value
+        /// built from a Reactor name not migrated yet, could fail to convert for another reason.
+        /// </summary>
+        void RetypedArguments(SyntaxNodeAnalysisContext ctx, SeparatedSyntaxList<ArgumentSyntax> arguments, List<IMethodSymbol> methods)
+        {
+            for (var i = 0; i < arguments.Count; i++)
+            {
+                var arg = arguments[i];
+                if (ctx.SemanticModel.GetTypeInfo(arg.Expression, ctx.CancellationToken).Type is null or IErrorTypeSymbol) continue;
+                var name = arg.NameColon?.Name.Identifier.ValueText;
+                (string Record, string Member, MemberEntry Entry)? retyped = null;
+                var fits = false;
+                foreach (var m in methods)
+                {
+                    var p = name is null ? (i < m.Parameters.Length ? m.Parameters[i] : null) : m.Parameters.FirstOrDefault(x => x.Name == name);
+                    if (p is null || p.IsParams) continue;
+                    if (Converts(ctx.SemanticModel, arg.Expression, p.Type))
+                    {
+                        fits = true;
+                        break;
+                    }
+                    var member = char.ToUpperInvariant(p.Name[0]) + p.Name.Substring(1);
+                    var record = m.MethodKind == MethodKind.Constructor ? m.ContainingType : m.ReturnType;
+                    if (FindMember(record, member, out var recordName) is { Kind: "shape" } entry && entry.SingleAvalonia == member
+                        && FindProperty(record, member) is { } property && SymbolEqualityComparer.Default.Equals(property.Type, p.Type))
+                        retyped ??= (recordName, member, entry);
+                }
+                if (retyped is { } r && !fits)
+                    Report(ctx, Rules.MemberShape, arg.GetLocation(), args: [r.Record, r.Member, r.Entry.Note ?? ""]);
+            }
         }
 
         void Hosting(SyntaxNodeAnalysisContext ctx, InvocationExpressionSyntax inv, string name, SymbolInfo info)

@@ -459,6 +459,49 @@ public sealed class SampleAppTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Command_bar_page_runs_its_commands_from_the_bar_the_overflow_menu_and_a_shortcut()
+    {
+        var (host, window) = Open();
+        var page = Page(host, "Commands");
+        var bar = All<CommandBar>(page).Single();
+        CommandBarButton Command(string label) =>
+            bar.PrimaryCommands.Concat(bar.SecondaryCommands).OfType<CommandBarButton>().Single(b => b.Label == label);
+        Assert.Contains("notes.txt", Texts(bar));
+        Assert.False(Command("Undo").IsEnabled);
+        Assert.IsType<PathIcon>(Command("New").Icon);
+
+        Click(Command("New"));
+        Assert.Contains("Last command: New note", Texts(page));
+        Assert.True(Command("Undo").IsEnabled);
+        var bold = bar.PrimaryCommands.OfType<CommandBarToggleButton>().Single();
+        Click(bold);
+        Assert.Contains("Last command: Bold on", Texts(page));
+        Assert.Contains("Notes: 1. Bold: on. Word wrap: on.", Texts(page));
+        Save(window, "sample-command-bar.png");
+
+        // The "..." button opens the overflow menu; a command chosen in it closes it.
+        Click(All<Button>(bar).Single(b => b.Name == "PART_OverflowButton"));
+        Assert.True(bar.IsOpen);
+        Save(window, "sample-command-bar-overflow.png");
+        Click(Command("Settings"));
+        Assert.Contains("Last command: Settings", Texts(page));
+        Assert.False(bar.IsOpen);
+
+        // Ctrl+S is the Save command's shortcut.
+        window.KeyPressQwerty(PhysicalKey.S, RawInputModifiers.Control);
+        window.KeyReleaseQwerty(PhysicalKey.S, RawInputModifiers.Control);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("Last command: Saved", Texts(page));
+
+        // The labels go beside the icons; the check box keeps the overflow menu open.
+        All<ComboBox>(page).Single().SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(CommandBarDefaultLabelPosition.Right, bar.DefaultLabelPosition);
+        Click(All<CheckBox>(page).Single());
+        Assert.True((bar.IsOpen, bar.IsSticky) == (true, true));
+    }
+
+    [AvaloniaFact]
     public void Dialogs_page_opens_each_dialog_over_the_page_reads_out_the_answer_and_stacks_two()
     {
         var (host, window) = Open();

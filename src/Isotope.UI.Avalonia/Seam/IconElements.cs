@@ -14,7 +14,7 @@ namespace Isotope.UI.Core;
 // SymbolIconData isn't here: WinUI's symbols are glyphs of the Segoe icon fonts, which Isotope doesn't ship (they may not
 // be shipped to other platforms; developer, 2026-11-26). The guide's "WinUI symbols" (docs/guide/writing-components.md)
 // shows FontIcon(glyph, "Segoe Fluent Icons") on Windows, or an app's own icons, and the migration points there for
-// Symbol and WinUI's SymbolIcon type (ISOMIG005), the SymbolIcon factory (ISOMIG011) and Icon(string) (ISOMIG010). A command's Icon takes this data too, but nothing draws it yet (menu items have no icons).
+// Symbol and WinUI's SymbolIcon type (ISOMIG005), the SymbolIcon factory (ISOMIG011) and Icon(string) (ISOMIG010). A command's Icon takes this data too: a command bar button draws it (#147), a menu item or a button doesn't yet.
 
 /// <summary>
 /// What an icon shows (upstream's union): a shape (<see cref="PathIconData"/>), a glyph of a font

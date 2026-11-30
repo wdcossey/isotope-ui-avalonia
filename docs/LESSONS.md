@@ -319,6 +319,9 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   the ratio to StackPanel fell from about 25–45 to about 11. The tiered numbers also changed with the order the
   measurements ran in. Time steady-state costs
   with tiered compilation off (or a long warm-up), and say which was used (#139). (2026-11-30)
+- **A build in the worktree while `measure-samples.mjs` runs makes the measurement fail** with "Isotope.UI.Avalonia.dll
+  isn't among the project's built references" (a review agent rebuilt the library mid-run). Run the measurement with
+  nothing else building that worktree, and don't start a review then (#147). (2026-11-30)
 
 ## Working with the developer
 

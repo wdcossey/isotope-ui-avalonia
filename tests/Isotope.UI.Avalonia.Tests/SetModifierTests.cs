@@ -47,6 +47,7 @@ public sealed class SetModifierTests
         ["SplitView"] = a => SplitView(TextBlock("pane"), TextBlock("content")).Set(c => a(c)),
         ["TabControl"] = a => TabControl().Set(c => a(c)),
         ["Menu"] = a => MenuBar().Set(c => a(c)),
+        ["CommandBar"] = a => CommandBar().Set(c => a(c)),
         ["TreeView"] = a => TreeView().Set(c => a(c)),
         ["ListBox"] = a => new ListBoxElement(["a"]).Set(c => a(c)),
         ["Rectangle"] = a => Rectangle().Set(c => a(c)),
