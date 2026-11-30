@@ -41,6 +41,13 @@
          analyzer, so the test records here get their descriptors as a library's would (GeneratedPanelTests, #79). -->
     <ProjectReference Include="..\..\src\Isotope.UI.Avalonia.Generators\Isotope.UI.Avalonia.Generators.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
+    <!-- The source-map generator as a plain assembly, so SourceMapGeneratorTests can run it through Roslyn's generator
+         driver in any configuration (#155). In a Debug build the import at the end also runs it on this project. -->
+    <ProjectReference Include="..\..\src\Isotope.UI.Avalonia.SourceMap.Generator\Isotope.UI.Avalonia.SourceMap.Generator.csproj"
+                      ReferenceOutputAssembly="true" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
   </ItemGroup>
+  <!-- Source mapping (#155): the source-map generator in a Debug build, as the package's buildTransitive targets give an
+       app (IsotopeSourceMap); last, so it sees this project's own properties. -->
+  <Import Project="../../src/Isotope.UI.Avalonia/build/Isotope.UI.Avalonia.SourceMap.InRepo.targets" />
 </Project>

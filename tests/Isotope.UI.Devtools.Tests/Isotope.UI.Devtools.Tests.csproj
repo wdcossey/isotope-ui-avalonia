@@ -24,4 +24,7 @@
          tests, which the end-to-end tests start. -->
     <ProjectReference Include="..\Isotope.UI.Devtools.TestApp\Isotope.UI.Devtools.TestApp.csproj" />
   </ItemGroup>
+  <!-- Source mapping (#155): the source-map generator in a Debug build, as the package's buildTransitive targets give an
+       app (IsotopeSourceMap); last, so it sees this project's own properties. -->
+  <Import Project="../../src/Isotope.UI.Avalonia/build/Isotope.UI.Avalonia.SourceMap.InRepo.targets" />
 </Project>
