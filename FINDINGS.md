@@ -152,7 +152,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `params` containers included, and changes no public signature. It stays right under hot reload, and it costs nothing
   in a Release build. Switched on, the only real cost is the element copy each stamp makes: +0.04 to 0.07 ms and
   +208 KB a render of 1,101 elements. That is cheap enough for a devtools session. What it costs instead is build time
-  in Debug: the test project compiles 2.9 times slower. Caller-info parameters are ruled out by `params` and by hot
+  in Debug: the test project compiles 2.7 times slower. Caller-info parameters are ruled out by `params` and by hot
   reload. The reconciler already maps every control to its element, so the tree needs no new mapping. One line has to
   change first: `CallSiteChangedOnSkip` boxes both values it compares.
 - **What upstream does** (spec 010, as built; spec 024 §9):
@@ -187,11 +187,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 
   | Way | Stamped | Build: time, bytes | Equal render (900 skips) | One text per row changed |
   |---|---|---|---|---|
-  | None (today) | 0 | 0.031 ms, 308,992 B | 0.192–0.201 ms, 317,920 B | 0.273–0.276 ms, 328,320 B |
-  | Interceptor, flag off | 0 | 0.036–0.037 ms, 308,992 B | 0.201–0.207 ms, 317,920 B | 0.279–0.280 ms, 328,320 B |
-  | Interceptor, flag on (upstream's copy) | 1,101 | 0.067–0.068 ms, 517,120 B | 0.263–0.272 ms, 564,448 B | 0.341–0.349 ms, 568,448 B |
-  | Interceptor, flag on, stamping in place | 1,101 | 0.036–0.037 ms, 308,992 B | 0.224–0.230 ms, 356,320 B | 0.298–0.308 ms, 360,320 B |
-  | Caller-info parameters | 1,000 (no containers) | 0.029–0.030 ms, 308,992 B | 0.221–0.222 ms, 356,320 B | 0.296–0.305 ms, 360,320 B |
+  | None (today) | 0 | 0.031–0.034 ms, 308,952 B | 0.195–0.200 ms, 317,880 B | 0.274–0.285 ms, 328,280 B |
+  | Interceptor, flag off | 0 | 0.036–0.037 ms, 308,952 B | 0.201–0.209 ms, 317,880 B | 0.276–0.280 ms, 328,280 B |
+  | Interceptor, flag on (upstream's copy) | 1,101 | 0.069–0.070 ms, 517,080 B | 0.263–0.270 ms, 564,408 B | 0.339–0.346 ms, 568,408 B |
+  | Interceptor, flag on, stamping in place | 1,101 | 0.037 ms, 308,952 B | 0.223–0.227 ms, 356,280 B | 0.302–0.309 ms, 360,280 B |
+  | Caller-info parameters | 1,000 (no containers) | 0.030–0.032 ms, 308,952 B | 0.221–0.225 ms, 356,280 B | 0.295–0.303 ms, 360,280 B |
 
   - **The copy is the cost:** +208,128 B a build, 189 B per element (a `TextBlockElement` is 224 B, a
     `ProgressBarElement` 136 B), and about 0.035 ms. With the flag off, an interceptor costs 5 to 6 µs per 1,101 calls
@@ -200,18 +200,20 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
     `!Equals(oldEl.CallSite, newEl.CallSite)`, and `object.Equals` boxes both `SourceLocation?` values. That is 64 B for
     each skipped child without callbacks, 600 per render here, or +38,400 B. Measured with upstream's form,
     `oldEl.CallSite != newEl.CallSite` (a local change, not committed): an in-place or caller-info stamp then costs
-    nothing measurable (equal render 0.193–0.205 ms against 0.195–0.200, 317,920 B for each). The copying interceptor
-    still costs +208,128 B and about 0.04 ms (0.233–0.240 ms, 526,048 B).
+    nothing measurable: an equal render allocated the same bytes as with no stamp, in 0.193–0.205 ms against
+    0.195–0.200. The copying interceptor still costs +208,128 B and about 0.04 ms (0.233–0.240 ms). That run came
+    before the measurement stopped allocating a `Stopwatch` per call, so its absolute bytes are 40 B higher than the
+    table's; the differences hold.
   - **The real generator gave the same numbers** as the hand-written interceptor bodies the measurement uses. In a
     console app over the same tree, built with the generator (upstream's 4 files with the namespace rename; a stub for
-    the runtime flag), it measured 0.030–0.031 ms without the generator, 0.036–0.037 ms with the flag off, and
-    0.064–0.066 ms and 517,120 B with it on (two runs of three rounds).
-  - **First render (mount):** 2.9 to 6.2 ms for every way, with no pattern among them. The cost of creating controls
+    the runtime flag), it measured 0.030–0.031 ms without the generator and 0.036–0.037 ms with the flag off. With the
+    flag on it took 0.064–0.066 ms and +208,128 B (two runs of three rounds).
+  - **First render (mount):** 2.8 to 5.7 ms for every way, with no pattern among them. The cost of creating controls
     hides the stamp.
-  - **Reading the stack instead** (spec 010's approach 5, `new StackFrame(2, true)` per element): 36.1–36.4 ms and
+  - **Reading the stack instead** (spec 010's approach 5, `new StackFrame(2, true)` per element): 36.1–36.5 ms and
     26.97 MB per build, about 1,000 times the copy. That rules it out except on demand.
 - **The slot itself, stamped or not:** `CallSite` is an inline `SourceLocation?`, and it costs every element 24 B
-  (`Slot_and_factories`: two records alike but for the property, 48 B against 24). That is 26,424 B of the 308,992 a
+  (`Slot_and_factories`: two records alike but for the property, 48 B against 24). That is 26,424 B of the 308,952 a
   1,101-element build allocates (8.6%). Upstream moved it into a side bucket for this reason, measuring +0.00 B
   unstamped. That change is independent of how stamping is done, and it is not needed for #155.
 - **Control to element in Isotope: already there, for every control.** The reconciler records the element on each
@@ -233,19 +235,23 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   | Release builds | nothing, unless the property is set | every call passes the file and line, and the absolute source paths are compiled into every consumer build, Release included | nothing |
   | Equality | stamped only while the flag is on | always stamped, so two equal elements from different lines are no longer `Equals` (the record compares `CallSite`) | as the generator |
   | Vendoring | the 4 generator files as tier 1 (namespace rename only), a new analyzer project, and a `buildTransitive` targets file (Isotope's package has none yet) with the property and `InterceptorsNamespaces`. `ReactorSourceMap.cs` compiled as tier 2: it needs drop rules for the flyout decorators, the host registry and the source publisher, which Isotope lacks. `ReactorSourceMap.RootMount.cs` linked for the root-mount interceptors. | tier 3 factories only; nothing vendored | as the generator, plus a transform rule on the emitted text (the `with` lines) |
-  | Build time (below) | +3.1 s on the test project, +0.16 s on the samples, in builds with the property on | none | as the generator |
+  | Shared elements | a copy, so a shared element is never written | not applicable: the factory stamps the element it builds | writes into the element the factory returned. A factory that returns a shared instance would keep the first call site for every call. In Isotope that is `Empty()` (`EmptyElement.Instance`), which the generator already skips; the conditional factories return the caller's element and aren't intercepted. Any future factory that caches would need the same exclusion. |
+  | Build time (below) | +3.1 to 4.2 s on the test project, +0.2 to 0.3 s on the samples, in Debug builds with the property on | none | as the generator |
 
-- **Build time, measured:** each project was compiled alone (`dotnet build -c Release -f net10.0 --no-dependencies`),
-  after touching one of its files, alternating without and with the generator:
-  - **The samples** (984 lines, 221 call sites intercepted): `Csc` took 60–77 ms without the generator (one run 138)
-    and 214–236 ms with it (the first run 316), over 6 runs. Wall time went from 840–948 ms to 1,004–1,032 ms, and the
-    assembly from 82,432 B to 130,560 B.
-  - **The library's tests** (2,238 call sites): `Csc` took 1,654–1,718 ms without and 4,785–4,825 ms with it, over 4
-    runs. Wall time went from 2.5–2.6 s to 5.6–5.7 s, and the assembly from 1.63 MB to 2.17 MB. The generated
-    interceptors, 1.6 MB of source, compiled on their own as plain files in 2,274–2,703 ms, so about 0.6–1.0 s of the
-    extra time is compiling them and 2.1–2.5 s is the generator's analysis.
-  - Upstream measured +16–22% wall and +20–27% `Csc` on its own projects. Here it is 2.9 times the `Csc` time, and it is
-    paid in every Debug build while the property defaults to on.
+- **Build time, measured:** each project was compiled alone (`dotnet build -c <Debug|Release> -f net10.0
+  --no-dependencies`, `Csc` time from `-clp:PerformanceSummary`), after touching one of its files, alternating without
+  and with the generator:
+
+  | Project | Call sites | Debug `Csc` | Debug wall | Release `Csc` | Release wall |
+  |---|---|---|---|---|---|
+  | Samples (984 lines) | 221 | 99–160 → 348–499 ms | 0.93–1.00 → 1.17–1.32 s | 60–77 (one 138) → 214–236 (first 316) ms | 0.84–0.95 → 1.00–1.03 s |
+  | Library's tests | 2,238 | 1,873–2,275 → 4,959–6,391 ms | 2.8–3.2 → 5.9–7.4 s | 1,654–1,718 → 4,785–4,825 ms | 2.5–2.6 → 5.6–5.7 s |
+
+  (Debug: 5 and 4 runs; Release: 6 and 4.) In Release the assemblies grew from 82,432 B to 130,560 B (samples) and from
+  1.63 MB to 2.17 MB (tests). The tests' generated interceptors, 1.6 MB of source, compiled on their own as plain files
+  in 2,274–2,703 ms (Release). So about 0.6–1.0 s of the extra time is compiling them, and 2.1–2.5 s is the generator's
+  analysis. Upstream measured +16–22% wall and +20–27% `Csc` on its own projects. Here it is 2.7 times the `Csc` time in
+  Debug (2.9 in Release), paid in every Debug build while the property defaults to on.
 - **With stamping on, the library's tests still pass:** the test project was built with the generator and run on
   net10.0 with the flag off and on. Both gave 1,559 passed and 10 skipped, and a probe test confirmed the flag stamped.
   Upstream needed three fixes for equality. Isotope's inline slot avoids the one that bit there: a bucket that exists
@@ -254,11 +260,12 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   helper path. Nothing in Isotope uses that attribute yet.
 - **For the developer to decide** (#155 stays open):
   1. Interceptors (recommended) or caller-info parameters.
-  2. The build gate's default: on in Debug, as upstream (+3.1 s a test-project build here), or off until the devtools
-     ask for it.
+  2. The build gate's default: on in Debug, as upstream (+3.1 to 4.2 s a test-project build here), or off until the
+     devtools ask for it.
   3. Upstream's names (`ReactorSourceMap`, `REACTOR_SOURCEMAP`, `[ReactorSourceTransparent]`) or Isotope's, through a
      transform rule.
-  4. Whether to stamp in place, which avoids the copy for a public hidden method and a transform rule.
+  4. Whether to stamp in place, which avoids the copy for a public hidden method and a transform rule, on the
+     condition that no intercepted factory returns a shared element (see the table).
   5. Whether to move `CallSite` (and the other rarely set members) into a side bucket, a separate issue that saves 24 B
      per element.
 

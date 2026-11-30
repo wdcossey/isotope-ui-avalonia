@@ -267,9 +267,9 @@ public sealed class CallSiteMeasurements
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < reps; i++)
         {
-            var clock = Stopwatch.StartNew();
+            var start = Stopwatch.GetTimestamp(); // no Stopwatch object, so the bytes are the call's alone
             act(warmup + i);
-            times[i] = clock.Elapsed.TotalMilliseconds;
+            times[i] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
         }
         var bytes = (GC.GetAllocatedBytesForCurrentThread() - before) / (double)reps;
         Array.Sort(times);
@@ -314,9 +314,9 @@ public sealed class CallSiteMeasurements
                     for (int m = 0; m < mounts.Length; m++)
                     {
                         if (host is not null) host.Unmount();
-                        var clock = Stopwatch.StartNew();
+                        var start = Stopwatch.GetTimestamp();
                         host = new TestHost(() => way.Build(0));
-                        mounts[m] = clock.Elapsed.TotalMilliseconds;
+                        mounts[m] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
                     }
                     Array.Sort(mounts);
 
@@ -389,7 +389,7 @@ public sealed class CallSiteMeasurements
             $"ProgressBarElement {Bytes(() => new ProgressBarElement(1)):F0} B");
 
         var factories = typeof(Factories).GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-            .Where(m => typeof(Element).IsAssignableFrom(m.ReturnType) || m.ReturnType.IsGenericParameter)
+            .Where(m => typeof(Element).IsAssignableFrom(m.ReturnType))
             .ToList();
         int withParams = factories.Count(m => m.GetParameters().Any(p => p.IsDefined(typeof(ParamArrayAttribute), false)));
         int generic = factories.Count(m => m.IsGenericMethodDefinition);
