@@ -72,8 +72,9 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 compilation.SyntaxTrees.SelectMany(t => ((CompilationUnitSyntax)t.GetRoot()).Usings)
                     .Where(u => u.GlobalKeyword != default && u.Alias is null && u.StaticKeyword == default && u.Name is not null)
                     .Select(u => NameText(u.Name!)), StringComparer.Ordinal));
+            // Only the ones ISOMIG001 can migrate: not in generated code (a csproj's <Using Static="true">), which it doesn't analyze.
             _globalStaticUsings = new Lazy<HashSet<string>>(() => new HashSet<string>(
-                compilation.SyntaxTrees.SelectMany(t => ((CompilationUnitSyntax)t.GetRoot()).Usings)
+                compilation.SyntaxTrees.Where(t => !IsGenerated(t)).SelectMany(t => ((CompilationUnitSyntax)t.GetRoot()).Usings)
                     .Where(u => u.GlobalKeyword != default && u.Alias is null && u.StaticKeyword != default && u.Name is not null)
                     .Select(u => NameText(u.Name!)), StringComparer.Ordinal));
             foreach (var type in tables.Renames.Types)
@@ -729,6 +730,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         {
             var args = inv.ArgumentList.Arguments;
             if (args.Count != 1 || (args[0].NameColon is { } named && named.Name.Identifier.ValueText != "symbol")) return false;
+            if (UsedAsSymbolIconData(inv)) return false;
             var value = args[0].Expression;
             string? glyph;
             SymbolTable.Symbol? symbol;
@@ -744,6 +746,65 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 : (inv.Span, FontIconFactory(ctx.SemanticModel, inv));
             ReportGlyph(ctx, Location.Create(inv.SyntaxTree, span), inv, symbol, factory + "(\"" + glyph + "\")");
             return true;
+        }
+
+        /// <summary>
+        /// Whether a SymbolIcon call is used as Reactor's SymbolIconData, not only as IconData: its <c>Symbol</c> read or set
+        /// (a member access, <c>?.</c> or <c>with</c> on it, or on the <c>var</c> local it initializes), or its type named
+        /// (a cast, <c>as</c>, a declaration, a return type). A FontIcon there would not build, so it stays ISOMIG011's.
+        /// </summary>
+        static bool UsedAsSymbolIconData(ExpressionSyntax call)
+        {
+            SyntaxNode node = call;
+            while (node.Parent is ParenthesizedExpressionSyntax p) node = p;
+            if (IsReceiver(node)) return true;
+            TypeSyntax? declared = node.Parent switch
+            {
+                CastExpressionSyntax cast => cast.Type,
+                BinaryExpressionSyntax a when a.IsKind(SyntaxKind.AsExpression) && a.Left == node => a.Right as TypeSyntax,
+                EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax d } } => d.Type,
+                EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax prop } => prop.Type,
+                ArrowExpressionClauseSyntax arrow => ReturnType(arrow.Parent),
+                ReturnStatementSyntax ret => ReturnType(ret.FirstAncestorOrSelf<SyntaxNode>(n => n is BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax or AnonymousFunctionExpressionSyntax)),
+                _ => null,
+            };
+            if (declared is null) return false;
+            if (declared.IsVar && node.Parent!.Parent is VariableDeclaratorSyntax local)
+            {
+                // `var icon = SymbolIcon("Add");` and later `icon.Symbol` or `icon with { ... }`.
+                var name = local.Identifier.ValueText;
+                var scope = local.FirstAncestorOrSelf<SyntaxNode>(n => n is BlockSyntax or MemberDeclarationSyntax or CompilationUnitSyntax);
+                return scope is not null && scope.DescendantNodes().OfType<IdentifierNameSyntax>()
+                    .Any(id => id.Identifier.ValueText == name && IsReceiver(id));
+            }
+            return ReceiverName(declared is NullableTypeSyntax n ? n.ElementType : declared) == "SymbolIconData";
+        }
+
+        /// <summary>Whether an expression is what a member access, a <c>?.</c> or a <c>with</c> is on.</summary>
+        static bool IsReceiver(SyntaxNode node) => node.Parent switch
+        {
+            MemberAccessExpressionSyntax m => m.Expression == node,
+            ConditionalAccessExpressionSyntax c => c.Expression == node,
+            WithExpressionSyntax w => w.Expression == node,
+            _ => false,
+        };
+
+        static TypeSyntax? ReturnType(SyntaxNode? member) => member switch
+        {
+            MethodDeclarationSyntax m => m.ReturnType,
+            LocalFunctionStatementSyntax f => f.ReturnType,
+            PropertyDeclarationSyntax prop => prop.Type,
+            _ => null,
+        };
+
+        /// <summary>A generated file (by name or its <c>&lt;auto-generated&gt;</c> header), which the analyzer doesn't analyze.</summary>
+        static bool IsGenerated(SyntaxTree tree)
+        {
+            var file = System.IO.Path.GetFileName(tree.FilePath ?? "");
+            if (file.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".g.i.cs", StringComparison.OrdinalIgnoreCase)
+                || file.EndsWith(".designer.cs", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".generated.cs", StringComparison.OrdinalIgnoreCase))
+                return true;
+            return tree.GetRoot().GetLeadingTrivia().Any(t => t.ToString().IndexOf("<auto-generated", StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
         /// <summary>WinUI's <c>Symbol.Add</c> (or <c>Microsoft.UI.Xaml.Controls.Symbol.Add</c>), unbound, as the project no

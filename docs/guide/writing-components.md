@@ -264,8 +264,9 @@ public static Element SaveSymbol() => Icon(FontIcon("\uE74E", "Segoe Fluent Icon
 > glyphs of Windows' Segoe icon fonts, which Isotope doesn't ship (see WinUI symbols above). A symbol's enum value isn't
 > its glyph: `Symbol.Add` is 57609 (U+E109, the old Segoe UI Symbol code point), and WinUI 3 (Windows App SDK 1.5 and
 > later) draws it as U+E710, so take the glyph from the Segoe Fluent Icons page. The migration does this for a command
-> bar item's `icon: "Add"` and for `SymbolIcon("Add")` or `SymbolIcon(Symbol.Add)`, and makes an icon string or a
-> `SymbolIcon` that is a glyph already, `"\uE710"`, `FontIcon("\uE710")`, as WinUI draws it in the same fonts.
+> bar item's `icon: "Add"` and for `SymbolIcon("Add")` (or `SymbolIcon(Symbol.Add)`, which Reactor's factory doesn't
+> take), and makes an icon string or a `SymbolIcon` that is a glyph already, `"\uE710"`, `FontIcon("\uE710")`, as
+> WinUI draws it in the same fonts.
 > A font the app ships is named by its resource: `FontIcon(glyph, "avares://MyApp/Assets/Fonts#My Icons")`.
 > A `FontIcon` with no font uses WinUI's, Segoe Fluent Icons then Segoe MDL2 Assets, which only Windows has, at WinUI's
 > size, 20. Its font is a name, as upstream's (null is the default), or Avalonia's `FontFamily`, and a glyph is centred in
