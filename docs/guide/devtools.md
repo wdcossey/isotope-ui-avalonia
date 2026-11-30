@@ -37,7 +37,8 @@ public static int Main(string[] args)
 }
 ```
 
-An app with its own builder (`AppBuilder.Configure<App>().UsePlatformDetect()`) calls it the same way. The package
+An app with its own builder (`AppBuilder.Configure<App>().UsePlatformDetect()`) calls it the same way, after the
+builder's platform calls: a platform call after it would put a real window back, so the app stops at start-up instead. The package
 and `Isotope.UI.Avalonia` must have the same version: at start-up, `UseDevtools()` throws if they don't.
 
 What the flag changes:

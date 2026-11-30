@@ -31,14 +31,19 @@ public static class DevtoolsAppBuilderExtensions
 
     private static bool s_started;
 
+    // The name UseHeadless gives the windowing subsystem.
+    internal static readonly string HeadlessName = AppBuilder.Configure<Application>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).WindowingSubsystemName;
+
     /// <summary>
     /// Turns devtools on for this run when the process was started with <see cref="Flag"/>: the headless platform instead
     /// of the one the builder chose, and the MCP server over stdin and stdout once the app is set up. Without the flag,
-    /// returns <paramref name="builder"/> unchanged. Call it before <c>ReactorApp.Run</c> (or the builder's own start).
+    /// returns <paramref name="builder"/> unchanged. Call it after the builder's platform calls (<c>UsePlatformDetect</c>)
+    /// and before <c>ReactorApp.Run</c> (or the builder's own start).
     /// </summary>
     /// <param name="builder">The app's builder.</param>
     /// <returns>The same builder.</returns>
-    /// <exception cref="InvalidOperationException">This package's version is not the Isotope.UI.Avalonia library's (they ship together).</exception>
+    /// <exception cref="InvalidOperationException">This package's version is not the Isotope.UI.Avalonia library's (they ship
+    /// together); or, once the app is set up, a platform call after this one put a real platform back.</exception>
     public static AppBuilder UseDevtools(this AppBuilder builder) => UseDevtools(builder, Environment.GetCommandLineArgs()[1..]);
 
     /// <summary><see cref="UseDevtools(AppBuilder)"/> with the arguments to look for the flag in (tests).</summary>
@@ -57,7 +62,15 @@ public static class DevtoolsAppBuilderExtensions
         return builder
             .UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
-            .AfterSetup(_ => DevtoolsServer.Start(stdin, stdout));
+            .AfterSetup(b =>
+            {
+                // A platform call after this one (UsePlatformDetect) would have put a real window back: say so, before
+                // anything opens, rather than run a real window under an MCP client.
+                if (b.WindowingSubsystemName != HeadlessName)
+                    throw new InvalidOperationException($"{Flag}: the app's builder uses the {b.WindowingSubsystemName} platform, not the " +
+                        "headless one: call UseDevtools() after the builder's platform calls (UsePlatformDetect…).");
+                DevtoolsServer.Start(stdin, stdout);
+            });
     }
 
     // The package reads the library's internals (the reconciler's component nodes, hook tables): one version of both.

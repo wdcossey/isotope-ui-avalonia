@@ -75,6 +75,11 @@ public sealed class ActTests
         var back = Ok(await h.Tools.Key("Tab", ["Shift"]));
         Assert.Equal(["Shift"], back["modifiers"]!.AsArray().Select(m => (string?)m));
         Assert.Equal("r:main/Root/Form/#name", (string?)back["focused"]);
+        // Focus from key (and focus) doesn't select a text box's text, as a Tab would: Back deletes one character.
+        Ok(await h.Tools.Type("#name", "Ada"));
+        Ok(await h.Tools.Focus("#agree"));
+        Ok(await h.Tools.Key("Back", selector: "#name"));
+        Assert.Equal("Hello, Ad", Text(await h.Nodes(), "r:main/Root/Form/#greeting"));
         Error(await h.Tools.Key("NoSuchKey"), "unknown-key");
         Error(await h.Tools.Key("A", ["Hyper"]), "unknown-key");
     }
@@ -154,6 +159,9 @@ public sealed class ActTests
         Assert.Equal(false, (bool?)Node(await h.Nodes("#size", view: "full"), "r:main/Root/Choices/#size")["state"]!["isDropDownOpen"]);
 
         Error(await h.Tools.Select("#fruit", "[name='Large']"), "unknown-selector"); // not one of the list's items
+        // A select that fails leaves the window as it was: the drop-down it opened is closed again.
+        Error(await h.Tools.Select("#size", "[name='Huge']"), "unknown-selector");
+        Assert.Equal(false, (bool?)Node(await h.Nodes("#size", view: "full"), "r:main/Root/Choices/#size")["state"]!["isDropDownOpen"]);
         Error(await h.Tools.Select("#count", "[name='Pears']"), "no-pattern");
     }
 

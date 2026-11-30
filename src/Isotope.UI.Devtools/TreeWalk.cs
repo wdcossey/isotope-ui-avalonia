@@ -104,6 +104,12 @@ internal sealed class TreeWalk
         return walk;
     }
 
+    /// <summary>The node of <paramref name="visual"/>, which a tool found below or above a walked node.</summary>
+    /// <exception cref="DevtoolsException"><c>truncated</c>: the walk stopped before reaching it.</exception>
+    public WalkedNode Of(Visual visual) => ByVisual.TryGetValue(visual, out var node) ? node
+        : throw new DevtoolsException("truncated", $"The tree of window '{WindowId}' is larger than one walk covers ({MaxNodes} nodes, " +
+            $"{MaxDepth} levels deep), and the {visual.GetType().Name} the tool needs is past that. Select a control closer to it.");
+
     /// <summary>The node of <paramref name="visual"/>, or of its nearest walked ancestor.</summary>
     public WalkedNode? NodeOf(Visual? visual)
     {

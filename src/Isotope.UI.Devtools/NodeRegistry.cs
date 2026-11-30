@@ -19,7 +19,13 @@ internal sealed class NodeRegistry
     /// <summary>The id of <paramref name="visual"/>: the one it already has, else <paramref name="computed"/> or a free variant of it.</summary>
     public string Assign(Visual visual, string computed)
     {
-        if (_ids.TryGetValue(visual, out var existing) && IsLive(visual)) return existing;
+        // Its earlier id, while no other live visual took it over when this one was out of its window.
+        if (_ids.TryGetValue(visual, out var existing) && IsLive(visual)
+            && (!_byId.TryGetValue(existing, out var current) || !current.TryGetTarget(out var owner) || ReferenceEquals(owner, visual) || !IsLive(owner)))
+        {
+            _byId[existing] = new WeakReference<Visual>(visual);
+            return existing;
+        }
         var id = computed;
         for (int n = 2; _byId.TryGetValue(id, out var holder) && holder.TryGetTarget(out var other) && !ReferenceEquals(other, visual) && IsLive(other); n++)
             id = computed + "~" + n;

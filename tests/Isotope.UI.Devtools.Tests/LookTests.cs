@@ -155,6 +155,35 @@ public sealed class LookTests
     }
 
     [AvaloniaFact]
+    public void A_control_back_in_its_window_never_shares_its_old_id_with_the_one_that_took_it()
+    {
+        var panel = new Avalonia.Controls.StackPanel();
+        var window = new Avalonia.Controls.Window { Content = panel };
+        window.Show();
+        try
+        {
+            var registry = new NodeRegistry();
+            var a = new Avalonia.Controls.TextBlock();
+            panel.Children.Add(a);
+            Assert.Equal("r:main/x", registry.Assign(a, "r:main/x"));
+            // While a is out of the window, b takes its place and its id.
+            panel.Children.Remove(a);
+            var b = new Avalonia.Controls.TextBlock();
+            panel.Children.Add(b);
+            Assert.Equal("r:main/x", registry.Assign(b, "r:main/x"));
+            // a comes back: b keeps the id, and a gets another.
+            panel.Children.Add(a);
+            Assert.Equal("r:main/x", registry.Assign(b, "r:main/x"));
+            Assert.Equal("r:main/y", registry.Assign(a, "r:main/y"));
+            Assert.Same(b, registry.Find("r:main/x"));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Screenshot_is_a_png_of_the_window_or_of_one_control()
     {
         using var h = Open(TestComponents.Root, 400, 300);

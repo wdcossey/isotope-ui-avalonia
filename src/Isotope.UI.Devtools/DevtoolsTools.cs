@@ -173,7 +173,7 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
                     area = NodeJson.WindowRect(node.Visual, top).Intersect(new Rect(top.ClientSize));
                     if (area.Width <= 0 || area.Height <= 0) throw Input.NotInteractable(node, "it has no visible area in the window");
                 }
-                var frame = top.CaptureRenderedFrame() ?? throw DevtoolsException.NotReady("The window has not rendered a frame yet.");
+                using var frame = top.CaptureRenderedFrame() ?? throw DevtoolsException.NotReady("The window has not rendered a frame yet.");
                 return (Png(frame, area, top.ClientSize), new JsonObject
                 {
                     ["windowId"] = windowId,
@@ -270,11 +270,11 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
                 var (walk, node) = session.Resolve(selector, window);
                 var textBox = node.Visual as TextBox ?? node.Visual.GetVisualDescendants().OfType<TextBox>().FirstOrDefault()
                     ?? throw DevtoolsException.NoPattern("Text", $"'{node.Id}' is no text box and has none inside it.");
-                var boxNode = walk.ByVisual[textBox];
+                var boxNode = walk.Of(textBox);
                 if (!textBox.IsEffectivelyVisible) throw Input.NotInteractable(boxNode, "it is hidden");
                 if (!textBox.IsEffectivelyEnabled) throw Input.NotInteractable(boxNode, "it is disabled");
                 if (textBox.IsReadOnly) throw Input.NotInteractable(boxNode, "it is read-only");
-                if (!textBox.Focus(NavigationMethod.Tab)) throw Input.NotInteractable(boxNode, "it can't take focus");
+                if (!textBox.Focus(NavigationMethod.Unspecified)) throw Input.NotInteractable(boxNode, "it can't take focus");
                 if (clear)
                 {
                     Input.Gesture(walk.Window, c => c.SelectAll, new KeyGesture(AvKey.A, KeyModifiers.Control));
@@ -314,7 +314,7 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
                 else
                 {
                     var (walk, node) = session.Resolve(selector, window);
-                    if (node.Visual is not InputElement input || !input.Focus(NavigationMethod.Tab))
+                    if (node.Visual is not InputElement input || !input.Focus(NavigationMethod.Unspecified))
                         throw Input.NotInteractable(node, "it can't take focus");
                     (top, id) = (walk.Window, walk.WindowId);
                 }
@@ -344,7 +344,7 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
             var id = await session.OnUi(() =>
             {
                 var (_, node) = session.Resolve(selector, window);
-                if (node.Visual is not InputElement input || !input.IsEffectivelyEnabled || !input.Focus(NavigationMethod.Tab))
+                if (node.Visual is not InputElement input || !input.IsEffectivelyEnabled || !input.Focus(NavigationMethod.Unspecified))
                     throw Input.NotInteractable(node, "it can't take focus");
                 return node.Id;
             }, ct);
@@ -374,13 +374,15 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
                     ?? node.Visual.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault()
                     ?? node.Visual.GetVisualAncestors().OfType<ScrollViewer>().FirstOrDefault()
                     ?? throw DevtoolsException.NoPattern("Scroll", $"'{node.Id}' is no scroll viewer, and has none inside or around it.");
-                var viewerNode = walk.ByVisual[viewer];
+                var viewerNode = walk.Of(viewer);
                 if (!string.IsNullOrWhiteSpace(to))
                 {
                     var (_, item) = session.Resolve(to, walk.WindowId);
                     if (item.Visual is not Control target) throw Input.NotInteractable(item, "it is no control");
                     target.BringIntoView();
-                    return (viewer, viewerNode.Id, "bringIntoView");
+                    // The offsets of the viewer that scrolled: the target's own, which may be one inside 'selector'.
+                    var own = target.GetVisualAncestors().OfType<ScrollViewer>().FirstOrDefault() ?? viewer;
+                    return (own, walk.Of(own).Id, "bringIntoView");
                 }
                 var max = viewer.ScrollBarMaximum;
                 if (by!.Horizontal is { } h && h != 0 && max.X <= 0) throw NotScrollable(viewerNode, "horizontal");
@@ -425,7 +427,7 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
                 var (walk, node) = session.Resolve(selector, window);
                 var toggle = node.Visual as ToggleButton ?? node.Visual.GetVisualDescendants().OfType<ToggleButton>().FirstOrDefault()
                     ?? throw DevtoolsException.NoPattern("Toggle", $"'{node.Id}' is no toggle button and has none inside it.");
-                var toggleNode = walk.ByVisual[toggle];
+                var toggleNode = walk.Of(toggle);
                 Input.Click(walk.Window, Input.ClickPoint(walk, toggleNode));
                 return (toggle, toggleNode.Id);
             }, ct);
@@ -454,7 +456,7 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
                 bool opened = false;
                 if (items is ComboBox { IsDropDownOpen: false } combo)
                 {
-                    Input.Click(walk.Window, Input.ClickPoint(walk, walk.ByVisual[combo]));
+                    Input.Click(walk.Window, Input.ClickPoint(walk, walk.Of(combo)));
                     opened = true;
                 }
                 return (items, walk.WindowId, opened);
@@ -462,27 +464,41 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
             if (opened) await session.SettleAsync(ct);
             var (container, id) = await session.OnUi(() =>
             {
-                var walk = session.Walk(session.ResolveWindow(windowId));
-                var selector2 = Selector.Parse(itemSelector);
-                var found = selector2.Matches(walk)
-                    .Select(m => (Match: m, Container: ItemContainer(m.Visual, items)))
-                    .Where(x => x.Container is not null)
-                    .GroupBy(x => x.Container, ReferenceEqualityComparer.Instance)
-                    .Select(g => g.First())
-                    .ToList();
-                if (found.Count == 0)
-                    throw new DevtoolsException("unknown-selector", $"'{itemSelector}' matched no item of '{walk.NodeOf(items)?.Id}'.",
-                        new JsonObject { ["selector"] = itemSelector });
-                if (found.Count > 1) throw Selector.Ambiguous(itemSelector, [.. found.Select(f => f.Match)]);
-                var (match, container) = found[0];
-                var containerNode = walk.ByVisual[container!];
-                Input.Click(walk.Window, Input.ClickPoint(walk, match, within: containerNode));
-                return (container!, containerNode.Id);
+                try
+                {
+                    return ClickItem(items, windowId, itemSelector);
+                }
+                catch when (opened && items is ComboBox combo)
+                {
+                    // Leave the window as it was: the drop-down this call opened closes again.
+                    combo.IsDropDownOpen = false;
+                    throw;
+                }
             }, ct);
             await session.SettleAsync(ct);
             var selected = await session.OnUi(() => container is ISelectable s ? s.IsSelected : (bool?)null, ct);
             return new JsonObject { ["ok"] = true, ["via"] = "pointer", ["id"] = id, ["selected"] = selected };
         }, cancellationToken);
+
+    // Clicks the one item of items that itemSelector names, and returns its container.
+    private (Control Container, string Id) ClickItem(ItemsControl items, string windowId, string itemSelector)
+    {
+        var walk = session.Walk(session.ResolveWindow(windowId));
+        var found = Selector.Parse(itemSelector).Matches(walk)
+            .Select(m => (Match: m, Container: ItemContainer(m.Visual, items)))
+            .Where(x => x.Container is not null)
+            .GroupBy(x => x.Container, ReferenceEqualityComparer.Instance)
+            .Select(g => g.First())
+            .ToList();
+        if (found.Count == 0)
+            throw new DevtoolsException("unknown-selector", $"'{itemSelector}' matched no item of '{walk.NodeOf(items)?.Id}'.",
+                new JsonObject { ["selector"] = itemSelector });
+        if (found.Count > 1) throw Selector.Ambiguous(itemSelector, [.. found.Select(f => f.Match)]);
+        var (match, container) = found[0];
+        var containerNode = walk.Of(container!);
+        Input.Click(walk.Window, Input.ClickPoint(walk, match, within: containerNode));
+        return (container!, containerNode.Id);
+    }
 
     [McpServerTool(Name = "waitFor", Title = "Wait for the tree to match", ReadOnly = true, Destructive = false, OpenWorld = false)]
     [Description("Polls the window's tree until a predicate holds or timeoutMs passes (default 5000, at most 600000). The predicate: selector, " +
@@ -506,6 +522,8 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
             var timeout = Math.Clamp(timeoutMs ?? 5000, 0, MaxWaitMs);
             var clock = Stopwatch.StartNew();
             await session.WaitForWindowAsync(ct);
+            // The window, once: one the app opens while this waits doesn't make the call ambiguous.
+            if (selector.Kind != SelectorKind.NodeId) window = await session.OnUi(() => session.ResolveWindow(window).Id, ct);
             while (true)
             {
                 var (ok, observed) = await session.OnUi(() => Evaluate(selector, predicate, regex, window), ct);

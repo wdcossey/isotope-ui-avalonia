@@ -34,13 +34,17 @@ internal sealed class DevtoolsSession(Func<IReadOnlyList<TopLevel>> windows, Fun
     public async Task<T> OnUi<T>(Func<T> read, CancellationToken ct = default)
     {
         if (Dispatcher.UIThread.CheckAccess()) return read();
+        var operation = Dispatcher.UIThread.InvokeAsync(read);
         try
         {
-            return await Dispatcher.UIThread.InvokeAsync(read).GetTask().WaitAsync(UiTimeout, ct);
+            return await operation.GetTask().WaitAsync(UiTimeout, ct);
         }
-        catch (TimeoutException)
+        catch (Exception e) when (e is TimeoutException || (e is OperationCanceledException && ct.IsCancellationRequested))
         {
-            throw new DevtoolsException("timeout", $"The app's UI thread did not answer within {UiTimeout.TotalSeconds:0} s; it may be blocked.");
+            // Not run later: an agent told an action failed must not see it happen when the UI thread frees up.
+            operation.Abort();
+            if (e is OperationCanceledException) throw;
+            throw new DevtoolsException("timeout", $"The app's UI thread did not answer within {UiTimeout.TotalSeconds:0} s; it may be blocked. The call was not run.");
         }
     }
 
