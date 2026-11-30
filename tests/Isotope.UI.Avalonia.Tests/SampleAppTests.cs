@@ -75,6 +75,8 @@ public sealed class SampleAppTests : IDisposable
 
     private static List<string> Texts(Control root) => All<TextBlock>(root).Select(t => t.Text ?? "").ToList();
 
+    private static TextBox TodoBox(Control basics) => All<TextBox>(basics).Single(b => b.PlaceholderText == "What needs doing?");
+
     private static T Labelled<T>(Control root, string label) where T : ContentControl =>
         All<T>(root).FirstOrDefault(c => Equals(c.Content, label)) ?? throw new InvalidOperationException("nothing labelled " + label);
 
@@ -152,7 +154,15 @@ public sealed class SampleAppTests : IDisposable
         Click(Labelled<Button>(page, "Click"));
         Assert.Contains("Clicked 1 times", Texts(page));
 
-        var box = All<TextBox>(page).Single();
+        // #157: the note box takes focus through its ref, and its size is read through it.
+        var note = All<TextBox>(page).Single(b => b.PlaceholderText == "A note");
+        Click(Labelled<Button>(page, "Focus the note"));
+        Assert.True(note.IsFocused);
+        Click(Labelled<Button>(page, "Measure it"));
+        Assert.Contains($"The note is {note.Bounds.Width:F0} × {note.Bounds.Height:F0}", Texts(page));
+        Assert.True(note.Bounds.Width > 0);
+
+        var box = TodoBox(page);
         box.Focus();
         window.KeyTextInput("Water the plants");
         Dispatcher.UIThread.RunJobs();
@@ -189,7 +199,7 @@ public sealed class SampleAppTests : IDisposable
         var basics = Shown(host, "Basics");
         Click(Labelled<Button>(basics, "Click"));
         Click(Labelled<Button>(basics, "Click"));
-        var draft = All<TextBox>(basics).Single();
+        var draft = TodoBox(basics);
         draft.Focus();
         window.KeyTextInput("Not added yet");
         Dispatcher.UIThread.RunJobs();

@@ -4,6 +4,8 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Isotope.UI;
 using Isotope.UI.Core;
+using Isotope.UI.Hooks;
+using Isotope.UI.Input;
 using Isotope.UI.Layout;
 using static Isotope.UI.Factories;
 
@@ -99,11 +101,13 @@ public static class SampleApp
     /// <summary>Puts a tooltip on <paramref name="el"/> when <paramref name="on"/> (read from <see cref="ShowTips"/>).</summary>
     public static T Tip<T>(this T el, bool on, string tip) where T : Element => on ? el.ToolTip(tip) : el;
 
-    /// <summary>The counter and the todo app of the guide ("Writing components"), one above the other.</summary>
+    /// <summary>The counter and the todo app of the guide ("Writing components"), one above the other, with element refs between.</summary>
     public static Element Basics(RenderContext ctx) =>
         FlexColumn(
             TextBlock("Counter"),
             Component(Counter),
+            TextBlock("Refs"),
+            Component(Refs),
             TextBlock("Todo"),
             Component(TodoApp).Provide(Accent, Brushes.LightSteelBlue).Flex(grow: 1))
         with { RowGap = 8, FlexPadding = new Thickness(12) };
@@ -114,6 +118,20 @@ public static class SampleApp
         return VStack(
             TextBlock($"Clicked {count} times"),
             Button("Click", () => setCount(count + 1)));
+    }
+
+    /// <summary>Element refs (#157): one button focuses the note box through its ref, another reads its size.</summary>
+    public static Element Refs(RenderContext ctx)
+    {
+        var box = ctx.UseElementRef<TextBox>();
+        var (note, setNote) = ctx.UseState("");
+        var (size, setSize) = ctx.UseState("");
+        return VStack(8,
+            TextBox(note, setNote, placeholderText: "A note").Ref(box),
+            Row(
+                Button("Focus the note", () => FocusManager.Focus(box)),
+                Button("Measure it", () => setSize(box.Current is { } c ? $"The note is {c.Bounds.Width:F0} × {c.Bounds.Height:F0}" : "")),
+                TextBlock(size)));
     }
 
     public sealed record Todo(int Id, string Title, bool Done);

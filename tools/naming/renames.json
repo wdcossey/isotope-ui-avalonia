@@ -245,6 +245,12 @@
     {"reactor": "LiveRegion", "avalonia": "LiveSetting", "status": "applied", "note": "Avalonia's AutomationProperties.LiveSetting, polite by default as Reactor's LiveRegion (#115)."},
     {"reactor": "AccessibilityHidden", "avalonia": "AccessibilityHidden", "status": "kept", "note": "No Avalonia counterpart by name: Reactor's shortcut for AccessibilityView(AccessibilityView.Raw), Avalonia's AutomationProperties.AccessibilityView (#115)."},
     {"reactor": "AccentButton", "avalonia": "AccentButton", "target": "ButtonElement", "status": "kept", "note": "No Avalonia counterpart by name: Reactor applies WinUI's AccentButtonStyle; this adds the Fluent theme's accent style class, in the Fluent theme's own shade of the accent (#115), or with AccentButtonLook.Brushes the accent brushes set on the button, for any theme: WinUI's accent fill, Reactor's look (#119)."}
+,
+    {"reactor": "Ref", "avalonia": "Ref", "status": "kept", "note": "No Avalonia counterpart: a Reactor element ref (#157). The reconciler writes the element's Control into the ElementRef while it is mounted."},
+    {"reactor": "OnMount", "avalonia": "OnMount", "status": "kept", "note": "No Avalonia counterpart: Reactor's mount callback (#157), once per mounted control, with Avalonia's Control (Avalonia's Loaded event fires on every attach to a window instead)."},
+    {"reactor": "OnMountAdd", "avalonia": "OnMountAdd", "status": "kept", "note": "No Avalonia counterpart: Reactor's OnMount after the element's own mount callback (#157)."},
+    {"reactor": "OnUnmount", "avalonia": "OnUnmount", "status": "kept", "note": "No Avalonia counterpart: Reactor's unmount callback (#157), once when the control leaves the tree, with Avalonia's Control (Avalonia's Unloaded event fires on every detach from a window instead)."},
+    {"reactor": "OnUnmountAdd", "avalonia": "OnUnmountAdd", "status": "kept", "note": "No Avalonia counterpart: Reactor's OnUnmount after the element's own unmount callback (#157)."}
   ],
   "types": [
     {"reactor": "GridDefinition", "avalonia": null, "status": "applied", "note": "Removed with GridElement.Definition: pass the GridSize[] columns and rows to GridElement or Grid(...); strings become tracks through GridSize.Parse (Array.ConvertAll(columns, GridSize.Parse))."},
@@ -287,6 +293,10 @@
     {"reactor": "FontIconData", "avalonia": "FontIconData", "status": "kept", "note": "No Avalonia counterpart: Avalonia's core has no glyph icon. A FontIconData shows as a TextBlock in its font (#91)."},
     {"reactor": "BitmapIconData", "avalonia": "BitmapIconData", "status": "kept", "note": "No Avalonia counterpart: Avalonia's core has no BitmapIcon. Isotope draws the bitmap, or its shape in the foreground, itself (#91)."},
     {"reactor": "ImageIconData", "avalonia": "ImageIconData", "status": "kept", "note": "Avalonia's core has no ImageIcon: an ImageIconData shows as an Image, and ImageData wouldn't say it is an icon's (#91)."}
+,
+    {"reactor": "ElementRef", "avalonia": "ElementRef", "status": "kept", "note": "No Avalonia counterpart: Reactor's ref to a mounted control (#157), which holds an Avalonia Control; ElementRef<T> holds a T : Control."},
+    {"reactor": "TypedElementRef", "avalonia": "TypedElementRef", "status": "kept", "note": "No Avalonia counterpart: Reactor's factory of typed element refs (#157)."},
+    {"reactor": "FocusManager", "avalonia": "FocusManager", "status": "kept", "note": "Reactor's focus through an element ref (#157), in Isotope.UI.Input; not Avalonia's Avalonia.Input.FocusManager, a window's focus state. It takes Avalonia's NavigationMethod for WinUI's FocusState: Programmatic is Unspecified, Keyboard is Tab, Pointer is Pointer."}
   ],
   "factories": [
     {"reactor": "TabView", "avalonia": "TabControl", "status": "applied", "note": "Avalonia's TabControl (#46)."},

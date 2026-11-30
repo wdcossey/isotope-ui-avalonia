@@ -1,5 +1,8 @@
+using Avalonia.Controls;
 using Isotope.UI;
 using Isotope.UI.Core;
+using Isotope.UI.Hooks;
+using Isotope.UI.Input;
 using static Isotope.UI.Factories;
 
 namespace Isotope.UI.Avalonia.Tests;
@@ -89,5 +92,30 @@ internal static class GuideExamples
     public static Element Greeters(RenderContext ctx) => VStack(
         Component(Greeter),
         Component(Greeter).Provide(Greeting, "Bonjour"));
+    #endregion
+
+    #region use-element-ref
+    public static Element SearchBox(RenderContext ctx)
+    {
+        var box = ctx.UseElementRef<TextBox>(); // the same ref on every render
+        var (query, setQuery) = ctx.UseState("");
+        var (width, setWidth) = ctx.UseState("");
+        return VStack(
+            TextBox(query, setQuery, placeholderText: "Search").Ref(box),
+            HStack(
+                Button("Focus", () => FocusManager.Focus(box)),
+                Button("Measure", () => setWidth($"{box.Current?.Bounds.Width:F0} wide"))),
+            TextBlock(width));
+    }
+    #endregion
+
+    #region on-mount
+    public static Element NameField(RenderContext ctx, Action<string> log)
+    {
+        var (name, setName) = ctx.UseState("Untitled");
+        return TextBox(name, setName)
+            .OnMount(c => ((TextBox)c).SelectAll())      // once, when the text box is created
+            .OnUnmount(_ => log($"closed with {name}")); // once, when it goes: the latest render's
+    }
     #endregion
 }

@@ -1,6 +1,7 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/UseElementFocus.cs, last changed upstream in 5d4e81b5d7b2; transforms: winui-usings, dispatcher-queue, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/UseElementFocus.cs, last changed upstream in 5d4e81b5d7b2; transforms: winui-usings, dispatcher-queue, focus-state-using, focus-state-programmatic, focus-state-type, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 using Isotope.UI.Input;
+using Avalonia.Input;
 
 
 namespace Isotope.UI.Hooks;
@@ -26,7 +27,7 @@ public static class UseElementFocusExtensions
     /// return TextBox(value, setValue).Ref(inputRef);
     /// </example>
     public static (ElementRef Ref, Action RequestFocus) UseElementFocus(this RenderContext ctx,
-        FocusState state = FocusState.Programmatic)
+        NavigationMethod state = NavigationMethod.Unspecified)
     {
         var (elRef, _) = ctx.UseState(new ElementRef());
         // Capture the UI dispatcher at render time — RequestFocus may be called from a
@@ -51,13 +52,13 @@ public static class UseElementFocusExtensions
     }
 
     /// <summary>
-    /// Component-extension overload of <see cref="UseElementFocus(RenderContext, FocusState)"/>.
+    /// Component-extension overload of <see cref="UseElementFocus(RenderContext, NavigationMethod)"/>.
     /// Equivalent to calling the <see cref="RenderContext"/>-extension form against
     /// <c>component.Context</c>; see that overload for the full contract.
     /// </summary>
     /// <param name="component">The component whose render context owns the hook slot.</param>
     /// <param name="state">The focus state used by the imperative request.</param>
     public static (ElementRef Ref, Action RequestFocus) UseElementFocus(this Component component,
-        FocusState state = FocusState.Programmatic)
+        NavigationMethod state = NavigationMethod.Unspecified)
         => component.Context.UseElementFocus(state);
 }

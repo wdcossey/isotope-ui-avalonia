@@ -343,6 +343,9 @@ public partial record ElementModifiers
         LandmarkType = other.LandmarkType ?? LandmarkType,
         LiveSetting = other.LiveSetting ?? LiveSetting,
         AccessibilityView = other.AccessibilityView ?? AccessibilityView,
+        Ref = other.Ref ?? Ref,
+        OnMountAction = other.OnMountAction ?? OnMountAction,
+        OnUnmountAction = other.OnUnmountAction ?? OnUnmountAction,
     };
 }
 

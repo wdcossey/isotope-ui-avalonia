@@ -246,7 +246,7 @@ public sealed partial class Reconciler
     internal static bool KeyframesRebuiltOnSkip(Element oldEl, Element newEl) => false;
 
     /// <summary>Whether a skipped child's source stamp changed, so its mounted element must be refreshed.</summary>
-    internal static bool CallSiteChangedOnSkip(Element oldEl, Element newEl) => !Equals(oldEl.CallSite, newEl.CallSite);
+    internal static bool CallSiteChangedOnSkip(Element oldEl, Element newEl) => oldEl.CallSite != newEl.CallSite;
 
     /// <summary>
     /// Refreshes a skipped child's mounted element, so event handlers dispatch through the current render's
@@ -378,6 +378,14 @@ public sealed partial class Reconciler
 
         /// <summary>A lazy stack's rows, mounted as their containers are realised (#121).</summary>
         internal LazyStackState? LazyStack;
+
+        /// <summary>The ref the element's <c>.Ref(...)</c> pointed at this control (#157), cleared when it unmounts.</summary>
+        internal Isotope.UI.Input.ElementRef? Ref;
+
+        /// <summary>The element's latest <c>.OnUnmount(...)</c> (#157), and the reconciler that recorded it.</summary>
+        internal Action<UIElement>? UnmountAction;
+
+        internal object? UnmountActionOwner;
     }
 
     internal sealed class ReactorAttached : AvaloniaObject
@@ -452,6 +460,8 @@ public sealed partial class Reconciler
                     ApplyRichToolTip(control, null, element, null, modifiers, requestRerender);
                     ApplyCommandBarFlyout(control, replacedFlyout, modifiers?.CommandBarFlyout, requestRerender);
                     ApplyEnabled(control, element, modifiers);
+                    // #157: the ref, then .OnMount, last (Reconciler.Lifecycle.cs).
+                    ApplyLifecycleModifiers(control, null, modifiers, mounting: true);
                 }
                 catch
                 {
@@ -540,6 +550,12 @@ public sealed partial class Reconciler
                             ApplyRichToolTip(updated, null, newInner, null, newModifiers, requestRerender);
                             ApplyCommandBarFlyout(updated, oldModifiers?.CommandBarFlyout, newModifiers?.CommandBarFlyout, requestRerender);
                             ApplyEnabled(updated, newInner, newModifiers);
+                            // #157: the handler mounted the new control through Mount, which wrote the element's own ref and
+                            // ran its own .OnMount: a wrapper's (a ModifiedElement's) is written here, and only a mount action
+                            // Mount didn't run is run. The caller unmounts the old control, which keeps the ref only while
+                            // it still holds the old control.
+                            ApplyLifecycleModifiers(updated, null, newModifiers,
+                                mounting: !ReferenceEquals(newModifiers?.OnMountAction, newInner.Modifiers?.OnMountAction));
                             // A chrome border records the element as a mounted control does (the handler tagged the panel).
                             if (updated is PanelChrome) GetOrCreateReactorState(updated).Element = newInner;
                             return updated;
@@ -551,6 +567,7 @@ public sealed partial class Reconciler
             ApplyRichToolTip(control, oldInner, newInner, oldModifiers, newModifiers, requestRerender);
             ApplyCommandBarFlyout(control, oldModifiers?.CommandBarFlyout, newModifiers?.CommandBarFlyout, requestRerender);
             ApplyEnabled(control, newInner, newModifiers);
+            ApplyLifecycleModifiers(control, oldModifiers, newModifiers, mounting: false); // #157
             GetOrCreateReactorState(control).Element = newInner;
             return null;
         }
@@ -1042,6 +1059,8 @@ public sealed partial class Reconciler
         if (SkipOrTrackIsolatedTeardown(control)) return;
         CountPerfChanges();
         _exitingControls?.Remove(control);
+        // #157: its ref is cleared and its .OnUnmount runs before its component's cleanups and its children, as upstream's.
+        ReleaseLifecycleModifiers(control);
         _errorBoundaryNodes.Remove(control);
         if (_componentNodes.Remove(control, out var node))
         {

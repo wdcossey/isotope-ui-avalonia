@@ -128,4 +128,45 @@ public class GuideExampleTests
         var host = new TestHost(() => Component(GuideExamples.Greeters));
         Assert.Equal(["Hello, world", "Bonjour, world"], host.Texts());
     }
+
+    [AvaloniaFact]
+    public void UseElementRef_search_box_focuses_and_measures_its_text_box()
+    {
+        var host = new TestHost(() => Component(GuideExamples.SearchBox));
+        var window = new Window { Width = 400, Height = 300, Content = host.Root };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            var box = host.All<TextBox>().Single();
+            var buttons = host.All<Button>();
+
+            TestHost.Click(buttons[0]);
+            Assert.True(box.IsFocused);
+
+            TestHost.Click(buttons[1]);
+            host.Flush();
+            Assert.Equal($"{box.Bounds.Width:F0} wide", host.Texts().Last());
+            Assert.True(box.Bounds.Width > 0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void OnMount_selects_the_name_and_OnUnmount_logs_the_latest()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Component(ctx => GuideExamples.NameField(ctx, log.Add)));
+        var box = host.All<TextBox>().Single();
+        Assert.Equal("Untitled", box.SelectedText);
+
+        box.Text = "Draft"; // as typing does
+        Dispatcher.UIThread.RunJobs(); // Avalonia raises TextChanged after the write
+        host.Flush();
+        host.Unmount();
+        Assert.Equal(["closed with Draft"], log);
+    }
 }

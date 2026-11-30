@@ -37,7 +37,8 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
 
 - **Hooks:** `UseState`, `UseReducer`, `UseEffect`, `UseMemo`, `UseCallback`, `UseRef`, `UseContext`, and async data
   (`UseResource`, `UseMutation`, `UseInfiniteResource`). They come from Reactor's own engine, vendored unchanged or
-  through deterministic transforms, so their semantics and fixes track upstream.
+  through deterministic transforms, so their semantics and fixes track upstream. Element refs and mount callbacks reach
+  the real control when that is needed (`.Ref`, `UseElementRef`, `.OnMount`, `.OnUnmount`, `FocusManager.Focus`).
 - **Platform hooks**, with Reactor's names, written for Avalonia: theme and colour scheme, high contrast, windows,
   displays and DPI ([guide](docs/guide/platform-hooks.md)), Reactor's theme tokens (`Theme.*`, [guide](docs/guide/theme-tokens.md)), and its named text styles (`Title`, `Body`,
   `Caption`…, [guide](docs/guide/text-styles.md)).
@@ -62,7 +63,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   app runs headless and is an MCP server over its own stdio. An agent reads its element tree with bounds, takes
   screenshots, reads component state, and clicks, types and presses keys through Avalonia's own input
   ([guide](docs/guide/devtools.md)).
-- **Tests:** 1,571 headless library tests, 623 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
+- **Tests:** 1,613 headless library tests, 634 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
 
 Not there yet: more controls (grid views, flip views…), tracked from what the migration tool finds missing in
 upstream's samples (#35); animation; and published packages (they build and are checked on every push;
@@ -142,7 +143,7 @@ Besides the .NET SDK and git: Node.js 20 or later for `tools/`.
 git clone https://github.com/microsoft/microsoft-ui-reactor upstream
 git -C upstream checkout "$(sed -n 's/^baseline=\([0-9a-f]*\).*/\1/p' UPSTREAM.lock)"
 
-dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (1571 tests on each of net9.0, net10.0, net11.0; no upstream/)
+dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (1613 tests on each of net9.0, net10.0, net11.0; no upstream/)
 dotnet test tests/Isotope.UI.Migration.Tests             # the migration analyzer (91 tests)
 dotnet test tests/Isotope.UI.Mcp.Tests                   # the MCP server (68 tests)
 dotnet test tests/Isotope.UI.Devtools.Tests              # the devtools (28 tests on each of net9.0, net10.0, net11.0)

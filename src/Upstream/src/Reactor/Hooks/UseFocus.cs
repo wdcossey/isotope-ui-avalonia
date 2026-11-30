@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/UseFocus.cs, last changed upstream in b824003026c5; transforms: winui-usings, routed-event-handler, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/UseFocus.cs, last changed upstream in b824003026c5; transforms: winui-usings, routed-event-handler, focus-state-programmatic, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 
 
@@ -48,7 +48,7 @@ public sealed class FocusManager
     public void FocusField(string fieldName)
     {
         if (_controls.TryGetValue(fieldName, out var control))
-            control.Focus(FocusState.Programmatic);
+            control.Focus(NavigationMethod.Unspecified);
     }
 
     /// <summary>
@@ -225,7 +225,7 @@ public static class FocusExtensions
     {
         if (control.IsLoaded)
         {
-            control.Focus(FocusState.Programmatic);
+            control.Focus(NavigationMethod.Unspecified);
             return;
         }
 
@@ -233,7 +233,7 @@ public static class FocusExtensions
         handler = (_, _) =>
         {
             if (handler is not null) control.Loaded -= handler;
-            control.Focus(FocusState.Programmatic);
+            control.Focus(NavigationMethod.Unspecified);
         };
         control.Loaded += handler;
     }

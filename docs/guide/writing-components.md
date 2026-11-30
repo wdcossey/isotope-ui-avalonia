@@ -793,6 +793,50 @@ public static Element Greeters(RenderContext ctx) => VStack(
     Component(Greeter).Provide(Greeting, "Bonjour"));
 ```
 
+### UseElementRef
+
+A ref to the control an element mounts as, for what the elements don't cover: focusing a text box, reading a control's
+size. `.Ref(ref)` attaches it to an element; the ref holds the control while it is mounted, moves to a control that
+replaces it, and is null before and after. `FocusManager.Focus(ref)` (in `Isotope.UI.Input`, with `Isotope.UI.Hooks` for
+the hooks) focuses it, and takes Avalonia's `NavigationMethod` where Reactor's took WinUI's `FocusState`. Avalonia has a
+`FocusManager` too, in `Avalonia.Input`: a file that imports both writes `Isotope.UI.Input.FocusManager`.
+
+<!-- snippet: use-element-ref -->
+```csharp
+public static Element SearchBox(RenderContext ctx)
+{
+    var box = ctx.UseElementRef<TextBox>(); // the same ref on every render
+    var (query, setQuery) = ctx.UseState("");
+    var (width, setWidth) = ctx.UseState("");
+    return VStack(
+        TextBox(query, setQuery, placeholderText: "Search").Ref(box),
+        HStack(
+            Button("Focus", () => FocusManager.Focus(box)),
+            Button("Measure", () => setWidth($"{box.Current?.Bounds.Width:F0} wide"))),
+        TextBlock(width));
+}
+```
+
+A component's effects run after its render and before what it rendered mounts, as Reactor's do, so on the first render an
+effect sees the ref still null. To focus a control as it appears, use `ctx.UseElementFocus()`: it returns a ref and a
+`RequestFocus` that focuses it once the render is applied, and an effect may call it.
+
+`.OnMount(action)` runs once with the control when it mounts, after its children and before it is put in its parent, so
+it isn't in a window yet (no focus, no size there); `.OnUnmount(action)` runs once when it goes (removed, replaced by
+another kind of control, or its host disposed), before its children, with the latest render's delegate. Neither runs
+when a keyed list moves the control.
+
+<!-- snippet: on-mount -->
+```csharp
+public static Element NameField(RenderContext ctx, Action<string> log)
+{
+    var (name, setName) = ctx.UseState("Untitled");
+    return TextBox(name, setName)
+        .OnMount(c => ((TextBox)c).SelectAll())      // once, when the text box is created
+        .OnUnmount(_ => log($"closed with {name}")); // once, when it goes: the latest render's
+}
+```
+
 ### Platform hooks
 
 The theme, the window and the displays, with Reactor's names: `UseColorScheme`, `UseIsDarkTheme`, `UseHighContrast`,
