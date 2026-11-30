@@ -85,7 +85,7 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `Component<T>()`, `Component<T, TProps>(props)` | `ComponentElement` | a `Component` class |
 | `Memo(render, dependencies...)` | `MemoElement` | a function component that re-renders only when a dependency changes |
 | `Group(...)`, `Empty()` | `GroupElement`, `EmptyElement` | none (a fragment; nothing) |
-| `When(condition, then)`, `If(condition, then, otherwise)`, `Expr(render)`, `ForEach(items, render)` | the element they choose, `EmptyElement` or a `GroupElement` | none (helpers: `ForEach` keys each element from an `IReactorKeyed` item) |
+| `When(condition, then)`, `If(condition, then, otherwise)`, `Expr(render)`, `ForEach(items, render)` | the element they choose, `EmptyElement` or a `GroupElement` | none (helpers: `ForEach` keys each element from an `IIsotopeKeyed` item) |
 | `ErrorBoundary(child, fallback)` | `ErrorBoundaryElement` | a `Border` holding the child, or the fallback when the child throws ([Error boundaries](error-boundaries.md)) |
 
 A control library can add its own controls to this vocabulary, with factories and elements of the same kind in its own
@@ -277,7 +277,7 @@ List boxes take strings, elements or data items. `ListBox(items, selectedIndex, 
 `ListBox(TextBlock("Apples"), TextBlock("Pears"))` lists elements, reconciled as a panel's children are (by key, else by
 position, updated in place, and a keyed one moved with its control and a component's state); and
 `ListBox(items, keySelector, itemTemplate)` builds an element per data item, keyed by the selector (items that are
-`IReactorKeyed` can leave it out). `SelectedIndex` and `OnSelectedIndexChanged` are the controlled selection, as on the
+`IIsotopeKeyed` can leave it out). `SelectedIndex` and `OnSelectedIndexChanged` are the controlled selection, as on the
 other selecting controls; `.SelectionMode(...)` takes Avalonia's flags (`Multiple`: Ctrl and Shift add to the
 selection, `Multiple | Toggle`: each tap selects or deselects), and `OnSelectionChanged` then receives every selected
 index, or every selected item on a typed list. `OnItemClick` is called with the index or item the user taps or presses

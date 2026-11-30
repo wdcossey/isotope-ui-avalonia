@@ -14,7 +14,7 @@ namespace Isotope.UI.Core;
 // place across renders, so a child component keeps its state.
 
 /// <summary>A single child with a background, border and rounded corners, as an Avalonia <see cref="Avalonia.Controls.Border"/>.</summary>
-[GenerateReactorDescriptor(typeof(Border), ClearValueOnUnset = true)]
+[GenerateIsotopeDescriptor(typeof(Border), ClearValueOnUnset = true)]
 [WrapContent("Child")]
 [WrapManual("Background")]
 [WrapManual("CornerRadius")]
@@ -57,7 +57,7 @@ public partial record BorderElement(Element? Child) : Element
 /// A scrollable view of one child, as an Avalonia <see cref="Avalonia.Controls.ScrollViewer"/>. Both scroll bars default
 /// to <see cref="ScrollBarVisibility.Auto"/>, as upstream's do (Avalonia's own horizontal default is Disabled).
 /// </summary>
-[GenerateReactorDescriptor(typeof(ScrollViewer))]
+[GenerateIsotopeDescriptor(typeof(ScrollViewer))]
 public partial record ScrollViewerElement(Element Content) : Element
 {
     public ScrollBarVisibility HorizontalScrollBarVisibility { get; init; } = ScrollBarVisibility.Auto;
@@ -72,7 +72,7 @@ public partial record ScrollViewerElement(Element Content) : Element
 /// place across renders. <see cref="IsExpanded"/> defaults to <see cref="Optional{T}.Unset"/>, so the control owns its
 /// state until one is given.
 /// </summary>
-[GenerateReactorDescriptor(typeof(Expander))]
+[GenerateIsotopeDescriptor(typeof(Expander))]
 [WrapManual("Content")]
 [WrapManual("Header")]
 [WrapManual("IsExpanded")]
@@ -144,7 +144,7 @@ public partial record ExpanderElement(
 /// Children laid out left to right (or top to bottom) and wrapped onto new lines, as an Avalonia
 /// <see cref="Avalonia.Controls.WrapPanel"/>. Avalonia-only (upstream has no WrapPanel), so Avalonia's member names.
 /// </summary>
-[GenerateReactorDescriptor(typeof(WrapPanel))]
+[GenerateIsotopeDescriptor(typeof(WrapPanel))]
 public partial record WrapPanelElement(Element[] Children) : Element
 {
     private readonly Element[] _children = Reconciler.Flatten(Children);

@@ -9,12 +9,12 @@ namespace Isotope.UI.Core;
 
 // The element records for the first Avalonia controls (#12). Hand-written for now; their descriptors are generated
 // by upstream's wrappers generator, built for Avalonia (src/Isotope.UI.Avalonia.Generators), from
-// [GenerateReactorDescriptor]: each member maps to the Avalonia control's property of the same name, and [WrapManual]
+// [GenerateIsotopeDescriptor]: each member maps to the Avalonia control's property of the same name, and [WrapManual]
 // members are written in Customize. These records mirror upstream's, with Avalonia's member names (#31: a property or
 // event of the control, On{Event} or On{Property}Changed; tools/naming/renames.json maps Reactor's) and value types.
 
 /// <summary>Text, as an Avalonia <see cref="Avalonia.Controls.TextBlock"/>.</summary>
-[GenerateReactorDescriptor(typeof(TextBlock), ClearValueOnUnset = true)]
+[GenerateIsotopeDescriptor(typeof(TextBlock), ClearValueOnUnset = true)]
 public partial record TextBlockElement(string Text) : Element
 {
     internal Action<TextBlock>[] Setters { get; init; } = [];
@@ -24,7 +24,7 @@ public partial record TextBlockElement(string Text) : Element
 /// A push button, as an Avalonia <see cref="Avalonia.Controls.Button"/>. Its <see cref="Content"/> is a string or any
 /// element (#26), as Avalonia's <c>Content</c>.
 /// </summary>
-[GenerateReactorDescriptor(typeof(Button))]
+[GenerateIsotopeDescriptor(typeof(Button))]
 [WrapManual("Content")]
 [WrapManual("IsEnabled")]
 [WrapManual("Command")]
@@ -66,7 +66,7 @@ public partial record ButtonElement(object? Content, Action? OnClick = null) : E
 }
 
 /// <summary>Children stacked in one direction, as an Avalonia <see cref="Avalonia.Controls.StackPanel"/>.</summary>
-[GenerateReactorDescriptor(typeof(StackPanel))]
+[GenerateIsotopeDescriptor(typeof(StackPanel))]
 public partial record StackPanelElement(Orientation Orientation, Element[] Children) : Element
 {
     private readonly Element[] _children = Reconciler.Flatten(Children);
@@ -91,7 +91,7 @@ public partial record StackPanelElement(Orientation Orientation, Element[] Child
 /// A text box, as an Avalonia <see cref="Avalonia.Controls.TextBox"/>. <see cref="Text"/> defaults to
 /// <see cref="Optional{T}.Unset"/>, so the text the user types is kept unless a value is given.
 /// </summary>
-[GenerateReactorDescriptor(typeof(TextBox), ClearValueOnUnset = true, Exclude = new[] { "TextChanged" })]
+[GenerateIsotopeDescriptor(typeof(TextBox), ClearValueOnUnset = true, Exclude = new[] { "TextChanged" })]
 [WrapManual("Text")]
 [WrapManual("AcceptsReturn")]
 [WrapManual("TextWrapping")]
@@ -160,7 +160,7 @@ public partial record TextBoxElement(
 /// A slider, as an Avalonia <see cref="Avalonia.Controls.Slider"/>. <see cref="Value"/> defaults to
 /// <see cref="Optional{T}.Unset"/>, so the control owns its value until one is given.
 /// </summary>
-[GenerateReactorDescriptor(typeof(Slider))]
+[GenerateIsotopeDescriptor(typeof(Slider))]
 [WrapManual("Minimum")]
 [WrapManual("Maximum")]
 public partial record SliderElement(

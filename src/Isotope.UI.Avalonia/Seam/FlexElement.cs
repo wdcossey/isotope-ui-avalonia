@@ -10,7 +10,7 @@ namespace Isotope.UI.Core
     /// <c>FlexElement</c>, with its panel's member names (upstream's, since the panel is a port of upstream's); the
     /// per-child flex data is attached with <see cref="FlexExtensions.Flex{T}"/>.
     /// </summary>
-    [GenerateReactorDescriptor(typeof(FlexPanel))]
+    [GenerateIsotopeDescriptor(typeof(FlexPanel))]
     [WrapPanelChildren(PerChild = "ApplyFlexChildAttached")]
     [WrapManual("FlexPadding")]
     public partial record FlexElement(Element[] Children) : Element

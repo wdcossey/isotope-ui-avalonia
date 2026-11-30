@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapConvertAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapConvertAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -8,24 +8,24 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Isotope.UI.Wrappers.Generator;
 
 /// <summary>
-/// REACTORGEN008 — errors when a <c>[WrapConvert("Property")]</c> names a property
+/// ISOTOPEGEN008 — errors when a <c>[WrapConvert("Property")]</c> names a property
 /// that is not a public settable property of the wrapped control, or whose type
 /// has no unambiguous public single-argument constructor (so the ergonomic scalar
 /// element value cannot be converted into it via <c>new Struct(v)</c>). Recognized
-/// for both <c>[GenerateReactorWrapper]</c> and <c>[GenerateReactorDescriptor]</c>.
+/// for both <c>[GenerateIsotopeWrapper]</c> and <c>[GenerateIsotopeDescriptor]</c>.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class WrapConvertAnalyzer : DiagnosticAnalyzer
 {
-    private const string GenAttrFqn = "Isotope.UI.Wrappers.GenerateReactorWrapperAttribute";
-    private const string DescAttrFqn = "Isotope.UI.Wrappers.GenerateReactorDescriptorAttribute";
+    private const string GenAttrFqn = "Isotope.UI.Wrappers.GenerateIsotopeWrapperAttribute";
+    private const string DescAttrFqn = "Isotope.UI.Wrappers.GenerateIsotopeDescriptorAttribute";
     private const string ConvertAttrFqn = "Isotope.UI.Wrappers.WrapConvertAttribute";
 
     private static readonly DiagnosticDescriptor InvalidConvert = new(
-        id: "REACTORGEN008",
+        id: "ISOTOPEGEN008",
         title: "Invalid WrapConvert property",
         messageFormat: "WrapConvert property '{0}' must be a public settable property of control '{1}' whose type has a public single-argument constructor",
-        category: "Reactor.Wrappers",
+        category: "Isotope.Wrappers",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 

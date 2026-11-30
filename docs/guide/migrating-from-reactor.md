@@ -12,7 +12,13 @@ What it changes:
   `ReactorApp.Run<App>(...)` is `IsotopeApp.Run<App>(...)`), `ReactorHostControl` is `IsotopeHostControl`, and
   `ReactorWindow`, `ReactorDiagnostics`, `ReactorBinding`, `ReactorHostKind`, `ReactorHostInfo`, `ReactorSourceMap`,
   `ReactorSourceTransparentAttribute` and `ReactorStaticInfoBuilder` take `Isotope` in place of `Reactor` too. Their
-  members keep Reactor's names. Isotope doesn't compile the source map's types yet (#155).
+  members keep Reactor's names. Isotope doesn't compile the source map's types yet (#155). The keyed interface and
+  the wrappers generator's attributes take Isotope's prefix too (#167): `IReactorKeyed` is `IIsotopeKeyed`, and
+  `[GenerateReactorDescriptor(...)]` and `[GenerateReactorWrapper(...)]` are `[GenerateIsotopeDescriptor(...)]` and
+  `[GenerateIsotopeWrapper(...)]`.
+  - The generator's diagnostic IDs change prefix and keep their number: `REACTORGEN009` is `ISOTOPEGEN009`.
+    The tool doesn't rewrite IDs: change them by hand where you suppress or configure one
+    (`#pragma warning`, `[SuppressMessage]`, `NoWarn`, `.editorconfig`).
 - WinUI usings become the Avalonia namespaces the file needs.
 - WinUI types become Avalonia's: `Thickness`, `HorizontalAlignment`, `Colors`, `FontWeights` (Avalonia's
   `FontWeight`), `VirtualKey` (`Key`, with `Number1` as `D1`)…

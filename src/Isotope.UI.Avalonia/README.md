@@ -29,7 +29,7 @@ With `using Isotope.UI.Core;` and `using static Isotope.UI.Factories;`. Host a c
 - **Hooks:** `UseState`, `UseReducer`, `UseEffect`, `UseMemo`, `UseCallback`, `UseRef`, `UseContext`, async data
   (`UseResource`, `UseMutation`, `UseInfiniteResource`), and platform hooks (theme, windows, displays).
 - **Controls** with Avalonia's member names, keyed lists, function and class components, and error boundaries.
-- **The wrappers generator**, as an analyzer: mark your own `partial record` with `[GenerateReactorDescriptor(typeof(SomeControl))]`
+- **The wrappers generator**, as an analyzer: mark your own `partial record` with `[GenerateIsotopeDescriptor(typeof(SomeControl))]`
   (namespace `Isotope.UI.Wrappers`) and it is wired to that Avalonia control like the built-in ones.
 
 Targets `net9.0`, `net10.0` and `net11.0`. On `net9.0`, C# 14 binds `array.Reverse()` to the span overload, which

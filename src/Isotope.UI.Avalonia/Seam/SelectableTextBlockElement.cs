@@ -14,7 +14,7 @@ namespace Isotope.UI.Core;
 /// Upstream's members that WinUI's RichTextBlock has and Avalonia's SelectableTextBlock lacks (<c>IsTextSelectionEnabled</c>:
 /// it is always selectable; <c>TextIndent</c>, <c>LineStackingStrategy</c>, <c>OpticalMarginAlignment</c>, …) are not here.
 /// </remarks>
-[GenerateReactorDescriptor(typeof(SelectableTextBlock), ClearValueOnUnset = true)]
+[GenerateIsotopeDescriptor(typeof(SelectableTextBlock), ClearValueOnUnset = true)]
 [WrapManual("Text")]
 [WrapManual("Inlines")]
 [WrapManual("Paragraphs")]

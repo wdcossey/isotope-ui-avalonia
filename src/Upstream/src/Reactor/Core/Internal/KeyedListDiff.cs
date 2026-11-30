@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Internal/KeyedListDiff.cs, last changed upstream in ad0ab15f2795; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Internal/KeyedListDiff.cs, last changed upstream in ad0ab15f2795; transforms: type-names-isotope, keyed-name-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Buffers;
 using Microsoft.Extensions.Logging;
 
@@ -673,7 +673,7 @@ internal static class KeyedListDiff
                 "Reactor: invalid list key — {Reason}. Context: {Context}. Component: {Component}. At: {CallSite}. " +
                 "Keys must be non-null and unique: a null-keyed item is matched by position, and a list with " +
                 "duplicate keys is rebuilt in full whenever it changes, so row state can move between items. " +
-                "Check the KeySelector / IReactorKeyed.Key. See spec 042 §4.3.",
+                "Check the KeySelector / IIsotopeKeyed.Key. See spec 042 §4.3.",
                 reason,
                 diagnosticContext ?? "<unknown>",
                 attribution.ComponentName ?? "<unknown>",
@@ -684,7 +684,7 @@ internal static class KeyedListDiff
         logger.LogWarning(
             "Reactor: keyed-list diff bailed out — {Reason}. Context: {Context}. Component: {Component}. At: {CallSite}. " +
             "The list will be re-realized from scratch this render (animations degraded). " +
-            "Check the KeySelector / IReactorKeyed.Key for stability and uniqueness. " +
+            "Check the KeySelector / IIsotopeKeyed.Key for stability and uniqueness. " +
             "See spec 042 §4.3.",
             reason,
             diagnosticContext ?? "<unknown>",

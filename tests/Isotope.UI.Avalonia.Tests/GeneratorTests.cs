@@ -16,7 +16,7 @@ public class GeneratorTests
         using Isotope.UI.Core;
         using Isotope.UI.Wrappers;
         namespace Probe;
-        [GenerateReactorDescriptor(typeof(Avalonia.Controls.TextBox))]
+        [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.TextBox))]
         public partial record ProbeTextBoxElement(string? PlaceholderText = null) : Element
         {
             MEMBERS
@@ -59,7 +59,7 @@ public class GeneratorTests
         // Header and IsSpellCheckEnabled are WinUI TextBox members Avalonia's TextBox doesn't have.
         var (diagnostics, generated) = Run("public string? Header { get; init; } public bool? IsSpellCheckEnabled { get; init; }");
 
-        var missing = Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN001");
+        var missing = Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN1001");
         Assert.Equal(DiagnosticSeverity.Error, missing.Severity);
         var message = missing.GetMessage();
         Assert.Contains("'Header'", message);
@@ -78,7 +78,7 @@ public class GeneratorTests
             public System.Action<string>? OnChanged { get; init; }
             """);
 
-        Assert.DoesNotContain(diagnostics, d => d.Id == "ISOTOPEGEN001");
+        Assert.DoesNotContain(diagnostics, d => d.Id == "ISOTOPEGEN1001");
         Assert.Contains("c.IsReadOnly = v", generated);
     }
 
@@ -89,7 +89,7 @@ public class GeneratorTests
         var (diagnostics, generated) = Run("public string? Watermark { get; init; }");
 
         Assert.DoesNotContain("c.Watermark", generated);
-        Assert.Contains("'Watermark'", Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN001").GetMessage());
+        Assert.Contains("'Watermark'", Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN1001").GetMessage());
     }
 
     [Fact]
@@ -100,14 +100,14 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.ListBox))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.ListBox))]
             public partial record ProbeListElement(System.Collections.Generic.IReadOnlyList<object> Items) : Element
             {
                 internal System.Action<Avalonia.Controls.ListBox>[] Setters { get; init; } = [];
             }
             """, "ProbeListElement");
 
-        Assert.DoesNotContain(diagnostics, d => d.Id == "ISOTOPEGEN001");
+        Assert.DoesNotContain(diagnostics, d => d.Id == "ISOTOPEGEN1001");
         Assert.Contains("ItemsHost<ProbeListElement, global::Avalonia.Controls.ListBox>", generated);
         Assert.Contains("ItemsList.Of(c.Items)", generated);
         Assert.Empty(errors);
@@ -121,7 +121,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border), ClearValueOnUnset = true)]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border), ClearValueOnUnset = true)]
             public partial record ProbeBorderElement(Element? Child) : Element
             {
                 public Avalonia.Media.IBrush? BorderBrush { get; init; }
@@ -132,7 +132,7 @@ public class GeneratorTests
         // The generated descriptor compiles (without the gen-reference-clear-channel-of rule its get lambda doesn't), on the
         // ClearValue channel.
         Assert.Empty(errors);
-        Assert.DoesNotContain(diagnostics, d => d.Id == "ISOTOPEGEN001");
+        Assert.DoesNotContain(diagnostics, d => d.Id == "ISOTOPEGEN1001");
         Assert.Contains("Optional<global::Avalonia.Media.IBrush>.Of(e.BorderBrush)", generated);
         Assert.Contains("global::Avalonia.Controls.Border.BorderBrushProperty", generated);
     }
@@ -145,7 +145,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeBorderElement(Element? Child) : Element
             {
                 public Avalonia.Media.IBrush? Background { get; init; }
@@ -157,7 +157,7 @@ public class GeneratorTests
         Assert.Empty(errors);
         // Tapped's args aren't RoutedEventArgs, so the descriptor doesn't wire OnTapped (#78 reports it); the skip
         // members still count it.
-        Assert.Equal("ISOTOPEGEN002", Assert.Single(diagnostics, d => d.Severity == DiagnosticSeverity.Error).Id);
+        Assert.Equal("ISOTOPEGEN1002", Assert.Single(diagnostics, d => d.Severity == DiagnosticSeverity.Error).Id);
         Assert.Contains("protected override bool HasCallbacks => this.@OnTapped is not null;", generated);
         Assert.Contains("protected override bool ShallowEqualsCore(global::Isotope.UI.Core.Element other)", generated);
         Assert.Contains("GetType() == typeof(ProbeBorderElement)", generated);
@@ -174,7 +174,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeBorderElement(Element? Child) : Element
             {
                 public System.Action? OnTapped { get; init; }
@@ -199,7 +199,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeBorderElement(Element? Child) : Element
             {
                 public System.Func<double, string>? Format { get; init; }
@@ -215,7 +215,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeBorderElement(Element? Child) : Element
             {
                 public Isotope.UI.Optional<Element> Header { get; init; }
@@ -235,7 +235,7 @@ public class GeneratorTests
                 public System.Action? OnTapped { get; init; }
                 protected override bool HasCallbacks => OnTapped is not null;
             }
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeBorderElement(Element? Child) : BaseElement
             {
                 public System.Action? OnOther { get; init; }
@@ -252,13 +252,13 @@ public class GeneratorTests
             namespace Probe;
             public record HeaderData(string Title, Element Icon);
             public struct Slot { public Element E; }
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeBorderElement(Element? Child) : Element
             {
                 public HeaderData? Header { get; init; }
                 internal System.Action<Avalonia.Controls.Border>[] Setters { get; init; } = [];
             }
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeSlotElement(Element? Child) : Element
             {
                 public Slot Slot { get; init; }
@@ -272,7 +272,7 @@ public class GeneratorTests
             using Isotope.UI.Wrappers;
             namespace Probe;
             public struct Slot { public Element E; }
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeSlotElement(Element? Child) : Element
             {
                 public Slot Slot { get; init; }
@@ -287,7 +287,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Slider))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Slider))]
             public partial record ProbeSliderElement : SliderElement
             {
                 public System.Action<double>? OnOther { get; init; }
@@ -332,7 +332,7 @@ public class GeneratorTests
             public event System.EventHandler? Closed;
             public void Close() => Closed?.Invoke(this, System.EventArgs.Empty);
         }
-        [GenerateReactorDescriptor(typeof(Chip))]
+        [GenerateIsotopeDescriptor(typeof(Chip))]
         ATTRS
         public partial record ChipElement(Element Content) : Element
         {
@@ -350,13 +350,13 @@ public class GeneratorTests
         var source = Chip("", "System.Action?");
         var (diagnostics, generated, errors) = Compile(source, "ChipElement");
 
-        var unwired = Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN002");
+        var unwired = Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN1002");
         Assert.Equal(DiagnosticSeverity.Error, unwired.Severity);
         Assert.Contains("'OnClosed'", unwired.GetMessage());
         Assert.Contains("[WrapEvent(\"Closed\")]", unwired.GetMessage());
         Assert.Contains("'Chip.Closed' passes EventArgs, not RoutedEventArgs", unwired.GetMessage());
         Assert.Equal(source.Split('\n').ToList().FindIndex(l => l.Contains("OnClosed { get;")), unwired.Location.GetLineSpan().StartLinePosition.Line);
-        Assert.DoesNotContain(diagnostics, d => d.Id is "ISOTOPEGEN001" or "ISOTOPEGEN003");
+        Assert.DoesNotContain(diagnostics, d => d.Id is "ISOTOPEGEN1001" or "ISOTOPEGEN1003");
         Assert.NotNull(generated);
         Assert.Empty(errors);
     }
@@ -368,11 +368,11 @@ public class GeneratorTests
         var source = Chip("[WrapEvent(\"Closed\")]", "System.Action?");
         var (diagnostics, generated, errors) = Compile(source, "ChipElement");
 
-        var mismatch = Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN003");
+        var mismatch = Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN1003");
         Assert.Equal(DiagnosticSeverity.Error, mismatch.Severity);
         Assert.Contains("'Action<EventArgs>'", mismatch.GetMessage());
         Assert.Equal(source.Split('\n').ToList().FindIndex(l => l.Contains("OnClosed { get;")), mismatch.Location.GetLineSpan().StartLinePosition.Line);
-        Assert.DoesNotContain(diagnostics, d => d.Id == "ISOTOPEGEN002");
+        Assert.DoesNotContain(diagnostics, d => d.Id == "ISOTOPEGEN1002");
         Assert.Empty(errors);
         Assert.DoesNotContain("live.OnClosed", generated);
 
@@ -380,7 +380,7 @@ public class GeneratorTests
         var manual = Chip("[WrapEvent(\"Closed\")][WrapManual(\"OnClosed\")]", "System.Action?")
             + "\npartial record ChipElement { private static partial Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<ChipElement, Chip> Customize(Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<ChipElement, Chip> d) => d; }";
         var (manualDiagnostics, _, manualErrors) = Compile(manual, "ChipElement");
-        Assert.Single(manualDiagnostics, d => d.Id == "ISOTOPEGEN003");
+        Assert.Single(manualDiagnostics, d => d.Id == "ISOTOPEGEN1003");
         Assert.Empty(manualErrors);
     }
 
@@ -395,7 +395,7 @@ public class GeneratorTests
             source += "\npartial record ChipElement { private static partial Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<ChipElement, Chip> Customize(Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<ChipElement, Chip> d) => d; }";
         var (diagnostics, generated, errors) = Compile(source, "ChipElement");
 
-        Assert.DoesNotContain(diagnostics, d => d.Id is "ISOTOPEGEN002" or "ISOTOPEGEN003");
+        Assert.DoesNotContain(diagnostics, d => d.Id is "ISOTOPEGEN1002" or "ISOTOPEGEN1003");
         Assert.Empty(errors);
         if (wiring is not null) Assert.Contains(wiring, generated);
     }
@@ -407,13 +407,13 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Button))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Button))]
             public partial record ProbeButtonElement : Element
             {
                 public System.Action? OnClick { get; init; }
                 internal System.Action<Avalonia.Controls.Button>[] Setters { get; init; } = [];
             }
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Slider))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Slider))]
             public partial record ProbeSliderElement(double Value = 0) : Element
             {
                 public System.Action<double>? OnValueChanged { get; init; }
@@ -421,7 +421,7 @@ public class GeneratorTests
             }
             """, "ProbeButtonElement");
 
-        Assert.DoesNotContain(diagnostics, d => d.Id is "ISOTOPEGEN002" or "ISOTOPEGEN003");
+        Assert.DoesNotContain(diagnostics, d => d.Id is "ISOTOPEGEN1002" or "ISOTOPEGEN1003");
         Assert.Contains("OnClick", generated);
         Assert.Empty(errors);
     }
@@ -434,7 +434,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.TextBox))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.TextBox))]
             public partial record PlainTextBoxElement(string? PlaceholderText = null) : Element;
             """, "PlainTextBoxElement");
 
@@ -448,7 +448,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.TextBox))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.TextBox))]
             public partial record FieldTextBoxElement(string? PlaceholderText = null) : Element
             {
                 internal System.Action<Avalonia.Controls.TextBox>[] Setters = [];
@@ -468,7 +468,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.TextBox))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.TextBox))]
             {{attribute}}
             public partial record HandMadeElement(string? Text = null) : Element
             {
@@ -477,7 +477,7 @@ public class GeneratorTests
             """;
         var (diagnostics, files, errors) = CompileAll(source);
 
-        var unsupported = Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN004");
+        var unsupported = Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN1004");
         Assert.Equal(DiagnosticSeverity.Error, unsupported.Severity);
         Assert.Contains("[" + name + "]", unsupported.GetMessage());
         Assert.Equal(source.Split('\n').ToList().FindIndex(l => l.Contains(name)), unsupported.Location.GetLineSpan().StartLinePosition.Line);
@@ -487,8 +487,8 @@ public class GeneratorTests
 
     [Theory]
     // The generator's event filter matches a member of any accessibility, a property or a field (#78).
-    [InlineData("", "ISOTOPEGEN002")]
-    [InlineData("[WrapEvent(\"Closed\")]", "ISOTOPEGEN003")]
+    [InlineData("", "ISOTOPEGEN1002")]
+    [InlineData("[WrapEvent(\"Closed\")]", "ISOTOPEGEN1003")]
     public void A_callback_field_is_checked_as_a_property_is(string attrs, string id)
     {
         var source = Chip(attrs, "System.Action?").Replace("public System.Action? OnClosed { get; init; }", "internal System.Action? OnClosed;");
@@ -510,7 +510,7 @@ public class GeneratorTests
             {
                 public System.Action? OnInherited { get; init; }
             }
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Button))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Button))]
             public partial record ProbeButtonElement : ProbeBaseElement
             {
                 public System.Action? OnVanished { get; init; }
@@ -518,7 +518,7 @@ public class GeneratorTests
             }
             """, "ProbeButtonElement");
 
-        var reported = diagnostics.Where(d => d.Id == "ISOTOPEGEN002").Select(d => d.GetMessage()).ToList();
+        var reported = diagnostics.Where(d => d.Id == "ISOTOPEGEN1002").Select(d => d.GetMessage()).ToList();
         Assert.Equal(2, reported.Count);
         Assert.Contains(reported, m => m.Contains("'OnInherited'") && m.Contains("the base record 'ProbeBaseElement'"));
         Assert.Contains(reported, m => m.Contains("'OnVanished'") && m.Contains("'Button' has no routed event"));
@@ -532,7 +532,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.TextBox))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.TextBox))]
             public partial record OddTextBoxElement(string? PlaceholderText = null) : Element
             {
                 internal string[] Setters { get; init; } = [];
@@ -552,7 +552,7 @@ public class GeneratorTests
             {
                 private System.Action<Avalonia.Controls.TextBox>[] Setters { get; init; } = [];
             }
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.TextBox))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.TextBox))]
             public partial record HiddenTextBoxElement(string? PlaceholderText = null) : HiddenBaseElement;
             """, "HiddenTextBoxElement");
         Assert.Empty(hiddenErrors);

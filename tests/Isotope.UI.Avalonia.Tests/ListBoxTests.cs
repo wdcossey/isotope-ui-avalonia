@@ -381,9 +381,9 @@ public sealed class ListBoxTests : IDisposable
 
     private sealed record Person(string Id, string Name);
 
-    private sealed record Fruit(string Id, string Name) : IReactorKeyed
+    private sealed record Fruit(string Id, string Name) : IIsotopeKeyed
     {
-        string IReactorKeyed.Key => Id;
+        string IIsotopeKeyed.Key => Id;
     }
 
     [AvaloniaFact]

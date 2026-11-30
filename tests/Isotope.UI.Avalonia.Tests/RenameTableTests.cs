@@ -52,7 +52,7 @@ public class RenameTableTests
         var found = 0;
         foreach (var type in Library.GetExportedTypes())
         {
-            var descriptor = type.GetCustomAttributesData().FirstOrDefault(a => a.AttributeType.Name == "GenerateReactorDescriptorAttribute");
+            var descriptor = type.GetCustomAttributesData().FirstOrDefault(a => a.AttributeType.Name == "GenerateIsotopeDescriptorAttribute");
             if (descriptor?.ConstructorArguments.FirstOrDefault().Value is not Type control) continue;
             found++;
             if (!table.Records.TryGetValue(table.ReactorName(type.Name), out var listed))
@@ -60,7 +60,7 @@ public class RenameTableTests
             else if (listed != control.FullName)
                 problems.Add($"{type.Name}: the table says {listed}, the record's descriptor {control.FullName}");
         }
-        Assert.True(found > 20, $"only {found} records carry [GenerateReactorDescriptor]: is the attribute still compiled in?");
+        Assert.True(found > 20, $"only {found} records carry [GenerateIsotopeDescriptor]: is the attribute still compiled in?");
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 

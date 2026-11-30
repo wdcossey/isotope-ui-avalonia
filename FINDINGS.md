@@ -145,6 +145,33 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## The remaining Reactor-named public names (issue #167, 2026-11-30)
+
+- **Decided by the developer (2026-11-30):** `IReactorKeyed` is `IIsotopeKeyed` (upstream's name with Isotope for
+  Reactor, keeping .NET's `I` for interfaces), and `GenerateReactorWrapper/DescriptorAttribute` are
+  `GenerateIsotopeWrapper/DescriptorAttribute`. One name each, no aliases.
+- **Diagnostic IDs, decided by the developer:** the vendored wrappers generator's diagnostics keep upstream's numbers
+  under Isotope's prefix (`REACTORGEN009` is `ISOTOPEGEN009`; all of upstream's 001–011 and 013–016, since every one
+  ships in the package's analyzer), in the category `Isotope.Wrappers`. Isotope's own generator diagnostics moved from
+  `ISOTOPEGEN001`–`004` to `ISOTOPEGEN1001`–`1004` (nothing is published yet, so no aliases); new ones continue from
+  there. The two ranges can't meet as either grows.
+- **Vendored files, by four glob rules** in `tools/sync/transforms.json`: `keyed-name-isotope`,
+  `wrapper-attributes-isotope`, `generator-ids-isotope` and `generator-category-isotope`. Vendored files keep
+  upstream's file names (`Core/IReactorKeyed.cs`). Sync harness tests fail if a vendored file keeps a `REACTORGEN` ID,
+  the Reactor category, `IReactorKeyed` or a `GenerateReactor*` attribute, and if Isotope's own IDs fall below 1001 or
+  upstream's reach 1000.
+- **Migration:** 5 `applied` type entries in `tools/naming/renames.json` (ISOMIG009 rewrites them; the MCP's
+  `map_reactor_name` maps them). `map_reactor_name` also answers `REACTORGENnnn` with `ISOTOPEGENnnn`. IDs in
+  suppressions (`#pragma`, `[SuppressMessage]`, `NoWarn`, `.editorconfig`) are changed by hand, as the migration guide
+  says (the developer's choice: only control authors would have them).
+- **Left as they were:** historical text (this file's older sections, `docs/spikes/*`) still names the old IDs, which
+  now mean upstream's diagnostics. Upstream's keyed-list log messages still start with "Reactor:". The source map's
+  switches and `IsotopeHostInfo.ReactorWindow` are #155's. Internal Reactor-named types are out of scope.
+- **Measured (2026-11-30):** upstream's samples (`measure-samples.mjs --jobs 1 --check`) match the baseline: 120 of 358
+  files build, 2,750 errors, 840 diagnostics left. Tests: migration 95 → 97, MCP 71 → 77, sync harness 153 → 156;
+  library 1,613 per framework (net9.0, net10.0, net11.0) unchanged; spike J 39 per framework, its probes now expect
+  `ISOTOPEGEN1001`–`1004`.
+
 ## Isotope's names for the types that named Reactor (issue #161, 2026-11-30)
 
 - **Decided by the developer (2026-11-30):** Isotope isn't a Reactor library, so its 11 public types that still said

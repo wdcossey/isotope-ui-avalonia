@@ -12,7 +12,7 @@ namespace Isotope.UI.Avalonia.Tests;
 /// A panel record as a library writes one: the generator's Panel children strategy, and children that the record
 /// doesn't flatten itself (Isotope's own panel records do, with Reconciler.Flatten).
 /// </summary>
-[GenerateReactorDescriptor(typeof(StackPanel))]
+[GenerateIsotopeDescriptor(typeof(StackPanel))]
 public partial record GeneratedStackElement(Element[] Children) : Element
 {
     internal Action<StackPanel>[] Setters { get; init; } = [];

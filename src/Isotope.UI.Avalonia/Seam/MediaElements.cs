@@ -15,7 +15,7 @@ namespace Isotope.UI.Core;
 /// <see cref="Value"/> is indeterminate. The value is one-way: the record has no change callback, so the generator
 /// doesn't pair it with RangeBase's ValueChanged.
 /// </summary>
-[GenerateReactorDescriptor(typeof(ProgressBar))]
+[GenerateIsotopeDescriptor(typeof(ProgressBar))]
 public partial record ProgressBarElement(double? Value = null) : Element
 {
     public bool IsIndeterminate => Value is null;
@@ -31,7 +31,7 @@ public partial record ProgressBarElement(double? Value = null) : Element
 /// upstream's does. The bitmap is disposed when the source changes or the image unmounts. Size it with the
 /// <c>.Width(...)</c> and <c>.Height(...)</c> modifiers.
 /// </summary>
-[GenerateReactorDescriptor(typeof(Image), ClearValueOnUnset = true)]
+[GenerateIsotopeDescriptor(typeof(Image), ClearValueOnUnset = true)]
 [WrapManual("Source")]
 public partial record ImageElement(string Source) : Element
 {

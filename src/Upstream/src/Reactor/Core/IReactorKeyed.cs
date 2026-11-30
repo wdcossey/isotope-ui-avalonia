@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/IReactorKeyed.cs, last changed upstream in 516aa2db0ceb; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/IReactorKeyed.cs, last changed upstream in 516aa2db0ceb; transforms: keyed-name-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 namespace Isotope.UI.Core;
 
 /// <summary>
@@ -9,9 +9,9 @@ namespace Isotope.UI.Core;
 /// </summary>
 /// <remarks>
 /// <para>
-/// When a data type implements <see cref="IReactorKeyed"/>, collection
+/// When a data type implements <see cref="IIsotopeKeyed"/>, collection
 /// elements default their <c>KeySelector</c> to <c>t =&gt; t.Key</c> and a
-/// <c>WithKey&lt;T, TKey&gt;(this T el, TKey item) where T : Element where TKey : IReactorKeyed</c>
+/// <c>WithKey&lt;T, TKey&gt;(this T el, TKey item) where T : Element where TKey : IIsotopeKeyed</c>
 /// overload becomes available (the open <c>T</c> preserves the element's
 /// concrete type through the fluent chain). Explicit <c>KeySelector</c> and
 /// <c>WithKey(string)</c> continue to work for types you do not own.
@@ -33,7 +33,7 @@ namespace Isotope.UI.Core;
 /// convention) for the design rationale.
 /// </para>
 /// </remarks>
-public interface IReactorKeyed
+public interface IIsotopeKeyed
 {
     /// <summary>
     /// Stable, unique, non-null identifier for this item within the list it

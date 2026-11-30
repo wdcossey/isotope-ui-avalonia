@@ -316,7 +316,7 @@
       "id": "gen-missing-counterpart-check",
       "find": "(\\r?\\n)(        var ns = element\\.ContainingNamespace\\.IsGlobalNamespace)",
       "replace": "$1        var missingCounterpart = descriptorOnly ? MissingCounterparts(element, control, props, contentProp is null ? null : contentElementName, panelChildren, items, exclude) : null;$1$2",
-      "why": "Our rule: in descriptor-only mode a record member with no same-name control property the generator can map was silently dropped; now it's reported (ISOTOPEGEN001, WrapperGenerator.Avalonia.cs).",
+      "why": "Our rule: in descriptor-only mode a record member with no same-name control property the generator can map was silently dropped; now it's reported (ISOTOPEGEN1001, WrapperGenerator.Avalonia.cs).",
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
       ]
@@ -361,7 +361,7 @@
       "id": "gen-unsupported-handler",
       "find": "(\\r?\\n)(        // \\[WrapPolymorphic\\(resolve, Reconcile=, EmptySentinel=\\)\\] — decorator-style)",
       "replace": "$1        if (UnsupportedHandler(element, compilation) is { } unsupportedHandler) return WrapperModel.Error(unsupportedHandler); // Isotope (#78)$1$2",
-      "why": "Our rule (#78): [WrapDecorator] and [WrapPolymorphic] generate a handler that calls engine members Isotope left out (Spike F, tier 3), so the author saw CS0117 inside the generated file. Now it's ISOTOPEGEN004 at the attribute, and nothing is generated (WrapperGenerator.Avalonia.cs).",
+      "why": "Our rule (#78): [WrapDecorator] and [WrapPolymorphic] generate a handler that calls engine members Isotope left out (Spike F, tier 3), so the author saw CS0117 inside the generated file. Now it's ISOTOPEGEN1004 at the attribute, and nothing is generated (WrapperGenerator.Avalonia.cs).",
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
       ]
@@ -370,7 +370,7 @@
       "id": "gen-callback-check",
       "find": "(\\r?\\n)(        var ns = element\\.ContainingNamespace\\.IsGlobalNamespace)",
       "replace": "$1        var callbackCheck = descriptorOnly ? CheckCallbacks(element, control, props, events, exclude, compilation) : default; // Isotope (#78)$1        if (descriptorOnly) events = callbackCheck.Wired;$1$2",
-      "why": "Our rule (#78), descriptor-only mode: an On{X} callback the descriptor wires to nothing was dropped silently (ISOTOPEGEN002), and one whose delegate can't take what its event passes gave CS1501 inside the generated file (ISOTOPEGEN003, and the event is left unwired). Both are reported at the member (WrapperGenerator.Avalonia.cs). Applied after gen-missing-counterpart-check, so it follows that line.",
+      "why": "Our rule (#78), descriptor-only mode: an On{X} callback the descriptor wires to nothing was dropped silently (ISOTOPEGEN1002), and one whose delegate can't take what its event passes gave CS1501 inside the generated file (ISOTOPEGEN1003, and the event is left unwired). Both are reported at the member (WrapperGenerator.Avalonia.cs). Applied after gen-missing-counterpart-check, so it follows that line.",
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
       ]
@@ -1435,6 +1435,34 @@
       "find": "\\bREACTOR_SOURCEMAP\\b",
       "replace": "ISOTOPE_SOURCEMAP",
       "why": "The source map's switch (the define, and the environment variable upstream reads under the same name) is ISOTOPE_SOURCEMAP, with the MSBuild property IsotopeSourceMap (#161, decided 2026-11-30; wired up by #155). Whole word, so diagnostic IDs such as REACTOR_SOURCEMAP_001 stay.",
+      "glob": "**/*.cs"
+    },
+    {
+      "id": "keyed-name-isotope",
+      "find": "\\bIReactorKeyed\\b",
+      "replace": "IIsotopeKeyed",
+      "why": "Upstream's IReactorKeyed (the key a data item gives its element: ForEach, LazyVStack/LazyHStack, ListBox) is IIsotopeKeyed (#167, following #161: Isotope isn't a Reactor library). Whole word, so the member Key keeps upstream's name; the vendored file keeps upstream's path (Core/IReactorKeyed.cs). tools/naming/renames.json maps the old name for the migration.",
+      "glob": "**/*.cs"
+    },
+    {
+      "id": "wrapper-attributes-isotope",
+      "find": "\\bGenerateReactor(Wrapper|Descriptor)(Attribute)?\\b",
+      "replace": "GenerateIsotope$1$2",
+      "why": "The wrappers generator's attributes, which a control author writes on an element record, are GenerateIsotopeWrapperAttribute and GenerateIsotopeDescriptorAttribute (#167, following #161: Isotope isn't a Reactor library). Renames the declarations, the generator's metadata names (Isotope.UI.Wrappers.GenerateReactor…Attribute, so it finds the renamed attributes), its messages and the doc comments' short names ([GenerateReactorDescriptor]). tools/naming/renames.json maps the old names for the migration.",
+      "glob": "**/*.cs"
+    },
+    {
+      "id": "generator-ids-isotope",
+      "find": "\\bREACTORGEN([0-9]{3})\\b",
+      "replace": "ISOTOPEGEN$1",
+      "why": "The wrappers generator ships in the library package as an analyzer, so its diagnostic IDs take Isotope's prefix (#167, decided 2026-11-30): upstream's REACTORGENnnn is ISOTOPEGENnnn with the same number (REACTORGEN003 is ISOTOPEGEN003), so upstream's docs and specs still name the right diagnostic. Isotope's own generator diagnostics (WrapperGenerator.Avalonia.cs) start at ISOTOPEGEN1001, so the two ranges can't collide; the sync harness test checks that no vendored file keeps a REACTORGEN ID and that Isotope's own IDs stay at 1001 or above.",
+      "glob": "**/*.cs"
+    },
+    {
+      "id": "generator-category-isotope",
+      "find": "\\bcategory: \"Reactor\\.Wrappers\"",
+      "replace": "category: \"Isotope.Wrappers\"",
+      "why": "The wrappers generator's diagnostics take Isotope's category, Isotope.Wrappers, as Isotope's own ISOTOPEGEN1001 and on have (WrapperGenerator.Avalonia.cs), so one .editorconfig category setting (dotnet_analyzer_diagnostic.category-Isotope.Wrappers.severity) covers every generator diagnostic (#167).",
       "glob": "**/*.cs"
     },
     {

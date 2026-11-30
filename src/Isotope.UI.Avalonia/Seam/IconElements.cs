@@ -9,7 +9,7 @@ namespace Isotope.UI.Core;
 
 // Icons (#91): upstream's IconData union and its standalone IconElement (src/Reactor/Core/Element.cs, Element.Icon.cs),
 // with Avalonia's value types. Upstream's record is [WrapPolymorphic], which Isotope's generator doesn't support
-// (ISOTOPEGEN004), so the handler is hand-written: the control is chosen from the data's kind, patched in place while the
+// (ISOTOPEGEN1004), so the handler is hand-written: the control is chosen from the data's kind, patched in place while the
 // kind stays the same, and mounted afresh when it changes (Reconciler.CanUpdate declines the update). Upstream's
 // SymbolIconData isn't here: WinUI's symbols are glyphs of the Segoe icon fonts, which Isotope doesn't ship (they may not
 // be shipped to other platforms; developer, 2026-11-26). The guide's "WinUI symbols" (docs/guide/writing-components.md)

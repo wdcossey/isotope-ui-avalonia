@@ -8,11 +8,11 @@ namespace Isotope.UI.Avalonia.Tests;
 
 /// <summary>
 /// Upstream's conditional and list helpers (#43): When, If, Expr and ForEach, as values and mounted in a stack, where
-/// ForEach's keys from IReactorKeyed items keep each row's control through a reorder.
+/// ForEach's keys from IIsotopeKeyed items keep each row's control through a reorder.
 /// </summary>
 public class ConditionalFactoryTests
 {
-    private sealed record Todo(string Key, string Title) : IReactorKeyed;
+    private sealed record Todo(string Key, string Title) : IIsotopeKeyed;
 
     [Fact]
     public void When_renders_its_element_only_when_true_and_runs_it_only_then()

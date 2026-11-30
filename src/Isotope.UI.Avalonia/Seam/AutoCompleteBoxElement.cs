@@ -30,11 +30,11 @@ namespace Isotope.UI.Core;
 /// <see cref="OnQuerySubmitted"/> runs on Enter with the box's text. Unlike WinUI's, a click on a suggestion doesn't
 /// submit the query.
 /// </remarks>
-[GenerateReactorDescriptor(typeof(AutoCompleteBox), ClearValueOnUnset = true, Exclude = new[] { "TextChanged", "SelectionChanged" })]
+[GenerateIsotopeDescriptor(typeof(AutoCompleteBox), ClearValueOnUnset = true, Exclude = new[] { "TextChanged", "SelectionChanged" })]
 [WrapManual("Text")]
 [WrapManual("ItemsSource")]
 [WrapManual("FilterMode")]
-[WrapManual("OnQuerySubmitted")] // wired in Customize: no Avalonia event matches (ISOTOPEGEN002)
+[WrapManual("OnQuerySubmitted")] // wired in Customize: no Avalonia event matches (ISOTOPEGEN1002)
 [WrapManual("OnSuggestionChosen")]
 public partial record AutoCompleteBoxElement(
     Optional<string> Text = default,

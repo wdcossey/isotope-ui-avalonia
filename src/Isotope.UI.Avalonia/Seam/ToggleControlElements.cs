@@ -18,7 +18,7 @@ namespace Isotope.UI.Core;
 /// A check box, as an Avalonia <see cref="Avalonia.Controls.CheckBox"/>. <see cref="IsChecked"/> defaults to
 /// <see cref="Optional{T}.Unset"/>, so the control owns its checked state until one is given.
 /// </summary>
-[GenerateReactorDescriptor(typeof(CheckBox), ClearValueOnUnset = true, Exclude = new[] { "IsCheckedChanged" })]
+[GenerateIsotopeDescriptor(typeof(CheckBox), ClearValueOnUnset = true, Exclude = new[] { "IsCheckedChanged" })]
 [WrapManual("IsChecked")]
 [WrapManual("Content")]
 public partial record CheckBoxElement(
@@ -53,7 +53,7 @@ public partial record CheckBoxElement(
 /// <c>IsOn</c> is its <see cref="IsChecked"/>, and Reactor's <c>Header</c> its <see cref="Content"/>).
 /// <see cref="IsChecked"/> defaults to <see cref="Optional{T}.Unset"/>, so the control owns its state until one is given.
 /// </summary>
-[GenerateReactorDescriptor(typeof(ToggleSwitch), ClearValueOnUnset = true, Exclude = new[] { "IsCheckedChanged" })]
+[GenerateIsotopeDescriptor(typeof(ToggleSwitch), ClearValueOnUnset = true, Exclude = new[] { "IsCheckedChanged" })]
 [WrapManual("IsChecked")]
 [WrapManual("Content")]
 public partial record ToggleSwitchElement(
@@ -87,7 +87,7 @@ public partial record ToggleSwitchElement(
 /// <see cref="GroupName"/> (or the same parent, without one) uncheck each other; that uncheck reaches
 /// <see cref="OnIsCheckedChanged"/> as a change. <see cref="IsChecked"/> defaults to <see cref="Optional{T}.Unset"/>.
 /// </summary>
-[GenerateReactorDescriptor(typeof(RadioButton), ClearValueOnUnset = true, Exclude = new[] { "IsCheckedChanged" })]
+[GenerateIsotopeDescriptor(typeof(RadioButton), ClearValueOnUnset = true, Exclude = new[] { "IsCheckedChanged" })]
 [WrapManual("IsChecked")]
 [WrapManual("Content")]
 public partial record RadioButtonElement(

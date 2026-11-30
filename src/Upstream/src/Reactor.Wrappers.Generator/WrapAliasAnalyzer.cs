@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapAliasAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapAliasAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -8,21 +8,21 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Isotope.UI.Wrappers.Generator;
 
 /// <summary>
-/// REACTORGEN005 — errors when a <c>[WrapAlias("Name", "ControlProperty")]</c>
+/// ISOTOPEGEN005 — errors when a <c>[WrapAlias("Name", "ControlProperty")]</c>
 /// names a <c>ControlProperty</c> that is not a public settable property of the
 /// wrapped control (catches typos / renamed control properties at author time).
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class WrapAliasAnalyzer : DiagnosticAnalyzer
 {
-    private const string GenAttrFqn = "Isotope.UI.Wrappers.GenerateReactorWrapperAttribute";
+    private const string GenAttrFqn = "Isotope.UI.Wrappers.GenerateIsotopeWrapperAttribute";
     private const string AliasAttrFqn = "Isotope.UI.Wrappers.WrapAliasAttribute";
 
     private static readonly DiagnosticDescriptor UnknownControlProperty = new(
-        id: "REACTORGEN005",
+        id: "ISOTOPEGEN005",
         title: "Unknown WrapAlias control property",
         messageFormat: "WrapAlias control property '{0}' is not a public settable property of control '{1}'",
-        category: "Reactor.Wrappers",
+        category: "Isotope.Wrappers",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 

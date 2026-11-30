@@ -52,10 +52,10 @@ public static partial class Factories
         => new(items, keySelector, itemTemplate);
 
     /// <summary>
-    /// A list of data items that carry their own key (<see cref="IReactorKeyed"/>): <paramref name="itemTemplate"/>
-    /// builds each item's element, keyed by the item's <see cref="IReactorKeyed.Key"/>.
+    /// A list of data items that carry their own key (<see cref="IIsotopeKeyed"/>): <paramref name="itemTemplate"/>
+    /// builds each item's element, keyed by the item's <see cref="IIsotopeKeyed.Key"/>.
     /// </summary>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    public static ListBoxElement<T> ListBox<T>(IReadOnlyList<T> items, Func<T, int, Element> itemTemplate) where T : IReactorKeyed
+    public static ListBoxElement<T> ListBox<T>(IReadOnlyList<T> items, Func<T, int, Element> itemTemplate) where T : IIsotopeKeyed
         => new(items, static t => t.Key, itemTemplate);
 }

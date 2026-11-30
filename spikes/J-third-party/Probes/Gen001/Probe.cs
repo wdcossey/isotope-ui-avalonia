@@ -5,7 +5,7 @@ using Vendor.Controls;
 namespace Probes;
 
 // RatingBar has no Sparkle: the descriptor would never write it.
-[GenerateReactorDescriptor(typeof(RatingBar))]
+[GenerateIsotopeDescriptor(typeof(RatingBar))]
 public partial record SparklyRatingElement(int Value) : Element
 {
     public bool Sparkle { get; init; }

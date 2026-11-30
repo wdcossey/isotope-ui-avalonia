@@ -52,7 +52,7 @@ Console.WriteLine(failures.Count == 0
 return failures.Count == 0 ? 0 : 1;
 
 /// <summary>An Avalonia control the library doesn't wrap, wrapped here as a consumer would.</summary>
-[GenerateReactorDescriptor(typeof(SelectableTextBlock))]
+[GenerateIsotopeDescriptor(typeof(SelectableTextBlock))]
 public partial record SelectableTextElement(string Text) : Element
 {
     internal Action<SelectableTextBlock>[] Setters { get; init; } = [];

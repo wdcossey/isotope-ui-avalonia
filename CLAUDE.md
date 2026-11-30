@@ -73,11 +73,14 @@ must hold on any machine; machine-specific notes go in a git-ignored `CLAUDE.loc
   (#27 answer 1, 2026-11-24; #31): a property or event of the control, `On{Event}` or `On{Property}Changed`.
   `tools/naming/renames.json` maps Reactor's names, and the migration tool (#33) reads it. Public names that name Reactor
   take Isotope's prefix (`IsotopeApp`, `IsotopeHostControl`…; #161, 2026-11-30): types, attributes, MSBuild
-  properties, defines and diagnostic IDs a user can see, including any brought in later. #167 renames the ones #161
-  missed (`IReactorKeyed`, the wrapper attributes, `REACTORGEN0nn`).
+  properties, defines and diagnostic IDs a user can see, including any brought in later. #167 renamed the ones #161
+  missed (2026-11-30): `IIsotopeKeyed`, `[GenerateIsotopeWrapper]`/`[GenerateIsotopeDescriptor]`, and the vendored
+  wrappers generator's diagnostics keep upstream's numbers (`REACTORGEN009` is `ISOTOPEGEN009`, category
+  `Isotope.Wrappers`), while **Isotope's own generator diagnostics number from `ISOTOPEGEN1001`** (a new one takes the
+  next free number from 1001 up; below 1000 is upstream's).
   Factory names follow Avalonia's where they differ from Reactor's (#46; see below), and members on the seam keep
   upstream's names.
-- **Controls behave as upstream's:** a controlled value equal to the last render's isn't re-applied; `ISOTOPEGEN001`
+- **Controls behave as upstream's:** a controlled value equal to the last render's isn't re-applied; `ISOTOPEGEN1001`
   (a record member with no Avalonia counterpart) is a build error; no control pooling until #14 measures it.
 - **Element factories and modifiers** are our own tier 3 version of upstream's `Dsl.cs`/`ElementExtensions.cs` (#17),
   with Avalonia's names where they differ from Reactor's (2026-11-24; recorded `applied` in `tools/naming/renames.json`;

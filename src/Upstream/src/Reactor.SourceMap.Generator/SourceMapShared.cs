@@ -1,4 +1,4 @@
-﻿// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.SourceMap.Generator/SourceMapShared.cs, last changed upstream in e8825993408b; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+﻿// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.SourceMap.Generator/SourceMapShared.cs, last changed upstream in e8825993408b; transforms: type-names-isotope, wrapper-attributes-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -14,7 +14,7 @@ namespace Isotope.UI.SourceMap.Generator;
 // Compiled into BOTH Reactor.SourceMap.Generator and Reactor.Wrappers.Generator (linked
 // from the latter's csproj). The two generators run against the same input compilation
 // and neither can see the other's output, so the facts they must agree on — where a call
-// site is, and which calls go to a factory [GenerateReactorWrapper] emits — live in one
+// site is, and which calls go to a factory [GenerateIsotopeWrapper] emits — live in one
 // file rather than in two copies that could drift.
 
 /// <summary>
@@ -136,7 +136,7 @@ internal static class SourceMapPositions
 
 /// <summary>
 /// Recognises a call to a factory that <c>Reactor.Wrappers.Generator</c> emits for a
-/// <c>[GenerateReactorWrapper]</c> element (<c>SettingsCardElement.SettingsCard(...)</c>,
+/// <c>[GenerateIsotopeWrapper]</c> element (<c>SettingsCardElement.SettingsCard(...)</c>,
 /// usually reached through <c>using static</c>).
 ///
 /// <para><b>Why this has to be syntactic-plus-lookup rather than binding.</b> Roslyn runs
@@ -150,9 +150,9 @@ internal static class SourceMapPositions
 /// </summary>
 internal static class WrapperFactoryCalls
 {
-    internal const string WrapperAttributeMetadataName = "Isotope.UI.Wrappers.GenerateReactorWrapperAttribute";
+    internal const string WrapperAttributeMetadataName = "Isotope.UI.Wrappers.GenerateIsotopeWrapperAttribute";
 
-    // Variants of [GenerateReactorWrapper] that emit a decorator instead of a factory.
+    // Variants of [GenerateIsotopeWrapper] that emit a decorator instead of a factory.
     private const string PolymorphicAttributeMetadataName = "Isotope.UI.Wrappers.WrapPolymorphicAttribute";
     private const string DecoratorAttributeMetadataName = "Isotope.UI.Wrappers.WrapDecoratorAttribute";
 
@@ -233,7 +233,7 @@ internal static class WrapperFactoryCalls
     }
 
     /// <summary>
-    /// The <c>[GenerateReactorWrapper]</c> records whose generated factory — invisible here —
+    /// The <c>[GenerateIsotopeWrapper]</c> records whose generated factory — invisible here —
     /// is also a candidate for <paramref name="invocation"/> in the real compilation, beside
     /// whatever it binds to here (a hand-written <c>Card(Element, params object[])</c> imported
     /// next to a generated <c>Card(Element? content = null)</c>, which wins once it exists).
@@ -517,7 +517,7 @@ internal static class WrapperFactoryCalls
     private static readonly ConditionalWeakTable<Compilation, ImmutableHashSet<string>> s_sourceFactoryNames = new();
 
     /// <summary>
-    /// The names of the factories <c>[GenerateReactorWrapper]</c> records DECLARED IN THIS
+    /// The names of the factories <c>[GenerateIsotopeWrapper]</c> records DECLARED IN THIS
     /// compilation will get — the only factories that are invisible here. Computed once per
     /// compilation from declarations alone, so a call whose name is not in it is rejected
     /// before any binding, and a project with no wrappers pays one namespace walk per edit.
@@ -549,7 +549,7 @@ internal static class WrapperFactoryCalls
     }
 
     /// <summary>
-    /// True for a <c>[GenerateReactorWrapper]</c> element record that, in this compilation,
+    /// True for a <c>[GenerateIsotopeWrapper]</c> element record that, in this compilation,
     /// does not derive from <c>Element</c> yet: the wrapper generator emits that base along
     /// with the factory, so neither is visible to any other generator.
     /// </summary>
@@ -575,7 +575,7 @@ internal static class WrapperFactoryCalls
     private static readonly ConditionalWeakTable<Compilation, ImmutableHashSet<INamedTypeSymbol>> s_sourceWrappers = new();
 
     /// <summary>
-    /// Every <c>[GenerateReactorWrapper]</c> record declared in this compilation, whether or
+    /// Every <c>[GenerateIsotopeWrapper]</c> record declared in this compilation, whether or
     /// not it spells its own <c>: Element</c> base: all of them get generated members this
     /// compilation cannot see.
     /// </summary>
@@ -717,7 +717,7 @@ internal static class WrapperFactoryCalls
     }
 
     /// <summary>
-    /// True when <paramref name="type"/> is a <c>[GenerateReactorWrapper]</c> element whose
+    /// True when <paramref name="type"/> is a <c>[GenerateIsotopeWrapper]</c> element whose
     /// generated factory is named <paramref name="name"/>.
     /// </summary>
     internal static bool IsWrapperFactoryOwner(INamedTypeSymbol type, string name)

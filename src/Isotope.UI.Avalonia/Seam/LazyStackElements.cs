@@ -24,7 +24,7 @@ namespace Isotope.UI.Core;
 /// <remarks>
 /// The Avalonia items control's own <c>ItemsSource</c> holds Isotope's internal rows, not the item controls.
 /// </remarks>
-[GenerateReactorDescriptor(typeof(ItemsControl))]
+[GenerateIsotopeDescriptor(typeof(ItemsControl))]
 [WrapManual("Orientation")]
 [WrapManual("Spacing")]
 public abstract partial record LazyStackElementBase : Element
