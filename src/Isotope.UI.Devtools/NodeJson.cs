@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Automation;
@@ -212,6 +211,4 @@ internal static class NodeJson
     {
         if (value is not null) o[key] = value;
     }
-
-    internal static string Invariant(double d) => d.ToString(CultureInfo.InvariantCulture);
 }

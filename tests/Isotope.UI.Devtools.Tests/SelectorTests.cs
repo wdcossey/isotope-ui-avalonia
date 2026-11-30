@@ -22,7 +22,7 @@ public sealed class SelectorTests
             Assert.Equal("invalid-selector", Assert.Throws<DevtoolsException>(() => Selector.Parse(bad)).Code);
         Assert.Equal("main", Selector.WindowOf("r:main/Counter"));
         Assert.Equal("win2", Selector.WindowOf("r:win2/~"));
-        Assert.Null(Selector.WindowOf("r:/x"));
+        Assert.Null(Selector.WindowOf("r:" + "/x")); // no window before the slash
     }
 
     [AvaloniaFact]
