@@ -105,7 +105,7 @@ The analyzer binds to Isotope's types, so it runs in the project *after* its ref
 | ISOMIG014 | yes | `icon: WindowIcon.FromPath(path)` is `icon: () => new Avalonia.Controls.WindowIcon(path)` |
 | ISOMIG015 | no | WinUI startup, or a Reactor startup Isotope doesn't have (several windows, `WindowSpec`) |
 | ISOMIG016 | no | A WinUI name the migration's table doesn't list: Avalonia may still have it |
-| ISOMIG017 | yes | A command bar item's icon given as a WinUI symbol name, `icon: "Add"`, is `icon: FontIcon("\uE710")`, the symbol's glyph |
+| ISOMIG017 | yes | A WinUI symbol is the glyph WinUI draws: a command bar item's icon given as a symbol name, `icon: "Add"`, is `icon: FontIcon("\uE710")`, and one that is a glyph already, `icon: "\uE710"`, is `FontIcon("\uE710")`; so is `SymbolIcon("Add")`, `SymbolIcon(Symbol.Add)` or `SymbolIcon("\uE710")` |
 
 ## On upstream's samples
 

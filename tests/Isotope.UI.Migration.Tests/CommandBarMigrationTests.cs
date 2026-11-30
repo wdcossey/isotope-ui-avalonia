@@ -5,8 +5,9 @@ namespace Isotope.UI.Migration.Tests;
 /// <summary>
 /// The migration of Reactor's command bar (#147): CommandBar keeps its name, the AppBar items and their records take the
 /// names of Avalonia's controls, IconElement is Icon, and WinUI's label position is Avalonia's. Reactor's icon, a WinUI
-/// symbol name, becomes a FontIcon of the symbol's glyph when it is a string literal naming a known symbol (#150), and is
-/// reported for a hand fix otherwise, since Isotope's takes IconData. CommandBarFlyout (#149) keeps its name.
+/// symbol name, becomes a FontIcon of the symbol's glyph when it is a string literal naming a known symbol (#150), a
+/// FontIcon of itself when it is a glyph already (#158), and is reported for a hand fix otherwise, since Isotope's takes
+/// IconData. CommandBarFlyout (#149) keeps its name.
 /// </summary>
 public class CommandBarMigrationTests
 {
@@ -158,6 +159,60 @@ public class CommandBarMigrationTests
     }
 
     [Fact]
+    public void Reactor_s_glyph_strings_become_FontIcons_of_themselves()
+    {
+        // #158: upstream draws an icon string that isn't a symbol's name as a glyph in WinUI's symbol fonts, so one of
+        // private-use characters, escaped or raw, in either case, one glyph or more, is FontIcon of it, always written as
+        // escapes. Named, positional, in an initializer and in a record's constructor.
+        var reactor = """
+            using System;
+            using Microsoft.UI.Reactor;
+            using Microsoft.UI.Reactor.Core;
+            using static Microsoft.UI.Reactor.Factories;
+
+            static class C
+            {
+                public static AppBarItemBase[] Items(Action add, bool bold, Action<bool> setBold) =>
+                [
+                    AppBarButton("Escaped", add, icon: "\uE710"),
+                    AppBarButton("Lower", add, "\ue70f"),
+                    AppBarToggleButton("Raw", bold, setBold, icon: "RAW"),
+                    AppBarButton("Two") with { Icon = "\uE710\uE711" },
+                    new AppBarButtonData("Verbatim", add, @"RAW"),
+                ];
+            }
+            """.Replace("RAW", "\uE8DD");
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("CommandBarButton(\"Escaped\", add, icon: FontIcon(\"\\uE710\"))", fixedText);
+        Assert.Contains("CommandBarButton(\"Lower\", add, FontIcon(\"\\uE70F\"))", fixedText);
+        Assert.Contains("CommandBarToggleButton(\"Raw\", bold, setBold, icon: FontIcon(\"\\uE8DD\"))", fixedText);
+        Assert.Contains("CommandBarButton(\"Two\") with { Icon = FontIcon(\"\\uE710\\uE711\") }", fixedText);
+        Assert.Contains("new CommandBarButtonData(\"Verbatim\", add, FontIcon(\"\\uE8DD\"))", fixedText);
+        Assert.DoesNotContain("\uE8DD", fixedText);
+        Assert.Empty(Migrate.Errors(fixedText));
+        Assert.Empty(Migrate.Analyze(fixedText));
+    }
+
+    [Fact]
+    public void A_glyph_rewrite_says_what_it_writes_with_the_glyph_escaped()
+    {
+        const string source = """
+            using System;
+            using Isotope.UI;
+            using Isotope.UI.Core;
+            using static Isotope.UI.Factories;
+
+            static class C
+            {
+                public static CommandBarButtonData Add(Action add) => CommandBarButton("Add", add, icon: "GLYPH");
+            }
+            """;
+        Assert.Equal(
+            ["ISOMIG017: Icon \"\\uE710\" is a glyph of Windows' Segoe icon fonts: it is FontIcon(\"\\uE710\") in Isotope"],
+            Migrate.Analyze(source.Replace("GLYPH", "\uE710")).Describe());
+    }
+
+    [Fact]
     public void A_symbol_rewrite_says_what_it_writes()
     {
         const string source = """
@@ -207,9 +262,9 @@ public class CommandBarMigrationTests
     [Fact]
     public void Reactor_s_other_icon_strings_are_reported_for_a_hand_fix()
     {
-        // Only a string literal naming a known symbol is rewritten: an unknown name, a number (which
-        // upstream's Enum.TryParse would read as a value), a glyph, a variable, a constant, an interpolated string or a
-        // choice of two stay the member's shape note.
+        // Only a string literal naming a known symbol or holding a glyph is rewritten: an unknown name, a number (which
+        // upstream's Enum.TryParse would read as a value), other text, an empty string (no icon upstream), a glyph with
+        // white space, a variable, a constant, an interpolated string or a choice of two stay the member's shape note.
         const string reactor = """
             using System;
             using Microsoft.UI.Reactor;
@@ -225,7 +280,9 @@ public class CommandBarMigrationTests
                     AppBarButton("Unknown", add, icon: "NotASymbol"),
                     AppBarButton("Constant", add, icon: Plus),
                     AppBarButton("Number", add, icon: "57609"),
-                    AppBarButton("Glyph", add, icon: "\uE710"),
+                    AppBarButton("Letter", add, icon: "B"),
+                    AppBarButton("Empty", add, icon: ""),
+                    AppBarButton("Spaced", add, icon: " \uE710"),
                     AppBarButton("Variable", add, icon: name),
                     AppBarButton("Interpolated", add, icon: $"{name}"),
                     AppBarButton("Choice") with { Icon = on ? "Add" : "Remove" },
@@ -238,10 +295,11 @@ public class CommandBarMigrationTests
         Assert.DoesNotContain("FontIcon", fixedText);
         var left = Migrate.Analyze(fixedText).Describe();
         const string Note = "Retyped: Reactor's Icon is a WinUI symbol name (\"Add\"); Isotope's is IconData, as Reactor's IconElement was. " +
-            "A string literal naming a known symbol becomes FontIcon(\"\\uE710\"), the symbol's glyph (#150); any other value is a hand fix: " +
+            "A string literal naming a known symbol becomes FontIcon(\"\\uE710\"), the symbol's glyph (#150), and one that is a glyph already " +
+            "(\"\\uE710\") becomes FontIcon of it (#158); any other value is a hand fix: " +
             "PathIcon(...) for the app's own shape, or on Windows FontIcon(glyph, \"Segoe Fluent Icons\") with the symbol's code " +
             "point (\"WinUI symbols\" in docs/guide/writing-components.md) (#147).";
-        Assert.Equal(Enumerable.Repeat("ISOMIG007: 'AppBarButtonData.Icon' changed shape in Isotope: " + Note, 7), left);
+        Assert.Equal(Enumerable.Repeat("ISOMIG007: 'AppBarButtonData.Icon' changed shape in Isotope: " + Note, 9), left);
     }
 
     [Fact]

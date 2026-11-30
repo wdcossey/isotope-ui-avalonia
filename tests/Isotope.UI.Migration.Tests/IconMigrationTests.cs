@@ -5,7 +5,8 @@ namespace Isotope.UI.Migration.Tests;
 /// <summary>
 /// The migration of Reactor's icons (#91): Icon and its path, font, bitmap and image data keep Reactor's names and build
 /// as they are. WinUI's symbols aren't in Isotope: Symbol (ISOMIG005) and SymbolIcon (ISOMIG011) are reported with what
-/// to use instead.
+/// to use instead, except where the glyph is exact: SymbolIcon of a known symbol's name, of Symbol's member or of a glyph
+/// becomes a FontIcon of the glyph WinUI draws (ISOMIG017, #158).
 /// </summary>
 public class IconMigrationTests
 {
@@ -51,7 +52,7 @@ public class IconMigrationTests
             {
                 public static Element Render() => Icon(Symbol.Home);
 
-                public static IconData Add() => SymbolIcon("Add");
+                public static IconData Add(string name) => SymbolIcon(name);
 
                 public static object Native() => new Microsoft.UI.Xaml.Controls.SymbolIcon();
 
@@ -68,5 +69,118 @@ public class IconMigrationTests
         Assert.Contains("ISOMIG005: 'Microsoft.UI.Xaml.Controls.SymbolIcon' has no Avalonia counterpart: " + Note, left);
         Assert.Contains("ISOMIG010: Factory 'Icon(string symbol)' is gone in Isotope: " + Note, left);
         Assert.DoesNotContain(left, d => d.StartsWith("ISOMIG012", StringComparison.Ordinal) || d.StartsWith("ISOMIG016", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void SymbolIcon_of_a_symbol_or_a_glyph_becomes_the_glyph_WinUI_draws()
+    {
+        // #158: Reactor's SymbolIcon(symbol) is IconData that upstream draws as an item's icon string: a known symbol's name
+        // (matched as Enum.TryParse(..., ignoreCase: true) reads it) is the glyph WinUI's SymbolIcon draws, and any other
+        // string is drawn as a glyph in the same fonts. Anywhere: a command's icon, Icon(...), an initializer, named, with
+        // Symbol's member (plain or in full), a glyph escaped or raw, and through Factories. Reactor's factories imported
+        // statically become Isotope's in the same run, so the short name is written.
+        var reactor = """
+            using System;
+            using Microsoft.UI.Reactor;
+            using Microsoft.UI.Reactor.Core;
+            using Microsoft.UI.Xaml.Controls;
+            using static Microsoft.UI.Reactor.Factories;
+
+            static class C
+            {
+                public static Command Save(Action save) => new Command { Label = "Save", Execute = save, Icon = SymbolIcon("Save") };
+                public static Element Home() => Icon(SymbolIcon("home"));
+                public static IconData Named() => SymbolIcon(symbol: " Add ");
+                public static IconData Enum() => SymbolIcon(Symbol.Delete);
+                public static IconData Qualified() => SymbolIcon(Microsoft.UI.Xaml.Controls.Symbol.Edit);
+                public static IconData Escaped() => SymbolIcon("\uE8C6");
+                public static IconData Raw() => SymbolIcon("RAW");
+                public static IconData Receiver() => Factories.SymbolIcon(@"Pin");
+                public static AppBarButtonData Bar(Action cut) => AppBarButton("Cut", cut) with { IconElement = SymbolIcon("Cut") };
+            }
+            """.Replace("RAW", "\uE8DD");
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("Icon = FontIcon(\"\\uE74E\") };", fixedText);
+        Assert.Contains("Icon(FontIcon(\"\\uE80F\"))", fixedText);
+        Assert.Contains("Named() => FontIcon(\"\\uE710\")", fixedText);
+        Assert.Contains("Enum() => FontIcon(\"\\uE74D\")", fixedText);
+        Assert.Contains("Qualified() => FontIcon(\"\\uE70F\")", fixedText);
+        Assert.Contains("Escaped() => FontIcon(\"\\uE8C6\")", fixedText);
+        Assert.Contains("Raw() => FontIcon(\"\\uE8DD\")", fixedText);
+        Assert.Contains("Receiver() => Factories.FontIcon(\"\\uE718\")", fixedText);
+        Assert.Contains("CommandBarButton(\"Cut\", cut) with { Icon = FontIcon(\"\\uE8C6\") }", fixedText);
+        Assert.DoesNotContain("\uE8DD", fixedText);
+        Assert.DoesNotContain("Symbol", fixedText);
+        Assert.Empty(Migrate.Errors(fixedText));
+        Assert.Empty(Migrate.Analyze(fixedText));
+    }
+
+    [Fact]
+    public void A_SymbolIcon_rewrite_says_what_it_writes()
+    {
+        const string source = Usings + """
+            static class C
+            {
+                public static IconData Add() => SymbolIcon("Add");
+                public static IconData Glyph() => Factories.SymbolIcon("GLYPH");
+            }
+            """;
+        Assert.Equal(
+            [
+                "ISOMIG017: Icon SymbolIcon(\"Add\") names WinUI's Add symbol, a glyph of Windows' Segoe icon fonts: it is FontIcon(\"\\uE710\") in Isotope",
+                "ISOMIG017: Icon Factories.SymbolIcon(\"\\uE710\") is a glyph of Windows' Segoe icon fonts: it is FontIcon(\"\\uE710\") in Isotope",
+            ],
+            Migrate.Analyze(source.Replace("GLYPH", "\uE710")).Describe());
+    }
+
+    [Fact]
+    public void Without_the_factories_imported_SymbolIcon_is_written_with_FontIcon_s_full_name()
+    {
+        // Isotope's factories imported but a FontIcon of the class's own in scope: FontIcon alone wouldn't be the factory.
+        const string source = Usings + """
+            static class C
+            {
+                static string FontIcon(string glyph) => glyph;
+                public static IconData Add() => SymbolIcon("Add");
+            }
+            """;
+        var fixedText = Migrate.Fix(source);
+        Assert.Contains("Add() => global::Isotope.UI.Factories.FontIcon(\"\\uE710\");", fixedText);
+        Assert.Empty(Migrate.Errors(fixedText));
+    }
+
+    [Fact]
+    public void Other_SymbolIcon_calls_stay_a_hand_fix()
+    {
+        // Only a literal whose glyph is exact, or Symbol's member in its own case, is rewritten: an unknown name, a number,
+        // other text, an empty string, a glyph with white space, a variable, a constant, a choice of two, a member in the
+        // wrong case or of another type, and a call with two arguments stay ISOMIG011's.
+        const string source = Usings + """
+            enum Mine { Add }
+
+            static class C
+            {
+                const string Plus = "Add";
+
+                public static IconData[] Icons(string name, bool on) =>
+                [
+                    SymbolIcon("NotASymbol"),
+                    SymbolIcon("57609"),
+                    SymbolIcon("B"),
+                    SymbolIcon(""),
+                    SymbolIcon(" \uE710"),
+                    SymbolIcon(name),
+                    SymbolIcon(Plus),
+                    SymbolIcon(on ? "Add" : "Remove"),
+                    SymbolIcon(Symbol.add),
+                    SymbolIcon(Mine.Add),
+                    SymbolIcon("Add", "Segoe"),
+                    SymbolIcon(glyph: "Add"),
+                ];
+            }
+            """;
+        var found = Migrate.Analyze(source).Select(d => d.Id).Where(id => id is "ISOMIG011" or "ISOMIG017").ToList();
+        Assert.Equal(Enumerable.Repeat("ISOMIG011", 12), found);
+        Assert.Equal(source, Migrate.Fix(source));
     }
 }

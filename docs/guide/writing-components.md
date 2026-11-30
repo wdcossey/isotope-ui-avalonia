@@ -264,7 +264,8 @@ public static Element SaveSymbol() => Icon(FontIcon("\uE74E", "Segoe Fluent Icon
 > glyphs of Windows' Segoe icon fonts, which Isotope doesn't ship (see WinUI symbols above). A symbol's enum value isn't
 > its glyph: `Symbol.Add` is 57609 (U+E109, the old Segoe UI Symbol code point), and WinUI 3 (Windows App SDK 1.5 and
 > later) draws it as U+E710, so take the glyph from the Segoe Fluent Icons page. The migration does this for a command
-> bar item's `icon: "Add"`.
+> bar item's `icon: "Add"` and for `SymbolIcon("Add")` or `SymbolIcon(Symbol.Add)`, and makes an icon string or a
+> `SymbolIcon` that is a glyph already, `"\uE710"`, `FontIcon("\uE710")`, as WinUI draws it in the same fonts.
 > A font the app ships is named by its resource: `FontIcon(glyph, "avares://MyApp/Assets/Fonts#My Icons")`.
 > A `FontIcon` with no font uses WinUI's, Segoe Fluent Icons then Segoe MDL2 Assets, which only Windows has, at WinUI's
 > size, 20. Its font is a name, as upstream's (null is the default), or Avalonia's `FontFamily`, and a glyph is centred in
@@ -547,7 +548,8 @@ public static Element Toolbar(RenderContext ctx, Action save)
 > `CommandBarToggleButton` and `CommandBarSeparator`, after Avalonia's controls; `CommandBar` keeps its name, and
 > `DefaultLabelPosition` takes Avalonia's `CommandBarDefaultLabelPosition`, with WinUI's members. An item's icon is
 > icon data, Reactor's `IconElement` (now `Icon`), not a WinUI symbol name: the migration renames the rest and rewrites
-> `icon: "Add"` as `icon: FontIcon("\uE710")`, the symbol's glyph in WinUI's own fonts (see WinUI symbols, above). A button's `AccessKey` is written as its
+> `icon: "Add"` as `icon: FontIcon("\uE710")`, the symbol's glyph in WinUI's own fonts (see WinUI symbols, above), and
+> a glyph already, `icon: "\uE710"`, as `icon: FontIcon("\uE710")`. A button's `AccessKey` is written as its
 > `AutomationProperties.AccessKey`, which assistive technology announces, but Alt and the key don't press it: Avalonia's
 > access keys come from an underscore in a text, and the button's label isn't one. A shortcut on a secondary command
 > works only while the overflow menu is open (it is in the menu's popup). `OnIsOpenChanged` is Isotope's own: Reactor's
