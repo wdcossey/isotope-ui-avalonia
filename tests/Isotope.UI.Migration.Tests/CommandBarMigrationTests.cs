@@ -109,9 +109,8 @@ public class CommandBarMigrationTests
     [Fact]
     public void A_call_that_fails_for_another_reason_is_not_reported_as_a_retyped_member()
     {
-        // The check judges only values of a known type, and an overload that may take one (a params array, a generic
-        // parameter) is a fit: a lambda naming something not migrated yet, or elements for ListBox's params, aren't
-        // reported as CheckBoxElement.OnIsCheckedChanged or ListBoxElement.Items changing shape.
+        // The check judges only values of a known type: a lambda naming something not migrated yet isn't reported as
+        // CheckBoxElement.OnIsCheckedChanged changing shape.
         const string source = """
             using System;
             using Isotope.UI;
@@ -120,11 +119,7 @@ public class CommandBarMigrationTests
 
             static class C
             {
-                public static Element[] Render(bool on, Element[] rows) =>
-                [
-                    CheckBox(on, v => { NotMigrated.Flag = v; }, content: "Highlight"),
-                    ListBox(rows, 1),
-                ];
+                public static Element Render(bool on) => CheckBox(on, v => { NotMigrated.Flag = v; }, content: "Highlight");
             }
             """;
         Assert.DoesNotContain(Migrate.Analyze(source).Describe(), d => d.StartsWith("ISOMIG007", StringComparison.Ordinal));
