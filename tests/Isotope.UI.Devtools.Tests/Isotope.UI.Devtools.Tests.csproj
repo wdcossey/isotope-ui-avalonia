@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests of the devtools package (#63): each tool over the test app's components in a headless window, and the built
+       test app started with the devtools flag as a child process, driven over stdio by the MCP SDK's client. -->
+  <PropertyGroup>
+    <!-- Every framework the package ships for (#67): CI checks the count on each. -->
+    <TargetFrameworks>net9.0;net10.0;net11.0</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <LangVersion>15</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- xunit.v3 3.2.x: the version Avalonia.Headless.XUnit 12.1.6 is built against, as the library's tests. -->
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="Avalonia.Headless.XUnit" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Isotope.UI.Devtools\Isotope.UI.Devtools.csproj" />
+    <!-- The test app: its components, mounted here, and its built DLL, runtimeconfig and deps file, copied next to these
+         tests, which the end-to-end tests start. -->
+    <ProjectReference Include="..\Isotope.UI.Devtools.TestApp\Isotope.UI.Devtools.TestApp.csproj" />
+  </ItemGroup>
+</Project>

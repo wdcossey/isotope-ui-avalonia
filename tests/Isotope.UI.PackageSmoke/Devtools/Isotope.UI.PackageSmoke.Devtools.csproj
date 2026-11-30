@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The devtools package from its package (#63): tools/packaging/pack.mjs builds this app against the packed packages
+       alone, starts it with the devtools flag on each framework, and drives it over stdio: Program.cs. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Each framework the packages ship for (#67), as the smoke app. -->
+    <TargetFrameworks>net9.0;net10.0;net11.0</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- A consumer's default C#, except net9.0's C# 13, which can't call ReactorApp.CreateDefaultAppBuilder (a C# 14
+         extension member), as the package READMEs say. -->
+    <LangVersion Condition="'$(TargetFramework)' == 'net9.0'">14</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Isotope.UI.Avalonia.Desktop" Version="$(IsotopeVersion)" />
+    <PackageReference Include="Isotope.UI.Devtools" Version="$(IsotopeVersion)" />
+  </ItemGroup>
+</Project>

@@ -6,7 +6,8 @@ namespace Isotope.UI.Avalonia.Tests;
 /// <summary>
 /// The docs show only compiled, tested code (#17): every C# block in the README, the guide and the package READMEs follows a
 /// <c>&lt;!-- snippet: name --&gt;</c> marker, and its text equals the <c>#region name</c> of that name in this test
-/// project (Examples, GuideExamples), which the tests compile and run, or in spike J (#80: the worked example of the
+/// project (Examples, GuideExamples), which the tests compile and run, in the devtools test app (#63), which the devtools
+/// tests start and drive, or in spike J (#80: the worked example of the
 /// guide to writing controls, a library built outside the repo, which <c>spikes/J-third-party/run.mjs</c> builds and
 /// tests against the packed packages on each framework).
 /// </summary>
@@ -58,18 +59,20 @@ public class DocSnippetTests
             if (name.Length == 0)
                 problems.Add("a C# block with no snippet marker: " + FirstLine(m.Groups["code"].Value));
             else if (!regions.TryGetValue(name, out var code))
-                problems.Add($"snippet '{name}': no #region {name} in the test project or spike J");
+                problems.Add($"snippet '{name}': no #region {name} in the test project, the devtools test app or spike J");
             else if (code != m.Groups["code"].Value)
                 problems.Add($"snippet '{name}' differs from its region:\n--- region\n{code}\n--- doc\n{m.Groups["code"].Value}");
         }
         return problems;
     }
 
-    // The sources whose regions the docs show: this test project's own, and spike J's (its build output left out).
+    // The sources whose regions the docs show: this test project's own, the devtools test app's (#63: the guide's start-up
+    // code, which the devtools tests run), and spike J's (its build output left out).
     private static IEnumerable<string> SnippetSources(string root)
     {
         var spike = Path.Combine(root, "spikes", "J-third-party");
         return Directory.EnumerateFiles(Path.Combine(root, "tests", "Isotope.UI.Avalonia.Tests"), "*.cs", SearchOption.TopDirectoryOnly)
+            .Concat(Directory.EnumerateFiles(Path.Combine(root, "tests", "Isotope.UI.Devtools.TestApp"), "*.cs", SearchOption.TopDirectoryOnly))
             .Concat(Directory.EnumerateFiles(spike, "*.cs", SearchOption.AllDirectories)
                 .Where(f => !Path.GetRelativePath(spike, f).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                     .Any(part => part is "bin" or "obj")));

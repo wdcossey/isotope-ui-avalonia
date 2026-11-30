@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Isotope.UI.Devtools (#63): live devtools over a running Isotope app, for coding agents. With the app's
+       builder.UseDevtools() call and the command-line flag (ReactorApp.DevtoolsFlag), the app runs on Avalonia's headless platform
+       and speaks MCP over its own stdin and stdout: its windows, element tree, screenshots, component state, and input
+       through Avalonia's own pointer and keyboard. A package of its own, so an app that doesn't reference it carries no
+       devtools code and no headless platform. -->
+  <PropertyGroup>
+    <!-- The library's frameworks (#67). -->
+    <TargetFrameworks>net9.0;net10.0;net11.0</TargetFrameworks>
+    <RootNamespace>Isotope.UI.Devtools</RootNamespace>
+    <AssemblyName>Isotope.UI.Devtools</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- As the library and the desktop package, for every framework. No ClosedTypeAttributes polyfill: no closed
+         hierarchies here. -->
+    <LangVersion>15</LangVersion>
+  </PropertyGroup>
+  <!-- The package (shared metadata in src/Directory.Build.props). -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>Isotope.UI.Devtools</PackageId>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Live devtools for Isotope.UI.Avalonia apps, for coding agents: with builder.UseDevtools() and the --isotope-devtools flag, the app runs headless and is an MCP server over its own stdin and stdout, with its windows, element tree with bounds, screenshots, component state, and clicks, typing and keys through Avalonia's own input.</Description>
+    <PackageTags>$(PackageTags);mcp;ai;agents;devtools</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The headless platform drawn with Skia, so frames are real; phase 1's MCP SDK (#60), its core only: the server
+         and the stdio transport, with no generic host. -->
+    <PackageReference Include="Avalonia.Headless" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Skia" Version="12.1.6" />
+    <PackageReference Include="ModelContextProtocol.Core" Version="2.4.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- As the desktop package's: the dependency flows every asset, the library's bundled generator included. -->
+    <ProjectReference Include="..\Isotope.UI.Avalonia\Isotope.UI.Avalonia.csproj" PrivateAssets="none" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Isotope.UI.Devtools.Tests" />
+  </ItemGroup>
+</Project>

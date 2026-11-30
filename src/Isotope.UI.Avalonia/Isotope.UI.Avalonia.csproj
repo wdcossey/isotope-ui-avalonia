@@ -43,6 +43,9 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Isotope.UI.Avalonia.Tests" />
+    <!-- The devtools package (#63) reads the reconciler's component nodes and the hook tables, and checks at start-up that
+         its version is this library's. -->
+    <InternalsVisibleTo Include="Isotope.UI.Devtools" />
   </ItemGroup>
   <ItemGroup>
     <!-- Upstream's wrappers generator, built for Avalonia: generates the descriptors of the element records. -->

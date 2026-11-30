@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A small app with devtools (#63): the guide's start-up code, and components with a control of each kind the tools
+       drive. Isotope.UI.Devtools.Tests mounts its components headless, and starts the built app with the devtools flag as
+       a child process, speaking MCP to it over stdio. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- The frameworks of the package and of its tests (#67), which reference this app on each. -->
+    <TargetFrameworks>net9.0;net10.0;net11.0</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>15</LangVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Isotope.UI.Avalonia.Desktop\Isotope.UI.Avalonia.Desktop.csproj" />
+    <ProjectReference Include="..\..\src\Isotope.UI.Devtools\Isotope.UI.Devtools.csproj" />
+  </ItemGroup>
+</Project>
