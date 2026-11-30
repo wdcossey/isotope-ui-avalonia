@@ -145,6 +145,41 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## The migration rewrites WinUI symbol-name icons (issue #150, 2026-11-30)
+
+- **What landed (the developer's design, 2026-11-30):** a command bar item's icon given as a string literal that names a
+  WinUI symbol, `icon: "Add"`, becomes `icon: FontIcon("")`. A new fixable rule, ISOMIG017, applies it named,
+  positionally, in an initializer or in a record's constructor. The font is left out, so it is the factory's default,
+  WinUI's own Segoe icon fonts. Any other value stays ISOMIG007's hand fix: an unknown name, a variable, a constant, an
+  interpolated string, a number or a glyph string. Names match without regard to case or the white space around them,
+  as upstream's `Enum.TryParse(..., ignoreCase: true)` reads them.
+- **The table** is the migration's own (`src/Isotope.UI.Migration/Tables/winui-symbols.json`); the library ships no
+  symbol table. It holds the 197 fields of the `Microsoft.UI.Xaml.Controls.Symbol` page on learn.microsoft.com
+  (Windows App SDK 2.0 view; the 1.6 view gives the same rows), each with its enum value and its glyph.
+  `node tools/migration/winui-symbols.mjs` writes it from the page, and `--check` compares the two.
+- **A symbol's enum value isn't the glyph WinUI 3 draws.** `Add` is 57609, which is U+E109, the old Segoe UI Symbol
+  code point that UWP's `SymbolIcon` draws. The page says Windows App SDK 1.5 and later remap these codes to the Segoe
+  Fluent Icons ones it lists, so `Add` draws U+E710, the code point the issue gives. Upstream is on Windows App SDK 2.2,
+  so the rewrite writes the page's glyph, and the table keeps both. 192 of the 197 symbols have a glyph other than
+  their value (counted by the script).
+- **`FontIcon` or its full name:** the short name is written only where a call by that name binds to Isotope's factory
+  (checked by speculative binding); anywhere else it is `global::Isotope.UI.Factories.FontIcon`.
+- **Not covered:** `Symbol.X` and `SymbolIcon(...)`. Reactor's item `Icon` is a string, so a `Symbol` can't be given to
+  it, and Reactor's `SymbolIcon("X")` is IconData, which goes to `IconElement` or `Command.Icon`. Neither appears in a
+  command bar in upstream's samples. `SymbolIcon` is still #91's ISOMIG011, and menu items' icons are still dropped.
+- **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`, upstream
+  93ecabb7; before is main `af44ad8`, measured from a fresh clone, and it matched the baseline):
+
+  | | main | #150 |
+  |---|---|---|
+  | Files that build | 118 | 120 (the gallery's CommandBarPage and CommandBarFlyoutPage) |
+  | Compile errors | 2,771 | 2,762 |
+  | Migration diagnostics left | 877 | 868 |
+  | ISOMIG007 (hand fixes) | 23 | 14 |
+
+  No file broken by the migration.
+- **Tests:** migration 75 → 81; library (1,565) and MCP (68) unchanged; the table's script has 4 node tests.
+
 ## Command bar flyout, and OnIsOpenChanged on CommandBar (issue #149, 2026-11-30)
 
 - **What landed:** Reactor's `CommandBarFlyout(target, primaryCommands, secondaryCommands)` and `CommandBarFlyoutElement`,
