@@ -16,6 +16,9 @@ namespace Isotope.UI.Avalonia.Tests;
 /// leaves' Measure calls counted. Not tests: they run
 /// only when ISOTOPE_MEASURE names the file to append the lines to
 /// (<c>ISOTOPE_MEASURE=&lt;file&gt; dotnet test tests/Isotope.UI.Avalonia.Tests -f net10.0 --filter FlexPanelMeasurements</c>).
+/// A run this short times much of its code before .NET's tiered JIT has optimised it (#139: one change in the flat
+/// column took 20 to 50 ms that way, and 2.3 ms optimised), so for the cost in a running app set
+/// <c>DOTNET_TieredCompilation=0</c> as well, which compiles every method optimised from its first call.
 /// </summary>
 public sealed class FlexPanelMeasurements
 {
@@ -190,4 +193,68 @@ public sealed class FlexPanelMeasurements
 
     [AvaloniaFact(SkipUnless = nameof(Measuring), Skip = "a measurement: set ISOTOPE_MEASURE to the output file")]
     public void Nested() => Measure("nested", BuildNested, boundedWidth: false);
+
+    /// <summary>
+    /// The vendored Yoga alone (#139), with no FlexPanel and no Avalonia control: a column of leaf nodes whose measure
+    /// function returns a fixed size. After an untimed warm-up, for each child count: a layout with nothing dirty, a layout
+    /// with one leaf dirtied (its size changed), and a layout at another width (as FlexPanel's arrange does when the panel
+    /// is arranged wider than it measured), each the median of 21, with the measure function's calls counted per layout.
+    /// </summary>
+    [Fact(SkipUnless = nameof(Measuring), Skip = "a measurement: set ISOTOPE_MEASURE to the output file")]
+    public void YogaAlone()
+    {
+        // The first two counts are a warm-up, not logged.
+        var counts = new[] { 100, 1000, 100, 1000, 10000 };
+        for (int c = 0; c < counts.Length; c++)
+        {
+            var count = counts[c];
+            int calls = 0;
+            var config = new YogaConfig();
+            var root = new YogaNode(config) { FlexDirection = FlexDirection.Column };
+            var sizes = new float[count];
+            var leaves = new YogaNode[count];
+            for (int i = 0; i < count; i++)
+            {
+                int index = i;
+                sizes[i] = 20;
+                leaves[i] = new YogaNode(config)
+                {
+                    MeasureFunction = (_, _, _, _, _) => { calls++; return new YogaSize(40, sizes[index]); },
+                };
+                root.InsertChild(leaves[i], i);
+            }
+            root.CalculateLayout(float.NaN, float.NaN);
+
+            double Median(Action layout, out int perLayout)
+            {
+                var times = new double[21];
+                calls = 0;
+                for (int r = 0; r < times.Length; r++)
+                {
+                    var clock = Stopwatch.StartNew();
+                    layout();
+                    times[r] = clock.Elapsed.TotalMilliseconds;
+                }
+                perLayout = calls / times.Length;
+                Array.Sort(times);
+                return times[times.Length / 2];
+            }
+
+            var clean = Median(() => root.CalculateLayout(float.NaN, float.NaN), out var cleanCalls);
+            var middle = count / 2;
+            var oneDirty = Median(() =>
+            {
+                sizes[middle] = sizes[middle] == 20 ? 30 : 20;
+                leaves[middle].MarkDirty();
+                root.CalculateLayout(float.NaN, float.NaN);
+            }, out var dirtyCalls);
+            bool wide = false;
+            var otherWidth = Median(() =>
+            {
+                wide = !wide;
+                root.CalculateLayout(wide ? 400 : float.NaN, float.NaN);
+            }, out var widthCalls);
+            if (c >= 2) Log($"yoga alone, {count} leaves: nothing dirty {clean:F2} ms ({cleanCalls} measure calls); one leaf dirty {oneDirty:F2} ms ({dirtyCalls}); width alternating {otherWidth:F2} ms ({widthCalls})");
+        }
+    }
 }
