@@ -231,7 +231,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Tests:** library 1,525 → 1,543 on each framework (1,544 with #139's measurement); migration 71 → 74; MCP 62 → 66. 27
   deliberate breaks each turned tests red. Review: pass 1 (high, 160.6k tokens) found 5 nits, and pass 2 (medium,
   133.2k tokens) 1 important finding and 2 nits; all were fixed.
-- **Not yet checked:** a real window (the sample's Command bar checklist).
+- **Not yet checked:** a real window (the sample's Commands checklist).
 
 ## FlexPanel's cost per change, on optimised code (issue #139, 2026-11-30)
 

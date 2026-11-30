@@ -18,7 +18,7 @@ the first run on Linux, and the first in a real window of the **Publish** accent
 2026-11-24 at `3678918` (#34), except #117's two lines, which haven't been run on Windows. macOS hasn't been run in a
 real window yet. The Long lists page (#121), the first two window lines, which now name it, and the Icons page's bitmap
 row, whose ring was drawn again (#98), haven't been run in a real window, nor have the Theme page, the View menu's
-theme items and the Buttons page's **Send** line (#125, #119), nor the Dialogs page (#144), nor the Command bar page (#147). Before a new run, clear the ticks.
+theme items and the Buttons page's **Send** line (#125, #119), nor the Dialogs page (#144), nor the Commands page (#147). Before a new run, clear the ticks.
 
 ## Checklist
 
@@ -38,7 +38,7 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 ### The window and its menus
 
 - [ ] The window opens titled "Isotope samples", with a menu bar (Go, View) above a list of the pages on the left, each
-  name on one line and none cut off: Basics, Buttons, Menus, Command bar, Dialogs, Numbers, Split view, Rich text, Icons, Theme, Lists,
+  name on one line and none cut off: Basics, Buttons, Menus, Commands, Dialogs, Numbers, Split view, Rich text, Icons, Theme, Lists,
   Long lists, Errors.
   Basics is selected, and its page fills the rest of the window; no page is cut off on the right.
 - [ ] Click **Go** with the mouse → its menu drops down, listing the thirteen pages with a radio mark on Basics.
@@ -93,7 +93,7 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [x] **Delete** → the row goes and "Last command: Deleted …". **Bring the files back** → all three return.
 - [x] Esc, or a click outside, closes an open context menu without choosing anything.
 
-### Command bar
+### Commands
 
 - [ ] A grey bar across the page: "notes.txt" on the left; on the right **New**, **Save** and **Undo** with their icons
   above their labels, a thin line, **Bold** (a "B" icon), and a "..." button. **Undo** is greyed out. With **View > Dark

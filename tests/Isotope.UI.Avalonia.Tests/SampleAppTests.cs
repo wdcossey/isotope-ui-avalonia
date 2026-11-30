@@ -462,7 +462,7 @@ public sealed class SampleAppTests : IDisposable
     public void Command_bar_page_runs_its_commands_from_the_bar_the_overflow_menu_and_a_shortcut()
     {
         var (host, window) = Open();
-        var page = Page(host, "Command bar");
+        var page = Page(host, "Commands");
         var bar = All<CommandBar>(page).Single();
         CommandBarButton Command(string label) =>
             bar.PrimaryCommands.Concat(bar.SecondaryCommands).OfType<CommandBarButton>().Single(b => b.Label == label);
