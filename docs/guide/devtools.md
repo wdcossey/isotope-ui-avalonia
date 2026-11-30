@@ -189,7 +189,8 @@ It works as Reactor's source mapping does (its spec 010), with Isotope's names, 
   ```
 
 - **The run:** `IsotopeSourceMap.Enabled` (`Isotope.UI.Diagnostics`), off by default, even in Debug. The interceptors
-  stamp only while it is on, so a Debug run without devtools allocates nothing more. `UseDevtools()` turns it on when
+  stamp only while it is on, so a Debug run without devtools allocates nothing more per element. (Each
+  `IsotopeApp.Run`, `OpenWindow` or `Mount` call also opens a small root-mount scope, upstream's, which nothing reads yet.) `UseDevtools()` turns it on when
   the app starts with `--isotope-devtools`; the environment variable `ISOTOPE_SOURCEMAP=1` turns it on at start-up for
   any run, and code can set it.
 

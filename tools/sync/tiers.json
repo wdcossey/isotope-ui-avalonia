@@ -64,7 +64,7 @@
     {
       "glob": "src/Reactor.SourceMap.Generator/*.cs",
       "tier": 1,
-      "note": "#155: upstream's source-map generator (C# interceptors that stamp Element.CallSite at each factory call), compiled unmodified apart from the repo-wide renames by src/Isotope.UI.Avalonia.SourceMap.Generator and shipped in the library package under buildTransitive/sourcemap"
+      "note": "#155: upstream's source-map generator (C# interceptors that stamp Element.CallSite at each factory call), compiled unmodified apart from the repo-wide renames by src/Isotope.UI.Avalonia.SourceMap.Generator and shipped in the library package under buildTransitive/sourcemap. Inert in Isotope: the root-mount names Isotope.UI.Hosting.ReactorHost and Isotope.UI.ReactorAppContext (no such types), and the static-info output (IsotopeStaticInfoBuilder isn't compiled)"
     },
     {
       "path": "src/Reactor/Core/RenderContext.cs",

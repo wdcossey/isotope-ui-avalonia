@@ -65,7 +65,7 @@ counter.Dispose();
 wrapped.Dispose();
 Console.WriteLine(failures.Count == 0
     ? $"package smoke ({(SourceMapBuild.Intercepted ? "with" : "without")} the source map): {passed} checks passed"
-    : $"package smoke: {failures.Count} of {passed + failures.Count} checks failed");
+    : $"package smoke ({(SourceMapBuild.Intercepted ? "with" : "without")} the source map): {failures.Count} of {passed + failures.Count} checks failed");
 return failures.Count == 0 ? 0 : 1;
 
 static class SourceMapBuild
