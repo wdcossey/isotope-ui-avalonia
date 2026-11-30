@@ -776,7 +776,8 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                         is { IsParams: false } parameter && IsIconData(parameter.Type));
                 }
                 case EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax d } }:
-                    return !d.Type.IsVar && IsIconData(model.GetTypeInfo(d.Type).Type);
+                    // `var` takes the call's type, which Isotope doesn't have.
+                    return IsIconData(model.GetTypeInfo(d.Type).Type);
                 case EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax property }:
                     return IsIconData(model.GetTypeInfo(property.Type).Type);
                 case ArrowExpressionClauseSyntax arrow:

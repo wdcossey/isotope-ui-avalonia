@@ -237,11 +237,17 @@ public class IconMigrationTests
                     var icon = SymbolIcon("Pin");
                     return icon;
                 }
+
+                public static IconData BlockLambda()
+                {
+                    Func<SymbolIconData> make = () => { return SymbolIcon("Pin"); };
+                    return PathIcon("M 0,0 Z");
+                }
             }
             """;
         var found = Migrate.Analyze(source).Where(d => d.Id is "ISOMIG011" or "ISOMIG017")
             .Select(d => d.Id + " " + d.Location.SourceTree!.GetText().ToString(d.Location.SourceSpan)).ToList();
-        Assert.Equal([.. Enumerable.Repeat("ISOMIG017 SymbolIcon(\"Add\")", 11), .. Enumerable.Repeat("ISOMIG011 SymbolIcon", 11)], found);
+        Assert.Equal([.. Enumerable.Repeat("ISOMIG017 SymbolIcon(\"Add\")", 11), .. Enumerable.Repeat("ISOMIG011 SymbolIcon", 12)], found);
         var fixedText = Migrate.Fix(source);
         Assert.Equal(11, fixedText.Split("FontIcon(\"\\uE710\")").Length - 1);
         Assert.DoesNotContain("SymbolIcon(\"Add\")", fixedText);
