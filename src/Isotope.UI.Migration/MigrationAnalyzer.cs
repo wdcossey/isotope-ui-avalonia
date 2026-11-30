@@ -55,7 +55,6 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         readonly INamespaceSymbol _isotope;
         readonly HashSet<string> _roots;
         readonly Lazy<HashSet<string>> _globalUsings;
-        readonly Lazy<HashSet<string>> _globalStaticUsings;
         // Applied type renames, Isotope name -> Reactor names, so a renamed record still finds its member entries. A record
         // that is also a Reactor name (ScrollViewerElement, which ScrollViewElement became) finds its own entries first.
         // Several Reactor records can share one Isotope record (ListViewElement and TemplatedListViewElement are
@@ -71,11 +70,6 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             _globalUsings = new Lazy<HashSet<string>>(() => new HashSet<string>(
                 compilation.SyntaxTrees.SelectMany(t => ((CompilationUnitSyntax)t.GetRoot()).Usings)
                     .Where(u => u.GlobalKeyword != default && u.Alias is null && u.StaticKeyword == default && u.Name is not null)
-                    .Select(u => NameText(u.Name!)), StringComparer.Ordinal));
-            // Only the ones ISOMIG001 can migrate: not in generated code (a csproj's <Using Static="true">), which it doesn't analyze.
-            _globalStaticUsings = new Lazy<HashSet<string>>(() => new HashSet<string>(
-                compilation.SyntaxTrees.Where(t => !IsGenerated(t)).SelectMany(t => ((CompilationUnitSyntax)t.GetRoot()).Usings)
-                    .Where(u => u.GlobalKeyword != default && u.Alias is null && u.StaticKeyword != default && u.Name is not null)
                     .Select(u => NameText(u.Name!)), StringComparer.Ordinal));
             foreach (var type in tables.Renames.Types)
                 if (type.Applied && type.Avalonia is not null)
@@ -724,13 +718,14 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         /// Reactor's <c>SymbolIcon(symbol)</c> (#158), IconData that upstream draws as it draws an item's icon string (its
         /// <c>ResolveIconString</c>): a string literal whose glyph is exact (<see cref="Glyph"/>), or a member of WinUI's
         /// Symbol enum (<c>SymbolIcon(Symbol.Add)</c>, which Reactor's factory doesn't take but its <c>Icon(Symbol)</c>
-        /// does), becomes <c>FontIcon("\uE710")</c>. Anything else is left to ISOMIG011.
+        /// does), becomes <c>FontIcon("\uE710")</c> where it is given as IconData (<see cref="GivenAsIconData"/>). Anything
+        /// else is left to ISOMIG011.
         /// </summary>
         bool SymbolIconCall(SyntaxNodeAnalysisContext ctx, InvocationExpressionSyntax inv)
         {
             var args = inv.ArgumentList.Arguments;
             if (args.Count != 1 || (args[0].NameColon is { } named && named.Name.Identifier.ValueText != "symbol")) return false;
-            if (UsedAsSymbolIconData(inv)) return false;
+            if (!GivenAsIconData(ctx.SemanticModel, inv)) return false;
             var value = args[0].Expression;
             string? glyph;
             SymbolTable.Symbol? symbol;
@@ -749,63 +744,65 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         }
 
         /// <summary>
-        /// Whether a SymbolIcon call is used as Reactor's SymbolIconData, not only as IconData: its <c>Symbol</c> read or set
-        /// (a member access, <c>?.</c> or <c>with</c> on it, or on the <c>var</c> local it initializes), or its type named
-        /// (a cast, <c>as</c>, a declaration, a return type). A FontIcon there would not build, so it stays ISOMIG011's.
+        /// Whether a value is given where the code says Isotope's IconData goes, so a FontIcon fits it there: a property or
+        /// field assigned (in an initializer, a <c>with</c> or an assignment), a parameter it is passed to (by some
+        /// overload), a variable or property declared with that type, or a method's, local function's or property's return
+        /// (#158). Anywhere else (a <c>var</c> local, a lambda, a conditional, a collection, a member read from it) it could
+        /// be used as Reactor's SymbolIconData, so it is left to the hand fix. Reactor's types bind only once the
+        /// namespaces are migrated, so the rewrite comes in a later run of the fix.
         /// </summary>
-        static bool UsedAsSymbolIconData(ExpressionSyntax call)
+        static bool GivenAsIconData(SemanticModel model, ExpressionSyntax value)
         {
-            SyntaxNode node = call;
+            SyntaxNode node = value;
             while (node.Parent is ParenthesizedExpressionSyntax p) node = p;
-            if (IsReceiver(node)) return true;
-            TypeSyntax? declared = node.Parent switch
+            switch (node.Parent)
             {
-                CastExpressionSyntax cast => cast.Type,
-                BinaryExpressionSyntax a when a.IsKind(SyntaxKind.AsExpression) && a.Left == node => a.Right as TypeSyntax,
-                EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax d } } => d.Type,
-                EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax prop } => prop.Type,
-                ArrowExpressionClauseSyntax arrow => ReturnType(arrow.Parent),
-                ReturnStatementSyntax ret => ReturnType(ret.FirstAncestorOrSelf<SyntaxNode>(n => n is BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax or AnonymousFunctionExpressionSyntax)),
-                _ => null,
-            };
-            if (declared is null) return false;
-            if (declared.IsVar && node.Parent!.Parent is VariableDeclaratorSyntax local)
-            {
-                // `var icon = SymbolIcon("Add");` and later `icon.Symbol` or `icon with { ... }`.
-                var name = local.Identifier.ValueText;
-                var scope = local.FirstAncestorOrSelf<SyntaxNode>(n => n is BlockSyntax or MemberDeclarationSyntax or CompilationUnitSyntax);
-                return scope is not null && scope.DescendantNodes().OfType<IdentifierNameSyntax>()
-                    .Any(id => id.Identifier.ValueText == name && IsReceiver(id));
+                case AssignmentExpressionSyntax a when a.Right == node && a.IsKind(SyntaxKind.SimpleAssignmentExpression):
+                    return model.GetSymbolInfo(a.Left).Symbol switch
+                    {
+                        IPropertySymbol property => IsIconData(property.Type),
+                        IFieldSymbol field => IsIconData(field.Type),
+                        ILocalSymbol local => IsIconData(local.Type),
+                        IParameterSymbol parameter => IsIconData(parameter.Type),
+                        _ => false,
+                    };
+                case ArgumentSyntax arg when arg.Parent is ArgumentListSyntax { Parent: { } call } list:
+                {
+                    var info = model.GetSymbolInfo(call);
+                    var methods = (info.Symbol is { } bound ? ImmutableArray.Create(bound) : info.CandidateSymbols).OfType<IMethodSymbol>();
+                    var at = list.Arguments.IndexOf(arg);
+                    var name = arg.NameColon?.Name.Identifier.ValueText;
+                    return methods.Any(m => (name is null ? (at < m.Parameters.Length ? m.Parameters[at] : null) : m.Parameters.FirstOrDefault(x => x.Name == name))
+                        is { IsParams: false } parameter && IsIconData(parameter.Type));
+                }
+                case EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax d } }:
+                    return !d.Type.IsVar && IsIconData(model.GetTypeInfo(d.Type).Type);
+                case EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax property }:
+                    return IsIconData(model.GetTypeInfo(property.Type).Type);
+                case ArrowExpressionClauseSyntax arrow:
+                    return IsIconData(ReturnType(model, arrow.Parent is AccessorDeclarationSyntax accessor ? accessor.Parent?.Parent : arrow.Parent));
+                case ReturnStatementSyntax ret:
+                {
+                    // The nearest function: a lambda's return type isn't written, so it is left alone.
+                    var function = ret.Ancestors().FirstOrDefault(n => n is BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax
+                        or AnonymousFunctionExpressionSyntax or AccessorDeclarationSyntax);
+                    return IsIconData(ReturnType(model, function is AccessorDeclarationSyntax get ? get.Parent?.Parent : function));
+                }
+                default:
+                    return false;
             }
-            return ReceiverName(declared is NullableTypeSyntax n ? n.ElementType : declared) == "SymbolIconData";
         }
 
-        /// <summary>Whether an expression is what a member access, a <c>?.</c> or a <c>with</c> is on.</summary>
-        static bool IsReceiver(SyntaxNode node) => node.Parent switch
+        /// <summary>The declared type a method, local function or property returns (an accessor's is its property's).</summary>
+        static ITypeSymbol? ReturnType(SemanticModel model, SyntaxNode? member) => member switch
         {
-            MemberAccessExpressionSyntax m => m.Expression == node,
-            ConditionalAccessExpressionSyntax c => c.Expression == node,
-            WithExpressionSyntax w => w.Expression == node,
-            _ => false,
-        };
-
-        static TypeSyntax? ReturnType(SyntaxNode? member) => member switch
-        {
-            MethodDeclarationSyntax m => m.ReturnType,
-            LocalFunctionStatementSyntax f => f.ReturnType,
-            PropertyDeclarationSyntax prop => prop.Type,
+            MethodDeclarationSyntax m => model.GetTypeInfo(m.ReturnType).Type,
+            LocalFunctionStatementSyntax f => model.GetTypeInfo(f.ReturnType).Type,
+            BasePropertyDeclarationSyntax p => model.GetTypeInfo(p.Type).Type,
             _ => null,
         };
 
-        /// <summary>A generated file (by name or its <c>&lt;auto-generated&gt;</c> header), which the analyzer doesn't analyze.</summary>
-        static bool IsGenerated(SyntaxTree tree)
-        {
-            var file = System.IO.Path.GetFileName(tree.FilePath ?? "");
-            if (file.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".g.i.cs", StringComparison.OrdinalIgnoreCase)
-                || file.EndsWith(".designer.cs", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".generated.cs", StringComparison.OrdinalIgnoreCase))
-                return true;
-            return tree.GetRoot().GetLeadingTrivia().Any(t => t.ToString().IndexOf("<auto-generated", StringComparison.OrdinalIgnoreCase) >= 0);
-        }
+        static bool IsIconData(ITypeSymbol? type) => type is { Name: "IconData" } && IsIsotope(type);
 
         /// <summary>WinUI's <c>Symbol.Add</c> (or <c>Microsoft.UI.Xaml.Controls.Symbol.Add</c>), unbound, as the project no
         /// longer references WinUI: the table's symbol of that name, in the enum's own case.</summary>
@@ -851,29 +848,15 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             string.Concat(text.Select(c => IsPrivateUse(c) ? "\\u" + ((int)c).ToString("X4") : c.ToString()));
 
         /// <summary>How Isotope's FontIcon factory is named at a node: by its name where a call by that name binds to it
-        /// there (a <c>using static Isotope.UI.Factories;</c>), or binds to nothing while Reactor's factories are imported
-        /// (ISOMIG001 makes that using Isotope's in the same run), else in full.</summary>
-        string FontIconFactory(SemanticModel model, SyntaxNode at)
+        /// there (a <c>using static Isotope.UI.Factories;</c>), else in full.</summary>
+        static string FontIconFactory(SemanticModel model, SyntaxNode at)
         {
             var call = SyntaxFactory.ParseExpression("FontIcon(\"x\")");
-            var info = model.GetSpeculativeSymbolInfo(at.SpanStart, call, SpeculativeBindingOption.BindAsExpression);
-            if (info.Symbol is IMethodSymbol { ContainingType: { Name: "Factories" } factories } && IsIsotope(factories)) return "FontIcon";
-            if (info.Symbol is null && info.CandidateSymbols.IsEmpty && ImportsReactorFactories(at)) return "FontIcon";
-            return "global::Isotope.UI.Factories.FontIcon";
+            var bound = model.GetSpeculativeSymbolInfo(at.SpanStart, call, SpeculativeBindingOption.BindAsExpression).Symbol;
+            return bound is IMethodSymbol { ContainingType: { Name: "Factories" } factories } && IsIsotope(factories)
+                ? "FontIcon"
+                : "global::Isotope.UI.Factories.FontIcon";
         }
-
-        /// <summary>Whether <c>using static Microsoft.UI.Reactor.Factories;</c> is in scope at a node.</summary>
-        bool ImportsReactorFactories(SyntaxNode node) =>
-            _globalStaticUsings.Value.Contains(ReactorFactories)
-            || node.Ancestors().SelectMany(a => a switch
-                {
-                    CompilationUnitSyntax cu => cu.Usings,
-                    BaseNamespaceDeclarationSyntax nd => nd.Usings,
-                    _ => default(SyntaxList<UsingDirectiveSyntax>),
-                })
-                .Any(u => u.StaticKeyword != default && u.Alias is null && u.Name is not null && NameText(u.Name) == ReactorFactories);
-
-        const string ReactorFactories = "Microsoft.UI.Reactor.Factories";
 
         void Hosting(SyntaxNodeAnalysisContext ctx, InvocationExpressionSyntax inv, string name, SymbolInfo info)
         {

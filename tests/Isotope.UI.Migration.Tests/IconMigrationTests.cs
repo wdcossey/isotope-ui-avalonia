@@ -80,9 +80,9 @@ public class IconMigrationTests
     {
         // #158: Reactor's SymbolIcon(symbol) is IconData that upstream draws as an item's icon string: a known symbol's name
         // (matched as Enum.TryParse(..., ignoreCase: true) reads it) is the glyph WinUI's SymbolIcon draws, and any other
-        // string is drawn as a glyph in the same fonts. Anywhere: a command's icon, Icon(...), an initializer, named, with
-        // Symbol's member (plain or in full), a glyph escaped or raw, and through Factories. Reactor's factories imported
-        // statically become Isotope's in the same run, so the short name is written.
+        // string is drawn as a glyph in the same fonts. Where it is given as IconData: a command's icon, Icon(...), a
+        // record's member, a return; named, with Symbol's member (plain or in full), a glyph escaped or raw, and through
+        // Factories. The rewrite comes once Reactor's types are Isotope's, so the factory's short name binds.
         var reactor = """
             using System;
             using Microsoft.UI.Reactor;
@@ -166,21 +166,18 @@ public class IconMigrationTests
             {
                 const string Plus = "Add";
 
-                public static IconData[] Icons(string name, bool on) =>
-                [
-                    SymbolIcon("NotASymbol"),
-                    SymbolIcon("57609"),
-                    SymbolIcon("B"),
-                    SymbolIcon(""),
-                    SymbolIcon(" \uE710"),
-                    SymbolIcon(name),
-                    SymbolIcon(Plus),
-                    SymbolIcon(on ? "Add" : "Remove"),
-                    SymbolIcon(Symbol.add),
-                    SymbolIcon(Mine.Add),
-                    SymbolIcon("Add", "Segoe"),
-                    SymbolIcon(glyph: "Add"),
-                ];
+                public static IconData Unknown() => SymbolIcon("NotASymbol");
+                public static IconData Number() => SymbolIcon("57609");
+                public static IconData Letter() => SymbolIcon("B");
+                public static IconData Empty() => SymbolIcon("");
+                public static IconData Spaced() => SymbolIcon(" \uE710");
+                public static IconData Variable(string name) => SymbolIcon(name);
+                public static IconData Constant() => SymbolIcon(Plus);
+                public static IconData Choice(bool on) => SymbolIcon(on ? "Add" : "Remove");
+                public static IconData Case() => SymbolIcon(Symbol.add);
+                public static IconData Other() => SymbolIcon(Mine.Add);
+                public static IconData Two() => SymbolIcon("Add", "Segoe");
+                public static IconData Parameter() => SymbolIcon(glyph: "Add");
             }
 
             static class D
@@ -196,42 +193,58 @@ public class IconMigrationTests
     }
 
     [Fact]
-    public void A_SymbolIcon_used_as_its_own_data_stays_a_hand_fix()
+    public void SymbolIcon_is_rewritten_only_where_it_is_given_as_IconData()
     {
-        // Reactor's SymbolIcon gives SymbolIconData: where its Symbol is read or set, or its type is named, a FontIcon
-        // wouldn't build, so the call stays ISOMIG011's, with the note saying what to use. Used as IconData, through a var
-        // local that nothing reads Symbol from, it is rewritten.
+        // Reactor's SymbolIcon gives SymbolIconData, so a FontIcon fits only where the code says IconData goes: an assigned
+        // member, field or local, an argument, a declared variable or property, a method's, local function's or property's
+        // return. Anywhere else it could be used as SymbolIconData (its Symbol read or set, its type named, a var local, a
+        // lambda, a choice, a collection, a pattern), so it stays ISOMIG011's, with the note saying what to use.
         const string source = Usings + """
+            sealed class Holder { public IconData? Icon { get; set; } public IconData? Field; }
+
             static class C
             {
-                public static string Read() => SymbolIcon("Add").Symbol;
-                public static string? Conditional() => SymbolIcon("Add")?.Symbol;
-                public static object With() => (SymbolIcon("Home")) with { Symbol = "Save" };
-                public static SymbolIconData Typed() => SymbolIcon("Add");
-                public static object Cast() => (SymbolIconData)SymbolIcon("Add");
-                public static object? As() => SymbolIcon("Add") as SymbolIconData;
-                public static SymbolIconData? Return() { return SymbolIcon("Add"); }
-                public static SymbolIconData Property { get; } = SymbolIcon("Add");
+                public static IconData Arrow() => SymbolIcon("Add");
+                public static IconData? Nullable() { return SymbolIcon("Add"); }
+                public static IconData Getter { get => SymbolIcon("Add"); }
+                public static IconData Body { get { return SymbolIcon("Add"); } }
+                public static IconData Initialized { get; } = SymbolIcon("Add");
+                public static Element Argument() => Icon(data: SymbolIcon("Add"));
+                public static Holder Member() => new Holder { Icon = SymbolIcon("Add") };
 
-                public static string Local()
+                public static IconData Locals(Holder holder)
                 {
-                    SymbolIconData declared = SymbolIcon("Add");
-                    var read = SymbolIcon("Pin");
-                    return declared.Symbol + read.Symbol;
+                    IconData declared = SymbolIcon("Add");
+                    holder.Field = SymbolIcon("Add");
+                    declared = SymbolIcon("Add");
+                    IconData Local() => SymbolIcon("Add");
+                    return Local();
                 }
 
-                public static IconData Unread()
+                public static string Read() => SymbolIcon("Pin").Symbol;
+                public static string? Conditional() => SymbolIcon("Pin")?.Symbol;
+                public static object With() => (SymbolIcon("Pin")) with { Symbol = "Save" };
+                public static SymbolIconData Typed() => SymbolIcon("Pin");
+                public static object Cast() => (SymbolIconData)SymbolIcon("Pin");
+                public static object? As() => SymbolIcon("Pin") as SymbolIconData;
+                public static bool Pattern() => SymbolIcon("Pin") is { Symbol: "Pin" };
+                public static Func<IconData> Lambda() => () => SymbolIcon("Pin");
+                public static IconData Choice(bool on) => on ? SymbolIcon("Pin") : PathIcon("M 0,0 Z");
+                public static IconData[] Collection() => [SymbolIcon("Pin")];
+
+                public static IconData Var()
                 {
                     var icon = SymbolIcon("Pin");
                     return icon;
                 }
             }
             """;
-        var found = Migrate.Analyze(source).Select(d => d.Id).Where(id => id is "ISOMIG011" or "ISOMIG017").ToList();
-        Assert.Equal([.. Enumerable.Repeat("ISOMIG011", 10), "ISOMIG017"], found);
+        var found = Migrate.Analyze(source).Where(d => d.Id is "ISOMIG011" or "ISOMIG017")
+            .Select(d => d.Id + " " + d.Location.SourceTree!.GetText().ToString(d.Location.SourceSpan)).ToList();
+        Assert.Equal([.. Enumerable.Repeat("ISOMIG017 SymbolIcon(\"Add\")", 11), .. Enumerable.Repeat("ISOMIG011 SymbolIcon", 11)], found);
         var fixedText = Migrate.Fix(source);
-        Assert.Contains("var icon = FontIcon(\"\\uE718\");", fixedText);
-        Assert.Equal(1, fixedText.Split("FontIcon(").Length - 1);
+        Assert.Equal(11, fixedText.Split("FontIcon(\"\\uE710\")").Length - 1);
+        Assert.DoesNotContain("SymbolIcon(\"Add\")", fixedText);
     }
 
     [Fact]

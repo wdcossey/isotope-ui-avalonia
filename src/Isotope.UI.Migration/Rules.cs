@@ -80,7 +80,7 @@ internal static class Rules
 
     public static readonly DiagnosticDescriptor SymbolIcon = Rule("ISOMIG017", "WinUI symbol icon",
         "Icon {0} {1} Windows' Segoe icon fonts: it is {2} in Isotope",
-        "A WinUI symbol as an icon is a FontIcon of the glyph WinUI draws, in WinUI's own icon fonts: the same on Windows; elsewhere the app brings a font with those code points (Tables/winui-symbols.json). It is a command bar item's icon given in a string literal as a symbol name (icon: \"Add\", #150) or as a glyph already (icon: \"\\uE710\", #158), or Reactor's SymbolIcon(\"Add\") or SymbolIcon(\"\\uE710\"), and SymbolIcon(Symbol.Add), which Reactor's factory doesn't take (#158). Fix: rewrite it.");
+        "A WinUI symbol as an icon is a FontIcon of the glyph WinUI draws, in WinUI's own icon fonts: the same on Windows; elsewhere the app brings a font with those code points (Tables/winui-symbols.json). It is a command bar item's icon given in a string literal as a symbol name (icon: \"Add\", #150) or as a glyph already (icon: \"\\uE710\", #158), or Reactor's SymbolIcon(\"Add\") or SymbolIcon(\"\\uE710\"), and SymbolIcon(Symbol.Add), which Reactor's factory doesn't take, where the code gives them as IconData (#158). Fix: rewrite it.");
 
     public static readonly ImmutableArray<DiagnosticDescriptor> All = ImmutableArray.Create(
         ReactorNamespace, NoIsotopeNamespace, WinUIUsing, WinUIType, NoAvaloniaType, MemberRenamed, MemberShape,
