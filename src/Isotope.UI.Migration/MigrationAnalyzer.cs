@@ -464,8 +464,9 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 var target = entry.SingleAvalonia;
                 if (target == member)
                 {
-                    // Retyped: flag it only where the value no longer fits.
-                    if (info.Symbol is IPropertySymbol p && value is not null && !Converts(model, value, p.Type))
+                    // Retyped: flag it only where the value no longer fits, and rewrite a WinUI symbol name (#150).
+                    if (info.Symbol is IPropertySymbol p && value is not null && !Converts(model, value, p.Type)
+                        && !SymbolIcon(ctx, record, member, value))
                         Report(ctx, Rules.MemberShape, name.GetLocation(), args: [record, member, entry.Note ?? ""]);
                     return;
                 }
@@ -684,9 +685,36 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                         && FindProperty(record, member) is { } property && SymbolEqualityComparer.Default.Equals(property.Type, p.Type))
                         retyped ??= (recordName, member, entry);
                 }
-                if (retyped is { } r && !fits)
+                if (retyped is { } r && !fits && !SymbolIcon(ctx, r.Record, r.Member, arg.Expression))
                     Report(ctx, Rules.MemberShape, arg.GetLocation(), args: [r.Record, r.Member, r.Entry.Note ?? ""]);
             }
+        }
+
+        /// <summary>
+        /// A WinUI symbol name for a member that took one (Reactor's <c>AppBarButtonData.Icon</c>), where Isotope's takes
+        /// IconData (#150): a string literal naming a symbol of the table, matched without regard to case as upstream's
+        /// <c>Enum.TryParse(..., ignoreCase: true)</c> does, becomes <c>FontIcon("\uE710")</c>, the glyph WinUI's SymbolIcon
+        /// draws, in WinUI's own icon fonts (the factory's default). Anything else is left to the caller's hand fix: an
+        /// unknown name, a variable, an interpolated string, a number (which upstream would also parse).
+        /// </summary>
+        bool SymbolIcon(SyntaxNodeAnalysisContext ctx, string record, string member, ExpressionSyntax value)
+        {
+            if (!_t.Symbols.Members.Contains(record + "." + member)) return false;
+            if (value is not LiteralExpressionSyntax literal || !literal.IsKind(SyntaxKind.StringLiteralExpression)) return false;
+            if (!_t.Symbols.ByName.TryGetValue(literal.Token.ValueText, out var symbol)) return false;
+            var replacement = FontIconFactory(ctx.SemanticModel, literal.SpanStart) + "(\"\\u" + symbol.Glyph + "\")";
+            Report(ctx, Rules.SymbolIcon, literal.GetLocation(), replace: replacement, args: [literal.ToString(), symbol.Name, replacement]);
+            return true;
+        }
+
+        /// <summary>How Isotope's FontIcon factory is named at a position: by its name where that finds it (a
+        /// <c>using static Isotope.UI.Factories;</c>), else in full.</summary>
+        static string FontIconFactory(SemanticModel model, int position)
+        {
+            var found = model.LookupSymbols(position, name: "FontIcon");
+            return found.Length > 0 && found.All(s => s is IMethodSymbol { ContainingType: { Name: "Factories" } factories } && IsIsotope(factories))
+                ? "FontIcon"
+                : "global::Isotope.UI.Factories.FontIcon";
         }
 
         void Hosting(SyntaxNodeAnalysisContext ctx, InvocationExpressionSyntax inv, string name, SymbolInfo info)
