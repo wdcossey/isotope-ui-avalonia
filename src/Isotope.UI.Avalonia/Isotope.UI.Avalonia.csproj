@@ -52,10 +52,20 @@
     <!-- PrivateAssets: the generator is no package of its own; the target below bundles it into this one. -->
     <ProjectReference Include="..\Isotope.UI.Avalonia.Generators\Isotope.UI.Avalonia.Generators.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <!-- Upstream's source-map generator (#155): built here, not run here (it must run in the consumer's compilation, where
+         the factory calls are), and packed by the target below. -->
+    <ProjectReference Include="..\Isotope.UI.Avalonia.SourceMap.Generator\Isotope.UI.Avalonia.SourceMap.Generator.csproj"
+                      OutputItemType="_IsotopeSourceMapGeneratorOutput" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The source map's build switch (#155): buildTransitive/Isotope.UI.Avalonia.targets adds the source-map generator
+         to a consumer's Debug build (the IsotopeSourceMap property). buildTransitive/ reaches an app that references this
+         package directly or through another. -->
+    <None Include="buildTransitive/Isotope.UI.Avalonia.targets" Pack="true" PackagePath="buildTransitive/" Visible="false" />
   </ItemGroup>
   <!-- The generator ships in this package (analyzers/dotnet/cs), as upstream's does, so a consumer's own
-       [GenerateIsotopeDescriptor] records get their descriptors too. Read from the resolved reference, which works
-       when packing without a build too. -->
+       [GenerateIsotopeDescriptor] records get their descriptors too; and the source-map generator under
+       buildTransitive/sourcemap (#155). Read from the resolved references, which works when packing without a build too. -->
   <PropertyGroup>
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_IsotopePackGenerator</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
@@ -65,7 +75,12 @@
       <!-- analyzers/ is shared by every framework, so it is added from one of them (#67; each would give NU5118). If
            net10.0 ever leaves TargetFrameworks, name another here: tools/packaging reports a package without it. -->
       <TfmSpecificPackageFile Include="@(_IsotopeGenerator)" PackagePath="analyzers/dotnet/cs" Condition="'$(TargetFramework)' == 'net10.0'" />
+      <!-- The source-map generator (#155) goes beside the targets that add it, not in analyzers/: everything there loads
+           into every consumer build, and this one is wanted only when IsotopeSourceMap is on (as upstream packs it). -->
+      <_IsotopeSourceMapGenerator Include="@(_IsotopeSourceMapGeneratorOutput)" Condition="'%(Filename)%(Extension)' == 'Isotope.UI.Avalonia.SourceMap.Generator.dll'" />
+      <TfmSpecificPackageFile Include="@(_IsotopeSourceMapGenerator)" PackagePath="buildTransitive/sourcemap" Condition="'$(TargetFramework)' == 'net10.0'" />
     </ItemGroup>
     <Error Condition="'@(_IsotopeGenerator)' == ''" Text="The wrappers generator (Isotope.UI.Avalonia.Generators.dll) was not found among the analyzers: the package would ship without it." />
+    <Error Condition="'@(_IsotopeSourceMapGenerator)' == ''" Text="The source-map generator (Isotope.UI.Avalonia.SourceMap.Generator.dll) was not found among the project's outputs: the package would ship without it." />
   </Target>
 </Project>

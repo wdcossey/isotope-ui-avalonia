@@ -1,6 +1,9 @@
 // A consumer of the packed packages (#52). tools/packaging/pack.mjs builds this against the packages alone and runs it
 // headless; it exits with 1 if a check fails. It proves what a consumer gets from the packages: the library's types
-// and hooks, the desktop package's startup, and the wrappers generator, which must run in this compilation.
+// and hooks, the desktop package's startup, the wrappers generator, which must run in this compilation, and the source map
+// (#155): the package's buildTransitive targets add the source-map generator to a Debug build (pack.mjs builds this in
+// Debug too) and not to a Release one.
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -8,6 +11,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Isotope.UI;
 using Isotope.UI.Core;
+using Isotope.UI.Diagnostics;
 using Isotope.UI.Hosting;
 using Isotope.UI.Wrappers;
 using static Isotope.UI.Factories;
@@ -44,12 +48,34 @@ var wrapped = new IsotopeHostControl(_ => new SelectableTextElement("wrapped by 
 Dispatcher.UIThread.RunJobs();
 Check(Smoke.Find<SelectableTextBlock>(wrapped)?.Text == "wrapped by the generator", "the consumer's element mounts its control");
 
+// Source mapping (#155): this project sets nothing; the configuration decides.
+IsotopeSourceMap.Enabled = true;
+var (stamped, line) = (TextBlock("stamped"), Smoke.Line());
+#if ISOTOPE_SOURCEMAP
+Check(stamped.CallSite is { } site && Path.GetFileName(site.FilePath.Replace('\\', '/')) == "Program.cs" && site.LineNumber == line,
+    "a Debug build stamps a factory call with its file and line while the flag is on");
+IsotopeSourceMap.Enabled = false;
+Check(TextBlock("unstamped").CallSite is null, "a Debug build stamps nothing while the flag is off");
+#else
+Check(stamped.CallSite is null, "a Release build has no interceptors: nothing is stamped, even with the flag on");
+#endif
+IsotopeSourceMap.Enabled = false;
+
 counter.Dispose();
 wrapped.Dispose();
 Console.WriteLine(failures.Count == 0
-    ? $"package smoke: {passed} checks passed"
-    : $"package smoke: {failures.Count} of {passed + failures.Count} checks failed");
+    ? $"package smoke ({(SourceMapBuild.Intercepted ? "with" : "without")} the source map): {passed} checks passed"
+    : $"package smoke ({(SourceMapBuild.Intercepted ? "with" : "without")} the source map): {failures.Count} of {passed + failures.Count} checks failed");
 return failures.Count == 0 ? 0 : 1;
+
+static class SourceMapBuild
+{
+#if ISOTOPE_SOURCEMAP
+    public const bool Intercepted = true;
+#else
+    public const bool Intercepted = false;
+#endif
+}
 
 /// <summary>An Avalonia control the library doesn't wrap, wrapped here as a consumer would.</summary>
 [GenerateIsotopeDescriptor(typeof(SelectableTextBlock))]
@@ -60,6 +86,8 @@ public partial record SelectableTextElement(string Text) : Element
 
 static class Smoke
 {
+    public static int Line([CallerLineNumber] int line = 0) => line;
+
     // The package README's example (which DocSnippetTests checks against the library tests' own copy).
     public static Element Counter(RenderContext ctx)
     {

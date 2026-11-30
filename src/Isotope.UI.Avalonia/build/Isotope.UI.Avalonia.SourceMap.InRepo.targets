@@ -1,0 +1,19 @@
+<Project>
+  <!--
+    Source mapping for the repo's own projects that build elements (#155): the samples, the tests and the test apps. They
+    reference the library as a project, not as the package, so NuGet doesn't import the package's buildTransitive targets
+    for them: they import this file at the end of their project file instead (after their own properties, as NuGet's
+    import would be). It applies the package's targets, with the generator as a project reference in place of the
+    package's copy of its DLL.
+  -->
+  <PropertyGroup>
+    <_IsotopeSourceMapFromProject>true</_IsotopeSourceMapFromProject>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)../buildTransitive/Isotope.UI.Avalonia.targets" />
+
+  <ItemGroup Condition="'$(_IsotopeSourceMapWired)' == 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../Isotope.UI.Avalonia.SourceMap.Generator/Isotope.UI.Avalonia.SourceMap.Generator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

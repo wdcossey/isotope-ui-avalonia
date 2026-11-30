@@ -1417,6 +1417,50 @@
       ]
     },
     {
+      "id": "sourcemap-env-only",
+      "find": "IsEnabledAtStartup\\((\\r?\\n\\s*)global::System\\.Environment\\.GetEnvironmentVariable\\(\"REACTOR_SOURCEMAP\"\\),[\\s\\S]*?: null\\) \\? 1 : 0;",
+      "replace": "IsEnabledByEnvironment($1global::System.Environment.GetEnvironmentVariable(\"REACTOR_SOURCEMAP\")) ? 1 : 0;",
+      "why": "The runtime flag starts from ISOTOPE_SOURCEMAP=1 alone (#155). Upstream's second opt-in, REACTOR_DIAGNOSTICS=1 in a build with the Reactor.DevtoolsSupport switch, belongs to its out-of-process diagnostics mode (ReactorFeatures, the published source property), which Isotope doesn't have: Isotope's devtools run in the app's process and set IsotopeSourceMap.Enabled themselves.",
+      "files": [
+        "src/Reactor/Diagnostics/ReactorSourceMap.cs"
+      ]
+    },
+    {
+      "id": "drop-SourceMap-IsEnabledAtStartup",
+      "drop": "internal static bool IsEnabledAtStartup\\(",
+      "why": "Combined the two environment opt-ins; only ISOTOPE_SOURCEMAP is read (sourcemap-env-only), through IsEnabledByEnvironment, which stays.",
+      "files": [
+        "src/Reactor/Diagnostics/ReactorSourceMap.cs"
+      ]
+    },
+    {
+      "id": "sourcemap-no-host-registry",
+      "find": "var was = Interlocked\\.Exchange\\(ref s_enabled, value \\? 1 : 0\\);[\\s\\S]*?Core\\.Diagnostics\\.ReactorHostRegistry\\.TagComponentBoundariesInAllHosts\\(\\);",
+      "replace": "Interlocked.Exchange(ref s_enabled, value ? 1 : 0);",
+      "why": "Turning the flag on doesn't tag component boundaries (#155): upstream's reconciler tags only some controls and so tags every component's wrapper when mapping starts, through its host registry. Isotope's reconciler records the element on every control it mounts (Reconciler.GetMountedElement), so there is nothing to tag, and the host registry (ReactorDiagnostics.Hosts.cs) isn't compiled.",
+      "files": [
+        "src/Reactor/Diagnostics/ReactorSourceMap.cs"
+      ]
+    },
+    {
+      "id": "sourcemap-GetSource-mounted-only",
+      "find": "(var element = Reconciler\\.GetMountedElement\\(control\\);\\r?\\n\\s*)if \\(element is not null\\)\\r?\\n\\s*\\{[\\s\\S]*?return UnwrapDecorators\\(element\\)\\?\\.CallSite;\\r?\\n\\s*\\}[\\s\\S]*?ResolvePublishedSource\\(control\\);",
+      "replace": "$1return element is null ? null : UnwrapDecorators(element)?.CallSite;",
+      "why": "GetSource reads the call site from the control's mounted element only (#155). Upstream's other two paths read the value its diagnostics mode publishes on a control (ReactorDiagnostics.SourceProperty, ReactorSourcePublisher, the menu and command-bar items' sites), for Native AOT and for items built from records; Isotope has no such mode, its reconciler records every mounted control's element (Reconciler.SkipsCallSiteOnlyTags is false) and its menu and command-bar items are data, not elements.",
+      "files": [
+        "src/Reactor/Diagnostics/ReactorSourceMap.cs"
+      ]
+    },
+    {
+      "id": "sourcemap-decorators-isotope",
+      "find": "\\bFlyoutElement or MenuFlyoutElement or (?=CommandBarFlyoutElement)|\\r?\\n\\s*FlyoutElement f => f\\.Target,\\r?\\n\\s*MenuFlyoutElement m => m\\.Target,",
+      "replace": "",
+      "why": "Of upstream's three built-in decorator records only CommandBarFlyoutElement exists in Isotope (#149); Flyout and MenuFlyout are modifiers on the target here (.ContextFlyout), not records that wrap it (#155). Isotope mounts a command bar flyout's target as itself, so its control's element is the target's already and the unwrap is a no-op kept for third-party decorators registered through IDecoratorElementHandler.GetSourceTarget.",
+      "files": [
+        "src/Reactor/Diagnostics/ReactorSourceMap.cs"
+      ]
+    },
+    {
       "id": "type-name-isotope-window",
       "find": "(?<=\\b(?:new|class|struct|record|interface|is|as|case)\\s+)ReactorWindow\\b|(?<!(?<!\\bMicrosoft\\.UI\\.Reactor)\\.)\\bReactorWindow\\b(?!\\s*(?:\\{|=(?!=)|:(?!:)))",
       "replace": "IsotopeWindow",
@@ -1434,7 +1478,35 @@
       "id": "source-map-switch-isotope",
       "find": "\\bREACTOR_SOURCEMAP\\b",
       "replace": "ISOTOPE_SOURCEMAP",
-      "why": "The source map's switch (the define, and the environment variable upstream reads under the same name) is ISOTOPE_SOURCEMAP, with the MSBuild property IsotopeSourceMap (#161, decided 2026-11-30; wired up by #155). Whole word, so diagnostic IDs such as REACTOR_SOURCEMAP_001 stay.",
+      "why": "The source map's switch (the define, and the environment variable upstream reads under the same name) is ISOTOPE_SOURCEMAP, with the MSBuild property IsotopeSourceMap (#161, decided 2026-11-30; wired up by #155). Whole word, so it leaves the diagnostic IDs (REACTOR_SOURCEMAP_001) to sourcemap-ids-isotope.",
+      "glob": "**/*.cs"
+    },
+    {
+      "id": "sourcemap-ids-isotope",
+      "find": "\\bREACTOR_SOURCEMAP_([0-9]{3})\\b",
+      "replace": "ISOTOPE_SOURCEMAP_$1",
+      "why": "The source-map generator ships in the library package, so its diagnostic IDs take Isotope's prefix with upstream's number (#155, as #167 did for REACTORGEN): REACTOR_SOURCEMAP_001 (an [IsotopeSourceTransparent] the generator can't honour) is ISOTOPE_SOURCEMAP_001. Isotope's own source-map diagnostics, if any, would start at 1001.",
+      "glob": "**/*.cs"
+    },
+    {
+      "id": "sourcemap-category-isotope",
+      "find": "\"Reactor\\.SourceMap\"",
+      "replace": "\"Isotope.SourceMap\"",
+      "why": "The source-map generator's diagnostic category is Isotope.SourceMap (#155), as the wrappers generator's is Isotope.Wrappers (#167), so an .editorconfig category setting names Isotope.",
+      "glob": "**/*.cs"
+    },
+    {
+      "id": "sourcemap-generated-names-isotope",
+      "find": "\\b(__)?Reactor(_|Root_|Wrapper_|StampArgument\\b|SourceMapInterceptors\\b|SourceMapRootMountInterceptors\\b|WrapperSourceMapInterceptors\\b|SourceMapStaticInfo\\b|Wrappers\\.SourceMap\\.Interceptors\\.g\\.cs)",
+      "replace": "$1Isotope$2",
+      "why": "The code the source-map generator and the wrappers generator's source-map part write into a consumer's Debug build names Isotope, not Reactor (#155, the CLAUDE.md rule for user-visible names): its classes and methods show in the consumer's stack traces and generated sources (IsotopeSourceMapInterceptors.__Isotope_TextBlock_3, __IsotopeRoot_Run_0, __IsotopeStampArgument, IsotopeWrapperSourceMapInterceptors, IsotopeSourceMapStaticInfo, the IsotopeWrappers.SourceMap.Interceptors.g.cs hint name). Only these emitted names: the generators' own members (AcceptsReactorInterceptors) keep upstream's.",
+      "glob": "**/*.cs"
+    },
+    {
+      "id": "sourcemap-generated-headers-isotope",
+      "find": "\\bReactor source(-| )map\\b",
+      "replace": "Isotope source$1map",
+      "why": "The header comment of each file the source-map generators write into a consumer's build says Isotope source map (#155), with sourcemap-generated-names-isotope.",
       "glob": "**/*.cs"
     },
     {

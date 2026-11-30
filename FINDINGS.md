@@ -145,6 +145,38 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Call sites on the devtools' tree (issue #155, 2026-11-30)
+
+- **What it does:** the devtools' `tree` gives each node whose control a factory call built `source: { file, line }`,
+  and a source selector (`{file:'Counter.cs',line:12}`, `{component:'Counter',line:12}`) names the control a line
+  built. File and line only, no column (the developer's choice, 2026-11-30).
+- **How:** upstream's source-map generator (C# interceptors) is vendored as tier 1 and compiled by a new analyzer
+  project, `src/Isotope.UI.Avalonia.SourceMap.Generator`. `ReactorSourceMap.cs` is tier 2 (five `sourcemap-*` rules drop
+  the diagnostics mode, the host registry's boundary tagging, and the Flyout and MenuFlyout records Isotope lacks).
+  `ReactorSourceMap.RootMount.cs` and the source-transparent attribute are compiled; `ReactorSourceMap.StaticInfo.cs`
+  isn't, since nothing reads its tables.
+- **Isotope's names** (the naming rule of #161): the diagnostic `ISOTOPE_SOURCEMAP_001`, category `Isotope.SourceMap`,
+  and the code the generator writes into a consumer's build says Isotope (four glob rules).
+- **Gates, as upstream's:** the MSBuild property `IsotopeSourceMap` is on in Debug and off in Release, and sets
+  `InterceptorsNamespaces` and the define `ISOTOPE_SOURCEMAP` with it. At run time `IsotopeSourceMap.Enabled` is off
+  until `UseDevtools()` or `ISOTOPE_SOURCEMAP=1` turns it on.
+- **Decided by the developer (2026-11-30):** the package ships the generator in `buildTransitive/sourcemap/`, not
+  `analyzers/`, so a Release build never loads it (upstream's layout). `source.file` is the absolute path the build
+  recorded, not project-relative. The root-mount interceptors stay compiled and inert (no host calls them yet; their
+  `ReactorHost`/`ReactorAppContext` names are internal).
+- **In the repo,** projects that build elements (samples, the library's tests, the devtools' test app and tests)
+  import `src/Isotope.UI.Avalonia/build/Isotope.UI.Avalonia.SourceMap.InRepo.targets`.
+- **Measured (net10.0, 2026-11-30):** render of a 1,101-element tree in Release with the generator on
+  (`CallSiteMeasurements`, tiered compilation off): flag off +0.006 ms a build and the same bytes; flag on +208,128 B and
+  about 0.03 ms a build. Debug compile time, each project alone after touching a file, 5 rounds: the library's test
+  project (2,405 calls) 1.8–2.0 s → 4.6–5.1 s; the samples (229 calls) 0.07–0.10 s → 0.22–0.30 s.
+- **Upstream's samples** (`measure-samples.mjs --jobs 1`, upstream 93ecabb7): 120 → 121 of 358 files build, errors
+  2,750 → 2,735, diagnostics left 840 → 838, all in `apps/source-map-explorer` now that `Isotope.UI.Diagnostics` compiles.
+- **Tests:** library 1,613 → 1,632 per framework (13 skipped), devtools 28 → 34 per framework, sync harness 156 → 158;
+  migration 97, MCP 77, packaging 28 and spike J 39 unchanged. `sync --check`: 242 vendored files.
+- **Waived in review:** CS9057 with an older Roslyn (interceptors need the .NET 10 SDK anyway); blank lines left by
+  vendored member drops (by design).
+
 ## The remaining Reactor-named public names (issue #167, 2026-11-30)
 
 - **Decided by the developer (2026-11-30):** `IReactorKeyed` is `IIsotopeKeyed` (upstream's name with Isotope for

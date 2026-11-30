@@ -91,6 +91,12 @@ must hold on any machine; machine-specific notes go in a git-ignored `CLAUDE.loc
 - **Member drops stay text-based** (the lexer in `tools/sync/lib/csharp.mjs`; #4, 2026-11-24). A `roslyn` rule kind
   (drop-member, retarget-type, drop-attribute; `tools/sync/roslyn`, run before the text rules) complements them for new
   rules, and `syntaxCheck` makes every C# file a rule changes still parse. `tools/sync` therefore needs dotnet.
+- **Source mapping (#155, 2026-11-30):** upstream's interceptor generator is vendored (tier 1,
+  `src/Isotope.UI.Avalonia.SourceMap.Generator`), gated as upstream's: MSBuild `IsotopeSourceMap` on in Debug (define
+  `ISOTOPE_SOURCEMAP`), runtime flag `IsotopeSourceMap.Enabled` turned on by the devtools. The package ships it in
+  `buildTransitive/sourcemap/`, not `analyzers/`; `source.file` is the absolute path the build recorded; file and line
+  only. In the repo, a new project that builds elements imports
+  `src/Isotope.UI.Avalonia/build/Isotope.UI.Avalonia.SourceMap.InRepo.targets`.
 
 ## Environment traps
 

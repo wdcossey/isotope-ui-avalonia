@@ -150,7 +150,8 @@ public class RenameTableTests
         // name, with the reason: no Avalonia counterpart (#44), or Avalonia's name is taken or set aside (#46).
         var table = RenameTable.Load();
         // Kept and proposed types are in the compiled code; an applied rename is checked against the vendored files'
-        // declarations too, since the library doesn't compile them all yet (IsotopeSourceMap, #161).
+        // declarations too, since the library doesn't compile them all (IsotopeStaticInfoBuilder, IsotopeHostInfo; #161,
+        // #155).
         var types = TypeNames(vendored: false);
         var declaredTypes = TypeNames(vendored: true);
         var factories = typeof(Factories).GetMethods(BindingFlags.Public | BindingFlags.Static).Select(m => m.Name).ToHashSet();
@@ -308,8 +309,8 @@ public class RenameTableTests
     /// <summary>
     /// The type names the code has: the library's and the desktop package's public types (without a generic arity), and
     /// with <paramref name="vendored"/> the types declared in the vendored upstream files, which the library doesn't all
-    /// compile yet (IsotopeSourceMap, #161), as the transform rules leave them; an attribute also under its short name
-    /// (IsotopeSourceTransparent).
+    /// compile (IsotopeStaticInfoBuilder, IsotopeHostInfo; #161, #155), as the transform rules leave them; an attribute
+    /// also under its short name (IsotopeSourceTransparent).
     /// </summary>
     internal static HashSet<string> TypeNames(bool vendored)
     {

@@ -19,4 +19,7 @@
     <!-- The Icons page's bitmap (#91), drawn for this app. -->
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
+  <!-- Source mapping (#155): the source-map generator in a Debug build, as the package's buildTransitive targets give an
+       app (IsotopeSourceMap); last, so it sees this project's own properties. -->
+  <Import Project="../../src/Isotope.UI.Avalonia/build/Isotope.UI.Avalonia.SourceMap.InRepo.targets" />
 </Project>

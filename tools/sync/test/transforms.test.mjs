@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadTransforms, applyTransforms, checkTransformTargets, transformFile, rulesFor } from '../lib/transforms.mjs';
@@ -275,6 +275,47 @@ test('no vendored file has the wrappers generator\'s Reactor IDs or category, IR
     });
   }
   assert.ok(readdirSync(root).length > 0, 'the vendored files are there');
+  assert.deepEqual(left, []);
+});
+
+test('the source-map generator\'s diagnostic ID and category take Isotope\'s prefix, and only those (#155)', () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const rules = loadTransforms(JSON.parse(readFileSync(path.join(here, '..', 'transforms.json'), 'utf8')));
+  const ids = ['sourcemap-ids-isotope', 'sourcemap-category-isotope', 'sourcemap-generated-names-isotope', 'sourcemap-generated-headers-isotope'];
+  const own = ids.map((id) => rules.find((r) => r.id === id));
+  own.forEach((r, i) => assert.ok(r, ids[i] + ' exists'));
+  const src = [
+    '"REACTOR_SOURCEMAP_001", /// <c>REACTOR_SOURCEMAP_001</c> #pragma warning disable REACTOR_SOURCEMAP_002',
+    'REACTOR_SOURCEMAP REACTOR_SOURCEMAP_1 REACTOR_SOURCEMAP_0001 XREACTOR_SOURCEMAP_001 REACTORGEN001',
+    '"Reactor.SourceMap", "Reactor.SourceMap.Generator" namespace Microsoft.UI.Reactor.SourceMap.Generator; "Reactor.Wrappers"',
+    'file static class ReactorSourceMapInterceptors; $"__Reactor_{m}_{i}"; $"__ReactorRoot_{m}"; __ReactorWrapper_X; __ReactorStampArgument(',
+    'ReactorSourceMapRootMountInterceptors ReactorWrapperSourceMapInterceptors ReactorSourceMapStaticInfo "ReactorWrappers.SourceMap.Interceptors.g.cs"',
+    '// Reactor source map — x; // Spec 010 Route B — Reactor source-map interceptors. AcceptsReactorInterceptors ReactorSourceMapX Reactor source mapping',
+  ].join('\n');
+  const r = applyTransforms(own, 'src/Reactor.SourceMap.Generator/SourceMapInterceptorGenerator.cs', src);
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.text, [
+    '"ISOTOPE_SOURCEMAP_001", /// <c>ISOTOPE_SOURCEMAP_001</c> #pragma warning disable ISOTOPE_SOURCEMAP_002',
+    'REACTOR_SOURCEMAP REACTOR_SOURCEMAP_1 REACTOR_SOURCEMAP_0001 XREACTOR_SOURCEMAP_001 REACTORGEN001',
+    '"Isotope.SourceMap", "Reactor.SourceMap.Generator" namespace Microsoft.UI.Reactor.SourceMap.Generator; "Reactor.Wrappers"',
+    'file static class IsotopeSourceMapInterceptors; $"__Isotope_{m}_{i}"; $"__IsotopeRoot_{m}"; __IsotopeWrapper_X; __IsotopeStampArgument(',
+    'IsotopeSourceMapRootMountInterceptors IsotopeWrapperSourceMapInterceptors IsotopeSourceMapStaticInfo "IsotopeWrappers.SourceMap.Interceptors.g.cs"',
+    '// Isotope source map — x; // Spec 010 Route B — Isotope source-map interceptors. AcceptsReactorInterceptors ReactorSourceMapX Reactor source mapping',
+  ].join('\n'));
+});
+
+test('no vendored file has the source-map generator\'s Reactor ID or category, or Reactor names in the code it writes (#155)', () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const root = path.join(here, '..', '..', '..', 'src', 'Upstream', 'src');
+  const left = [];
+  for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith('.cs')) continue;
+    const file = path.join(entry.parentPath ?? entry.path, entry.name);
+    readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+      if (/REACTOR_SOURCEMAP_\d|"Reactor\.SourceMap"|__Reactor|\bReactor\w*Interceptors\b|Reactor source.map\b/.test(line)) left.push(path.relative(root, file).replaceAll('\\', '/') + ':' + (i + 1));
+    });
+  }
+  assert.ok(existsSync(path.join(root, 'Reactor.SourceMap.Generator', 'SourceMapInterceptorGenerator.cs')), 'the generator is vendored');
   assert.deepEqual(left, []);
 });
 

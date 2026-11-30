@@ -85,6 +85,13 @@
     <Compile Include="$(UpstreamSrc)Core\ObservableTreeTracker.cs" Link="Upstream\Core\ObservableTreeTracker.cs" />
     <Compile Include="$(UpstreamSrc)Core\PersistedStateCache.cs" Link="Upstream\Core\PersistedStateCache.cs" />
     <Compile Include="$(UpstreamSrc)Core\Diagnostics\DiagnosticText.cs" Link="Upstream\Core\Diagnostics\DiagnosticText.cs" />
+    <!-- Source mapping (#155): IsotopeSourceMap's runtime flag and GetSource (tier 2, transforms sourcemap-*), the
+         [IsotopeSourceTransparent] attribute the source-map generator reads, and the root-mount scope its root-mount
+         interceptors call (tier 1). ReactorSourceMap.StaticInfo.cs stays out: nothing reads its tables yet, and compiling
+         it would turn on the generator's static-info output in every Debug build. -->
+    <Compile Include="$(UpstreamSrc)Diagnostics\ReactorSourceMap.cs" Link="Upstream\Diagnostics\ReactorSourceMap.cs" />
+    <Compile Include="$(UpstreamSrc)Diagnostics\ReactorSourceMap.RootMount.cs" Link="Upstream\Diagnostics\ReactorSourceMap.RootMount.cs" />
+    <Compile Include="$(UpstreamSrc)Diagnostics\ReactorSourceTransparentAttribute.cs" Link="Upstream\Diagnostics\ReactorSourceTransparentAttribute.cs" />
     <!-- The descriptor runtime (#12, Spike F) and the files it needs. -->
     <Compile Include="$(UpstreamSrc)Core\Optional.cs" Link="Upstream\Core\Optional.cs" />
     <Compile Include="$(UpstreamSrc)Core\Internal\IItemViewSource.cs" Link="Upstream\Core\Internal\IItemViewSource.cs" />
