@@ -80,9 +80,9 @@ public sealed class SourceTests : IDisposable
         Assert.Equal("r:main/Panel/#total", (string?)(await h.Nodes($"{{file:'SourceTests.cs',line:{PanelLine + 1}}}"))[0]["id"]);
         Assert.Equal("r:main/Panel/#total", (string?)(await h.Nodes($"{{component:'Panel',line:{PanelLine + 1}}}"))[0]["id"]);
         Assert.Equal("r:main/Panel/#total",
-            (string?)(await h.Nodes($"{{ line: {PanelLine + 1}, file: \"Devtools.Tests/SourceTests.cs\", component: 'Panel' }}"))[0]["id"]);
+            (string?)(await h.Nodes($"{{ line: {PanelLine + 1}, file: \"Isotope.UI.Devtools.Tests/SourceTests.cs\", component: 'Panel' }}"))[0]["id"]);
         // Selects for the other tools too.
-        Assert.Equal("r:main/Panel/#save", (string?)Ok(await h.Tools.Focus($"{{file:'SourceTests.cs',line:{PanelLine + 2}}}"))["id"]);
+        Assert.True((bool)Ok(await h.Tools.WaitFor(new WaitPredicate($"{{file:'SourceTests.cs',line:{PanelLine + 1}}}", TextEquals: "total"), 1000))["ok"]!);
     }
 
     [AvaloniaFact(SkipUnless = nameof(Intercepted), Skip = NeedsInterceptors)]

@@ -30,7 +30,7 @@ internal sealed record ScrollBy(
 
 /// <summary>The <c>predicate</c> argument of <c>waitFor</c>, as upstream's.</summary>
 internal sealed record WaitPredicate(
-    [property: JsonPropertyName("selector"), Description("The controls to watch (a node id, #automationId, [name='…'] or a type path).")] string? Selector = null,
+    [property: JsonPropertyName("selector"), Description("The controls to watch (a node id, #automationId, [name='…'], a type path or a source line).")] string? Selector = null,
     [property: JsonPropertyName("textEquals"), Description("A match's text equals this.")] string? TextEquals = null,
     [property: JsonPropertyName("textMatches"), Description("A match's text matches this .NET regular expression (200 ms limit).")] string? TextMatches = null,
     [property: JsonPropertyName("visible"), Description("A match is visible (true) or hidden (false).")] bool? Visible = null,
