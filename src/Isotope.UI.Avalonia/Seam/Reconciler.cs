@@ -246,7 +246,7 @@ public sealed partial class Reconciler
     internal static bool KeyframesRebuiltOnSkip(Element oldEl, Element newEl) => false;
 
     /// <summary>Whether a skipped child's source stamp changed, so its mounted element must be refreshed.</summary>
-    internal static bool CallSiteChangedOnSkip(Element oldEl, Element newEl) => !Equals(oldEl.CallSite, newEl.CallSite);
+    internal static bool CallSiteChangedOnSkip(Element oldEl, Element newEl) => oldEl.CallSite != newEl.CallSite;
 
     /// <summary>
     /// Refreshes a skipped child's mounted element, so event handlers dispatch through the current render's
