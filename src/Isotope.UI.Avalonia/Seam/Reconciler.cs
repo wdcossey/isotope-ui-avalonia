@@ -239,7 +239,7 @@ public sealed partial class Reconciler
     /// <summary>Flyout decorators are tier 3: none.</summary>
     internal static bool IsFlyoutDecorator(Element element) => false;
 
-    /// <summary>Gesture and drag modifiers are tier 3: none.</summary>
+    /// <summary>Pan, pinch, rotate, long-press and drag modifiers are tier 3: none (the input-event modifiers, #172, aren't slots).</summary>
     internal static bool HasGestureOrDragSlots(ElementModifiers? m) => false;
 
     /// <summary>Whether a skipped child's keyframe animations were rebuilt (upstream, #1710). Keyframes are tier 3: never.</summary>
@@ -386,6 +386,9 @@ public sealed partial class Reconciler
         internal Action<UIElement>? UnmountAction;
 
         internal object? UnmountActionOwner;
+
+        /// <summary>The control's input-event subscriptions (#172), while its element has a handler.</summary>
+        internal InputEventHandlers? InputEvents;
     }
 
     internal sealed class ReactorAttached : AvaloniaObject
@@ -460,6 +463,7 @@ public sealed partial class Reconciler
                     ApplyRichToolTip(control, null, element, null, modifiers, requestRerender);
                     ApplyCommandBarFlyout(control, replacedFlyout, modifiers?.CommandBarFlyout, requestRerender);
                     ApplyEnabled(control, element, modifiers);
+                    ApplyInputEventModifiers(control, modifiers); // #172
                     // #157: the ref, then .OnMount, last (Reconciler.Lifecycle.cs).
                     ApplyLifecycleModifiers(control, null, modifiers, mounting: true);
                 }
@@ -550,6 +554,7 @@ public sealed partial class Reconciler
                             ApplyRichToolTip(updated, null, newInner, null, newModifiers, requestRerender);
                             ApplyCommandBarFlyout(updated, oldModifiers?.CommandBarFlyout, newModifiers?.CommandBarFlyout, requestRerender);
                             ApplyEnabled(updated, newInner, newModifiers);
+                            ApplyInputEventModifiers(updated, newModifiers); // #172
                             // #157: the handler mounted the new control through Mount, which wrote the element's own ref and
                             // ran its own .OnMount: a wrapper's (a ModifiedElement's) is written here, and only a mount action
                             // Mount didn't run is run. The caller unmounts the old control, which keeps the ref only while
@@ -567,6 +572,7 @@ public sealed partial class Reconciler
             ApplyRichToolTip(control, oldInner, newInner, oldModifiers, newModifiers, requestRerender);
             ApplyCommandBarFlyout(control, oldModifiers?.CommandBarFlyout, newModifiers?.CommandBarFlyout, requestRerender);
             ApplyEnabled(control, newInner, newModifiers);
+            ApplyInputEventModifiers(control, newModifiers); // #172
             ApplyLifecycleModifiers(control, oldModifiers, newModifiers, mounting: false); // #157
             GetOrCreateReactorState(control).Element = newInner;
             return null;
@@ -1061,6 +1067,7 @@ public sealed partial class Reconciler
         _exitingControls?.Remove(control);
         // #157: its ref is cleared and its .OnUnmount runs before its component's cleanups and its children, as upstream's.
         ReleaseLifecycleModifiers(control);
+        ReleaseInputEventModifiers(control); // #172
         _errorBoundaryNodes.Remove(control);
         if (_componentNodes.Remove(control, out var node))
         {

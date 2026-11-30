@@ -260,9 +260,9 @@ public record FuncElement(Func<RenderContext, Element> RenderFunc) : Element;
 public record MemoElement(Func<RenderContext, Element> RenderFunc, object?[]? Dependencies = null) : Element;
 
 /// <summary>
-/// Modifiers applied to an element's control, with Avalonia value types: layout, text, tooltips, context menus and
-/// accessibility (#115) so far; the rest of upstream's set (flyouts, gestures, animations, …) comes with the element
-/// vocabulary.
+/// Modifiers applied to an element's control, with Avalonia value types: layout, text, tooltips, context menus,
+/// accessibility (#115), refs and lifecycle callbacks (#157) and input events (#172) so far; the rest of upstream's set
+/// (flyouts, pan, pinch and rotate gestures, drag and drop, animations, …) comes with the element vocabulary.
 /// </summary>
 public partial record ElementModifiers
 {
@@ -346,6 +346,23 @@ public partial record ElementModifiers
         Ref = other.Ref ?? Ref,
         OnMountAction = other.OnMountAction ?? OnMountAction,
         OnUnmountAction = other.OnUnmountAction ?? OnUnmountAction,
+        OnPointerPressed = other.OnPointerPressed ?? OnPointerPressed,
+        OnPointerReleased = other.OnPointerReleased ?? OnPointerReleased,
+        OnPointerMoved = other.OnPointerMoved ?? OnPointerMoved,
+        OnPointerEntered = other.OnPointerEntered ?? OnPointerEntered,
+        OnPointerExited = other.OnPointerExited ?? OnPointerExited,
+        OnPointerCaptureLost = other.OnPointerCaptureLost ?? OnPointerCaptureLost,
+        OnPointerWheelChanged = other.OnPointerWheelChanged ?? OnPointerWheelChanged,
+        OnTapped = other.OnTapped ?? OnTapped,
+        OnDoubleTapped = other.OnDoubleTapped ?? OnDoubleTapped,
+        OnRightTapped = other.OnRightTapped ?? OnRightTapped,
+        OnHolding = other.OnHolding ?? OnHolding,
+        OnKeyDown = other.OnKeyDown ?? OnKeyDown,
+        OnKeyUp = other.OnKeyUp ?? OnKeyUp,
+        OnTextInput = other.OnTextInput ?? OnTextInput,
+        OnGotFocus = other.OnGotFocus ?? OnGotFocus,
+        OnLostFocus = other.OnLostFocus ?? OnLostFocus,
+        OnSizeChanged = other.OnSizeChanged ?? OnSizeChanged,
     };
 }
 
