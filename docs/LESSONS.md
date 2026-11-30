@@ -314,6 +314,14 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 - **In Avalonia 12 a window's visual parent is its `TopLevelHost`, whose logical parent is the window again.** A parent
   walk that takes the logical parent and falls back to the visual one loops forever unless it stops at the `TopLevel`
   (the error-recovery rollback hung on a control attached in the window but outside the ancestor, #144). (2026-11-30)
+- **A short benchmark times code the tiered JIT hasn't optimised yet.** FlexPanel's measurements ran for about 2
+  seconds and put one change at 20–50 ms; with `DOTNET_TieredCompilation=0` and the same Release build it was 2.3 ms, and
+  the ratio to StackPanel fell from about 25–45 to about 11. The tiered numbers also changed with the order the
+  measurements ran in. Time steady-state costs
+  with tiered compilation off (or a long warm-up), and say which was used (#139). (2026-11-30)
+- **A build in the worktree while `measure-samples.mjs` runs makes the measurement fail** with "Isotope.UI.Avalonia.dll
+  isn't among the project's built references" (a review agent rebuilt the library mid-run). Run the measurement with
+  nothing else building that worktree, and don't start a review then (#147). (2026-11-30)
 
 ## Working with the developer
 

@@ -191,6 +191,86 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   boxes, as the window's binding pre-empts a text box on the page too.
 - **Not yet checked:** how it looks in a real window (the sample app's Dialogs checklist).
 
+## Command bar on Avalonia's CommandBar (issue #147, 2026-11-30)
+
+- **What landed:** `CommandBar(primaryCommands, secondaryCommands)` on Avalonia 12.1's `CommandBar`, with Reactor's
+  `DefaultLabelPosition`, `IsOpen` and `Content` (an element in the content slot). The items are `CommandBarButton`,
+  `CommandBarToggleButton` and `CommandBarSeparator`: Reactor's `AppBar*` under Avalonia's control names, with records
+  to match and `CommandBarItemBase` as their base. `CommandBarButton(Command)` is added, and other members are set
+  through `.Set(b => ...)`.
+- **Items are data, as menu items are:** Avalonia controls updated in place by position. A click reads the item's
+  current data. A toggle's `IsChecked` is written when it changes, or when the label changes (a new item at that
+  position). Null items and unknown kinds are refused before anything is written.
+- **Icons:** an item's icon is `IconData`, not Reactor's WinUI symbol name. It is mounted as an `IconElement` the bar
+  owns: reconciled in place, and unmounted with its item or the bar (bitmaps disposed).
+- **Button members:** the first `KeyboardAccelerators` entry is the button's HotKey, and `Description` is the tooltip
+  and help text. `AccessKey` is written only as `AutomationProperties.AccessKey`, because Avalonia's access keys need an
+  AccessText, and its registration of them is internal.
+- **Choices made in the build, open to change:**
+  - `IsOpen` is written when the app's value changes, with no callback (Reactor's record has none), so the app doesn't
+    hear that the user closed the overflow menu.
+  - A command chosen in the overflow menu closes it unless `IsSticky` is set. WinUI does this; Avalonia 12.1.6 doesn't.
+  - A secondary command's shortcut works only while the overflow menu is open.
+  - The toggle has no `IsEnabled` (Reactor's has none), and `CommandBarButtonData` has no `.Command(...)` (menu items
+    have none either).
+- **Migration:** the `AppBar*` factories, records and `IconElement` are renamed. A value that no longer fits a retyped
+  member's parameter (a known type only, and a parameter of the member's own type) is reported for a hand fix, as
+  ISOMIG007: this catches `icon: "Add"`. `CommandBarFlyout` stays WinUI-only.
+- **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`, upstream
+  93ecabb7; before is main `1b670d2`):
+
+  | | main | #147 |
+  |---|---|---|
+  | Files that build | 118 | 118 |
+  | Compile errors | 2,803 | 2,773 |
+  | Migration diagnostics left | 903 | 879 |
+  | ISOMIG011 (WinUI-only controls) | 151 | 123 |
+  | ISOMIG007 (hand fixes) | 14 | 23 (the gallery's nine symbol-name icons) |
+
+  No file broken by the migration.
+- **Tests:** library 1,525 → 1,543 on each framework (1,544 with #139's measurement); migration 71 → 74; MCP 62 → 66. 27
+  deliberate breaks each turned tests red. Review: pass 1 (high, 160.6k tokens) found 5 nits, and pass 2 (medium,
+  133.2k tokens) 1 important finding and 2 nits; all were fixed.
+- **Not yet checked:** a real window (the sample's Command bar checklist).
+
+## FlexPanel's cost per change, on optimised code (issue #139, 2026-11-30)
+
+- **Most of #116's absolute cost was unoptimised code; FlexPanel still costs about 10 times StackPanel.**
+  `FlexPanelMeasurements` runs for about 2 seconds, so much of it times methods that .NET's tiered JIT hasn't optimised
+  yet, on both sides of the comparison. With `DOTNET_TieredCompilation=0`, which compiles every method optimised from
+  its first call, one change costs about a tenth as much. The ratio to Avalonia's panels narrows, but stays near 10 in
+  the flat column. Both columns come from the same build, `-c Release`; only the variable differs:
+
+  | Shape, 1,000 children | FlexPanel, tiered | Avalonia's panel, tiered | FlexPanel, optimised | Avalonia's panel, optimised |
+  |---|---|---|---|---|
+  | Flat column | 24.5–49.7 ms | StackPanel 1.0–1.1 ms | 2.3 ms | StackPanel 0.2 ms |
+  | Wrapped rows | 10.3–10.5 ms | WrapPanel 1.3 ms | 1.6–1.7 ms | WrapPanel 0.2–0.3 ms |
+  | Nested 10×10×10 | 2.3–10.2 ms | StackPanel 0.4 ms | 0.5–0.6 ms (one run 4.6) | StackPanel 0.1 ms |
+  | Wrapped text | 17.6–21.4 ms | WrapPanel 3.8–4.0 ms | 2.8–3.1 ms | WrapPanel 1.1–1.2 ms |
+
+  (`[DOTNET_TieredCompilation=0] ISOTOPE_MEASURE=<file> dotnet test tests/Isotope.UI.Avalonia.Tests -c Release -f
+  net10.0 --filter FullyQualifiedName~FlexPanelMeasurements`, main `1b670d2`, net10.0, headless on Linux; 3 runs each
+  after a warm-up. The tiered run is from before the Yoga-alone measurement was added: the tiered timings move with the
+  test order, and with that measurement running first the flat column took 5.6–5.7 ms tiered.) Optimised, FlexPanel
+  costs about 2 µs per child per change in the flat column, so a 1,000-child panel takes about 2 ms of a 16 ms frame.
+- **The vendored Yoga alone is fast** (the new `YogaAlone` measurement: a column of leaf nodes with a fixed-size measure
+  function, the median of 21 layouts, optimised): with one leaf dirty, 0.05 ms for 100 leaves, 0.49 ms for 1,000 and
+  5.6–6.1 ms for 10,000 (two runs), calling the measure function once. Tiered, it took 0.7 ms for 1,000.
+- **Where FlexPanel's 2.3 ms goes** (Stopwatch probes in a local copy of the clean-node version below, not
+  committed; optimised; flat column): the child sync about 0.4 ms, Yoga's measure-time layout about 0.7 ms, and a second layout in arrange about 0.9 ms. The
+  second one runs because this shape measures at an unbounded width and is then arranged at the window's width. A panel
+  measured at the width it is arranged at, as a stretched panel in a window is, skips it.
+- **Tried and dropped: keeping Yoga's nodes clean.** The vendored Yoga marks a node dirty on every property write,
+  even of an equal value, and FlexPanel writes every child's properties on every pass, so Yoga re-measures every node.
+  A version that wrote only changed values left 999 of 1,000 nodes clean and cut the measure function's calls from
+  1,000 to 2. On optimised code the change still took 2.3–2.5 ms (wrapped 1.3 ms against 1.6), since Yoga's pass over
+  the root's children costs about the same either way. To keep the gain, the arrange-time layout would also have to stop
+  caching answers taken from the children's last sizes. That puts #133's measure rules at risk for little, so the change
+  isn't kept.
+- **Not changed:** FlexPanel and the vendored Yoga. Options left, none needed now: skip the arrange-time layout when
+  only the cross-axis size changed, or make the sync skip children with no change. The tiered numbers in #116's and
+  #133's tables stand as measured, read as cold-start costs.
+
 ## The migration rewrites Reactor's ProgressRing (issue #142, 2026-11-29)
 
 - **What landed (the developer's choice from #13's report: a mapping, not a control):** Avalonia's core has no ring,
