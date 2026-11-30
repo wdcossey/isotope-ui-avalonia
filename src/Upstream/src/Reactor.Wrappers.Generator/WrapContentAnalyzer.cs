@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Isotope.UI.Wrappers.Generator;
 
 /// <summary>
-/// ISOTOPEGEN107 — errors when a <c>[WrapContent("Property")]</c> names a
+/// ISOTOPEGEN007 — errors when a <c>[WrapContent("Property")]</c> names a
 /// property that is not a public settable property of the wrapped control.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -18,7 +18,7 @@ public sealed class WrapContentAnalyzer : DiagnosticAnalyzer
     private const string ContentAttrFqn = "Isotope.UI.Wrappers.WrapContentAttribute";
 
     private static readonly DiagnosticDescriptor UnknownProperty = new(
-        id: "ISOTOPEGEN107",
+        id: "ISOTOPEGEN007",
         title: "Unknown WrapContent property",
         messageFormat: "WrapContent property '{0}' is not a public settable property of control '{1}'",
         category: "Isotope.Wrappers",

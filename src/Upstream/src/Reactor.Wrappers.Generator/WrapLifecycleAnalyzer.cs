@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Isotope.UI.Wrappers.Generator;
 
 /// <summary>
-/// ISOTOPEGEN111 — validates that each method named by
+/// ISOTOPEGEN011 — validates that each method named by
 /// <c>[WrapLifecycle(onMounted, OnUnmounted = ...)]</c> is a <c>static</c> method on
 /// the element record taking a single parameter to which the wrapped control type is
 /// assignable (<c>static void M(TControl)</c>). Catches a typo'd / mis-signatured
@@ -23,7 +23,7 @@ public sealed class WrapLifecycleAnalyzer : DiagnosticAnalyzer
     private const string LifecycleAttrFqn = "Isotope.UI.Wrappers.WrapLifecycleAttribute";
 
     private static readonly DiagnosticDescriptor InvalidMethod = new(
-        id: "ISOTOPEGEN111",
+        id: "ISOTOPEGEN011",
         title: "Invalid WrapLifecycle method",
         messageFormat: "WrapLifecycle method '{0}' must be a static method on '{1}' taking a single '{2}' parameter",
         category: "Isotope.Wrappers",

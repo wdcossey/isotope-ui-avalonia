@@ -53,7 +53,7 @@ public sealed partial class WrapperGenerator
     }
 
     private static readonly DiagnosticDescriptor MissingCounterpart = new(
-        id: "ISOTOPEGEN001",
+        id: "ISOTOPEGEN1001",
         title: "Record member has no control counterpart",
         messageFormat: "'{0}' declares {1}, but '{2}' has no settable property of that name the generator can map, so the descriptor would not write it. Give it the control's member name (tools/naming/README.md), write it in Customize with [WrapManual], or remove it.",
         category: "Isotope.Wrappers",
@@ -215,15 +215,15 @@ public sealed partial class WrapperGenerator
     }
 
     private static readonly DiagnosticDescriptor UnwiredCallback = new(
-        id: "ISOTOPEGEN002",
+        id: "ISOTOPEGEN1002",
         title: "Record callback is never wired",
         messageFormat: "'{0}' declares callback '{1}', but {2}, so the descriptor would never call it. {3}",
         category: "Isotope.Wrappers",
-        defaultSeverity: DiagnosticSeverity.Error, // as ISOTOPEGEN001: a silent drop is what this catches
+        defaultSeverity: DiagnosticSeverity.Error, // as ISOTOPEGEN1001: a silent drop is what this catches
         isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor CallbackMismatch = new(
-        id: "ISOTOPEGEN003",
+        id: "ISOTOPEGEN1003",
         title: "Record callback doesn't take what its event passes",
         messageFormat: "'{0}' declares '{1}' as '{2}', but the descriptor calls it with {3} when '{4}' fires. Declare it as '{5}'{6}.",
         category: "Isotope.Wrappers",
@@ -231,7 +231,7 @@ public sealed partial class WrapperGenerator
         isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor UnsupportedHandlerAttribute = new(
-        id: "ISOTOPEGEN004",
+        id: "ISOTOPEGEN1004",
         title: "Decorator records aren't supported on Isotope yet",
         messageFormat: "'{0}' has [{1}], which Isotope doesn't support yet: the handler it generates needs engine members Isotope doesn't have. Remove it and map the control's properties with [GenerateIsotopeDescriptor] (writing the rest in Setters or Customize), or wrap the control in a component.",
         category: "Isotope.Wrappers",
@@ -259,8 +259,8 @@ public sealed partial class WrapperGenerator
     /// <summary>
     /// Our rule (#78), descriptor-only mode: checks the record's <c>On{X}</c> delegate members against what the
     /// descriptor wires. A wired event whose callback can't take what the generated trampoline passes is reported at the
-    /// member (ISOTOPEGEN003) and left unwired, so the error isn't inside the generated file. A callback the descriptor
-    /// wires to nothing (a plain <c>EventHandler</c> event, a name the control lacks) is reported (ISOTOPEGEN002):
+    /// member (ISOTOPEGEN1003) and left unwired, so the error isn't inside the generated file. A callback the descriptor
+    /// wires to nothing (a plain <c>EventHandler</c> event, a name the control lacks) is reported (ISOTOPEGEN1002):
     /// upstream drops it silently, as it does a callback a base record declares. A callback the author took over isn't
     /// reported (<see cref="TakenOver"/>). The record's own members are checked as the generator's event filter matches
     /// them: any accessibility, a property or a field.

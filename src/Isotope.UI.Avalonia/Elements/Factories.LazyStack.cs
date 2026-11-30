@@ -27,11 +27,11 @@ public static partial class Factories
     }
 
     /// <summary>
-    /// A vertical lazy stack of data items that carry their own key (<see cref="IsotopeKeyed"/>). See
+    /// A vertical lazy stack of data items that carry their own key (<see cref="IIsotopeKeyed"/>). See
     /// <see cref="LazyVStack{T}(IReadOnlyList{T}, Func{T, string}, Func{T, int, Element})"/>.
     /// </summary>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    public static LazyVStackElement<T> LazyVStack<T>(IReadOnlyList<T> items, Func<T, int, Element> itemTemplate) where T : IsotopeKeyed
+    public static LazyVStackElement<T> LazyVStack<T>(IReadOnlyList<T> items, Func<T, int, Element> itemTemplate) where T : IIsotopeKeyed
         => LazyVStack(items, static t => t.Key, itemTemplate);
 
     /// <summary>
@@ -48,11 +48,11 @@ public static partial class Factories
     }
 
     /// <summary>
-    /// A horizontal lazy stack of data items that carry their own key (<see cref="IsotopeKeyed"/>). See
+    /// A horizontal lazy stack of data items that carry their own key (<see cref="IIsotopeKeyed"/>). See
     /// <see cref="LazyHStack{T}(IReadOnlyList{T}, Func{T, string}, Func{T, int, Element})"/>.
     /// </summary>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    public static LazyHStackElement<T> LazyHStack<T>(IReadOnlyList<T> items, Func<T, int, Element> itemTemplate) where T : IsotopeKeyed
+    public static LazyHStackElement<T> LazyHStack<T>(IReadOnlyList<T> items, Func<T, int, Element> itemTemplate) where T : IIsotopeKeyed
         => LazyHStack(items, static t => t.Key, itemTemplate);
 
     /// <summary>

@@ -8,7 +8,7 @@ namespace Isotope.UI.Wrappers.Generator;
 public sealed partial class WrapperGenerator
 {
     private static readonly DiagnosticDescriptor UnsupportedMetadataRegistration = new(
-        id: "ISOTOPEGEN116",
+        id: "ISOTOPEGEN016",
         title: "XAML metadata provider requires explicit registration",
         messageFormat: "Assembly '{0}' has XAML metadata providers but no unique publicly constructible provider. Automatic discovery is not trimming/NativeAOT-safe. Set RegisterAssembly = false and register the intended provider instance with IsotopeApp.RegisterControlAssembly.",
         category: "Isotope.Wrappers",

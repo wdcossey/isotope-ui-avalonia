@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Isotope.UI.Wrappers.Generator;
 
 /// <summary>
-/// ISOTOPEGEN106 — errors when a <c>[WrapOneWay("Property")]</c> names a property
+/// ISOTOPEGEN006 — errors when a <c>[WrapOneWay("Property")]</c> names a property
 /// that is not a public settable property of the wrapped control.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -18,7 +18,7 @@ public sealed class WrapOneWayAnalyzer : DiagnosticAnalyzer
     private const string OneWayAttrFqn = "Isotope.UI.Wrappers.WrapOneWayAttribute";
 
     private static readonly DiagnosticDescriptor UnknownProperty = new(
-        id: "ISOTOPEGEN106",
+        id: "ISOTOPEGEN006",
         title: "Unknown WrapOneWay property",
         messageFormat: "WrapOneWay property '{0}' is not a public settable property of control '{1}'",
         category: "Isotope.Wrappers",

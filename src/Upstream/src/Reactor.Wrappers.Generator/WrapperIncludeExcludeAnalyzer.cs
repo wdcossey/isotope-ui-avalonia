@@ -10,7 +10,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Isotope.UI.Wrappers.Generator;
 
 /// <summary>
-/// ISOTOPEGEN102 — errors when a name in the <c>Include</c> or <c>Exclude</c>
+/// ISOTOPEGEN002 — errors when a name in the <c>Include</c> or <c>Exclude</c>
 /// list of a <c>[GenerateIsotopeWrapper(...)]</c> attribute does not correspond
 /// to a public property on the wrapped control. Catches typos and stale names
 /// (e.g. after a control library rename) at author time instead of silently
@@ -19,7 +19,7 @@ namespace Isotope.UI.Wrappers.Generator;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class WrapperIncludeExcludeAnalyzer : DiagnosticAnalyzer
 {
-    public const string DiagnosticId = "ISOTOPEGEN102";
+    public const string DiagnosticId = "ISOTOPEGEN002";
 
     private const string AttributeFqn = "Isotope.UI.Wrappers.GenerateIsotopeWrapperAttribute";
 

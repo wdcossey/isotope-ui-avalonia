@@ -39,13 +39,13 @@ public class ReactorNameTests
     [InlineData("ReactorHostControl", "Type: `ReactorHostControl` is `IsotopeHostControl` in Isotope.")]
     [InlineData("ReactorSourceMap", "Type: `ReactorSourceMap` is `IsotopeSourceMap` in Isotope.")]
     // #167: the keyed interface and the wrapper attributes, by full and short name.
-    [InlineData("IReactorKeyed", "Type: `IReactorKeyed` is `IsotopeKeyed` in Isotope.")]
+    [InlineData("IReactorKeyed", "Type: `IReactorKeyed` is `IIsotopeKeyed` in Isotope.")]
     [InlineData("GenerateReactorDescriptorAttribute", "Type: `GenerateReactorDescriptorAttribute` is `GenerateIsotopeDescriptorAttribute` in Isotope.")]
     [InlineData("GenerateReactorDescriptor", "Type: `GenerateReactorDescriptor` is `GenerateIsotopeDescriptor` in Isotope.")]
     [InlineData("GenerateReactorWrapper", "Type: `GenerateReactorWrapper` is `GenerateIsotopeWrapper` in Isotope.")]
-    // #167: the wrappers generator's diagnostic IDs, REACTORGEN0nn is ISOTOPEGEN1nn.
-    [InlineData("REACTORGEN009", "Diagnostic ID: the wrappers generator's `REACTORGEN009` is `ISOTOPEGEN109` in Isotope. The migration doesn't rewrite")]
-    [InlineData(" reactorgen016 ", "Diagnostic ID: the wrappers generator's `REACTORGEN016` is `ISOTOPEGEN116` in Isotope.")]
+    // #167: the wrappers generator's diagnostic IDs keep their number: REACTORGENnnn is ISOTOPEGENnnn.
+    [InlineData("REACTORGEN009", "Diagnostic ID: the wrappers generator's `REACTORGEN009` is `ISOTOPEGEN009` in Isotope (the same number). The migration doesn't rewrite")]
+    [InlineData(" reactorgen016 ", "Diagnostic ID: the wrappers generator's `REACTORGEN016` is `ISOTOPEGEN016` in Isotope (the same number).")]
     [InlineData("Microsoft.UI.Xaml.Thickness","WinUI type: `Microsoft.UI.Xaml.Thickness` is `Avalonia.Thickness` in Avalonia.")]
     [InlineData("Visibility", "WinUI type: `Microsoft.UI.Xaml.Visibility` has no Avalonia counterpart.")]
     [InlineData("Microsoft.UI.Reactor.Core", "`Microsoft.UI.Reactor.Core` is `Isotope.UI.Core`")]

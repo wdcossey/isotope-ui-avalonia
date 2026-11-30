@@ -49,7 +49,7 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
     private const string DescriptorAttributeFqn = "Isotope.UI.Wrappers.GenerateIsotopeDescriptorAttribute";
 
     private static readonly DiagnosticDescriptor UnsupportedTarget = new(
-        id: "ISOTOPEGEN101",
+        id: "ISOTOPEGEN001",
         title: "Unsupported wrapper target",
         messageFormat: "GenerateIsotopeWrapper control '{0}' must be a non-static class deriving from Avalonia.Controls.Control with a public parameterless constructor",
         category: "Isotope.Wrappers",

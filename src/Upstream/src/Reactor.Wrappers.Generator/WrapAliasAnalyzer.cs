@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Isotope.UI.Wrappers.Generator;
 
 /// <summary>
-/// ISOTOPEGEN105 — errors when a <c>[WrapAlias("Name", "ControlProperty")]</c>
+/// ISOTOPEGEN005 — errors when a <c>[WrapAlias("Name", "ControlProperty")]</c>
 /// names a <c>ControlProperty</c> that is not a public settable property of the
 /// wrapped control (catches typos / renamed control properties at author time).
 /// </summary>
@@ -19,7 +19,7 @@ public sealed class WrapAliasAnalyzer : DiagnosticAnalyzer
     private const string AliasAttrFqn = "Isotope.UI.Wrappers.WrapAliasAttribute";
 
     private static readonly DiagnosticDescriptor UnknownControlProperty = new(
-        id: "ISOTOPEGEN105",
+        id: "ISOTOPEGEN005",
         title: "Unknown WrapAlias control property",
         messageFormat: "WrapAlias control property '{0}' is not a public settable property of control '{1}'",
         category: "Isotope.Wrappers",

@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Isotope.UI.Wrappers.Generator;
 
 /// <summary>
-/// ISOTOPEGEN108 — errors when a <c>[WrapConvert("Property")]</c> names a property
+/// ISOTOPEGEN008 — errors when a <c>[WrapConvert("Property")]</c> names a property
 /// that is not a public settable property of the wrapped control, or whose type
 /// has no unambiguous public single-argument constructor (so the ergonomic scalar
 /// element value cannot be converted into it via <c>new Struct(v)</c>). Recognized
@@ -22,7 +22,7 @@ public sealed class WrapConvertAnalyzer : DiagnosticAnalyzer
     private const string ConvertAttrFqn = "Isotope.UI.Wrappers.WrapConvertAttribute";
 
     private static readonly DiagnosticDescriptor InvalidConvert = new(
-        id: "ISOTOPEGEN108",
+        id: "ISOTOPEGEN008",
         title: "Invalid WrapConvert property",
         messageFormat: "WrapConvert property '{0}' must be a public settable property of control '{1}' whose type has a public single-argument constructor",
         category: "Isotope.Wrappers",

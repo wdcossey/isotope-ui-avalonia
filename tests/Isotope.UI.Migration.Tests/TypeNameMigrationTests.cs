@@ -160,18 +160,18 @@ public class TypeNameMigrationTests
             }
             """;
         Assert.Equal([
-            "ISOMIG009: Type 'IReactorKeyed' is 'IsotopeKeyed' in Isotope",
-            "ISOMIG009: Type 'IReactorKeyed' is 'IsotopeKeyed' in Isotope",
+            "ISOMIG009: Type 'IReactorKeyed' is 'IIsotopeKeyed' in Isotope",
+            "ISOMIG009: Type 'IReactorKeyed' is 'IIsotopeKeyed' in Isotope",
             "ISOMIG009: Type 'GenerateReactorDescriptor' is 'GenerateIsotopeDescriptor' in Isotope",
-            "ISOMIG009: Type 'IReactorKeyed' is 'IsotopeKeyed' in Isotope",
+            "ISOMIG009: Type 'IReactorKeyed' is 'IIsotopeKeyed' in Isotope",
             "ISOMIG009: Type 'GenerateReactorDescriptorAttribute' is 'GenerateIsotopeDescriptorAttribute' in Isotope",
             "ISOMIG009: Type 'GenerateReactorWrapperAttribute' is 'GenerateIsotopeWrapperAttribute' in Isotope",
         ], Migrate.Analyze(reactor).Describe());
         var fixedText = Migrate.Fix(reactor);
-        Assert.Contains("sealed record Fruit(string Id) : IsotopeKeyed", fixedText);
-        Assert.Contains("string IsotopeKeyed.Key => Id;", fixedText);
+        Assert.Contains("sealed record Fruit(string Id) : IIsotopeKeyed", fixedText);
+        Assert.Contains("string IIsotopeKeyed.Key => Id;", fixedText);
         Assert.Contains("[GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Slider))]", fixedText);
-        Assert.Contains("where T : Isotope.UI.Core.IsotopeKeyed => item.Key;", fixedText);
+        Assert.Contains("where T : Isotope.UI.Core.IIsotopeKeyed => item.Key;", fixedText);
         Assert.Contains("typeof(GenerateIsotopeDescriptorAttribute)", fixedText);
         Assert.Contains("typeof(Isotope.UI.Wrappers.GenerateIsotopeWrapperAttribute)", fixedText);
         Assert.DoesNotContain("Reactor", fixedText);
@@ -192,8 +192,8 @@ public class TypeNameMigrationTests
             sealed partial record MySliderElement(double Value) : Isotope.UI.Core.Element;
             """;
         var fixedText = Migrate.Fix(reactor);
-        Assert.Contains("sealed record Fruit(string Id) : Isotope.UI.Core.IsotopeKeyed", fixedText);
-        Assert.Contains("string Isotope.UI.Core.IsotopeKeyed.Key => Id;", fixedText);
+        Assert.Contains("sealed record Fruit(string Id) : Isotope.UI.Core.IIsotopeKeyed", fixedText);
+        Assert.Contains("string Isotope.UI.Core.IIsotopeKeyed.Key => Id;", fixedText);
         Assert.Contains("[Isotope.UI.Wrappers.GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Slider))]", fixedText);
         Assert.Empty(Migrate.Errors(fixedText));
     }

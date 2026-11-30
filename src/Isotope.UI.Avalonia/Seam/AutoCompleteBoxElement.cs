@@ -34,7 +34,7 @@ namespace Isotope.UI.Core;
 [WrapManual("Text")]
 [WrapManual("ItemsSource")]
 [WrapManual("FilterMode")]
-[WrapManual("OnQuerySubmitted")] // wired in Customize: no Avalonia event matches (ISOTOPEGEN002)
+[WrapManual("OnQuerySubmitted")] // wired in Customize: no Avalonia event matches (ISOTOPEGEN1002)
 [WrapManual("OnSuggestionChosen")]
 public partial record AutoCompleteBoxElement(
     Optional<string> Text = default,

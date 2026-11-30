@@ -12,7 +12,7 @@ namespace Isotope.UI.Core.Diagnostics;
 /// </summary>
 public enum KeyedListDiagnosticKind
 {
-    /// <summary>A <c>KeySelector</c> / <c>IsotopeKeyed.Key</c> returned <c>null</c>.</summary>
+    /// <summary>A <c>KeySelector</c> / <c>IIsotopeKeyed.Key</c> returned <c>null</c>.</summary>
     NullKey,
 
     /// <summary>Two or more items in the new list returned the same key.</summary>

@@ -12,8 +12,8 @@ namespace Isotope.UI.Wrappers.Generator;
 /// <c>[WrapControlled("Prop", Events = new[]{"A","B"})]</c> overrides
 /// against the wrapped control:
 /// <list type="bullet">
-///   <item><b>ISOTOPEGEN103</b> — <c>Property</c> is not a public settable property of the control.</item>
-///   <item><b>ISOTOPEGEN104</b> — a change event (<c>ChangedEvent</c>, any entry of <c>Events</c>, or
+///   <item><b>ISOTOPEGEN003</b> — <c>Property</c> is not a public settable property of the control.</item>
+///   <item><b>ISOTOPEGEN004</b> — a change event (<c>ChangedEvent</c>, any entry of <c>Events</c>, or
 ///   <c>{Property}Changed</c>) is not a public event with a two-parameter (sender, args) delegate.</item>
 /// </list>
 /// </summary>
@@ -24,7 +24,7 @@ public sealed class WrapControlledAnalyzer : DiagnosticAnalyzer
     private const string WcAttrFqn = "Isotope.UI.Wrappers.WrapControlledAttribute";
 
     private static readonly DiagnosticDescriptor UnknownProperty = new(
-        id: "ISOTOPEGEN103",
+        id: "ISOTOPEGEN003",
         title: "Unknown WrapControlled property",
         messageFormat: "WrapControlled property '{0}' is not a public settable property of control '{1}'",
         category: "Isotope.Wrappers",
@@ -32,7 +32,7 @@ public sealed class WrapControlledAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor InvalidEvent = new(
-        id: "ISOTOPEGEN104",
+        id: "ISOTOPEGEN004",
         title: "Invalid WrapControlled change event",
         messageFormat: "Change event '{0}' for WrapControlled property '{1}' is not a public (sender, args) event on control '{2}'",
         category: "Isotope.Wrappers",

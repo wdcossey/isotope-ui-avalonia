@@ -9,9 +9,9 @@ namespace Isotope.UI.Core;
 /// </summary>
 /// <remarks>
 /// <para>
-/// When a data type implements <see cref="IsotopeKeyed"/>, collection
+/// When a data type implements <see cref="IIsotopeKeyed"/>, collection
 /// elements default their <c>KeySelector</c> to <c>t =&gt; t.Key</c> and a
-/// <c>WithKey&lt;T, TKey&gt;(this T el, TKey item) where T : Element where TKey : IsotopeKeyed</c>
+/// <c>WithKey&lt;T, TKey&gt;(this T el, TKey item) where T : Element where TKey : IIsotopeKeyed</c>
 /// overload becomes available (the open <c>T</c> preserves the element's
 /// concrete type through the fluent chain). Explicit <c>KeySelector</c> and
 /// <c>WithKey(string)</c> continue to work for types you do not own.
@@ -33,7 +33,7 @@ namespace Isotope.UI.Core;
 /// convention) for the design rationale.
 /// </para>
 /// </remarks>
-public interface IsotopeKeyed
+public interface IIsotopeKeyed
 {
     /// <summary>
     /// Stable, unique, non-null identifier for this item within the list it

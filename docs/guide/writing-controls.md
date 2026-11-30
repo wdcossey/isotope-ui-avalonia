@@ -397,15 +397,15 @@ Each is an error, reported on your record rather than inside a generated file.
 
 | ID | At | When | What it asks for |
 |---|---|---|---|
-| `ISOTOPEGEN001` | the record | A public property that isn't a delegate, with no settable property of that name on the control, so the descriptor would never write it. | Give it the control's member name, write it in `Customize` with `[WrapManual]`, or remove it. |
-| `ISOTOPEGEN002` | the member | An `On{X}` callback the descriptor never wires: a plain .NET event with no `[WrapEvent]`, a name the control has no event or controlled property for, or a callback declared on a base record. | Name it after a routed event, add `[WrapEvent("X")]`, or mark it `[WrapManual("OnX")]` and wire it in `Customize`. Declare a base record's callback on the record itself. |
-| `ISOTOPEGEN003` | the member | A callback whose delegate can't take what its event passes. The event is left unwired. | The delegate the message names: `Action` for a routed event, `Action<TArgs>` for a bare `[WrapEvent]`, or the types its `Arg` or `Args` name. |
-| `ISOTOPEGEN004` | the attribute | `[WrapDecorator]` or `[WrapPolymorphic]`, which Isotope doesn't support yet. Nothing is generated. | Map the control's properties with `[GenerateIsotopeDescriptor]` (the rest in `Setters` or `Customize`), or wrap the control in a component. |
+| `ISOTOPEGEN1001` | the record | A public property that isn't a delegate, with no settable property of that name on the control, so the descriptor would never write it. | Give it the control's member name, write it in `Customize` with `[WrapManual]`, or remove it. |
+| `ISOTOPEGEN1002` | the member | An `On{X}` callback the descriptor never wires: a plain .NET event with no `[WrapEvent]`, a name the control has no event or controlled property for, or a callback declared on a base record. | Name it after a routed event, add `[WrapEvent("X")]`, or mark it `[WrapManual("OnX")]` and wire it in `Customize`. Declare a base record's callback on the record itself. |
+| `ISOTOPEGEN1003` | the member | A callback whose delegate can't take what its event passes. The event is left unwired. | The delegate the message names: `Action` for a routed event, `Action<TArgs>` for a bare `[WrapEvent]`, or the types its `Arg` or `Args` name. |
+| `ISOTOPEGEN1004` | the attribute | `[WrapDecorator]` or `[WrapPolymorphic]`, which Isotope doesn't support yet. Nothing is generated. | Map the control's properties with `[GenerateIsotopeDescriptor]` (the rest in `Setters` or `Customize`), or wrap the control in a component. |
 
 The generator also checks its attributes' arguments (a `[WrapEvent]`, `[WrapAlias]` or `[WrapConvert]` that names
-something the control doesn't have, for example). Those diagnostics are upstream's, numbered `ISOTOPEGEN1nn`: its
-`REACTORGEN0nn` with a 1 for the 0 (`REACTORGEN009` is `ISOTOPEGEN109`), so `ISOTOPEGEN0nn` stays Isotope's own.
-Most are errors; two are warnings: `ISOTOPEGEN101` (a control the generator can't wrap) and `ISOTOPEGEN116` (WinUI
+something the control doesn't have, for example). Those diagnostics are upstream's, and keep upstream's numbers under
+Isotope's prefix (`REACTORGEN009` is `ISOTOPEGEN009`); Isotope's own, in the table above, start at `ISOTOPEGEN1001`.
+Most are errors; two are warnings: `ISOTOPEGEN001` (a control the generator can't wrap) and `ISOTOPEGEN016` (WinUI
 metadata providers, which an Avalonia control doesn't have).
 
 A record without `Setters` needs no diagnostic: it builds, and has no escape hatch. One case still errors inside the

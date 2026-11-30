@@ -15,8 +15,8 @@ namespace Isotope.UI.Wrappers.Generator;
 /// generated file; a bad <c>EventName</c> is silently ignored). Recognized for
 /// both <c>[GenerateIsotopeWrapper]</c> and <c>[GenerateIsotopeDescriptor]</c>.
 /// <list type="bullet">
-///   <item><b>ISOTOPEGEN109</b> — <c>EventName</c> is not a public event of the control.</item>
-///   <item><b>ISOTOPEGEN110</b> — an <c>Arg</c> / <c>Args</c> entry is not a public
+///   <item><b>ISOTOPEGEN009</b> — <c>EventName</c> is not a public event of the control.</item>
+///   <item><b>ISOTOPEGEN010</b> — an <c>Arg</c> / <c>Args</c> entry is not a public
 ///   property of the event's argument type.</item>
 /// </list>
 /// </summary>
@@ -28,7 +28,7 @@ public sealed class WrapEventAnalyzer : DiagnosticAnalyzer
     private const string EventAttrFqn = "Isotope.UI.Wrappers.WrapEventAttribute";
 
     private static readonly DiagnosticDescriptor EventNotFound = new(
-        id: "ISOTOPEGEN109",
+        id: "ISOTOPEGEN009",
         title: "Invalid WrapEvent event",
         messageFormat: "WrapEvent event '{0}' is not a public event of control '{1}'",
         category: "Isotope.Wrappers",
@@ -36,7 +36,7 @@ public sealed class WrapEventAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor ArgNotFound = new(
-        id: "ISOTOPEGEN110",
+        id: "ISOTOPEGEN010",
         title: "Invalid WrapEvent argument property",
         messageFormat: "WrapEvent argument '{0}' is not a public property of event '{1}'s argument type '{2}'",
         category: "Isotope.Wrappers",

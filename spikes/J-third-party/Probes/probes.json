@@ -5,7 +5,7 @@
       "name": "Gen001",
       "expect": "fail",
       "diagnostics": [
-        "ISOTOPEGEN001"
+        "ISOTOPEGEN1001"
       ]
     },
     {
@@ -18,7 +18,7 @@
       "name": "UnwiredCallback",
       "expect": "fail",
       "diagnostics": [
-        "ISOTOPEGEN002"
+        "ISOTOPEGEN1002"
       ],
       "atRecord": true
     },
@@ -26,7 +26,7 @@
       "name": "WrapEventMismatch",
       "expect": "fail",
       "diagnostics": [
-        "ISOTOPEGEN003"
+        "ISOTOPEGEN1003"
       ],
       "atRecord": true
     },
@@ -34,7 +34,7 @@
       "name": "Decorator",
       "expect": "fail",
       "diagnostics": [
-        "ISOTOPEGEN004"
+        "ISOTOPEGEN1004"
       ],
       "atRecord": true
     },

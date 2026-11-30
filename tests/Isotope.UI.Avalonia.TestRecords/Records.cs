@@ -9,7 +9,7 @@ namespace Isotope.UI.Avalonia.TestRecords;
 
 // Records outside the library (#77), over Avalonia's Slider, the built-in SliderElement's control, so the tests can mount
 // both side by side. Setters is internal, as a record's
-// is (a public one would be ISOTOPEGEN001); the tests see it to count the escape hatch's runs.
+// is (a public one would be ISOTOPEGEN1001); the tests see it to count the escape hatch's runs.
 
 /// <summary>
 /// A library's slider record with nothing but its members: the generator writes its descriptor and its skip

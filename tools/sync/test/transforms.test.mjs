@@ -242,26 +242,26 @@ test('the tracked keyed, wrapper-attribute and generator rules rename those name
     'public sealed class GenerateReactorWrapperAttribute : Attribute; public GenerateReactorDescriptorAttribute(Type t) { }',
     '[GenerateReactorWrapper(typeof(C))] [GenerateReactorDescriptor(typeof(C))] "Microsoft.UI.Reactor.Wrappers.GenerateReactorDescriptorAttribute"',
     '"GenerateReactorWrapper control \'{0}\'" GenerateReactorWrapperX GenerateReactorProps GenerateReactorElement',
-    'id: "REACTORGEN001", id: "REACTORGEN016", /// REACTORGEN003 — ok; <b>REACTORGEN015</b>',
-    'ISOTOPEGEN001 REACTORGEN0017 REACTORGEN1 REACTOR_SOURCEMAP_001 XREACTORGEN005',
+    'id: "REACTORGEN001", id: "REACTORGEN016", /// REACTORGEN003 — ok; <b>REACTORGEN015</b> REACTORGEN123',
+    'ISOTOPEGEN1001 REACTORGEN0017 REACTORGEN1 REACTOR_SOURCEMAP_001 XREACTORGEN005',
     'category: "Reactor.Wrappers", category: "Reactor.Wrappers.X" "Reactor.Wrappers" namespace Reactor.Wrappers.Generator;',
   ].join('\n');
   const r = applyTransforms(own, 'src/Reactor.Wrappers.Generator/WrapperGenerator.cs', src);
   assert.deepEqual(r.errors, []);
   assert.equal(r.text, [
-    'public interface IsotopeKeyed { string Key { get; } } record R(string Key) : IsotopeKeyed; string IsotopeKeyed.Key => Id;',
-    '<see cref="IsotopeKeyed.Key"/> where T : Microsoft.UI.Reactor.Core.IsotopeKeyed; IReactorKeyedList IReactorKeyedX MyIReactorKeyed',
+    'public interface IIsotopeKeyed { string Key { get; } } record R(string Key) : IIsotopeKeyed; string IIsotopeKeyed.Key => Id;',
+    '<see cref="IIsotopeKeyed.Key"/> where T : Microsoft.UI.Reactor.Core.IIsotopeKeyed; IReactorKeyedList IReactorKeyedX MyIReactorKeyed',
     'public sealed class GenerateIsotopeWrapperAttribute : Attribute; public GenerateIsotopeDescriptorAttribute(Type t) { }',
     '[GenerateIsotopeWrapper(typeof(C))] [GenerateIsotopeDescriptor(typeof(C))] "Microsoft.UI.Reactor.Wrappers.GenerateIsotopeDescriptorAttribute"',
     '"GenerateIsotopeWrapper control \'{0}\'" GenerateReactorWrapperX GenerateReactorProps GenerateReactorElement',
-    'id: "ISOTOPEGEN101", id: "ISOTOPEGEN116", /// ISOTOPEGEN103 — ok; <b>ISOTOPEGEN115</b>',
-    'ISOTOPEGEN001 REACTORGEN0017 REACTORGEN1 REACTOR_SOURCEMAP_001 XREACTORGEN005',
+    'id: "ISOTOPEGEN001", id: "ISOTOPEGEN016", /// ISOTOPEGEN003 — ok; <b>ISOTOPEGEN015</b> ISOTOPEGEN123',
+    'ISOTOPEGEN1001 REACTORGEN0017 REACTORGEN1 REACTOR_SOURCEMAP_001 XREACTORGEN005',
     'category: "Isotope.Wrappers", category: "Reactor.Wrappers.X" "Reactor.Wrappers" namespace Reactor.Wrappers.Generator;',
   ].join('\n'));
 });
 
 test('no vendored file has the wrappers generator\'s Reactor IDs or category, IReactorKeyed or the Reactor wrapper attributes (#167)', () => {
-  // The rules above map REACTORGEN000 to REACTORGEN099 only: an upstream ID past them, or a name a rule misses, fails here.
+  // An ID or a name the rules above miss (a four-digit REACTORGEN1000, say) fails here.
   const here = path.dirname(fileURLToPath(import.meta.url));
   const root = path.join(here, '..', '..', '..', 'src', 'Upstream', 'src');
   const left = [];
@@ -276,6 +276,19 @@ test('no vendored file has the wrappers generator\'s Reactor IDs or category, IR
   }
   assert.ok(readdirSync(root).length > 0, 'the vendored files are there');
   assert.deepEqual(left, []);
+});
+
+test('Isotope\'s own generator diagnostics are ISOTOPEGEN1001 and on, above every upstream ID (#167)', () => {
+  // Upstream's REACTORGENnnn keep their number (ISOTOPEGENnnn, three digits), so Isotope's own stay at 1001 or above.
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const repo = path.join(here, '..', '..', '..');
+  const ids = (dir) => readdirSync(dir).filter((f) => f.endsWith('.cs'))
+    .flatMap((f) => [...readFileSync(path.join(dir, f), 'utf8').matchAll(/"ISOTOPEGEN(\d+)"/g)].map((m) => Number(m[1])));
+  const own = ids(path.join(repo, 'src', 'Isotope.UI.Avalonia.Generators'));
+  const upstream = ids(path.join(repo, 'src', 'Upstream', 'src', 'Reactor.Wrappers.Generator'));
+  assert.ok(own.length > 0 && upstream.length > 0, 'both generators declare IDs');
+  assert.deepEqual(own.filter((n) => n < 1001), [], 'Isotope\'s own IDs start at ISOTOPEGEN1001');
+  assert.deepEqual(upstream.filter((n) => n >= 1000), [], 'upstream\'s IDs stay below 1000');
 });
 
 test('glob rules come after every listed rule, so none can hide new upstream code from the unlisted-file guard', () => {

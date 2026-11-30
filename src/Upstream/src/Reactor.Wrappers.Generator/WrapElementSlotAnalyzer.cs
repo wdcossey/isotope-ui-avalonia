@@ -11,11 +11,11 @@ namespace Isotope.UI.Wrappers.Generator;
 /// <summary>
 /// Validates <c>[WrapElementSlot("Prop", ControlProperty="...")]</c>:
 /// <list type="bullet">
-/// <item>ISOTOPEGEN113 — the target control property must be a public settable property.</item>
-/// <item>ISOTOPEGEN114 — that property's type must be assignable from a mounted
+/// <item>ISOTOPEGEN013 — the target control property must be a public settable property.</item>
+/// <item>ISOTOPEGEN014 — that property's type must be assignable from a mounted
 /// <c>UIElement</c> (i.e. <c>object</c> or a <c>UIElement</c>-derived type); otherwise the
 /// generated assignment can never succeed.</item>
-/// <item>ISOTOPEGEN115 — the element-facing slot property name (the attribute's first
+/// <item>ISOTOPEGEN015 — the element-facing slot property name (the attribute's first
 /// argument) must be a valid C# identifier, since it becomes a generated member name.</item>
 /// </list>
 /// Applies under both <c>[GenerateIsotopeWrapper]</c> and <c>[GenerateIsotopeDescriptor]</c>.
@@ -28,7 +28,7 @@ public sealed class WrapElementSlotAnalyzer : DiagnosticAnalyzer
     private const string SlotAttrFqn = "Isotope.UI.Wrappers.WrapElementSlotAttribute";
 
     private static readonly DiagnosticDescriptor UnknownProperty = new(
-        id: "ISOTOPEGEN113",
+        id: "ISOTOPEGEN013",
         title: "Unknown WrapElementSlot control property",
         messageFormat: "WrapElementSlot target property '{0}' is not a public settable property of control '{1}' (set ControlProperty= if the control property name differs from the slot name)",
         category: "Isotope.Wrappers",
@@ -36,7 +36,7 @@ public sealed class WrapElementSlotAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor NotElementTyped = new(
-        id: "ISOTOPEGEN114",
+        id: "ISOTOPEGEN014",
         title: "WrapElementSlot control property is not element-typed",
         messageFormat: "WrapElementSlot target property '{0}' on control '{1}' is type '{2}', which is not assignable from a mounted UIElement (use object or a UIElement-derived type)",
         category: "Isotope.Wrappers",
@@ -44,7 +44,7 @@ public sealed class WrapElementSlotAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor InvalidSlotName = new(
-        id: "ISOTOPEGEN115",
+        id: "ISOTOPEGEN015",
         title: "Invalid WrapElementSlot property name",
         messageFormat: "WrapElementSlot property name '{0}' is not a valid C# identifier; it is emitted as a generated member name",
         category: "Isotope.Wrappers",

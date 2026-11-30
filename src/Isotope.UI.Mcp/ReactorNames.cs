@@ -20,11 +20,11 @@ internal static class ReactorNames
         var hits = new List<string>();
         if (n.Length == 0) return hits;
 
-        // The wrappers generator's diagnostic IDs (#167): upstream's REACTORGEN0nn is ISOTOPEGEN1nn, as the transform
-        // rule generator-ids-isotope (tools/sync/transforms.json) renames them.
+        // The wrappers generator's diagnostic IDs (#167): upstream's REACTORGENnnn is ISOTOPEGENnnn, the same number, as
+        // the transform rule generator-ids-isotope (tools/sync/transforms.json) renames them.
         if (GeneratorId.Match(n) is { Success: true } id)
         {
-            hits.Add($"Diagnostic ID: the wrappers generator's `{id.Value.ToUpperInvariant()}` is `ISOTOPEGEN1{id.Groups[1].Value}` in Isotope. "
+            hits.Add($"Diagnostic ID: the wrappers generator's `{id.Value.ToUpperInvariant()}` is `ISOTOPEGEN{id.Groups[1].Value}` in Isotope (the same number). "
                 + "The migration doesn't rewrite diagnostic IDs: change them by hand in `#pragma warning`, `[SuppressMessage]`, `NoWarn` and .editorconfig.");
             return hits;
         }
@@ -120,7 +120,7 @@ internal static class ReactorNames
     }
 
     /// <summary>One of the wrappers generator's Reactor diagnostic IDs, in any case: <c>REACTORGEN009</c>.</summary>
-    static readonly System.Text.RegularExpressions.Regex GeneratorId = new(@"^REACTORGEN0([0-9]{2})$",
+    static readonly System.Text.RegularExpressions.Regex GeneratorId = new(@"^REACTORGEN([0-9]{3})$",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     /// <summary>A name as asked: trimmed, without a trailing <c>()</c> or a <c>global::</c> prefix.</summary>

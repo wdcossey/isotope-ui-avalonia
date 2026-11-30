@@ -11,7 +11,7 @@
     <Compile Include="$(UpstreamSrc)Core\RenderContext.cs" Link="Upstream\Core\RenderContext.cs" />
     <Compile Include="$(UpstreamSrc)Core\ChildReconciler.cs" Link="Upstream\Core\ChildReconciler.cs" />
     <Compile Include="$(UpstreamSrc)Core\Internal\KeyedListDiff.cs" Link="Upstream\Core\Internal\KeyedListDiff.cs" />
-    <!-- IsotopeKeyed (upstream's IReactorKeyed, renamed by a transform rule, #167): the item key ForEach (#43) gives an element. -->
+    <!-- IIsotopeKeyed (upstream's IReactorKeyed, renamed by a transform rule, #167): the item key ForEach (#43) gives an element. -->
     <Compile Include="$(UpstreamSrc)Core\IReactorKeyed.cs" Link="Upstream\Core\IReactorKeyed.cs" />
     <Compile Include="$(UpstreamSrc)Core\Polyfills\ClosedTypeAttributes.cs" Link="Upstream\Core\Polyfills\ClosedTypeAttributes.cs" />
     <Compile Include="$(UpstreamSrc)Core\SourceLocation.cs" Link="Upstream\Core\SourceLocation.cs" />
