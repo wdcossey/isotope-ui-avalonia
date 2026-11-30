@@ -177,8 +177,9 @@ It works as Reactor's source mapping does (its spec 010), with Isotope's names, 
   in Release. When it is on, the package's source-map generator adds a C# interceptor to each `Factories` call in the
   project, which calls the factory and stamps the element it returns (a copy, `with { CallSite = … }`). No factory
   signature changes. The project also gets the define `ISOTOPE_SOURCEMAP`. A Release build doesn't load the generator
-  and costs nothing. The generator adds to the build time of each Debug build: on this repository's test project, its
-  compilation took about twice as long. To turn it off in Debug, or on in Release (the binary then holds the source
+  and costs nothing. The generator adds to the build time of each Debug build, in proportion to the factory calls it
+  intercepts: measured on this repository, the compiler's time for its test project (2,405 calls) went from 1.8–2.0 s to
+  4.6–5.1 s, and for the sample app (229 calls) from 0.07–0.10 s to 0.22–0.30 s. To turn it off in Debug, or on in Release (the binary then holds the source
   paths: don't ship one), set the property in the project:
 
   ```xml
