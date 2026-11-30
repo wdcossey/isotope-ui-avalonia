@@ -178,8 +178,9 @@ public sealed class OffThreadElementTests
             ? [[]]
             : from first in choices[0] from rest in Combinations(choices[1..]) select (Type[])[first, .. rest];
 
+        // Control (last) for a typed ref's control type (#157): naming the type registers nothing, making one would.
         private static readonly Type[] StandIns =
-            [typeof(string), typeof(int), typeof(Keyed), typeof(Plain), typeof(WithProps), typeof(Element)];
+            [typeof(string), typeof(int), typeof(Keyed), typeof(Plain), typeof(WithProps), typeof(Element), typeof(global::Avalonia.Controls.Control)];
 
         public sealed record Keyed(string Key) : IReactorKeyed
         {
@@ -213,6 +214,10 @@ public sealed class OffThreadElementTests
             if (t.IsGenericType && t.GetGenericTypeDefinition() is var g && (g == typeof(IReadOnlyList<>) || g == typeof(IEnumerable<>) || g == typeof(IList<>)))
                 return Array.CreateInstance(t.GetGenericArguments()[0], 0);
             if (t == typeof(Element) || t == typeof(object)) return new TextBlockElement("a");
+            // A typed element ref (#157) has no public constructor: TypedElementRef makes one.
+            if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(Isotope.UI.Input.ElementRef<>))
+                return typeof(Isotope.UI.Input.TypedElementRef).GetMethod(nameof(Isotope.UI.Input.TypedElementRef.Create))!
+                    .MakeGenericMethod(t.GetGenericArguments()).Invoke(null, null);
             if (typeof(Delegate).IsAssignableFrom(t))
             {
                 var invoke = t.GetMethod("Invoke")!;

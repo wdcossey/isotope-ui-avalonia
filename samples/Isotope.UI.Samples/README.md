@@ -18,7 +18,7 @@ the first run on Linux, and the first in a real window of the **Publish** accent
 2026-11-24 at `3678918` (#34), except #117's two lines, which haven't been run on Windows. macOS hasn't been run in a
 real window yet. The Long lists page (#121), the first two window lines, which now name it, and the Icons page's bitmap
 row, whose ring was drawn again (#98), haven't been run in a real window, nor have the Theme page, the View menu's
-theme items and the Buttons page's **Send** line (#125, #119), nor the Dialogs page (#144), nor the Commands page (#147). Before a new run, clear the ticks.
+theme items and the Buttons page's **Send** line (#125, #119), nor the Dialogs page (#144), nor the Commands page (#147), nor the Basics page's two Refs lines (#157). Before a new run, clear the ticks.
 
 ## Checklist
 
@@ -58,6 +58,10 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 ### Basics
 
 - [x] Click **Click** three times → "Clicked 3 times".
+- [ ] Under Refs, click **Focus the note** → the note box takes focus (its border turns to the accent colour) and typing
+  goes into it.
+- [ ] Click **Measure it** → "The note is W × H" beside it: the box's width and height in pixels, its width the page's.
+  Make the window narrower and click it again → a smaller width (#157).
 - [x] Type a todo and click **Add** (or a few) → each row shows "[ ] title", the box empties, "n of n left" counts.
 - [x] **Done** on a row → "[x]", its "toggled" count goes up; **Reverse** reorders the rows and each keeps its count;
   **Remove** drops the row.

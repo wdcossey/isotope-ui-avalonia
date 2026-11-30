@@ -191,9 +191,65 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   2,762 compile errors, 868 migration diagnostics left, no file broken by the migration. What moved is the fixes'
   work: 343 ISOMIG009 renames found before the fixes, where main found 279 (64 more: the old type names, most of them
   `ReactorApp`), and 998 ISOMIG001, where main found 999 (one `Microsoft.UI.Reactor.ReactorApp` is now one edit, the
-  namespace and the type together). The diagnostics left name Isotope's types (`'IsotopeApp' has no member
+  namespace and the type together). Measured before #157 and #158 were merged in; with them, CI's samples job checks
+  the branch against main's baseline (2,750 compile errors, 840 diagnostics left). The diagnostics left name Isotope's types (`'IsotopeApp' has no member
   'PrimaryWindow'`, 7; `IsotopeApp.OpenWindow`, 6), and so do the 11 CS0117 errors once on `ReactorApp`.
-- **Tests:** migration 82 → 86, MCP 68 → 71, sync harness one more; library (1,571) and devtools (28) unchanged.
+- **Tests:** migration 4 more (95 with #157 and #158 merged in), MCP 68 → 71, sync harness one more; library (1,613
+  with #157) and devtools (28) unchanged in count.
+
+## Element refs and mount callbacks (issue #157, 2026-11-30)
+
+- **What landed:** Reactor's `ElementRef`, `ElementRef<T>` (`T : Control`), `TypedElementRef` and `FocusManager`
+  (`Isotope.UI.Input`), the modifiers `.Ref`, `.OnMount`, `.OnMountAdd`, `.OnUnmount` and `.OnUnmountAdd`, and upstream's
+  `UseElementRef<T>()` and `UseElementFocus()` (vendored, with three `FocusState` transform rules), all with Reactor's
+  names (`kept` in `tools/naming/renames.json`). WinUI's `FocusState` is Avalonia's `NavigationMethod`: `Programmatic`
+  is `Unspecified`, `Keyboard` is `Tab` (which shows `:focus-visible`), `Pointer` is `Pointer`. Upstream's internal
+  `OnUpdateAction` is left out.
+- **Order, as upstream's reconciler:** a control's `.OnMount` runs after its children's and after the effects of the
+  component that rendered it, and before the control is put in its parent (no window, no focus, no size yet). On unmount
+  its ref is cleared and its `.OnUnmount` runs before its component's cleanups and before its children. A replacement
+  takes the ref before the old control unmounts; a keyed move keeps the control and runs neither callback. So a
+  component's first-render effect sees its children's refs still null: `UseElementFocus` is the way to focus on
+  appearance.
+- **Equality:** `OnMountAction` takes no part (a new closure each render still skips); `Ref` and `OnUnmountAction`
+  compare by reference, as upstream's.
+- **Deliberate differences from upstream:** the ref is written before `.OnMount` runs, so the callback can read it (a
+  throwing `.OnMount` leaves it empty); `.OnMount` runs only on a real mount, where upstream also runs it when a later
+  render first adds modifiers; on a ref swap the old ref is cleared only while it still holds this control;
+  `FocusAsync` completes synchronously, as Avalonia focuses synchronously.
+- **Name clash:** `Isotope.UI.Input.FocusManager` and `Avalonia.Input.FocusManager` give CS0104 in a file that imports
+  both namespaces, migrated code that imported `Microsoft.UI.Xaml.Input` included. Kept as Reactor's name; documented.
+- **Not added:** the untyped `UseElementRef()` the issue lists, which upstream doesn't have; `UseElementRef<Control>()`
+  covers it.
+- **Also:** `Reconciler.CallSiteChangedOnSkip` compares with `!=` instead of the boxing `!Equals` (#156), with no
+  behaviour change.
+- **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`, upstream
+  93ecabb7): ISOMIG013 left 277 → 253 and compile errors after the fixes 2,762 → 2,754 against main `87f44ee`; with #158
+  merged in, compile errors 2,750 and diagnostics left 840, which match the baseline. Files that build unchanged at 120.
+- **Tests:** library 1,571 → 1,613 on each framework (30 ref tests, upstream's 10 `TypedElementRefTests`, 2 guide
+  examples); migration, MCP and devtools unchanged. The sample's Basics page has a Refs row whose two checklist lines
+  need a real-window run.
+
+## The migration rewrites SymbolIcon and glyph-string icons (issue #158, 2026-11-30)
+
+- **What landed:** ISOMIG017 now also rewrites Reactor's `SymbolIcon("Add")` (a known name, as in #150),
+  `SymbolIcon(Symbol.Add)` and `SymbolIcon("\uE710")`, and a command bar item's icon string that is a glyph already, to
+  `FontIcon("\uXXXX")`, as upstream's `ResolveIconString` draws any non-symbol string as a glyph in the same fonts. No
+  new rule: the change is the same as #150's.
+- **Where SymbolIcon is rewritten:** only where the semantic model says the code gives it as Isotope's `IconData` (an
+  assigned member, field or local; an argument every overload takes as `IconData`; a typed declaration; a method, local
+  function, get accessor or indexer return). Elsewhere it could be Reactor's `SymbolIconData` and stays ISOMIG011.
+  Reactor's types bind only after the namespace fix, so this rewrite comes one run later.
+- **Glyphs** are private-use code points (U+E000 to U+F8FF, planes 15 and 16), and the fix and the message always write
+  them as escapes.
+- **Left as hand fixes:** `SymbolIcon(cond ? "Stop" : "Play")` (the one left in the samples), and a `SymbolIcon` held in
+  a `var` local, a lambda, a collection or a conditional. `Icon("Home")` and `Icon(Symbol.Home)` (#91's ISOMIG010 and
+  ISOMIG005) are out of scope.
+- **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`, upstream
+  93ecabb7; before is main `87f44ee`, which matched the baseline): compile errors 2,762 → 2,758, migration diagnostics
+  left 868 → 864, ISOMIG011 121 → 117, files that build unchanged at 120, no file broken by the migration. Four command
+  icons are rewritten (`Icon = SymbolIcon("X")` in the demo-script tool and the chat sample).
+- **Tests:** migration 82 → 91; library (1,571) and MCP (68) unchanged.
 
 ## Call sites for the devtools' tree: how to stamp them, and what it costs (issue #155, research, 2026-11-30)
 
@@ -346,6 +402,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Not covered:** `Symbol.X` and `SymbolIcon(...)`. Reactor's item `Icon` is a string, so a `Symbol` can't be given to
   it, and Reactor's `SymbolIcon("X")` is IconData, which goes to `IconElement` or `Command.Icon`. Neither appears in a
   command bar in upstream's samples. `SymbolIcon` is still #91's ISOMIG011, and menu items' icons are still dropped.
+  (#158 has since covered `SymbolIcon(...)` and glyph strings.)
 - **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`, upstream
   93ecabb7; before is main `af44ad8`, measured from a fresh clone, and it matched the baseline):
 

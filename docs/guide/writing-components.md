@@ -264,7 +264,9 @@ public static Element SaveSymbol() => Icon(FontIcon("\uE74E", "Segoe Fluent Icon
 > glyphs of Windows' Segoe icon fonts, which Isotope doesn't ship (see WinUI symbols above). A symbol's enum value isn't
 > its glyph: `Symbol.Add` is 57609 (U+E109, the old Segoe UI Symbol code point), and WinUI 3 (Windows App SDK 1.5 and
 > later) draws it as U+E710, so take the glyph from the Segoe Fluent Icons page. The migration does this for a command
-> bar item's `icon: "Add"`.
+> bar item's `icon: "Add"` and for `SymbolIcon("Add")` (or `SymbolIcon(Symbol.Add)`, which Reactor's factory doesn't
+> take), and makes an icon string or a `SymbolIcon` that is a glyph already, `"\uE710"`, `FontIcon("\uE710")`, as
+> WinUI draws it in the same fonts.
 > A font the app ships is named by its resource: `FontIcon(glyph, "avares://MyApp/Assets/Fonts#My Icons")`.
 > A `FontIcon` with no font uses WinUI's, Segoe Fluent Icons then Segoe MDL2 Assets, which only Windows has, at WinUI's
 > size, 20. Its font is a name, as upstream's (null is the default), or Avalonia's `FontFamily`, and a glyph is centred in
@@ -547,7 +549,8 @@ public static Element Toolbar(RenderContext ctx, Action save)
 > `CommandBarToggleButton` and `CommandBarSeparator`, after Avalonia's controls; `CommandBar` keeps its name, and
 > `DefaultLabelPosition` takes Avalonia's `CommandBarDefaultLabelPosition`, with WinUI's members. An item's icon is
 > icon data, Reactor's `IconElement` (now `Icon`), not a WinUI symbol name: the migration renames the rest and rewrites
-> `icon: "Add"` as `icon: FontIcon("\uE710")`, the symbol's glyph in WinUI's own fonts (see WinUI symbols, above). A button's `AccessKey` is written as its
+> `icon: "Add"` as `icon: FontIcon("\uE710")`, the symbol's glyph in WinUI's own fonts (see WinUI symbols, above), and
+> a glyph already, `icon: "\uE710"`, as `icon: FontIcon("\uE710")`. A button's `AccessKey` is written as its
 > `AutomationProperties.AccessKey`, which assistive technology announces, but Alt and the key don't press it: Avalonia's
 > access keys come from an underscore in a text, and the button's label isn't one. A shortcut on a secondary command
 > works only while the overflow menu is open (it is in the menu's popup). `OnIsOpenChanged` is Isotope's own: Reactor's
@@ -788,6 +791,50 @@ public static Element Greeter(RenderContext ctx) => TextBlock($"{ctx.UseContext(
 public static Element Greeters(RenderContext ctx) => VStack(
     Component(Greeter),
     Component(Greeter).Provide(Greeting, "Bonjour"));
+```
+
+### UseElementRef
+
+A ref to the control an element mounts as, for what the elements don't cover: focusing a text box, reading a control's
+size. `.Ref(ref)` attaches it to an element; the ref holds the control while it is mounted, moves to a control that
+replaces it, and is null before and after. `FocusManager.Focus(ref)` (in `Isotope.UI.Input`, with `Isotope.UI.Hooks` for
+the hooks) focuses it, and takes Avalonia's `NavigationMethod` where Reactor's took WinUI's `FocusState`. Avalonia has a
+`FocusManager` too, in `Avalonia.Input`: a file that imports both writes `Isotope.UI.Input.FocusManager`.
+
+<!-- snippet: use-element-ref -->
+```csharp
+public static Element SearchBox(RenderContext ctx)
+{
+    var box = ctx.UseElementRef<TextBox>(); // the same ref on every render
+    var (query, setQuery) = ctx.UseState("");
+    var (width, setWidth) = ctx.UseState("");
+    return VStack(
+        TextBox(query, setQuery, placeholderText: "Search").Ref(box),
+        HStack(
+            Button("Focus", () => FocusManager.Focus(box)),
+            Button("Measure", () => setWidth($"{box.Current?.Bounds.Width:F0} wide"))),
+        TextBlock(width));
+}
+```
+
+A component's effects run after its render and before what it rendered mounts, as Reactor's do, so on the first render an
+effect sees the ref still null. To focus a control as it appears, use `ctx.UseElementFocus()`: it returns a ref and a
+`RequestFocus` that focuses it once the render is applied, and an effect may call it.
+
+`.OnMount(action)` runs once with the control when it mounts, after its children and before it is put in its parent, so
+it isn't in a window yet (no focus, no size there); `.OnUnmount(action)` runs once when it goes (removed, replaced by
+another kind of control, or its host disposed), before its children, with the latest render's delegate. Neither runs
+when a keyed list moves the control.
+
+<!-- snippet: on-mount -->
+```csharp
+public static Element NameField(RenderContext ctx, Action<string> log)
+{
+    var (name, setName) = ctx.UseState("Untitled");
+    return TextBox(name, setName)
+        .OnMount(c => ((TextBox)c).SelectAll())      // once, when the text box is created
+        .OnUnmount(_ => log($"closed with {name}")); // once, when it goes: the latest render's
+}
 ```
 
 ### Platform hooks

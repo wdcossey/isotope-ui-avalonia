@@ -461,6 +461,15 @@
       ]
     },
     {
+      "id": "test-typed-ref-controls",
+      "find": "(using Microsoft\\.UI\\.Reactor\\.Input;\\r?\\n)using Microsoft\\.UI\\.Xaml\\.Controls;(\\r?\\nusing Xunit;)",
+      "replace": "$1using Avalonia.Controls;$2",
+      "why": "Upstream's typed-ref tests (#157) attach refs typed with WinUI's Button and TextBox: Avalonia's, which Isotope's refs hold. Before winui-usings, which would drop the import.",
+      "files": [
+        "tests/Reactor.Tests/TypedElementRefTests.cs"
+      ]
+    },
+    {
       "id": "winui-usings",
       "find": "^using (?:WinUI = )?Microsoft\\.UI\\.(?:Xaml|Composition)(?:\\.[A-Za-z]+)*;\\r?$",
       "flags": "m",
@@ -555,6 +564,38 @@
         "src/Reactor/Hooks/UseInfiniteResource.cs",
         "src/Reactor/Hooks/UseMutation.cs",
         "src/Reactor/Hooks/UseResource.cs"
+      ]
+    },
+    {
+      "id": "focus-state-using",
+      "find": "^(using Microsoft\\.UI\\.Reactor\\.Input;)(\\r?)$",
+      "flags": "m",
+      "replace": "$1$2\nusing Avalonia.Input;$2",
+      "why": "WinUI's FocusState is Avalonia's NavigationMethod (#157), in Avalonia.Input: imported where the rules below name it (in UseElementRef, its doc comment's example), and beside the Isotope.UI.Input of upstream's typed-ref tests.",
+      "files": [
+        "src/Reactor/Hooks/UseElementFocus.cs",
+        "src/Reactor/Hooks/UseElementRef.cs",
+        "tests/Reactor.Tests/TypedElementRefTests.cs"
+      ]
+    },
+    {
+      "id": "focus-state-programmatic",
+      "find": "\\bFocusState\\.Programmatic\\b",
+      "replace": "NavigationMethod.Unspecified",
+      "why": "WinUI's programmatic focus is Avalonia's NavigationMethod.Unspecified, what Focus() means with no method (#157). UseElementRef's is in its doc comment's example; UseFocus isn't compiled yet.",
+      "files": [
+        "src/Reactor/Hooks/UseElementFocus.cs",
+        "src/Reactor/Hooks/UseElementRef.cs",
+        "src/Reactor/Hooks/UseFocus.cs"
+      ]
+    },
+    {
+      "id": "focus-state-type",
+      "find": "\\bFocusState\\b",
+      "replace": "NavigationMethod",
+      "why": "WinUI's FocusState is Avalonia's NavigationMethod (#157): Isotope's FocusManager.Focus takes it, under upstream's parameter name.",
+      "files": [
+        "src/Reactor/Hooks/UseElementFocus.cs"
       ]
     },
     {

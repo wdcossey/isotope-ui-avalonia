@@ -34,26 +34,6 @@ namespace Isotope.UI
     internal enum AppMemoryUsageLevel { Low, Medium, High, OverLimit }
 }
 
-namespace Isotope.UI.Input
-{
-    /// <summary>
-    /// A ref to a mounted control. Tier 3 placeholder: the Avalonia reconciler doesn't attach refs yet,
-    /// so <see cref="Current"/> stays null.
-    /// </summary>
-    public sealed class ElementRef
-    {
-        internal Avalonia.Controls.Control? _current;
-
-        /// <summary>The expected control type, when this is the inner of a typed ref.</summary>
-        internal Type? ExpectedType { get; set; }
-
-        /// <summary>The mounted control, or null.</summary>
-        public Avalonia.Controls.Control? Current => _current;
-
-        internal void SetCurrent(Avalonia.Controls.Control? value) => _current = value;
-    }
-}
-
 namespace Isotope.UI.Elements
 {
     /// <summary>Per-control resource overrides. Tier 3: recorded on elements, not applied on Avalonia yet.</summary>

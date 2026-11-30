@@ -1,7 +1,8 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/UseElementRef.cs, last changed upstream in 46ae19bf32f1; transforms: winui-usings, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/UseElementRef.cs, last changed upstream in 46ae19bf32f1; transforms: winui-usings, focus-state-using, focus-state-programmatic, namespace-isotope. Do not edit: change the tools/sync rules.
 using System;
 using Isotope.UI.Core;
 using Isotope.UI.Input;
+using Avalonia.Input;
 
 
 namespace Isotope.UI.Hooks;
@@ -19,7 +20,7 @@ namespace Isotope.UI.Hooks;
 /// <example>
 /// <code>
 /// var btn = ctx.UseElementRef&lt;Button&gt;();
-/// ctx.UseEffect(() => btn.Current?.Focus(FocusState.Programmatic), Array.Empty&lt;object&gt;());
+/// ctx.UseEffect(() => btn.Current?.Focus(NavigationMethod.Unspecified), Array.Empty&lt;object&gt;());
 /// return Button("Press me", onPress).Ref(btn);
 /// </code>
 /// </example>

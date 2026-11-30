@@ -55,6 +55,9 @@
     <!-- ColorScheme, as UseColorScheme returns it (#21; the WinUI-only ColorSchemeContext is dropped). -->
     <Compile Include="$(UpstreamSrc)Core\ColorScheme.cs" Link="Upstream\Core\ColorScheme.cs" />
     <Compile Include="$(UpstreamSrc)Core\Navigation\NavigationTransition.cs" Link="Upstream\Core\Navigation\NavigationTransition.cs" />
+    <!-- Element refs (#157): UseElementRef<T> and UseElementFocus, over our ElementRef and FocusManager (Seam/ElementRefs.cs). -->
+    <Compile Include="$(UpstreamSrc)Hooks\UseElementRef.cs" Link="Upstream\Hooks\UseElementRef.cs" />
+    <Compile Include="$(UpstreamSrc)Hooks\UseElementFocus.cs" Link="Upstream\Hooks\UseElementFocus.cs" />
     <Compile Include="$(UpstreamSrc)Hooks\UseResource.cs" Link="Upstream\Hooks\UseResource.cs" />
     <Compile Include="$(UpstreamSrc)Hooks\UseMutation.cs" Link="Upstream\Hooks\UseMutation.cs" />
     <Compile Include="$(UpstreamSrc)Hooks\UseInfiniteResource.cs" Link="Upstream\Hooks\UseInfiniteResource.cs" />

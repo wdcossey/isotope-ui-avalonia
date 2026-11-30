@@ -1497,9 +1497,12 @@
       "transforms": [
         "winui-usings",
         "dispatcher-queue",
+        "focus-state-using",
+        "focus-state-programmatic",
+        "focus-state-type",
         "namespace-isotope"
       ],
-      "sha256": "9e91eb4e4fbd3b56997e0ef9efba1d45800baade2bfef1173c4b392f43337c57"
+      "sha256": "08c074bf5c7d784c36b5a5a3ab28cc31ca0ffa9963bc06ce81a9baaca3f32b00"
     },
     {
       "path": "src/Reactor/Hooks/UseElementRef.cs",
@@ -1507,9 +1510,11 @@
       "lastChanged": "46ae19bf32f1b207aef2f5ac0ae68c78371c2b74",
       "transforms": [
         "winui-usings",
+        "focus-state-using",
+        "focus-state-programmatic",
         "namespace-isotope"
       ],
-      "sha256": "aefae87e92df91dafe741157ca9ff48e05a89e9e04ac0ae4f58448e7f2bf2359"
+      "sha256": "0d3a48857b9bdbf47d34408d0a82031ec7d2ed6a18daf421c177eef3ead9adef"
     },
     {
       "path": "src/Reactor/Hooks/UseFocus.cs",
@@ -1518,9 +1523,10 @@
       "transforms": [
         "winui-usings",
         "routed-event-handler",
+        "focus-state-programmatic",
         "namespace-isotope"
       ],
-      "sha256": "6488756ea96195b7fff44f7c50446db7238093608e40df3a39097ec4ae07cd0e"
+      "sha256": "71f4e6bc69004884314a77dea6dcc77126ce31c9dfd5d60f91cf0ff8f24e8517"
     },
     {
       "path": "src/Reactor/Hooks/UseFocusTrap.cs",
@@ -2045,6 +2051,17 @@
         "namespace-isotope"
       ],
       "sha256": "f7ac9c244ec4b25fce1e1522b192b1d3ab98c3db82843ee30eb44ab4d0b91362"
+    },
+    {
+      "path": "tests/Reactor.Tests/TypedElementRefTests.cs",
+      "tier": 2,
+      "lastChanged": "cffd97503ac58c52f0d25757119dc4e84cb03a62",
+      "transforms": [
+        "test-typed-ref-controls",
+        "focus-state-using",
+        "namespace-isotope"
+      ],
+      "sha256": "072c6a93ebc5baacacab3b04440fc1185dd5db2105a472da4ad27981959939b1"
     },
     {
       "path": "tests/Reactor.Tests/UseCommandTests.cs",
