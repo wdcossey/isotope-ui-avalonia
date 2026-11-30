@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Diagnostics/ReactorSourceMap.StaticInfo.cs, last changed upstream in 262488ee5f92; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Diagnostics/ReactorSourceMap.StaticInfo.cs, last changed upstream in 262488ee5f92; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.ComponentModel;
 using Isotope.UI.Core;
 
@@ -35,15 +35,15 @@ namespace Isotope.UI.Diagnostics;
 /// <c>ConditionalWeakTable</c>; the
 /// location-keyed tables hold strings only.</para>
 /// </summary>
-public static partial class ReactorSourceMap
+public static partial class IsotopeSourceMap
 {
     private static readonly global::System.Threading.Lock s_staticGate = new();
     // Fill callbacks not yet applied, owned weakly by their assembly (a callback is code in
     // that assembly, so a strong list would keep a collectible plug-in from unloading).
     // s_pendingCount > 0 is the lock-free "something pending" check.
-    private static global::System.Runtime.CompilerServices.ConditionalWeakTable<global::System.Reflection.Assembly, List<Action<ReactorStaticInfoBuilder>>>? s_pendingStatic;
+    private static global::System.Runtime.CompilerServices.ConditionalWeakTable<global::System.Reflection.Assembly, List<Action<IsotopeStaticInfoBuilder>>>? s_pendingStatic;
     private static int s_pendingCount;
-    private static ReactorStaticInfoBuilder? s_static;
+    private static IsotopeStaticInfoBuilder? s_static;
     private static int s_factsRevision;
     private static int s_hotReloaded;
 
@@ -93,7 +93,7 @@ public static partial class ReactorSourceMap
     /// source-mapped assembly the facts describe); it runs on the first lookup.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static void RegisterStaticInfo(global::System.Reflection.Assembly assembly, Action<ReactorStaticInfoBuilder> fill)
+    public static void RegisterStaticInfo(global::System.Reflection.Assembly assembly, Action<IsotopeStaticInfoBuilder> fill)
     {
         ArgumentNullException.ThrowIfNull(assembly);
         ArgumentNullException.ThrowIfNull(fill);
@@ -151,7 +151,7 @@ public static partial class ReactorSourceMap
             && table.RenderFunctionHookTable.TryGetValue(site, out var hooks) ? hooks : null;
 
     /// <summary>
-    /// The path published in <c>ReactorDiagnostics.SourceProperty</c>'s <c>at=</c> field —
+    /// The path published in <c>IsotopeDiagnostics.SourceProperty</c>'s <c>at=</c> field —
     /// never an absolute developer path, mirroring XAML's runtime source info, which reports
     /// <c>ms-appx:///Pages/Main.xaml</c> rather than a disk path:
     /// <list type="number">
@@ -231,7 +231,7 @@ public static partial class ReactorSourceMap
         return normalized.EndsWith('/') ? normalized : normalized + "/";
     }
 
-    private static ReactorStaticInfoBuilder? StaticInfo()
+    private static IsotopeStaticInfoBuilder? StaticInfo()
     {
         if (Volatile.Read(ref s_pendingCount) == 0) return Volatile.Read(ref s_static);
 
@@ -242,7 +242,7 @@ public static partial class ReactorSourceMap
                 // A later assembly load can queue more entries after readers already hold
                 // the published table, which they read without the lock. Build a fresh one
                 // and swap it in, so a published table is never mutated.
-                var table = new ReactorStaticInfoBuilder();
+                var table = new IsotopeStaticInfoBuilder();
                 if (s_static is { } previous)
                 {
                     table.CopyFrom(previous);
@@ -273,9 +273,9 @@ public static partial class ReactorSourceMap
 /// not intended to be used directly.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class ReactorStaticInfoBuilder
+public sealed class IsotopeStaticInfoBuilder
 {
-    internal ReactorStaticInfoBuilder() { }
+    internal IsotopeStaticInfoBuilder() { }
 
     internal List<string> ProjectDirectories { get; } = new();
     internal List<string> RootDirectories { get; } = new();
@@ -302,7 +302,7 @@ public sealed class ReactorStaticInfoBuilder
     internal bool TryGetAssemblyHooks(global::System.Reflection.Assembly assembly, out Dictionary<string, string> hooks)
         => _componentHooks.TryGetValue(assembly, out hooks!);
 
-    internal void CopyFrom(ReactorStaticInfoBuilder other)
+    internal void CopyFrom(IsotopeStaticInfoBuilder other)
     {
         foreach (var (k, v) in other.NameTable) NameTable[k] = v;
         foreach (var (assembly, hooks) in other._componentHooks)
@@ -317,13 +317,13 @@ public sealed class ReactorStaticInfoBuilder
     /// <summary>
     /// Records the compiling project's directory and, when known, its solution/repository
     /// root, with the same <c>PathMap</c> applied as the stamped paths. Used to publish
-    /// call sites RELATIVE to them (see <c>ReactorSourceMap.ToPublishedPath</c>).
+    /// call sites RELATIVE to them (see <c>IsotopeSourceMap.ToPublishedPath</c>).
     /// </summary>
     public void Roots(string projectDirectory, string? rootDirectory)
     {
-        if (ReactorSourceMap.NormalizeDirectory(projectDirectory) is { } project && !ProjectDirectories.Contains(project))
+        if (IsotopeSourceMap.NormalizeDirectory(projectDirectory) is { } project && !ProjectDirectories.Contains(project))
             ProjectDirectories.Add(project);
-        if (ReactorSourceMap.NormalizeDirectory(rootDirectory) is { } root && !RootDirectories.Contains(root))
+        if (IsotopeSourceMap.NormalizeDirectory(rootDirectory) is { } root && !RootDirectories.Contains(root))
             RootDirectories.Add(root);
     }
     // A null value marks a location two source-mapped assemblies both claim with different

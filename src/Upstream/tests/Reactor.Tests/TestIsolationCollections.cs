@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/TestIsolationCollections.cs, last changed upstream in 1d0aef979c61; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/TestIsolationCollections.cs, last changed upstream in 1d0aef979c61; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using Xunit;
 
 namespace Isotope.UI.Tests;
@@ -43,11 +43,11 @@ public sealed class JumpListGlobalsCollection { }
 
 /// <summary>
 /// xUnit collection marker for tests that mutate the process-wide source-map /
-/// devtools flags — <see cref="Isotope.UI.Diagnostics.ReactorSourceMap.Enabled"/>
-/// and <c>ReactorApp.DevtoolsEnabled</c>.
+/// devtools flags — <see cref="Isotope.UI.Diagnostics.IsotopeSourceMap.Enabled"/>
+/// and <c>IsotopeApp.DevtoolsEnabled</c>.
 ///
 /// <para>These are one flag in two guises: the <c>DevtoolsEnabled</c> setter mirrors
-/// its value into <c>ReactorSourceMap.Enabled</c>, and
+/// its value into <c>IsotopeSourceMap.Enabled</c>, and
 /// <c>ResetDevtoolsEnabledForTests()</c> writes it to false directly. So a devtools
 /// test's constructor or Dispose can clear the flag out from under a source-map test
 /// that just set it, in a different class, mid-assertion. Both families therefore
@@ -116,7 +116,7 @@ public sealed class PersistenceEtwCollection { }
 
 /// <summary>
 /// xUnit collection marker for tests that set the process-wide
-/// <see cref="Isotope.UI.ReactorApp.DefaultRenderErrorHandler"/> or
+/// <see cref="Isotope.UI.IsotopeApp.DefaultRenderErrorHandler"/> or
 /// <see cref="Isotope.UI.ReactorApplication.OnUnhandledException"/>, which every
 /// reconciler and host consults at error time. (issue #1291)
 /// </summary>

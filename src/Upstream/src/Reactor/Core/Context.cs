@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Context.cs, last changed upstream in 73328ebabb6c; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Context.cs, last changed upstream in 73328ebabb6c; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Runtime.CompilerServices;
 
 namespace Isotope.UI.Core;
@@ -9,7 +9,7 @@ namespace Isotope.UI.Core;
 public abstract class ContextBase
 {
     internal abstract object? DefaultValueBoxed { get; }
-    // Diagnostics (ReactorDiagnostics.Components): non-generic access to T and the
+    // Diagnostics (IsotopeDiagnostics.Components): non-generic access to T and the
     // declaration name without reflection.
     internal abstract Type ValueType { get; }
     internal virtual string? DiagnosticName => null;

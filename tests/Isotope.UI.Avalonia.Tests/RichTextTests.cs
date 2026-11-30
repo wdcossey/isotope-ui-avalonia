@@ -586,21 +586,21 @@ public sealed class RichTextTests
 [Collection(ReactorAppGlobals.Name)]
 public sealed class RichTextThemeTests : IDisposable
 {
-    private readonly DispatcherQueue? _previousDispatcher = ReactorApp.UIDispatcher;
+    private readonly DispatcherQueue? _previousDispatcher = IsotopeApp.UIDispatcher;
     private readonly List<Window> _windows = new();
-    private readonly List<ReactorHostControl> _hosts = new();
+    private readonly List<IsotopeHostControl> _hosts = new();
 
     public void Dispose()
     {
         foreach (var h in _hosts) h.Dispose();
         foreach (var w in _windows) w.Close();
         Dispatcher.UIThread.RunJobs();
-        ReactorApp.UIDispatcher = _previousDispatcher;
+        IsotopeApp.UIDispatcher = _previousDispatcher;
     }
 
     private (Window Window, AvTextBlock Text) Show(Func<RenderContext, Element> render)
     {
-        var host = new ReactorHostControl(render);
+        var host = new IsotopeHostControl(render);
         _hosts.Add(host);
         var window = new Window { Width = 400, Height = 300, RequestedThemeVariant = ThemeVariant.Light, Content = host };
         _windows.Add(window);

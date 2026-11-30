@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/ComponentRenderTrace.cs, last changed upstream in 1b9fbc3b6093; transforms: winui-qualified-element, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/ComponentRenderTrace.cs, last changed upstream in 1b9fbc3b6093; transforms: winui-qualified-element, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Diagnostics.Tracing;
 using System.Runtime.CompilerServices;
 
@@ -283,7 +283,7 @@ internal static class ComponentRenderControls
 
 /// <summary>
 /// A host's ROOT-component bookkeeping for <see cref="ReactorEventSource.ComponentRendered"/>,
-/// shared by <c>ReactorHost</c> and <c>ReactorHostControl</c> so the two hosts cannot drift.
+/// shared by <c>ReactorHost</c> and <c>IsotopeHostControl</c> so the two hosts cannot drift.
 /// </summary>
 internal sealed class RootRenderDiagnostics
 {

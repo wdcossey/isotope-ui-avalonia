@@ -11,11 +11,11 @@ public static partial class ElementExtensions
 {
     /// <summary>
     /// The button in the accent colour, for the main action of a view: <c>Button("Save", onSave).AccentButton()</c>. It
-    /// has the look <see cref="ReactorApp.AccentButtonLook"/> chooses (unless one was named before): by default the Fluent
+    /// has the look <see cref="IsotopeApp.AccentButtonLook"/> chooses (unless one was named before): by default the Fluent
     /// theme's <c>accent</c> style class (another theme may not style it).
     /// </summary>
     public static ButtonElement AccentButton(this ButtonElement el) =>
-        el.Accent is not null ? el : el.AccentButton(ReactorApp.AccentButtonLook); // a look already named stays
+        el.Accent is not null ? el : el.AccentButton(IsotopeApp.AccentButtonLook); // a look already named stays
 
     /// <summary>
     /// The button in the accent colour, with the <paramref name="look"/> given (#119): the theme's <c>accent</c> class, or

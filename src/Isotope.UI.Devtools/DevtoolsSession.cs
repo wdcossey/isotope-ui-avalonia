@@ -81,7 +81,7 @@ internal sealed class DevtoolsSession(Func<IReadOnlyList<TopLevel>> windows, Fun
                 // A frame, so the composition scene that hit testing reads (a click's check of what is under the point)
                 // is the laid-out tree's, not the last frame the render timer happened to draw.
                 if (open.Count > 0) AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-                return open.All(w => w.GetVisualDescendants().OfType<ReactorHostControl>().All(h => h.IsIdle));
+                return open.All(w => w.GetVisualDescendants().OfType<IsotopeHostControl>().All(h => h.IsIdle));
             }, ct);
             if (idle || clock.Elapsed > SettleTimeout) return;
         }

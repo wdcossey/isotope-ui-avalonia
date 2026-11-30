@@ -45,7 +45,7 @@ namespace Isotope.UI.Hosting;
 /// a pass. A cleanup that throws is reported to the handler as
 /// <see cref="RenderErrorSource.Cleanup"/>; with no handler, the first is rethrown once the teardown is done.</para>
 /// </remarks>
-public sealed partial class ReactorHostControl : Decorator, IDisposable
+public sealed partial class IsotopeHostControl : Decorator, IDisposable
 {
     /// <summary>A pass slower than this (one frame at 60 Hz) demotes the next one, as upstream's render priority policy.</summary>
     internal const double FrameBudgetMs = 16.0;
@@ -70,7 +70,7 @@ public sealed partial class ReactorHostControl : Decorator, IDisposable
     private double _lastRenderMs;
 
     /// <summary>Creates an empty host on the UI thread; <see cref="Mount"/> gives it a root.</summary>
-    public ReactorHostControl(ILogger? logger = null)
+    public IsotopeHostControl(ILogger? logger = null)
     {
         Dispatcher.UIThread.VerifyAccess();
         _logger = logger;
@@ -81,23 +81,23 @@ public sealed partial class ReactorHostControl : Decorator, IDisposable
         _requestRender = RequestRender;
         _renderLoop = RenderLoop;
         // As upstream's host: a state setter called off the UI thread is moved onto it once a host exists.
-        if (ReactorApp.UIDispatcher is not { } ui || !ReferenceEquals(ui.Dispatcher, _queue.Dispatcher))
-            ReactorApp.UIDispatcher = _queue;
-        // Theme.NotifyResourcesChanged() re-renders every live host (#41; weakly held, ReactorHostControl.Theme.cs).
+        if (IsotopeApp.UIDispatcher is not { } ui || !ReferenceEquals(ui.Dispatcher, _queue.Dispatcher))
+            IsotopeApp.UIDispatcher = _queue;
+        // Theme.NotifyResourcesChanged() re-renders every live host (#41; weakly held, IsotopeHostControl.Theme.cs).
         ThemeResourceListeners.Register(this);
     }
 
     /// <summary>Creates a host and mounts <paramref name="rootRender"/> (it renders on the dispatcher).</summary>
-    public ReactorHostControl(Func<RenderContext, Element> rootRender, ILogger? logger = null) : this(logger)
+    public IsotopeHostControl(Func<RenderContext, Element> rootRender, ILogger? logger = null) : this(logger)
         => Mount(rootRender);
 
     /// <summary>
-    /// This host's handler for render errors; <c>null</c> (the default) uses <see cref="ReactorApp.DefaultRenderErrorHandler"/>.
+    /// This host's handler for render errors; <c>null</c> (the default) uses <see cref="IsotopeApp.DefaultRenderErrorHandler"/>.
     /// </summary>
     public RenderErrorHandler? RenderErrorHandler { get; set; }
 
     /// <summary>The handler used right now: this host's, else the app-wide default, else <c>null</c> (the built-in panel).</summary>
-    public RenderErrorHandler? EffectiveRenderErrorHandler => RenderErrorHandler ?? ReactorApp.DefaultRenderErrorHandler;
+    public RenderErrorHandler? EffectiveRenderErrorHandler => RenderErrorHandler ?? IsotopeApp.DefaultRenderErrorHandler;
 
     /// <summary>The reconciler of this host's tree (devtools, #63: its component nodes).</summary>
     internal Reconciler Reconciler => _reconciler;

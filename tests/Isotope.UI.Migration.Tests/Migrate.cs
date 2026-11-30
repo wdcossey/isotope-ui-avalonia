@@ -19,7 +19,7 @@ internal static class Migrate
     {
         // Load the library, the desktop startup and Avalonia, so they are among the process's assemblies.
         _ = typeof(Isotope.UI.Factories).Assembly;
-        _ = typeof(Isotope.UI.ReactorAppDesktop).Assembly;
+        _ = typeof(Isotope.UI.IsotopeAppDesktop).Assembly;
         _ = typeof(Avalonia.Controls.Button).Assembly;
         var tpa = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
         return [.. tpa.Where(p => !Path.GetFileName(p).StartsWith("Isotope.UI.Migration", StringComparison.Ordinal))
@@ -56,10 +56,10 @@ internal static class Migrate
     }
 
     /// <summary>The sources after the fixes, applied per document until nothing changes (at most 5 passes).</summary>
-    public static string[] Fix(string[] sources, MigrationTables? tables = null)
+    public static string[] Fix(string[] sources, MigrationTables? tables = null, int passes = 5)
     {
         var project = Project(sources);
-        for (var pass = 0; pass < 5; pass++)
+        for (var pass = 0; pass < passes; pass++)
         {
             var fixable = Analyze(project, tables).Where(d => Rules.Fixable.Contains(d.Id)).ToList();
             var changed = false;
@@ -79,6 +79,9 @@ internal static class Migrate
     }
 
     public static string Fix(string source, MigrationTables? tables = null) => Fix([source], tables)[0];
+
+    /// <summary>The source after one pass of the fixes (one `dotnet format analyzers` run).</summary>
+    public static string FixOnce(string source) => Fix([source], passes: 1)[0];
 
     /// <summary>The compiler's errors for the sources.</summary>
     public static ImmutableArray<Diagnostic> Errors(params string[] sources) =>

@@ -18,14 +18,14 @@ namespace Isotope.UI.Avalonia.Tests;
 /// <summary>
 /// The platform hooks (#20), headless: each reads the right value on the first render, re-renders when the platform
 /// changes, and leaves no subscription behind on unmount; outside a host each returns upstream's fallback. Hosts set
-/// the process-wide <see cref="ReactorApp.UIDispatcher"/>, so these run alone and restore it.
+/// the process-wide <see cref="IsotopeApp.UIDispatcher"/>, so these run alone and restore it.
 /// </summary>
 [Collection(ReactorAppGlobals.Name)]
 public sealed class PlatformHooksTests : IDisposable
 {
-    private readonly DispatcherQueue? _previousDispatcher = ReactorApp.UIDispatcher;
+    private readonly DispatcherQueue? _previousDispatcher = IsotopeApp.UIDispatcher;
     private readonly List<Window> _windows = new();
-    private readonly List<ReactorHostControl> _hosts = new();
+    private readonly List<IsotopeHostControl> _hosts = new();
 
     public void Dispose()
     {
@@ -33,10 +33,10 @@ public sealed class PlatformHooksTests : IDisposable
         foreach (var h in _hosts) h.Dispose();
         foreach (var w in _windows) w.Close();
         Pump();
-        ReactorApp.UIDispatcher = _previousDispatcher;
+        IsotopeApp.UIDispatcher = _previousDispatcher;
     }
 
-    private ReactorHostControl Track(ReactorHostControl host)
+    private IsotopeHostControl Track(IsotopeHostControl host)
     {
         _hosts.Add(host);
         return host;
@@ -55,7 +55,7 @@ public sealed class PlatformHooksTests : IDisposable
     private sealed class Mounted
     {
         public required Window Window;
-        public required ReactorHostControl Host;
+        public required IsotopeHostControl Host;
         public int Renders;
 
         public string? Text => (Host.Child as TextBlock)?.Text ?? FirstText(Host.Child);
@@ -69,11 +69,11 @@ public sealed class PlatformHooksTests : IDisposable
         };
     }
 
-    private Mounted Mount(Func<RenderContext, string> render, Window? window = null, Action<ReactorHostControl>? setUp = null)
+    private Mounted Mount(Func<RenderContext, string> render, Window? window = null, Action<IsotopeHostControl>? setUp = null)
     {
         window ??= NewWindow();
         Mounted? m = null;
-        var host = Track(new ReactorHostControl(ctx =>
+        var host = Track(new IsotopeHostControl(ctx =>
         {
             m!.Renders++;
             return TextBlock(render(ctx));
@@ -354,7 +354,7 @@ public sealed class PlatformHooksTests : IDisposable
         var window = NewWindow(400, 300);
         Window? seen = null;
         string? size = null;
-        var host = Track(new ReactorHostControl(ctx =>
+        var host = Track(new IsotopeHostControl(ctx =>
         {
             seen = ctx.UseWindow();
             var (w, h) = ctx.UseWindowSize();
@@ -696,7 +696,7 @@ public sealed class PlatformHooksTests : IDisposable
         var before = PlatformHookDiagnostics.LiveSubscriptions;
         Action<bool>? setShow = null;
         var window = NewWindow();
-        var host = Track(new ReactorHostControl(ctx =>
+        var host = Track(new IsotopeHostControl(ctx =>
         {
             var (show, set) = ctx.UseState(true);
             setShow = set;
@@ -748,7 +748,7 @@ public sealed class PlatformHooksTests : IDisposable
     {
         var window = NewWindow(400, 300);
         window.RequestedThemeVariant = ThemeVariant.Dark;
-        var host = Track(new ReactorHostControl(_ => VStack(
+        var host = Track(new IsotopeHostControl(_ => VStack(
             Component(ctx => TextBlock(Describe(ctx.UseColorScheme(), ctx.UseIsDarkTheme(), ctx.UseHighContrast(),
                 ctx.UseWindow(), ctx.UseWindowSize(), ctx.UseWindowSize(window), ctx.UseBreakpoint(450),
                 ctx.UseBreakpoint(window, 450), ctx.UseWindowState(), ctx.UseIsActive(), ctx.UseWindowPosition(),
@@ -790,7 +790,7 @@ public sealed class PlatformHooksTests : IDisposable
         try
         {
             var window = NewWindow();
-            var host = Track(new ReactorHostControl(_ => new ComponentElement(typeof(GuardProbe))));
+            var host = Track(new IsotopeHostControl(_ => new ComponentElement(typeof(GuardProbe))));
             window.Content = host;
             window.Show();
             Pump();
@@ -818,7 +818,7 @@ public sealed class PlatformHooksTests : IDisposable
     [AvaloniaFact]
     public void The_host_reports_whether_its_content_has_a_window()
     {
-        var host = Track(new ReactorHostControl(_ => TextBlock("x")));
+        var host = Track(new IsotopeHostControl(_ => TextBlock("x")));
         IContentOwner owner = host;
         Assert.Equal(ContentOwnerStatus.Detached, owner.TryGetWindowId(out _));
 
@@ -839,7 +839,7 @@ public sealed class PlatformHooksTests : IDisposable
     public void Guide_adaptive_example_follows_the_width_and_the_theme()
     {
         var window = NewWindow(500, 300);
-        var host = Track(new ReactorHostControl(PlatformHookExamples.Adaptive));
+        var host = Track(new IsotopeHostControl(PlatformHookExamples.Adaptive));
         window.Content = host;
         window.Show();
         Pump();
@@ -860,7 +860,7 @@ public sealed class PlatformHooksTests : IDisposable
     public void Guide_editor_example_keeps_the_window_open_with_unsaved_changes()
     {
         var window = NewWindow();
-        var host = Track(new ReactorHostControl(PlatformHookExamples.Editor));
+        var host = Track(new IsotopeHostControl(PlatformHookExamples.Editor));
         window.Content = host;
         window.Show();
         Pump();

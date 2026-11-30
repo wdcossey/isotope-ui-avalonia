@@ -38,6 +38,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             var session = new Session(_tables ?? MigrationTables.Default, start.Compilation, isotope);
             start.RegisterSyntaxNodeAction(session.UsingDirective, SyntaxKind.UsingDirective);
             start.RegisterSyntaxNodeAction(session.IdentifierName, SyntaxKind.IdentifierName);
+            start.RegisterSyntaxNodeAction(session.GenericName, SyntaxKind.GenericName);
             start.RegisterSyntaxNodeAction(session.MemberAccess, SyntaxKind.SimpleMemberAccessExpression);
             start.RegisterSyntaxNodeAction(session.MemberBinding, SyntaxKind.MemberBindingExpression);
             start.RegisterSyntaxNodeAction(session.ObjectCreation, SyntaxKind.ObjectCreationExpression, SyntaxKind.ImplicitObjectCreationExpression);
@@ -205,7 +206,12 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 else
                 {
                     var isotope = "Isotope.UI" + string.Concat(segs.Skip(3).Take(consumed - 3).Select(s => "." + s)) + "." + type.Avalonia;
-                    Report(ctx, Rules.NameRenamed, nodes[consumed].GetLocation(), replace: Prefix(nodes) + isotope, args: ["Type", name, isotope]);
+                    // A generic type keeps its type arguments (ReactorBinding<T> is IsotopeBinding<T>, #161): the edit ends at
+                    // the name, so a rename inside the arguments is an edit of its own.
+                    var location = LastName(nodes[consumed]) is GenericNameSyntax generic
+                        ? Location.Create(generic.SyntaxTree, TextSpan.FromBounds(nodes[consumed].SpanStart, generic.Identifier.Span.End))
+                        : nodes[consumed].GetLocation();
+                    Report(ctx, Rules.NameRenamed, location, replace: Prefix(nodes) + isotope, args: ["Type", name, isotope]);
                 }
                 return;
             }
@@ -227,7 +233,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             if (IsInvoked(id) || InUsing(id) || !Unbound(ctx.SemanticModel, id)) return;
             if (renamed is not null)
             {
-                ReportTypeRename(ctx, id, renamed);
+                ReportTypeRename(ctx, id.Identifier, renamed);
                 return;
             }
             var type = Pick(winui!, id);
@@ -277,20 +283,42 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 MemberAccessExpressionSyntax m when m.Name == id => m.Expression,
                 _ => null,
             };
-            if (left is null || ctx.SemanticModel.GetSymbolInfo(left, ctx.CancellationToken).Symbol is not INamespaceSymbol ns) return false;
-            var nsName = ns.ToDisplayString();
-            if (nsName != "Isotope.UI" && !nsName.StartsWith("Isotope.UI.", StringComparison.Ordinal)) return false;
+            if (left is null || !IsotopeNamespace(ctx, left)) return false;
             var renamed = _t.Renames.Types.FirstOrDefault(e => e.Applied && e.Reactor == id.Identifier.ValueText);
             if (renamed is null || !Unbound(ctx.SemanticModel, id)) return false;
-            ReportTypeRename(ctx, id, renamed);
+            ReportTypeRename(ctx, id.Identifier, renamed);
             return true;
         }
 
-        static void ReportTypeRename(SyntaxNodeAnalysisContext ctx, IdentifierNameSyntax id, NameEntry renamed)
+        /// <summary>A generic type the table renamed (Reactor's <c>ReactorBinding&lt;TElement&gt;</c> is
+        /// <c>IsotopeBinding&lt;TElement&gt;</c>, #161): its name alone, or after an Isotope namespace. The type arguments stay.</summary>
+        public void GenericName(SyntaxNodeAnalysisContext ctx)
         {
-            var text = id.Identifier.ValueText;
-            if (renamed.Avalonia is null) Report(ctx, Rules.NameRemoved, id.GetLocation(), args: ["Type", text, renamed.Note ?? ""]);
-            else Report(ctx, Rules.NameRenamed, id.GetLocation(), replace: renamed.Avalonia, args: ["Type", text, renamed.Avalonia]);
+            var g = (GenericNameSyntax)ctx.Node;
+            var renamed = _t.Renames.Types.FirstOrDefault(e => e.Applied && e.Reactor == g.Identifier.ValueText);
+            if (renamed is null || IsInvoked(g) || InUsing(g)) return;
+            ExpressionSyntax? left = g.Parent switch
+            {
+                QualifiedNameSyntax q when q.Right == g => q.Left,
+                MemberAccessExpressionSyntax m when m.Name == g => m.Expression,
+                _ => null,
+            };
+            if (left is not null && !IsotopeNamespace(ctx, left) || !Unbound(ctx.SemanticModel, g)) return;
+            ReportTypeRename(ctx, g.Identifier, renamed);
+        }
+
+        static bool IsotopeNamespace(SyntaxNodeAnalysisContext ctx, ExpressionSyntax node)
+        {
+            if (ctx.SemanticModel.GetSymbolInfo(node, ctx.CancellationToken).Symbol is not INamespaceSymbol ns) return false;
+            var name = ns.ToDisplayString();
+            return name == "Isotope.UI" || name.StartsWith("Isotope.UI.", StringComparison.Ordinal);
+        }
+
+        static void ReportTypeRename(SyntaxNodeAnalysisContext ctx, SyntaxToken identifier, NameEntry renamed)
+        {
+            var text = identifier.ValueText;
+            if (renamed.Avalonia is null) Report(ctx, Rules.NameRemoved, identifier.GetLocation(), args: ["Type", text, renamed.Note ?? ""]);
+            else Report(ctx, Rules.NameRenamed, identifier.GetLocation(), replace: renamed.Avalonia, args: ["Type", text, renamed.Avalonia]);
         }
 
         // ── element members: with and object initializers, member access ────────────────────────────────
@@ -439,7 +467,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     }
                 }
                 if (fromChain) return;
-                if (receiver.Name is "ReactorApp" && text is "Run" or "OpenWindow") return; // Invocation's
+                if (receiver.Name is "IsotopeApp" && text is "Run" or "OpenWindow") return; // Invocation's
                 if (receiver.Name is "Factories" && IsFactoryEntry(text)) return; // Invocation's
                 if (IsIsotope(receiver)) Report(ctx, Rules.NoIsotopeMember, name.GetLocation(), args: [receiver.Name, text]);
             }
@@ -535,7 +563,8 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                         && model.GetSymbolInfo(ma.Expression, ctx.CancellationToken).Symbol is INamedTypeSymbol factories && IsIsotope(factories))
                         FactoryCall(ctx, name, ma.Name.Identifier.GetLocation(), inv);
                     else if (receiver == "Factories" && info.Symbol is null) NamedArguments(ctx, inv, name, info.CandidateSymbols);
-                    else if (receiver == "ReactorApp") Hosting(ctx, inv, name, info);
+                    // Reactor's name before the type rename's fix, Isotope's after it (#161).
+                    else if (receiver is "ReactorApp" or "IsotopeApp") Hosting(ctx, inv, receiver, name, info);
                     else if (receiver == "Application" && name == "Start" && info.Symbol is null)
                         Report(ctx, Rules.Startup, inv.GetLocation(), args: ["Application.Start (WinUI startup)", ""]);
                     return;
@@ -917,11 +946,11 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 : "global::Isotope.UI.Factories.FontIcon";
         }
 
-        void Hosting(SyntaxNodeAnalysisContext ctx, InvocationExpressionSyntax inv, string name, SymbolInfo info)
+        void Hosting(SyntaxNodeAnalysisContext ctx, InvocationExpressionSyntax inv, string app, string name, SymbolInfo info)
         {
             if (name == "OpenWindow" && info.Symbol is null)
             {
-                Report(ctx, Rules.Startup, inv.GetLocation(), args: ["ReactorApp.OpenWindow (another window)", "; Isotope has one window per app for now"]);
+                Report(ctx, Rules.Startup, inv.GetLocation(), args: [app + ".OpenWindow (another window)", "; Isotope has one window per app for now"]);
                 return;
             }
             if (name != "Run") return;
@@ -931,12 +960,12 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 var first = args[0].Expression;
                 if ((first is SimpleLambdaExpressionSyntax || first is ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: 1 }) && args.Count == 1)
                 {
-                    Report(ctx, Rules.Startup, inv.GetLocation(), args: ["ReactorApp.Run(startup) (several windows)", "; Isotope has one window per app for now"]);
+                    Report(ctx, Rules.Startup, inv.GetLocation(), args: [app + ".Run(startup) (several windows)", "; Isotope has one window per app for now"]);
                     return;
                 }
                 if (first is BaseObjectCreationExpressionSyntax creation && (creation is ImplicitObjectCreationExpressionSyntax || ReceiverName(((ObjectCreationExpressionSyntax)creation).Type) == "WindowSpec"))
                 {
-                    Report(ctx, Rules.Startup, inv.GetLocation(), args: ["ReactorApp.Run(WindowSpec)", "; Isotope has no WindowSpec yet"]);
+                    Report(ctx, Rules.Startup, inv.GetLocation(), args: [app + ".Run(WindowSpec)", "; Isotope has no WindowSpec yet"]);
                     return;
                 }
             }
@@ -1117,6 +1146,16 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             AliasQualifiedNameSyntax a => a.Name.Identifier.ValueText,
             SimpleNameSyntax s => s.Identifier.ValueText,
             _ => node.ToString(),
+        };
+
+        /// <summary>The last name of a dotted chain's node: <c>C&lt;T&gt;</c> in <c>A.B.C&lt;T&gt;</c>.</summary>
+        static SimpleNameSyntax? LastName(SyntaxNode node) => node switch
+        {
+            QualifiedNameSyntax q => q.Right,
+            MemberAccessExpressionSyntax m => m.Name,
+            AliasQualifiedNameSyntax a => a.Name,
+            SimpleNameSyntax s => s,
+            _ => null,
         };
 
         static string Prefix(List<SyntaxNode> nodes) => nodes[0] is AliasQualifiedNameSyntax ? "global::" : "";

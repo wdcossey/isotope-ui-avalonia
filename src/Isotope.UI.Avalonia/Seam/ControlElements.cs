@@ -142,7 +142,7 @@ public partial record TextBoxElement(
                 mount:       static (ctx, c, e) =>
                 {
                     if (e.Text.HasValue && (c.Text ?? string.Empty) != e.Text.Value)
-                        ReactorBinding.WriteSuppressed(c, () => c.Text = e.Text.Value);
+                        IsotopeBinding.WriteSuppressed(c, () => c.Text = e.Text.Value);
                 },
                 update:      static (ctx, c, o, n) => { })
             .HandCodedControlled<TextBoxEventPayload, string, EventHandler<TextChangedEventArgs>>(

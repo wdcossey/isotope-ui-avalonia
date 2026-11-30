@@ -43,8 +43,8 @@ public static class IsotopeTools
     [McpServerTool(Name = "get_api", Title = "Read the docs of an Isotope API", ReadOnly = true, Idempotent = true, OpenWorld = false, Destructive = false)]
     [Description("The full documentation of one name in Isotope's API: every overload of a factory, modifier or hook (\"Button\", " +
         "\"Margin\", \"UseState\"), a type with its members (\"ButtonElement\", \"RenderContext\"), or one member (\"ButtonElement.OnClick\", " +
-        "\"ReactorApp.Run\"). Each has its C# signature and doc comment, and an example from the guides' tested code when one uses it.")]
-    public static string GetApi([Description("The name: Button, UseState, ButtonElement, ButtonElement.OnClick, ReactorApp.Run.")] string name)
+        "\"IsotopeApp.Run\"). Each has its C# signature and doc comment, and an example from the guides' tested code when one uses it.")]
+    public static string GetApi([Description("The name: Button, UseState, ButtonElement, ButtonElement.OnClick, IsotopeApp.Run.")] string name)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new McpException("get_api needs a name.");
         var catalog = ApiCatalog.Default;
@@ -87,7 +87,7 @@ public static class IsotopeTools
                     sb.AppendLine();
                 }
             }
-            // A member's example must name its type too (ReactorApp.Run, not any Run); a factory, hook or modifier is
+            // A member's example must name its type too (IsotopeApp.Run, not any Run); a factory, hook or modifier is
             // called by its name alone.
             var bare = first.IsType ? first.Owner.Split('<')[0] : first.Name;
             var owner = first.Kind == ApiKind.Member ? first.Owner.Split('<')[0] : null;

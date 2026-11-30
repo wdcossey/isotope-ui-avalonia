@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.Metadata.cs, last changed upstream in 24cf929536ce; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.Metadata.cs, last changed upstream in 24cf929536ce; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -10,7 +10,7 @@ public sealed partial class WrapperGenerator
     private static readonly DiagnosticDescriptor UnsupportedMetadataRegistration = new(
         id: "REACTORGEN016",
         title: "XAML metadata provider requires explicit registration",
-        messageFormat: "Assembly '{0}' has XAML metadata providers but no unique publicly constructible provider. Automatic discovery is not trimming/NativeAOT-safe. Set RegisterAssembly = false and register the intended provider instance with ReactorApp.RegisterControlAssembly.",
+        messageFormat: "Assembly '{0}' has XAML metadata providers but no unique publicly constructible provider. Automatic discovery is not trimming/NativeAOT-safe. Set RegisterAssembly = false and register the intended provider instance with IsotopeApp.RegisterControlAssembly.",
         category: "Reactor.Wrappers",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);

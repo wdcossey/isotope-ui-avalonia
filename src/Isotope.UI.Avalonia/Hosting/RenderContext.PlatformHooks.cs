@@ -17,7 +17,7 @@ namespace Isotope.UI.Core;
 public sealed partial class RenderContext
 {
     /// <summary>The host control rendering this context, as recorded at the last render; null for a bare reconciler.</summary>
-    private ReactorHostControl? PlatformHost => _owner as ReactorHostControl;
+    private IsotopeHostControl? PlatformHost => _owner as IsotopeHostControl;
 
     // ── Theme and accessibility ──
 

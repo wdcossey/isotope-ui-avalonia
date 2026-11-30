@@ -13,7 +13,7 @@ its tests, and `DocSnippetTests` fails if the page and the code drift apart.
 An app's project file needs only the desktop package, `Isotope.UI.Avalonia.Desktop`: it brings the library and its
 generator with it (referencing `Isotope.UI.Avalonia` too does no harm). `dotnet add package Isotope.UI.Avalonia.Desktop
 --prerelease` adds the latest preview; `<version>` below is that version. The packages target `net9.0`, `net10.0` and
-`net11.0`; on `net9.0`, add `<LangVersion>14</LangVersion>` for `ReactorApp.Run`.
+`net11.0`; on `net9.0`, add `<LangVersion>14</LangVersion>` for `IsotopeApp.Run`.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -29,7 +29,7 @@ generator with it (referencing `Isotope.UI.Avalonia` too does no harm). `dotnet 
 </Project>
 ```
 
-`ReactorApp.Run(...)` in `Program.cs` opens the window (see *Running an app* below).
+`IsotopeApp.Run(...)` in `Program.cs` opens the window (see *Running an app* below).
 
 ## The vocabulary
 
@@ -441,7 +441,7 @@ contrast preference. As with the Fluent class, the accent covers a background th
 Under the Fluent theme the two looks differ: the tokens are WinUI's accent fill, as Reactor's accent button has it
 (with the default accent, `#00589E` with white text in a light theme and `#64BBFF` with dark text in a dark one), and
 the Fluent class keeps its own accent (`#0078D7` with white text in both).
-`ReactorApp.AccentButtonLook = AccentButtonLook.Brushes` makes it the look of every `.AccentButton()` that names none
+`IsotopeApp.AccentButtonLook = AccentButtonLook.Brushes` makes it the look of every `.AccentButton()` that names none
 (a change re-renders every host once); the default is the theme's class.
 
 `Rectangle()` and `Ellipse()` are Avalonia's shapes, with `.Fill(...)`, `.Stroke(...)` (a brush or a colour string)
@@ -851,7 +851,7 @@ starts it, as in Reactor (`using Isotope.UI;`; top-level statements are fine):
 
 <!-- snippet: run-app -->
 ```csharp
-ReactorApp.Run<CounterApp>("Counter", width: 400, height: 300);
+IsotopeApp.Run<CounterApp>("Counter", width: 400, height: 300);
 ```
 
 Here the root is a class component:
@@ -870,10 +870,10 @@ public sealed class CounterApp : Component
 }
 ```
 
-`ReactorApp.Run("Counter", Counter, width: 400, height: 300)` does the same for a function component. Both build the
-default app builder, `ReactorApp.CreateDefaultAppBuilder()` (Avalonia's platform detection and the Fluent theme), open
+`IsotopeApp.Run("Counter", Counter, width: 400, height: 300)` does the same for a function component. Both build the
+default app builder, `IsotopeApp.CreateDefaultAppBuilder()` (Avalonia's platform detection and the Fluent theme), open
 one window and run until it closes, then return the exit code. Their other parameters are Reactor's: `fullScreen`,
-`icon` and `configure`, which gets the window's `ReactorHostControl` before the root mounts. The icon is a factory,
+`icon` and `configure`, which gets the window's `IsotopeHostControl` before the root mounts. The icon is a factory,
 `icon: () => new WindowIcon("app.ico")`, called when the window opens, because Avalonia can only build a `WindowIcon`
 once the platform is set up. On Windows, a `Main` on an MTA thread (top-level statements, an async `Main`) is moved
 to an STA thread, as Reactor does, because the clipboard and drag-and-drop need one.
@@ -882,16 +882,16 @@ to an STA thread, as Reactor does, because the clipboard and drag-and-drop need 
 lifetimes aren't hosted yet.
 
 An app that sets Avalonia up itself (its own `Application`, resources or theme) passes its `AppBuilder` instead:
-`ReactorApp.Run(builder, title, root, args)`, or `ReactorApp.Run<TRoot>(builder, title, args)`, with the same options.
+`IsotopeApp.Run(builder, title, root, args)`, or `IsotopeApp.Run<TRoot>(builder, title, args)`, with the same options.
 These need only the `Isotope.UI.Avalonia` library. The sample app ([`samples/Isotope.UI.Samples`](../../samples/Isotope.UI.Samples/Program.cs))
 does this with the counter and the todo app. Run it with `dotnet run` in that folder.
 
 Coming from Reactor: `Run` returns the exit code (Reactor's returns nothing, so its calls compile as they are), the
-default title is "Isotope App", `configure` gets a `ReactorHostControl` (Reactor's `ReactorHost`), and an icon is
+default title is "Isotope App", `configure` gets an `IsotopeHostControl` (Reactor's `ReactorHost`), and an icon is
 `() => new WindowIcon(path)` (Reactor's `WindowIcon.FromPath(path)`). The `WindowSpec` overloads and the multi-window
 `Run(Action<ReactorAppContext>)` aren't here yet.
 
-The window's content is a `ReactorHostControl` (`using Isotope.UI.Hosting;`), which can also hold a root component
+The window's content is an `IsotopeHostControl` (`using Isotope.UI.Hosting;`), which can also hold a root component
 anywhere in an existing Avalonia layout. It renders on Avalonia's dispatcher: however many state changes arrive before
 a pass runs, the root renders once. Leaving the visual tree doesn't unmount it; `Dispose` does.
 
@@ -901,7 +901,7 @@ element mounts, on the UI thread. Avalonia objects you make yourself, such as a 
 control, are different: the first one of a type registers its properties, which Avalonia expects on one thread. Make
 those on the UI thread, or once up front, and share them.
 
-When a render throws, the host's `RenderErrorHandler` is told (or `ReactorApp.DefaultRenderErrorHandler`, for every
+When a render throws, the host's `RenderErrorHandler` is told (or `IsotopeApp.DefaultRenderErrorHandler`, for every
 host that has none), and what it returns is shown instead. With no handler, or one that returns `null`, the exception
 is shown.
 
@@ -920,7 +920,7 @@ is shown.
 <!-- snippet: host-control -->
 ```csharp
 // A root component inside any Avalonia layout: here, a window's content.
-var host = new ReactorHostControl(Counter)
+var host = new IsotopeHostControl(Counter)
 {
     // Optional: what to show when a render throws (null keeps the built-in panel with the exception).
     RenderErrorHandler = error => TextBlock($"Something broke: {error.Exception.Message}"),

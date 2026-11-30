@@ -24,11 +24,13 @@ public class NamespaceAndWinUITests
             "ISOMIG001: 'Microsoft.UI.Reactor' is 'Isotope.UI' in Isotope",
             "ISOMIG001: 'Microsoft.UI.Reactor.Core' is 'Isotope.UI.Core' in Isotope",
             "ISOMIG001: 'Microsoft.UI.Reactor.Factories' is 'Isotope.UI.Factories' in Isotope",
+            "ISOMIG009: Type 'ReactorApp' is 'IsotopeApp' in Isotope",
             "ISOMIG001: 'Microsoft.UI.Reactor.Factories' is 'Isotope.UI.Factories' in Isotope",
         ], Migrate.Analyze(reactor).Describe());
 
         var fixedText = Migrate.Fix(reactor);
         Assert.Contains("using Isotope.UI;", fixedText);
+        Assert.Contains("IsotopeApp.Run<App>(\"Hello\", width: 480, height: 240);", fixedText);
         Assert.Contains("using static Isotope.UI.Factories;", fixedText);
         Assert.Contains("global::Isotope.UI.Factories.TextBlock", fixedText);
         Assert.Empty(Migrate.Errors(fixedText));

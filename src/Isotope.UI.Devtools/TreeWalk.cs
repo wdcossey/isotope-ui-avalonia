@@ -13,7 +13,7 @@ namespace Isotope.UI.Devtools;
 internal enum ComponentKind { Root, Class, Function, Memo }
 
 /// <summary>
-/// A mounted component, as a walk meets it: the root a <see cref="ReactorHostControl"/> renders, or a component the
+/// A mounted component, as a walk meets it: the root an <see cref="IsotopeHostControl"/> renders, or a component the
 /// reconciler wrapped (its wrapper control is the component's node). Controls below it, up to the next component, are
 /// its own: their ids are local to it. <see cref="Outside"/> is the scope of everything outside every component (window
 /// chrome, the popup layer around the content).
@@ -118,7 +118,7 @@ internal sealed class TreeWalk
         return null;
     }
 
-    private void Visit(Visual visual, WalkedNode? parent, ComponentScope scope, ReactorHostControl? host, int depth)
+    private void Visit(Visual visual, WalkedNode? parent, ComponentScope scope, IsotopeHostControl? host, int depth)
     {
         if (Nodes.Count >= MaxNodes || depth >= MaxDepth)
         {
@@ -127,7 +127,7 @@ internal sealed class TreeWalk
         }
         var nodeScope = scope;
         string computed;
-        if (visual is ReactorHostControl h)
+        if (visual is IsotopeHostControl h)
         {
             nodeScope = Enter(scope, ShortName(h.RootRender, "root"), ComponentKind.Root, h.RootContext);
             host = h;

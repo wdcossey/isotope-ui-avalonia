@@ -71,7 +71,7 @@ internal static class Rules
         "Reactor's icon: WindowIcon.FromPath(path) is icon: () => new Avalonia.Controls.WindowIcon(path) in Isotope. Fix: rewrite it.");
 
     public static readonly DiagnosticDescriptor Startup = Rule("ISOMIG015", "WinUI startup",
-        "{0}: an Isotope app starts with ReactorApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop){1}",
+        "{0}: an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop){1}",
         "WinUI application startup, or a Reactor startup Isotope doesn't have (WindowSpec, several windows). No fix.");
 
     public static readonly DiagnosticDescriptor WinUINotInTable = Rule("ISOMIG016", "WinUI name not in the table",

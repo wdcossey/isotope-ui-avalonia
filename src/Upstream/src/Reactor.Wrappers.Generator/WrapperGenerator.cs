@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.cs, last changed upstream in df815e2ce697; transforms: gen-target-base, gen-target-message, gen-uielement, gen-member-walk-cutoff, gen-full-wrapper-cutoffs, gen-routed-event-handler, gen-routed-event-args, gen-panel-children, gen-template-exclusions, gen-polymorphic-textblock, gen-avalonia-property-lookup, gen-avalonia-content-attribute, gen-obsolete-filter, gen-items-host-ilist, gen-items-host-adapter, gen-panel-children-flatten, gen-missing-counterpart-check, gen-missing-counterpart-report, gen-drop-try-register-assembly, gen-reference-clear-channel-of, gen-skip-members, gen-unsupported-handler, gen-callback-check, gen-setters-if-declared, gen-more-diagnostics-member, gen-more-diagnostics-report, gen-manual-content-slot, gen-lazy-descriptor-open, gen-lazy-descriptor-close, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.cs, last changed upstream in df815e2ce697; transforms: gen-target-base, gen-target-message, gen-uielement, gen-member-walk-cutoff, gen-full-wrapper-cutoffs, gen-routed-event-handler, gen-routed-event-args, gen-panel-children, gen-template-exclusions, gen-polymorphic-textblock, gen-avalonia-property-lookup, gen-avalonia-content-attribute, gen-obsolete-filter, gen-items-host-ilist, gen-items-host-adapter, gen-panel-children-flatten, gen-missing-counterpart-check, gen-missing-counterpart-report, gen-drop-try-register-assembly, gen-reference-clear-channel-of, gen-skip-members, gen-unsupported-handler, gen-callback-check, gen-setters-if-declared, gen-more-diagnostics-member, gen-more-diagnostics-report, gen-manual-content-slot, gen-lazy-descriptor-open, gen-lazy-descriptor-close, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -1510,7 +1510,7 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
                 sb.AppendLine();
             }
             // Deferred (suppress-counter) controlled trampolines: gate on the
-            // public ReactorBinding.ShouldSuppressEcho primitive (a programmatic
+            // public IsotopeBinding.ShouldSuppressEcho primitive (a programmatic
             // Update write begins a suppress token via WriteSuppressed, so its
             // echoed change event is dropped), then re-read the live control value
             // and fire the user callback. Using the public primitive (not the
@@ -1521,7 +1521,7 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
             {
                 sb.AppendLine($"    private static readonly {Action}<{controlFqn}> __{p.Name}ControlledTrampoline = static __c =>");
                 sb.AppendLine("    {");
-                sb.AppendLine("        if (global::Isotope.UI.Core.ReactorBinding.ShouldSuppressEcho(__c)) return;");
+                sb.AppendLine("        if (global::Isotope.UI.Core.IsotopeBinding.ShouldSuppressEcho(__c)) return;");
                 sb.AppendLine($"        ({Reconciler}.GetElementTag(__c) as {elementName})?.On{p.Name}Changed?.Invoke(__c.{p.ControlProp});");
                 sb.AppendLine("    };");
                 sb.AppendLine();
@@ -1615,7 +1615,7 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
             {
                 // Deferred (suppress-counter) two-way via HandCodedControlled: the
                 // generated trampoline (above) gates on the public
-                // ReactorBinding.ShouldSuppressEcho primitive and re-reads the
+                // IsotopeBinding.ShouldSuppressEcho primitive and re-reads the
                 // control value. The set is wrapped in WriteSuppressed
                 // by the entry, so a programmatic Update write doesn't echo back.
                 sb.AppendLine($"        .HandCodedControlled<__EventPayload, {p.ValueType}, {Action}<{controlFqn}>>(");
@@ -1773,7 +1773,7 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
             // Root only the selected provider, and only when this wrapper is used.
             // The fallback preserves JIT discovery and provider-free code-only controls.
             if (metadataProviderFqn is not null)
-                sb.AppendLine($"        global::Isotope.UI.ReactorApp.RegisterControlAssembly(new {metadataProviderFqn}());");
+                sb.AppendLine($"        global::Isotope.UI.IsotopeApp.RegisterControlAssembly(new {metadataProviderFqn}());");
             else
                 { } // Avalonia: no XAML metadata provider to register
         }

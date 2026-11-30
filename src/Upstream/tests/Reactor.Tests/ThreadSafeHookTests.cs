@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/ThreadSafeHookTests.cs, last changed upstream in 1cf3840e3ddc; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/ThreadSafeHookTests.cs, last changed upstream in 1cf3840e3ddc; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 using Xunit;
 
@@ -418,7 +418,7 @@ public class ThreadSafeHookTests
     //  dispatcher throws a loud InvalidOperationException. (Issue #212 —
     //  previously [Conditional("DEBUG")] so the throw was silently
     //  compiled out in RELEASE.) In production the same call path
-    //  auto-marshals via ReactorApp.UIDispatcher instead — covered by the
+    //  auto-marshals via IsotopeApp.UIDispatcher instead — covered by the
     //  AppTests host fixtures, which actually capture a UI dispatcher.
     // ════════════════════════════════════════════════════════════════
 

@@ -195,6 +195,41 @@ test('the tracked event-provider rule renames Microsoft-UI-Reactor(-Perf) and no
   assert.equal(r.text, '[EventSource(Name = "Isotope-UI")]\nconst string P = "Isotope-UI-Perf";\n// Microsoft.UI.Reactor is left to the namespace rule; Microsoft-UI-Xaml is not ours');
 });
 
+test('the tracked type-name rules rename the Reactor-named types and the source-map switch, not members or other names (#161)', () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const rules = loadTransforms(JSON.parse(readFileSync(path.join(here, '..', 'transforms.json'), 'utf8')));
+  const ids = ['type-name-isotope-window', 'type-names-isotope', 'source-map-switch-isotope'];
+  const own = ids.map((id) => rules.find((r) => r.id === id));
+  own.forEach((r, i) => assert.ok(r, ids[i] + ' exists'));
+  const at = own.map((r) => rules.indexOf(r));
+  assert.deepEqual(at, [...at].sort((a, b) => a - b), 'in the order listed');
+  assert.ok(at.at(-1) < rules.findIndex((r) => r.id === 'event-provider-isotope'), 'they run before the event-provider and namespace renames');
+  const types = ['App', 'HostControl', 'Diagnostics', 'Binding', 'HostKind', 'HostInfo', 'SourceMap', 'SourceTransparentAttribute',
+    'SourceTransparent', 'StaticInfoBuilder'];
+  const src = [
+    ...types.map((t) => 'Reactor' + t + ' x' + t + ';'),
+    'Microsoft.UI.Reactor.ReactorApp.Run(); new ReactorBinding<T>(c); [ReactorSourceTransparent] global::Microsoft.UI.Reactor.Hosting.ReactorHostControl h;',
+    'Microsoft.UI.Reactor.ReactorWindow? w; ReactorWindow? ReactorWindow { get; } public ReactorWindow? ReactorWindow { get; }',
+    'ReactorWindow = reactorWindow; _owner?.ReactorWindow; <see cref="ReactorHostInfo.ReactorWindow"/> ReactorWindow.Mount; typeof(ReactorWindow)',
+    'info.ReactorWindow is null; entry.ReactorWindow?.Target; <see cref="IContentOwner.ReactorWindow"/> global::Microsoft.UI.Reactor.ReactorWindow.X',
+    'new ReactorWindow { Title = t }; sealed class ReactorWindow\n{ } ReactorWindow? Owner => null; w is ReactorWindow { IsOpen: true }; info is { ReactorWindow: { } x }; F(ReactorWindow: w);',
+    'ReactorApplication ReactorHost ReactorEventSource ReactorSourceMapMetadataName OwningReactorWindow ReactorAppX MyReactorApp',
+    'TryGetValue("build_property.ReactorSourceMap"); GetEnvironmentVariable("REACTOR_SOURCEMAP"); REACTOR_SOURCEMAP_001 REACTOR_DIAGNOSTICS',
+  ].join('\n');
+  const r = applyTransforms(own, 'src/Reactor/Core/Diagnostics/ReactorDiagnostics.Hosts.cs', src);
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.text, [
+    ...types.map((t) => 'Isotope' + t + ' x' + t + ';'),
+    'Microsoft.UI.Reactor.IsotopeApp.Run(); new IsotopeBinding<T>(c); [IsotopeSourceTransparent] global::Microsoft.UI.Reactor.Hosting.IsotopeHostControl h;',
+    'Microsoft.UI.Reactor.IsotopeWindow? w; IsotopeWindow? ReactorWindow { get; } public IsotopeWindow? ReactorWindow { get; }',
+    'ReactorWindow = reactorWindow; _owner?.ReactorWindow; <see cref="IsotopeHostInfo.ReactorWindow"/> IsotopeWindow.Mount; typeof(IsotopeWindow)',
+    'info.ReactorWindow is null; entry.ReactorWindow?.Target; <see cref="IContentOwner.ReactorWindow"/> global::Microsoft.UI.Reactor.IsotopeWindow.X',
+    'new IsotopeWindow { Title = t }; sealed class IsotopeWindow\n{ } IsotopeWindow? Owner => null; w is IsotopeWindow { IsOpen: true }; info is { ReactorWindow: { } x }; F(ReactorWindow: w);',
+    'ReactorApplication ReactorHost ReactorEventSource ReactorSourceMapMetadataName OwningReactorWindow ReactorAppX MyReactorApp',
+    'TryGetValue("build_property.IsotopeSourceMap"); GetEnvironmentVariable("ISOTOPE_SOURCEMAP"); REACTOR_SOURCEMAP_001 REACTOR_DIAGNOSTICS',
+  ].join('\n'));
+});
+
 test('glob rules come after every listed rule, so none can hide new upstream code from the unlisted-file guard', () => {
   const listed = { id: 'l', find: 'a', replace: 'b', files: ['f.cs'] };
   const glob = { id: 'g', find: 'c', replace: 'd', glob: '**/*.cs' };

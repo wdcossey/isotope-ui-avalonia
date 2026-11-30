@@ -51,7 +51,7 @@ public sealed class CallSiteMeasurements
     private static readonly Action OnEdit = () => { };
     private static readonly Action<bool> OnChecked = _ => { };
 
-    // ── The runtime flag, as upstream's ReactorSourceMap.Enabled reads it ─────────────────────────────
+    // ── The runtime flag, as the vendored IsotopeSourceMap.Enabled (upstream's ReactorSourceMap) reads it ──────────
 
     private static int s_enabled;
     private static bool Enabled => Volatile.Read(ref s_enabled) != 0;

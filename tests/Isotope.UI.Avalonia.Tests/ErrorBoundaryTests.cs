@@ -13,19 +13,19 @@ namespace Isotope.UI.Avalonia.Tests;
 /// <summary>
 /// Error boundaries (#25), headless: a failing subtree shows its boundary's fallback and the rest of the tree keeps its
 /// controls and state; nested boundaries, retries, keys, effects, the rollback of a failed child, and errors outside any
-/// boundary (still the host's). Some run in a <see cref="ReactorHostControl"/>, which sets process-wide state, so the
+/// boundary (still the host's). Some run in an <see cref="IsotopeHostControl"/>, which sets process-wide state, so the
 /// class runs alone and restores it.
 /// </summary>
 [Collection(ReactorAppGlobals.Name)]
 public sealed class ErrorBoundaryTests : IDisposable
 {
-    private readonly DispatcherQueue? _previousDispatcher = ReactorApp.UIDispatcher;
-    private readonly RenderErrorHandler? _previousHandler = ReactorApp.DefaultRenderErrorHandler;
+    private readonly DispatcherQueue? _previousDispatcher = IsotopeApp.UIDispatcher;
+    private readonly RenderErrorHandler? _previousHandler = IsotopeApp.DefaultRenderErrorHandler;
 
     public void Dispose()
     {
-        ReactorApp.UIDispatcher = _previousDispatcher;
-        ReactorApp.DefaultRenderErrorHandler = _previousHandler;
+        IsotopeApp.UIDispatcher = _previousDispatcher;
+        IsotopeApp.DefaultRenderErrorHandler = _previousHandler;
     }
 
     private static void Pump() => Dispatcher.UIThread.RunJobs();
@@ -76,7 +76,7 @@ public sealed class ErrorBoundaryTests : IDisposable
     public void A_child_that_throws_on_mount_shows_the_fallback_and_the_rest_of_the_tree_works()
     {
         var errors = new List<RenderError>();
-        using var host = new ReactorHostControl(_ => VStack(
+        using var host = new IsotopeHostControl(_ => VStack(
             ErrorBoundary(Throws("boom"), ex => TextBlock("fallback: " + ex.Message)),
             Component(Examples.Counter)))
         {
@@ -95,7 +95,7 @@ public sealed class ErrorBoundaryTests : IDisposable
     public void A_child_whose_own_state_change_throws_is_replaced_and_its_sibling_keeps_its_state_and_controls()
     {
         var errors = new List<RenderError>();
-        using var host = new ReactorHostControl(_ => VStack(
+        using var host = new IsotopeHostControl(_ => VStack(
             Component(Examples.Counter),
             ErrorBoundary(
                 Component(c =>
@@ -402,7 +402,7 @@ public sealed class ErrorBoundaryTests : IDisposable
     public void An_error_outside_every_boundary_still_reaches_the_host()
     {
         var errors = new List<RenderError>();
-        using var host = new ReactorHostControl(_ => VStack(
+        using var host = new IsotopeHostControl(_ => VStack(
             ErrorBoundary(TextBlock("guarded"), TextBlock("fallback")),
             Throws("outside")))
         {
@@ -423,7 +423,7 @@ public sealed class ErrorBoundaryTests : IDisposable
         var original = ErrorBoundaryExamples.Forecast;
         try
         {
-            using var host = new ReactorHostControl(ErrorBoundaryExamples.Dashboard);
+            using var host = new IsotopeHostControl(ErrorBoundaryExamples.Dashboard);
             Pump();
             Assert.Equal(["The weather panel failed: no forecast yet", "Clicked 0 times"], Texts(host));
             Click(ButtonLabelled(host, "Click"));

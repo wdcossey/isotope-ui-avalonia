@@ -145,6 +145,58 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Isotope's names for the types that named Reactor (issue #161, 2026-11-30)
+
+- **Decided by the developer (2026-11-30):** Isotope isn't a Reactor library, so its 11 public types that still said
+  Reactor take Isotope's prefix: `IsotopeApp`, `IsotopeAppDesktop`, `IsotopeHostControl`, `IsotopeWindow`,
+  `IsotopeDiagnostics`, `IsotopeBinding` (and `IsotopeBinding<TElement>`), `IsotopeHostKind`, `IsotopeHostInfo`,
+  `IsotopeSourceMap`, `IsotopeSourceTransparentAttribute` and `IsotopeStaticInfoBuilder`. One name each, no aliases.
+  Members and hooks keep upstream's names (`Run`, `UseState`).
+- **Vendored files, by three glob rules** in `tools/sync/transforms.json`, which run after every listed rule and before
+  the event-provider and namespace renames, so the other rules still match upstream's text:
+  - `type-names-isotope` renames the names as whole words, so `ReactorApplication`, `ReactorHost`,
+    `ReactorEventSource` and a member such as `ReactorSourceMapMetadataName` stay.
+  - `type-name-isotope-window` renames `ReactorWindow` where it names the type, not where it names upstream's members of
+    the same name (`IContentOwner.ReactorWindow`, `ReactorHostInfo.ReactorWindow`): a declaration followed by `{` or an
+    assignment, a member named in a pattern or an argument (`ReactorWindow:`), and any name after a dot other than
+    `Microsoft.UI.Reactor.`, stay. So Isotope's host declares
+    `IsotopeWindow? IContentOwner.ReactorWindow`. A text rule, not a Roslyn one, because it must also reach doc
+    comments and tier 1 files.
+  - `source-map-switch-isotope` renames `REACTOR_SOURCEMAP` to `ISOTOPE_SOURCEMAP` (not the diagnostic ID
+    `REACTOR_SOURCEMAP_001`).
+  - The sync maps upstream paths one to one, so vendored files keep upstream's file names (`ReactorDiagnostics.cs`).
+    44 vendored files changed.
+- **The source map's switches, for #155:** the MSBuild property is `IsotopeSourceMap` (the vendored wrappers generator
+  now reads `build_property.IsotopeSourceMap`) and the define and environment variable are `ISOTOPE_SOURCEMAP` (the
+  vendored `IsotopeSourceMap` reads that variable). Nothing makes the property visible to the compiler or sets the
+  define yet: #155 wires them up, with these names. Upstream's other switches (`REACTOR_DIAGNOSTICS`, the
+  `ReactorDiagnostics` MSBuild property) and the source-map generator's diagnostic IDs are left for #155 to decide.
+- **Isotope's own files** are renamed in the code, file names too (`Hosting/IsotopeApp.cs`,
+  `Hosting/IsotopeHostControl*.cs`, `IsotopeApp.Desktop.cs`, `Seam/V1Protocol/IsotopeBinding.cs`), with every use in
+  the library, the desktop package, the devtools, the MCP server, the tests, the sample app, the package smoke apps,
+  spike J and the guides. Text that describes upstream keeps upstream's names.
+- **The migration** reads 12 new `types` entries in `tools/naming/renames.json`, all `applied` (the 11, and the
+  attribute's short name, `[ReactorSourceTransparent]`). ISOMIG009 rewrites each old name, plain, generic
+  (`ReactorBinding<T>`, a new case for the analyzer) or after a Reactor or Isotope namespace that Isotope has; a
+  project's own type of that name is left alone. Under `Microsoft.UI.Reactor.Diagnostics`, the source map's namespace,
+  which Isotope doesn't compile yet, a name is reported (ISOMIG002) rather than renamed. The startup checks (ISOMIG014,
+  ISOMIG015) read `ReactorApp` before the fix and `IsotopeApp` after it, and ISOMIG015 names `IsotopeApp.Run<TRoot>`.
+  The five types Isotope doesn't compile yet (the source map's and the host list's) are renamed too, so ported code is
+  right once #155 compiles them; until then those names are what is left to build. `RenameTableTests` checks type
+  entries against the desktop package as well as the library, and an applied rename against the vendored files'
+  declarations too. The MCP server's `map_reactor_name` answers the old names from the same table.
+- **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`, upstream
+  93ecabb7; before is main `5ed0825`, measured from a fresh clone, and it matched the baseline). Every gated count is
+  the same, so `tools/migration/samples-baseline.json` and the guide's table don't change: 120 of 358 files build,
+  2,762 compile errors, 868 migration diagnostics left, no file broken by the migration. What moved is the fixes'
+  work: 343 ISOMIG009 renames found before the fixes, where main found 279 (64 more: the old type names, most of them
+  `ReactorApp`), and 998 ISOMIG001, where main found 999 (one `Microsoft.UI.Reactor.ReactorApp` is now one edit, the
+  namespace and the type together). Measured before #157 and #158 were merged in; with them, CI's samples job checks
+  the branch against main's baseline (2,750 compile errors, 840 diagnostics left). The diagnostics left name Isotope's types (`'IsotopeApp' has no member
+  'PrimaryWindow'`, 7; `IsotopeApp.OpenWindow`, 6), and so do the 11 CS0117 errors once on `ReactorApp`.
+- **Tests:** migration 4 more (95 with #157 and #158 merged in), MCP 68 → 71, sync harness one more; library (1,613
+  with #157) and devtools (28) unchanged in count.
+
 ## Element refs and mount callbacks (issue #157, 2026-11-30)
 
 - **What landed:** Reactor's `ElementRef`, `ElementRef<T>` (`T : Control`), `TypedElementRef` and `FocusManager`

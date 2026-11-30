@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/WindowPersistedScope.cs, last changed upstream in b0e0fe30d6d0; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/WindowPersistedScope.cs, last changed upstream in b0e0fe30d6d0; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System;
 using System.Diagnostics;
 using Isotope.UI.Core.Internal;
@@ -8,7 +8,7 @@ namespace Isotope.UI.Core;
 /// <summary>
 /// Per-host (per-window) persisted-state scope. Owned by a
 /// <see cref="Isotope.UI.Hosting.ReactorHost"/> /
-/// <see cref="Isotope.UI.Hosting.ReactorHostControl"/> and disposed
+/// <see cref="Isotope.UI.Hosting.IsotopeHostControl"/> and disposed
 /// when the host unloads — so window-scoped state is bounded by window
 /// lifetime, not process lifetime.
 /// </summary>

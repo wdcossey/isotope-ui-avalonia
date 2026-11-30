@@ -43,7 +43,7 @@
     {"winui": "Microsoft.UI.Xaml.Visibility", "avalonia": null, "note": "Avalonia has IsVisible (bool): Visible is true, Collapsed is false."},
     {"winui": "Microsoft.UI.Xaml.DependencyProperty", "avalonia": null, "note": "Avalonia's properties are AvaloniaProperty (StyledProperty, DirectProperty, attached properties)."},
     {"winui": "Microsoft.UI.Xaml.DependencyObject", "avalonia": "Avalonia.AvaloniaObject"},
-    {"winui": "Microsoft.UI.Xaml.Application", "avalonia": null, "note": "An Isotope app starts with ReactorApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop), or Avalonia's AppBuilder with ReactorApp.Run(builder, ...)."},
+    {"winui": "Microsoft.UI.Xaml.Application", "avalonia": null, "note": "An Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop), or Avalonia's AppBuilder with IsotopeApp.Run(builder, ...)."},
     {"winui": "Microsoft.UI.Xaml.Controls.Orientation", "avalonia": "Avalonia.Layout.Orientation"},
     {"winui": "Microsoft.UI.Xaml.Controls.ScrollBarVisibility", "avalonia": "Avalonia.Controls.Primitives.ScrollBarVisibility"},
     {"winui": "Microsoft.UI.Xaml.Controls.ScrollMode", "avalonia": null, "note": "Avalonia's ScrollViewer has no scroll mode: use ScrollBarVisibility (Disabled turns scrolling off on that axis)."},

@@ -23,17 +23,17 @@ Add the package to the app's project, in Debug builds only:
 </ItemGroup>
 ```
 
-Then call `UseDevtools()` on the builder before `ReactorApp.Run`:
+Then call `UseDevtools()` on the builder before `IsotopeApp.Run`:
 
 <!-- snippet: devtools-start -->
 ```csharp
 public static int Main(string[] args)
 {
-    var builder = ReactorApp.CreateDefaultAppBuilder();
+    var builder = IsotopeApp.CreateDefaultAppBuilder();
     #if DEBUG
     builder.UseDevtools(); // with --isotope-devtools: headless, and an MCP server over stdin and stdout
     #endif
-    return ReactorApp.Run(builder, "Devtools test app", App, args, width: 600, height: 600);
+    return IsotopeApp.Run(builder, "Devtools test app", App, args, width: 600, height: 600);
 }
 ```
 
@@ -51,7 +51,7 @@ What the flag changes:
   rebuild and restart the server from the client.
 - **No port and no token.** Only the process that started the app can talk to it, over the pipes it holds.
 
-If the app is started with the flag but never calls `UseDevtools()`, `ReactorApp.Run` opens no window. It prints how to
+If the app is started with the flag but never calls `UseDevtools()`, `IsotopeApp.Run` opens no window. It prints how to
 add the call to stderr and exits with code 2.
 
 ## Connect an MCP client

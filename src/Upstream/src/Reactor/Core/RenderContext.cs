@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/RenderContext.cs, last changed upstream in ad0ab15f2795; transforms: winui-qualified-element, drop-RenderContext-UseSystemBackButton, drop-RenderContext-UseColorScheme, drop-RenderContext-UseIsDarkTheme, drop-RenderContext-UseHighContrast, drop-RenderContext-UseHighContrastScheme, drop-RenderContext-UseHighContrastState, drop-RenderContext-HighContrastState, drop-RenderContext-UseReducedMotion, drop-RenderContext-UseReducedMotionState, drop-RenderContext-ReducedMotionState, drop-RenderContext-UseIntl, drop-RenderContext-_defaultAccessor, drop-RenderContext-UseWindowSize-for-window, drop-RenderContext-UseWindowSize, drop-RenderContext-UseWindow, drop-RenderContext-UseWindowPosition, drop-RenderContext-UseIsCovered, drop-RenderContext-UseDisplays, drop-RenderContext-UseWindowAspectRatio, drop-RenderContext-UseWindowDragMove, drop-RenderContext-PickerService, drop-RenderContext-PickFileAsync, drop-RenderContext-PickMultipleFilesAsync, drop-RenderContext-PickFolderAsync, drop-RenderContext-PickMultipleFoldersAsync, drop-RenderContext-PickSaveFileAsync, drop-RenderContext-GetPickerOwner, drop-RenderContext-UseWindowState, drop-RenderContext-UseIsActive, drop-RenderContext-UseClosingGuard, drop-RenderContext-UseDpi, drop-RenderContext-UseOpenWindow, drop-RenderContext-UseTrayIcon, drop-RenderContext-UseBreakpoint-for-window, drop-RenderContext-UseBreakpoint, drop-RenderContext-MigrateHooksForHotReload, drop-RenderContext-FullNameMatches, partial-render-context, event-provider-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/RenderContext.cs, last changed upstream in ad0ab15f2795; transforms: winui-qualified-element, drop-RenderContext-UseSystemBackButton, drop-RenderContext-UseColorScheme, drop-RenderContext-UseIsDarkTheme, drop-RenderContext-UseHighContrast, drop-RenderContext-UseHighContrastScheme, drop-RenderContext-UseHighContrastState, drop-RenderContext-HighContrastState, drop-RenderContext-UseReducedMotion, drop-RenderContext-UseReducedMotionState, drop-RenderContext-ReducedMotionState, drop-RenderContext-UseIntl, drop-RenderContext-_defaultAccessor, drop-RenderContext-UseWindowSize-for-window, drop-RenderContext-UseWindowSize, drop-RenderContext-UseWindow, drop-RenderContext-UseWindowPosition, drop-RenderContext-UseIsCovered, drop-RenderContext-UseDisplays, drop-RenderContext-UseWindowAspectRatio, drop-RenderContext-UseWindowDragMove, drop-RenderContext-PickerService, drop-RenderContext-PickFileAsync, drop-RenderContext-PickMultipleFilesAsync, drop-RenderContext-PickFolderAsync, drop-RenderContext-PickMultipleFoldersAsync, drop-RenderContext-PickSaveFileAsync, drop-RenderContext-GetPickerOwner, drop-RenderContext-UseWindowState, drop-RenderContext-UseIsActive, drop-RenderContext-UseClosingGuard, drop-RenderContext-UseDpi, drop-RenderContext-UseOpenWindow, drop-RenderContext-UseTrayIcon, drop-RenderContext-UseBreakpoint-for-window, drop-RenderContext-UseBreakpoint, drop-RenderContext-MigrateHooksForHotReload, drop-RenderContext-FullNameMatches, partial-render-context, type-name-isotope-window, type-names-isotope, event-provider-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Diagnostics.CodeAnalysis;
 using Isotope.UI.Core.Diagnostics;
 using Isotope.UI.Hooks;
@@ -19,9 +19,9 @@ public sealed partial class RenderContext
 
     // The host that renders this context, supplied by that host's reconciler.
     // Window hooks and picker calls read it instead of the process-wide
-    // ReactorApp.ActiveHostInternal: that names whichever host rendered or was constructed
+    // IsotopeApp.ActiveHostInternal: that names whichever host rendered or was constructed
     // most recently (a window opened mid-render overwrites it), is not scoped for
-    // virtualized-row renders or ReactorHostControl, and is null after any host is disposed.
+    // virtualized-row renders or IsotopeHostControl, and is null after any host is disposed.
     private IContentOwner? _owner;
     // True once an owner was released by unmount or root retirement, so a picker call from a
     // retained delegate can say so instead of reporting a context that never rendered.
@@ -50,15 +50,15 @@ public sealed partial class RenderContext
     }
 
     /// <summary>
-    /// The <see cref="Isotope.UI.ReactorWindow"/> whose host renders this context, as
+    /// The <see cref="Isotope.UI.IsotopeWindow"/> whose host renders this context, as
     /// recorded by that host's reconciler at the last <c>BeginRender</c>; <c>null</c> when the
-    /// content has no owning <c>ReactorWindow</c> (tray flyout, <c>ReactorHostControl</c>, a
+    /// content has no owning <c>IsotopeWindow</c> (tray flyout, <c>IsotopeHostControl</c>, a
     /// <c>ReactorHost</c> constructed over a raw <c>Window</c>) or after unmount. Read by the window
-    /// hooks during render. Deliberately no fallback to <c>ReactorApp.ActiveHostInternal</c>, which
+    /// hooks during render. Deliberately no fallback to <c>IsotopeApp.ActiveHostInternal</c>, which
     /// would name an unrelated host there. The pickers instead resolve a window id from the owner
-    /// itself, so they also work in content without a <c>ReactorWindow</c>.
+    /// itself, so they also work in content without a <c>IsotopeWindow</c>.
     /// </summary>
-    internal Isotope.UI.ReactorWindow? OwningReactorWindow => _owner?.ReactorWindow;
+    internal Isotope.UI.IsotopeWindow? OwningReactorWindow => _owner?.ReactorWindow;
 
     /// <summary>
     /// Time source used by time-based hooks (currently <see cref="UseCommand(Command)"/>'s
@@ -98,12 +98,12 @@ public sealed partial class RenderContext
     /// scheduled cross-thread (caller should return without executing inline).
     /// Returns <c>false</c> when the caller is already on the UI thread (hot path).
     /// <para>
-    /// When no <see cref="Isotope.UI.ReactorApp.UIDispatcher"/> has been
+    /// When no <see cref="Isotope.UI.IsotopeApp.UIDispatcher"/> has been
     /// captured (unit-test / headless render contexts) or when the dispatcher has
     /// already begun shutting down, a cross-thread call throws instead of silently
     /// racing or dropping the update. The dispatcher is captured during host
-    /// bootstrap (<c>ReactorApp</c>'s <c>OnLaunched</c> for packaged apps, or
-    /// <c>ReactorHost</c>/<c>ReactorHostControl</c> initialization for embedded /
+    /// bootstrap (<c>IsotopeApp</c>'s <c>OnLaunched</c> for packaged apps, or
+    /// <c>ReactorHost</c>/<c>IsotopeHostControl</c> initialization for embedded /
     /// test scenarios), so production code reaches this method only after at
     /// least one render has happened.
     /// </para>
@@ -119,7 +119,7 @@ public sealed partial class RenderContext
         // and NavigationHandle's mutator gate (issue #234) share one implementation.
         // The exact diagnostic wording — including the "threadSafe: true" remedy — is
         // preserved here because callers/tests depend on it.
-        var dq = Isotope.UI.ReactorApp.UIDispatcher;
+        var dq = Isotope.UI.IsotopeApp.UIDispatcher;
         return UIThreadMarshal.EnqueueOrThrow(
             dq is null ? null : w => dq.TryEnqueue(w.Invoke),
             work,
@@ -921,9 +921,9 @@ public sealed partial class RenderContext
     /// </summary>
     /// <remarks>
     /// <see cref="PersistedScope.Window"/> resolves to the
-    /// <see cref="Isotope.UI.ReactorWindow.PersistedScope"/> of the window whose host
+    /// <see cref="Isotope.UI.IsotopeWindow.PersistedScope"/> of the window whose host
     /// renders this component; content without an owning window (tray flyouts,
-    /// <c>ReactorHostControl</c>, unit-test contexts) falls back to the process-wide
+    /// <c>IsotopeHostControl</c>, unit-test contexts) falls back to the process-wide
     /// scope. Two windows of the same component class therefore
     /// hold independent state under <see cref="PersistedScope.Window"/>.
     /// (spec 036 §3.4 / §4.4 — closes spec 033 §7.5.)
@@ -2845,7 +2845,7 @@ public sealed partial class RenderContext
         return list;
     }
 
-    // ── Diagnostics (ReactorDiagnostics.Components) ──────────────────
+    // ── Diagnostics (IsotopeDiagnostics.Components) ──────────────────
     // Read/write seams for out-of-process inspectors. Pure on-demand: nothing
     // here runs during a render, so apps that never inspect pay nothing.
 
@@ -2895,7 +2895,7 @@ public sealed partial class RenderContext
         // the start of every hot-reload pass so it reflects only that pass.
         public bool Migrated;
 
-        // Diagnostics read/write surface (ReactorDiagnostics.Components). Virtual
+        // Diagnostics read/write surface (IsotopeDiagnostics.Components). Virtual
         // dispatch on the cell keeps the generic T in scope, so inspecting or
         // writing a hook needs no reflection and stays trim/AOT-safe. Never
         // touched by the render path.

@@ -45,7 +45,7 @@ public sealed partial class Reconciler
 
     public Reconciler(ILogger? logger = null) => _logger = logger;
 
-    /// <summary>The host that renders this reconciler's content (a <c>ReactorHostControl</c> sets itself), or null.</summary>
+    /// <summary>The host that renders this reconciler's content (an <c>IsotopeHostControl</c> sets itself), or null.</summary>
     internal IContentOwner? Owner { get; init; }
 
     /// <summary>
@@ -863,7 +863,7 @@ public sealed partial class Reconciler
                 $"{MaxRerenderReentrancy} times. Likely cause: setState called " +
                 "synchronously inside Render() or effect cleanup.");
 
-        var ui = Isotope.UI.ReactorApp.UIDispatcher;
+        var ui = Isotope.UI.IsotopeApp.UIDispatcher;
         if (ui is not null && !ui.HasThreadAccess)
         {
             ui.TryEnqueue(() =>

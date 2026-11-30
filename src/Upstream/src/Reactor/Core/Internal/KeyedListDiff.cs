@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Internal/KeyedListDiff.cs, last changed upstream in ad0ab15f2795; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Internal/KeyedListDiff.cs, last changed upstream in ad0ab15f2795; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Buffers;
 using Microsoft.Extensions.Logging;
 
@@ -125,7 +125,7 @@ internal static class KeyedListDiff
     /// logger is attached.</param>
     /// <param name="controlInstance">Optional reference to the host control
     /// driving the diff. Used as the dedup key for the
-    /// <c>ReactorDiagnostics</c> bailout collector so the first occurrence
+    /// <c>IsotopeDiagnostics</c> bailout collector so the first occurrence
     /// of a (control, kind, sample-set) triple lands a fresh entry and
     /// subsequent occurrences increment its counter in place. May be
     /// <see langword="null"/> for unit-test / standalone invocations, in
@@ -626,7 +626,7 @@ internal static class KeyedListDiff
     }
 
     // ── Diagnostics ────────────────────────────────────────────────────
-    // Bailouts feed both the structured `ReactorDiagnostics` collector
+    // Bailouts feed both the structured `IsotopeDiagnostics` collector
     // (the dev overlay reads this) and an optional `ILogger` (the unified
     // host log stream). Both paths dedup on the first occurrence of a
     // (controlInstance, kind, sample-set) triple — the collector tracks the
@@ -651,10 +651,10 @@ internal static class KeyedListDiff
                 bailedOut);
         }
 
-        bool isFirst = Isotope.UI.Core.Diagnostics.ReactorDiagnostics
+        bool isFirst = Isotope.UI.Core.Diagnostics.IsotopeDiagnostics
             .IsFirstOccurrence(controlInstance, kind, sampleKeys, diagnosticContext);
 
-        Isotope.UI.Core.Diagnostics.ReactorDiagnostics
+        Isotope.UI.Core.Diagnostics.IsotopeDiagnostics
             .Record(controlInstance, diagnosticContext, kind, sampleKeys, attribution.ComponentName, attribution.CallSite);
 
         // Only emit the structured ILogger warning on the *first* occurrence
@@ -699,10 +699,10 @@ internal static class KeyedListDiff
     /// </summary>
     private static string LogSite(SourceLocation? site) => site is { } s ? s.ToShortString() : "<unknown>";
 
-    /// <summary>At most <see cref="Diagnostics.ReactorDiagnostics.MaxSampleKeys"/> keys, for a log line.</summary>
+    /// <summary>At most <see cref="Diagnostics.IsotopeDiagnostics.MaxSampleKeys"/> keys, for a log line.</summary>
     private static string LogKeys(IReadOnlyList<string> keys)
     {
-        int max = Isotope.UI.Core.Diagnostics.ReactorDiagnostics.MaxSampleKeys;
+        int max = Isotope.UI.Core.Diagnostics.IsotopeDiagnostics.MaxSampleKeys;
         return keys.Count <= max
             ? string.Join(", ", keys)
             : string.Join(", ", keys.Take(max)) + $", … ({keys.Count - max} more)";
@@ -886,9 +886,9 @@ internal static class KeyedListDiff
         var context = parentControl?.GetType().Name ?? "Panel";
         var kind = Isotope.UI.Core.Diagnostics.KeyedListDiagnosticKind.DuplicateKey;
 
-        bool isFirst = Isotope.UI.Core.Diagnostics.ReactorDiagnostics
+        bool isFirst = Isotope.UI.Core.Diagnostics.IsotopeDiagnostics
             .IsFirstOccurrence(parentControl, kind, sample, context);
-        Isotope.UI.Core.Diagnostics.ReactorDiagnostics
+        Isotope.UI.Core.Diagnostics.IsotopeDiagnostics
             .Record(parentControl, context, kind, sample, attribution.ComponentName, attribution.CallSite);
 
         var logger = reconciler?._logger;

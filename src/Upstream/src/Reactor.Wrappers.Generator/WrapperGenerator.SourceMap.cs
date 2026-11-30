@@ -1,4 +1,4 @@
-﻿// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.SourceMap.cs, last changed upstream in e8825993408b; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+﻿// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.SourceMap.cs, last changed upstream in e8825993408b; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -22,7 +22,7 @@ namespace Isotope.UI.Wrappers.Generator;
 /// generator knows that signature — it wrote it — so it intercepts calls to its own
 /// factories, with the same position rules and the same stamping body.</para>
 ///
-/// <para><b>Gate.</b> Emits only when <c>ReactorSourceMap</c> is true AND the compiler accepts
+/// <para><b>Gate.</b> Emits only when <c>IsotopeSourceMap</c> is true AND the compiler accepts
 /// interceptors in <c>Isotope.UI.Generated</c>. This generator ships in
 /// <c>analyzers/dotnet/cs</c> and so loads into every consumer compilation; the second half
 /// is what keeps it from ever emitting a <c>CS9137</c> into one that has not opted the
@@ -31,7 +31,7 @@ namespace Isotope.UI.Wrappers.Generator;
 /// </summary>
 public sealed partial class WrapperGenerator
 {
-    private const string ReactorSourceMapMetadataName = "Isotope.UI.Diagnostics.ReactorSourceMap";
+    private const string ReactorSourceMapMetadataName = "Isotope.UI.Diagnostics.IsotopeSourceMap";
     private const string SourceLocationMetadataName = "Isotope.UI.Core.SourceLocation";
     private const string ElementMetadataName = "Isotope.UI.Core.Element";
 
@@ -40,7 +40,7 @@ public sealed partial class WrapperGenerator
         IncrementalValuesProvider<WrapperModel?> models)
     {
         var enabled = context.AnalyzerConfigOptionsProvider.Select(static (p, _) =>
-            p.GlobalOptions.TryGetValue("build_property.ReactorSourceMap", out var v)
+            p.GlobalOptions.TryGetValue("build_property.IsotopeSourceMap", out var v)
             && v.Equals("true", System.StringComparison.OrdinalIgnoreCase));
 
         var hasApi = context.CompilationProvider.Select(static (c, _) =>
@@ -89,7 +89,7 @@ public sealed partial class WrapperGenerator
         if (model.GetSymbolInfo(invocation, ct) is not { Symbol: null, CandidateSymbols.IsEmpty: true }) return null;
         if (WrapperFactoryCalls.ResolveUnboundCall(model, invocation, ct) is not { } element) return null;
 
-        // Same [ReactorSourceTransparent] rule the source-map generator applies to every other
+        // Same [IsotopeSourceTransparent] rule the source-map generator applies to every other
         // factory call: inside a transparent helper the element belongs to the helper's caller,
         // whose interceptor stamps it.
         if (model.Compilation.GetTypeByMetadataName(ElementMetadataName) is not { } elementSymbol) return null;
@@ -294,14 +294,14 @@ public sealed partial class WrapperGenerator
             if (stamps.Count == 0)
             {
                 body.AppendLine($"            var __e = {factory.ElementType}.{factory.MethodName}({arguments});");
-                body.AppendLine("            if (!global::Isotope.UI.Diagnostics.ReactorSourceMap.Enabled) return __e;");
+                body.AppendLine("            if (!global::Isotope.UI.Diagnostics.IsotopeSourceMap.Enabled) return __e;");
             }
             else
             {
                 // As in the source-map generator: arguments are stamped before the factory
                 // copies them, under one read of the process-global flag.
                 needsArgumentHelper = true;
-                body.AppendLine("            var __on = global::Isotope.UI.Diagnostics.ReactorSourceMap.Enabled;");
+                body.AppendLine("            var __on = global::Isotope.UI.Diagnostics.IsotopeSourceMap.Enabled;");
                 body.AppendLine("            if (__on)");
                 body.AppendLine("            {");
                 foreach (var (ordinal, slot, argument) in stamps)

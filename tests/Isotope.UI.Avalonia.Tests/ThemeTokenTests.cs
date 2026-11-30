@@ -22,16 +22,16 @@ namespace Isotope.UI.Avalonia.Tests;
 [Collection(ReactorAppGlobals.Name)]
 public sealed class ThemeTokenTests : IDisposable
 {
-    private readonly DispatcherQueue? _previousDispatcher = ReactorApp.UIDispatcher;
+    private readonly DispatcherQueue? _previousDispatcher = IsotopeApp.UIDispatcher;
     private readonly List<Window> _windows = new();
-    private readonly List<ReactorHostControl> _hosts = new();
+    private readonly List<IsotopeHostControl> _hosts = new();
 
     public void Dispose()
     {
         foreach (var h in _hosts) h.Dispose();
         foreach (var w in _windows) w.Close();
         Pump();
-        ReactorApp.UIDispatcher = _previousDispatcher;
+        IsotopeApp.UIDispatcher = _previousDispatcher;
     }
 
     private static void Pump() => Dispatcher.UIThread.RunJobs();
@@ -39,7 +39,7 @@ public sealed class ThemeTokenTests : IDisposable
     private sealed class Mounted
     {
         public required Window Window;
-        public required ReactorHostControl Host;
+        public required IsotopeHostControl Host;
         public int Renders;
 
         public List<T> All<T>() where T : Control
@@ -62,13 +62,13 @@ public sealed class ThemeTokenTests : IDisposable
         public T First<T>() where T : Control => All<T>()[0];
     }
 
-    private Mounted Mount(Func<RenderContext, Element> render, ThemeVariant? theme = null, Action<ReactorHostControl>? setUp = null)
+    private Mounted Mount(Func<RenderContext, Element> render, ThemeVariant? theme = null, Action<IsotopeHostControl>? setUp = null)
     {
         var window = new Window { Width = 400, Height = 300 };
         _windows.Add(window);
         if (theme is not null) window.RequestedThemeVariant = theme;
         Mounted? m = null;
-        var host = new ReactorHostControl(ctx =>
+        var host = new IsotopeHostControl(ctx =>
         {
             m!.Renders++;
             return render(ctx);
@@ -256,7 +256,7 @@ public sealed class ThemeTokenTests : IDisposable
         var fake = new FakeColorValues();
         var window = new Window { Width = 400, Height = 300, RequestedThemeVariant = ThemeVariant.Light };
         _windows.Add(window);
-        var host = new ReactorHostControl(ResolvingMemo()) { ColorValuesOverride = fake };
+        var host = new IsotopeHostControl(ResolvingMemo()) { ColorValuesOverride = fake };
         _hosts.Add(host);
         Pump(); // renders while out of any tree
         fake.Set(ColorContrastPreference.High); // nothing is watching

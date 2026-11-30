@@ -5,10 +5,10 @@ namespace Isotope.UI.Hosting;
 
 // The host as the owner of its content (upstream's IContentOwner): its reconciler records it on every RenderContext it
 // renders, so the platform hooks (RenderContext.PlatformHooks.cs) find their host, its top level and its window.
-public sealed partial class ReactorHostControl : IContentOwner
+public sealed partial class IsotopeHostControl : IContentOwner
 {
-    // A host control has no ReactorWindow (as upstream's ReactorHostControl), only the Avalonia window it is in.
-    ReactorWindow? IContentOwner.ReactorWindow => null;
+    // A host control has no IsotopeWindow (as upstream's ReactorHostControl has no ReactorWindow), only the Avalonia window it is in.
+    IsotopeWindow? IContentOwner.ReactorWindow => null;
 
     ContentOwnerStatus IContentOwner.TryGetWindowId(out WindowId id)
     {

@@ -77,7 +77,7 @@ public readonly partial record struct ThemeRef
 
     /// <summary>
     /// Whether the platform asks <paramref name="element"/> for high contrast: the colour values of the host it is in
-    /// (a test's stand-in, see <see cref="ReactorHostControl"/>), else the application's platform settings.
+    /// (a test's stand-in, see <see cref="IsotopeHostControl"/>), else the application's platform settings.
     /// </summary>
     internal static bool IsHighContrast(Visual element) => ThemeTokens.IsHighContrast(ColorValuesSource(element)?.GetColorValues());
 
@@ -93,10 +93,10 @@ public readonly partial record struct ThemeRef
 
     // The host that renders element: its ancestor, or a dialog's (#144), which is on the overlay layer, outside the host:
     // the walk goes on from the dialog's placeholder.
-    private static ReactorHostControl? HostOf(Visual element)
+    private static IsotopeHostControl? HostOf(Visual element)
     {
         for (Visual? v = element; v is not null; v = v is ContentDialogOverlay dialog ? dialog.Placeholder : v.GetVisualParent())
-            if (v is ReactorHostControl host) return host;
+            if (v is IsotopeHostControl host) return host;
         return null;
     }
 

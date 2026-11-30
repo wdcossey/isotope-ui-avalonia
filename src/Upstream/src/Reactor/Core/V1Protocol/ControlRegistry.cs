@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/ControlRegistry.cs, last changed upstream in 1f0784368e39; transforms: winui-usings, drop-ControlRegistry-RegisterDecorator, drop-ControlRegistry-RegisterDecoratorForDerivedTypes, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/ControlRegistry.cs, last changed upstream in 1f0784368e39; transforms: winui-usings, drop-ControlRegistry-RegisterDecorator, drop-ControlRegistry-RegisterDecoratorForDerivedTypes, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -70,7 +70,7 @@ public static class ControlRegistry
     /// <c>false</c> would lose source attribution, so the safe direction is one-way.
     ///
     /// <para>This exists so the common case can skip the registry entirely.
-    /// <c>ReactorSourceMap.DecoratorTarget</c> runs on the reconciler's shallow-skip
+    /// <c>IsotopeSourceMap.DecoratorTarget</c> runs on the reconciler's shallow-skip
     /// path for EVERY callback-free element, and most apps register no decorators of
     /// their own, so an unguarded <see cref="TryGetSourceTarget"/> call added a
     /// <see cref="ConcurrentDictionary{TKey,TValue}"/> lookup (and a handler-factory
@@ -108,8 +108,8 @@ public static class ControlRegistry
     /// custom <see cref="IElementHandler{TElement,TControl}"/> registered here
     /// that writes a value-bearing property in <c>Update</c> must guard that
     /// write with the supported public primitive
-    /// <see cref="ReactorBinding{TElement}"/>'s <c>WriteSuppressed</c> method
-    /// (or the static <see cref="Isotope.UI.Core.ReactorBinding"/>) so
+    /// <see cref="IsotopeBinding{TElement}"/>'s <c>WriteSuppressed</c> method
+    /// (or the static <see cref="Isotope.UI.Core.IsotopeBinding"/>) so
     /// the control's own echo does not flow back as a spurious user edit. Never
     /// reach into the internal <c>ChangeEchoSuppressor</c>. Descriptor authors
     /// get this through <c>.Controlled</c> / <c>.HandCodedControlled</c>. See
@@ -378,7 +378,7 @@ public static class ControlRegistry
     /// target". An app can register its own ordinary handler for <c>FlyoutElement</c> and
     /// mount its own control, or register a decorator whose <c>GetSourceTarget</c>
     /// deliberately returns null; in both cases the registration OWNS the answer and
-    /// <c>ReactorSourceMap</c>'s built-in unwrap must not override it with
+    /// <c>IsotopeSourceMap</c>'s built-in unwrap must not override it with
     /// <c>Target</c>. Collapsing those onto a plain <c>Element?</c> made a registered
     /// override silently report the target factory's line instead of the factory that
     /// actually created the realized control.</para>
@@ -458,7 +458,7 @@ public static class ControlRegistry
     /// Spec 048 §3.4 — snapshot of every element type registered via an
     /// exact-type entry (<see cref="Register{TElement,TControl}"/> /
     /// <see cref="RegisterDecorator{TElement}"/>). Test/diagnostic surface; the
-    /// catalog-drift guard for <c>ReactorApp.RegisterAllBuiltIns()</c> compares
+    /// catalog-drift guard for <c>IsotopeApp.RegisterAllBuiltIns()</c> compares
     /// this against its expected built-in set.
     /// </summary>
     internal static IReadOnlyCollection<Type> RegisteredElementTypes => s_entries.Keys.ToArray();

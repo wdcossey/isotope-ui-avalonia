@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.Controlled.cs, last changed upstream in df815e2ce697; transforms: gen-attached-controlled-state, gen-attached-event-owner, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.Controlled.cs, last changed upstream in df815e2ce697; transforms: gen-attached-controlled-state, gen-attached-event-owner, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
@@ -139,7 +139,7 @@ public sealed partial class WrapperGenerator
                 sb.AppendLine($"        if (__changed{p.Name}) state.Version{p.Name} = unchecked(state.Version{p.Name} + 1);");
                 sb.AppendLine($"        var __version{p.Name} = state.Version{p.Name};");
             }
-            sb.AppendLine("        if (global::Isotope.UI.Core.ReactorBinding.ShouldSuppressEcho(c)) return;");
+            sb.AppendLine("        if (global::Isotope.UI.Core.IsotopeBinding.ShouldSuppressEcho(c)) return;");
             // Earlier callbacks can update, replace, or detach this binding.
             // Versions also reject a nested change that returns to the snapshot value.
             foreach (var p in ev.Select(entry => entry.Prop))

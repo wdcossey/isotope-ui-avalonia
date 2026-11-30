@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/WindowHookFallbackTests.cs, last changed upstream in 2a519275fcc4; transforms: drop-test-WindowHookFallback-WindowBranchShapes, drop-test-WindowHookFallback-slot-shape, test-window-state-avalonia, test-window-hook-fallback-orphan-comment, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/WindowHookFallbackTests.cs, last changed upstream in 2a519275fcc4; transforms: drop-test-WindowHookFallback-WindowBranchShapes, drop-test-WindowHookFallback-slot-shape, test-window-state-avalonia, test-window-hook-fallback-orphan-comment, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 using Xunit;
 
@@ -8,7 +8,7 @@ namespace Isotope.UI.Tests;
 /// Spec 036 §3.3 / §7.1 — window hooks resolve the window from the owner the
 /// host's reconciler records on each <see cref="RenderContext"/>. A context
 /// begun with no owner (the unit-test scenario; tray flyouts and
-/// <c>ReactorHostControl</c> embeds in production) must return the documented
+/// <c>IsotopeHostControl</c> embeds in production) must return the documented
 /// fallback values. Verifying this without a XAML Application context proves
 /// the no-owner path is robust.
 /// </summary>

@@ -7,7 +7,7 @@
     <TargetFrameworks>net9.0;net10.0;net11.0</TargetFrameworks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- A consumer's default C#, except net9.0's C# 13, which can't call ReactorApp.CreateDefaultAppBuilder (a C# 14
+    <!-- A consumer's default C#, except net9.0's C# 13, which can't call IsotopeApp.CreateDefaultAppBuilder (a C# 14
          extension member), as the package READMEs say. -->
     <LangVersion Condition="'$(TargetFramework)' == 'net9.0'">14</LangVersion>
   </PropertyGroup>

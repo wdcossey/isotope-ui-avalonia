@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/PersistedStateScope.cs, last changed upstream in cffd97503ac5; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/PersistedStateScope.cs, last changed upstream in cffd97503ac5; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System;
 using Isotope.UI.Core.Internal;
 
@@ -12,7 +12,7 @@ public enum PersistedScope
 {
     /// <summary>
     /// Bound to the lifetime of the hosting <see cref="Isotope.UI.Hosting.ReactorHost"/>
-    /// or <see cref="Isotope.UI.Hosting.ReactorHostControl"/>. State is
+    /// or <see cref="Isotope.UI.Hosting.IsotopeHostControl"/>. State is
     /// dropped when the host unloads. Recommended default for new code.
     /// </summary>
     Window,

@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/ContentOwner.cs, last changed upstream in 5ba98bf79841; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/ContentOwner.cs, last changed upstream in 5ba98bf79841; transforms: type-name-isotope-window, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 namespace Isotope.UI.Core;
 
 /// <summary>Result of resolving the window that owns a host's content (see <see cref="IContentOwner"/>).</summary>
@@ -8,7 +8,7 @@ internal enum ContentOwnerStatus
     Available,
     /// <summary>The owning window closed, or the host was disposed.</summary>
     Closed,
-    /// <summary>The host is alive but not currently in a window (an unloaded <c>ReactorHostControl</c>).</summary>
+    /// <summary>The host is alive but not currently in a window (an unloaded <c>IsotopeHostControl</c>).</summary>
     Detached,
     /// <summary>The caller is not on the owner's UI thread.</summary>
     WrongThread,
@@ -23,10 +23,10 @@ internal enum ContentOwnerStatus
 internal interface IContentOwner
 {
     /// <summary>
-    /// The <see cref="Isotope.UI.ReactorWindow"/> that owns the host, or null for a
-    /// <c>ReactorHostControl</c> or a <c>ReactorHost</c> constructed over a raw window.
+    /// The <see cref="Isotope.UI.IsotopeWindow"/> that owns the host, or null for a
+    /// <c>IsotopeHostControl</c> or a <c>ReactorHost</c> constructed over a raw window.
     /// </summary>
-    ReactorWindow? ReactorWindow { get; }
+    IsotopeWindow? ReactorWindow { get; }
 
     /// <summary>
     /// Resolves the id of the top-level window that currently hosts the content. Safe to call

@@ -7,10 +7,10 @@ namespace Isotope.UI;
 
 /// <summary>
 /// Upstream's one-line startup on Avalonia's desktop platforms (Windows, macOS, Linux), as static members of
-/// <see cref="ReactorApp"/>: <c>ReactorApp.Run&lt;App&gt;("Title", width: 800, height: 600)</c> ports from Reactor by
-/// changing the namespace. Each runs the app with one window and a classic desktop lifetime, over
-/// <see cref="CreateDefaultAppBuilder"/>, until the window closes, and returns the exit code (upstream's return
-/// nothing, so their call statements compile as they are).
+/// <see cref="IsotopeApp"/>: <c>IsotopeApp.Run&lt;App&gt;("Title", width: 800, height: 600)</c> ports from Reactor once the
+/// migration has renamed the namespace and the type (<c>ReactorApp</c>, #161). Each runs the app with one window and a
+/// classic desktop lifetime, over <see cref="CreateDefaultAppBuilder"/>, until the window closes, and returns the exit
+/// code (upstream's return nothing, so their call statements compile as they are).
 /// </summary>
 /// <remarks>
 /// As upstream's, a <c>Main</c> on an MTA thread (top-level statements, an async <c>Main</c>) is moved: on Windows the
@@ -18,17 +18,17 @@ namespace Isotope.UI;
 /// icon is a factory, called when the window opens, because Avalonia's <see cref="WindowIcon"/> can only be built once
 /// the platform is set up: <c>icon: () =&gt; new WindowIcon("app.ico")</c>.
 /// </remarks>
-public static class ReactorAppDesktop
+public static class IsotopeAppDesktop
 {
     /// <summary>The window title when none is given (upstream's is "Reactor App").</summary>
     public const string DefaultTitle = "Isotope App";
 
-    extension(ReactorApp)
+    extension(IsotopeApp)
     {
         /// <summary>
         /// The builder the one-line <c>Run</c> overloads use: an <see cref="Application"/> with the Fluent theme, on the
         /// platform Avalonia detects (<c>UsePlatformDetect</c>). Pass it, configured further, to
-        /// <c>ReactorApp.Run(builder, …)</c> to keep the defaults and add to them.
+        /// <c>IsotopeApp.Run(builder, …)</c> to keep the defaults and add to them.
         /// </summary>
         public static AppBuilder CreateDefaultAppBuilder() => AppBuilder.Configure<DefaultApplication>().UsePlatformDetect();
 
@@ -43,11 +43,11 @@ public static class ReactorAppDesktop
         /// <param name="icon">Builds the window's icon when the window opens; <c>null</c> leaves Avalonia's default.</param>
         /// <param name="configure">Called on the UI thread with the window's host before the root mounts.</param>
         public static int Run<TRoot>(string title = DefaultTitle, double? width = null, double? height = null,
-            bool fullScreen = false, Func<WindowIcon>? icon = null, Action<ReactorHostControl>? configure = null)
+            bool fullScreen = false, Func<WindowIcon>? icon = null, Action<IsotopeHostControl>? configure = null)
             where TRoot : Component, new()
         {
             ArgumentNullException.ThrowIfNull(title);
-            return ReactorApp.Run<TRoot>(ReactorApp.CreateDefaultAppBuilder(), title, CommandLineArgs(), width, height,
+            return IsotopeApp.Run<TRoot>(IsotopeApp.CreateDefaultAppBuilder(), title, CommandLineArgs(), width, height,
                 fullScreen, icon, configure);
         }
 
@@ -63,11 +63,11 @@ public static class ReactorAppDesktop
         /// <param name="icon">Builds the window's icon when the window opens; <c>null</c> leaves Avalonia's default.</param>
         /// <param name="configure">Called on the UI thread with the window's host before the root mounts.</param>
         public static int Run(string title, Func<RenderContext, Element> rootRender, double? width = null,
-            double? height = null, bool fullScreen = false, Func<WindowIcon>? icon = null, Action<ReactorHostControl>? configure = null)
+            double? height = null, bool fullScreen = false, Func<WindowIcon>? icon = null, Action<IsotopeHostControl>? configure = null)
         {
             ArgumentNullException.ThrowIfNull(title);
             ArgumentNullException.ThrowIfNull(rootRender);
-            return ReactorApp.Run(ReactorApp.CreateDefaultAppBuilder(), title, rootRender, CommandLineArgs(), width, height,
+            return IsotopeApp.Run(IsotopeApp.CreateDefaultAppBuilder(), title, rootRender, CommandLineArgs(), width, height,
                 fullScreen, icon, configure);
         }
     }

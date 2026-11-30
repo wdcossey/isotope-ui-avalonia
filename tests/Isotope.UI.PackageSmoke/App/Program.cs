@@ -16,10 +16,10 @@ using AvaloniaButton = Avalonia.Controls.Button;
 
 // The desktop one-liner opens a real window, so it is only compiled here: nothing passes --window.
 if (args.Contains("--window"))
-    return ReactorApp.Run("Isotope package smoke", Smoke.Counter, width: 400, height: 300);
+    return IsotopeApp.Run("Isotope package smoke", Smoke.Counter, width: 400, height: 300);
 
 // The desktop package's default builder (its app and the Fluent theme), on the headless platform instead of a real one.
-ReactorApp.CreateDefaultAppBuilder()
+IsotopeApp.CreateDefaultAppBuilder()
     .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = true })
     .SetupWithoutStarting();
 
@@ -31,7 +31,7 @@ void Check(bool ok, string what)
     if (ok) passed++; else failures.Add(what);
 }
 
-var counter = new ReactorHostControl(Smoke.Counter);
+var counter = new IsotopeHostControl(Smoke.Counter);
 Dispatcher.UIThread.RunJobs();
 Check(Smoke.Texts(counter).SequenceEqual(["Clicked 0 times"]), "the counter mounts");
 Smoke.Find<AvaloniaButton>(counter)?.RaiseEvent(new RoutedEventArgs(AvaloniaButton.ClickEvent));
@@ -40,7 +40,7 @@ Check(Smoke.Texts(counter).SequenceEqual(["Clicked 1 times"]), "a click re-rende
 
 // SelectableTextElement.Descriptor exists only if the generator ran in this build; the mount checks it is registered.
 Check(SelectableTextElement.Descriptor is not null, "the bundled generator wrote the consumer's descriptor");
-var wrapped = new ReactorHostControl(_ => new SelectableTextElement("wrapped by the generator"));
+var wrapped = new IsotopeHostControl(_ => new SelectableTextElement("wrapped by the generator"));
 Dispatcher.UIThread.RunJobs();
 Check(Smoke.Find<SelectableTextBlock>(wrapped)?.Text == "wrapped by the generator", "the consumer's element mounts its control");
 

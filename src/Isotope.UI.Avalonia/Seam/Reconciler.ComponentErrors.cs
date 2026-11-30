@@ -17,12 +17,12 @@ public sealed partial class Reconciler
 
     /// <summary>
     /// Supplies the owning host's effective <see cref="RenderErrorHandler"/> (upstream's member). A reconciler without a
-    /// host uses <see cref="ReactorApp.DefaultRenderErrorHandler"/>.
+    /// host uses <see cref="IsotopeApp.DefaultRenderErrorHandler"/>.
     /// </summary>
     internal Func<RenderErrorHandler?>? RenderErrorHandlerProvider { get; init; }
 
     private RenderErrorHandler? ResolveRenderErrorHandler() =>
-        RenderErrorHandlerProvider is { } provider ? provider() : ReactorApp.DefaultRenderErrorHandler;
+        RenderErrorHandlerProvider is { } provider ? provider() : IsotopeApp.DefaultRenderErrorHandler;
 
     // How many error boundaries the pass is inside (their child or their fallback). At zero, a component's failure is
     // shown in its own slot; otherwise it goes to the nearest boundary.

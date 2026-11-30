@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/ReactorBinding.cs, last changed upstream in a60545539ed3; transforms: winui-usings, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/ReactorBinding.cs, last changed upstream in a60545539ed3; transforms: winui-usings, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Diagnostics.CodeAnalysis;
 
 
@@ -10,10 +10,10 @@ namespace Isotope.UI.Core;
 /// <see cref="ChangeEchoSuppressor.BeginSuppress(UIElement)"/>; Phase 4
 /// swaps the body for per-control tolerance / coercion metadata as part of
 /// the §8 cleanup — the signature does not change. The per-binding wrapper
-/// <c>ReactorBinding&lt;TElement&gt;</c> (per spec §4) lands in 1.6; this
+/// <c>IsotopeBinding&lt;TElement&gt;</c> (per spec §4) lands in 1.6; this
 /// static class is just the primitive entry point.
 /// </summary>
-public static class ReactorBinding
+public static class IsotopeBinding
 {
     /// <summary>
     /// Runs <paramref name="mutate"/> after registering a one-shot

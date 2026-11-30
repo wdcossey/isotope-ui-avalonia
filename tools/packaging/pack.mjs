@@ -194,8 +194,8 @@ if (opts.smoke) {
       check(migrated.includes('NumericUpDown(v') && migrated.includes("Parameter 'NumericUpDown(header: …)' is gone") && migrated.includes("Modifier 'Range' is gone"), 'migrate_code did not migrate a NumberBox with its notes:\n' + migrated.slice(0, 800));
       const mapped = await call('map_reactor_name', { name: 'NumberBoxElement.Minimum' });
       check(mapped.includes('NumericUpDownElement.Minimum'), 'map_reactor_name NumberBoxElement.Minimum did not find NumericUpDownElement.Minimum:\n' + mapped.slice(0, 500));
-      const run = await call('get_api', { name: 'ReactorApp.Run' });
-      check(run.includes('ReactorApp.Run') && run.includes('overloads'), 'get_api ReactorApp.Run did not give the desktop startup:\n' + run.slice(0, 500));
+      const run = await call('get_api', { name: 'IsotopeApp.Run' });
+      check(run.includes('IsotopeApp.Run') && run.includes('overloads'), 'get_api IsotopeApp.Run did not give the desktop startup:\n' + run.slice(0, 500));
       // Every page of docs/guide, and nothing else: the tool embeds them when it is built.
       const resources = (await server.request('resources/list')).resources.map((x) => x.uri).sort();
       guides = readdirSync(path.join(REPO, 'docs', 'guide')).filter((n) => n.endsWith('.md')).map((n) => 'isotope://guides/' + n.slice(0, -3)).sort();
@@ -204,7 +204,7 @@ if (opts.smoke) {
       await server.close();
     }
     timings.push(['smoke tool run', Date.now() - started]);
-    console.log('smoke: the MCP tool from its package listed its 6 tools, gave the docs of UseState and ReactorApp.Run, migrated a NumberBox, mapped a member and listed the ' + guides.length + ' guides');
+    console.log('smoke: the MCP tool from its package listed its 6 tools, gave the docs of UseState and IsotopeApp.Run, migrated a NumberBox, mapped a member and listed the ' + guides.length + ' guides');
 
     // The devtools (#63): an app built against their package, started with the flag on each framework as an agent's MCP
     // client starts it, asked for its tools, its tree and a click, whose render the next tree shows.

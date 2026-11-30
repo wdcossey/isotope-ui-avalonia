@@ -25,16 +25,16 @@ namespace Isotope.UI.Avalonia.Tests;
 [Collection(ReactorAppGlobals.Name)]
 public sealed class TextStyleTests : IDisposable
 {
-    private readonly DispatcherQueue? _previousDispatcher = ReactorApp.UIDispatcher;
+    private readonly DispatcherQueue? _previousDispatcher = IsotopeApp.UIDispatcher;
     private readonly List<Window> _windows = new();
-    private readonly List<ReactorHostControl> _hosts = new();
+    private readonly List<IsotopeHostControl> _hosts = new();
 
     public void Dispose()
     {
         foreach (var h in _hosts) h.Dispose();
         foreach (var w in _windows) w.Close();
         Pump();
-        ReactorApp.UIDispatcher = _previousDispatcher;
+        IsotopeApp.UIDispatcher = _previousDispatcher;
     }
 
     private static void Pump() => Dispatcher.UIThread.RunJobs();
@@ -42,7 +42,7 @@ public sealed class TextStyleTests : IDisposable
     private sealed class Mounted
     {
         public required Window Window;
-        public required ReactorHostControl Host;
+        public required IsotopeHostControl Host;
         public int Renders;
 
         public List<T> All<T>() where T : Control
@@ -72,7 +72,7 @@ public sealed class TextStyleTests : IDisposable
         if (theme is not null) window.RequestedThemeVariant = theme;
         setUp?.Invoke(window);
         Mounted? m = null;
-        var host = new ReactorHostControl(ctx =>
+        var host = new IsotopeHostControl(ctx =>
         {
             m!.Renders++;
             return render(ctx);

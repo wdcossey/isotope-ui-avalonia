@@ -15,20 +15,20 @@ using static Isotope.UI.Factories;
 namespace Isotope.UI.Avalonia.Tests;
 
 /// <summary>
-/// Startup (#32), headless: upstream's one-line <c>ReactorApp.Run&lt;TRoot&gt;(title, width, height)</c> and its function
+/// Startup (#32), headless: upstream's one-line <c>IsotopeApp.Run&lt;TRoot&gt;(title, width, height)</c> and its function
 /// form over the default app builder, and the builder-taking overloads they share. A test seam
-/// (<see cref="ReactorApp.StartForTest"/>) takes the builder and the main window's factory instead of starting the
+/// (<see cref="IsotopeApp.StartForTest"/>) takes the builder and the main window's factory instead of starting the
 /// platform, and the tests open that window headless: no real window.
 /// </summary>
 [Collection(ReactorAppGlobals.Name)]
 public sealed class AppStartupTests : IDisposable
 {
-    private readonly DispatcherQueue? _previousDispatcher = ReactorApp.UIDispatcher;
+    private readonly DispatcherQueue? _previousDispatcher = IsotopeApp.UIDispatcher;
 
     public void Dispose()
     {
-        ReactorApp.StartForTest = null;
-        ReactorApp.UIDispatcher = _previousDispatcher;
+        IsotopeApp.StartForTest = null;
+        IsotopeApp.UIDispatcher = _previousDispatcher;
     }
 
     private sealed record Started(AppBuilder Builder, string[] Args, Func<Window> OpenMainWindow, ApartmentState Apartment);
@@ -40,7 +40,7 @@ public sealed class AppStartupTests : IDisposable
     private static Started Capture(Action run)
     {
         Started? started = null;
-        ReactorApp.StartForTest = (builder, args, open) =>
+        IsotopeApp.StartForTest = (builder, args, open) =>
         {
             Assert.Null(started); // started once
             started = new Started(builder, args, open, Thread.CurrentThread.GetApartmentState());
@@ -101,7 +101,7 @@ public sealed class AppStartupTests : IDisposable
     // The window a run opens hosts the counter: it renders, a click re-renders, closing it disposes the host.
     private static void AssertHostsTheCounter(Window window)
     {
-        var host = Assert.IsType<ReactorHostControl>(window.Content);
+        var host = Assert.IsType<IsotopeHostControl>(window.Content);
         Pump();
         Assert.Equal(["Clicked 0 times"], Texts(host));
         TestHost.Click(OnlyButton(host));
@@ -118,7 +118,7 @@ public sealed class AppStartupTests : IDisposable
         var started = Capture(() =>
         {
             #region run-app
-            ReactorApp.Run<CounterApp>("Counter", width: 400, height: 300);
+            IsotopeApp.Run<CounterApp>("Counter", width: 400, height: 300);
             #endregion
         });
         AssertDefaultBuilder(started.Builder);
@@ -138,7 +138,7 @@ public sealed class AppStartupTests : IDisposable
     public void Run_with_a_render_function_starts_the_default_builder_with_a_window_that_hosts_it()
     {
         int code = 0;
-        var started = Capture(() => code = ReactorApp.Run("Counter", Examples.Counter, width: 400, height: 300));
+        var started = Capture(() => code = IsotopeApp.Run("Counter", Examples.Counter, width: 400, height: 300));
         Assert.Equal(ExitCode, code);
         AssertDefaultBuilder(started.Builder);
         Assert.Equal(Environment.GetCommandLineArgs().Skip(1), started.Args);
@@ -155,10 +155,10 @@ public sealed class AppStartupTests : IDisposable
     public void Run_TRoot_with_no_arguments_takes_the_defaults_and_returns_the_exit_code()
     {
         int code = 0;
-        var started = Capture(() => code = ReactorApp.Run<CounterApp>());
+        var started = Capture(() => code = IsotopeApp.Run<CounterApp>());
         Assert.Equal(ExitCode, code);
         var window = started.OpenMainWindow();
-        Assert.Equal(ReactorAppDesktop.DefaultTitle, window.Title);
+        Assert.Equal(IsotopeAppDesktop.DefaultTitle, window.Title);
         Assert.True(double.IsNaN(window.Width));  // Avalonia's default size
         Assert.True(double.IsNaN(window.Height));
         Assert.Equal(WindowState.Normal, window.WindowState);
@@ -173,9 +173,9 @@ public sealed class AppStartupTests : IDisposable
         var icon = new WindowIcon(new WriteableBitmap(new PixelSize(16, 16), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul));
         var iconsBuilt = 0;
         var renders = 0;
-        var configured = new List<(ReactorHostControl Host, int Renders, Control? Child, object? Parent)>();
+        var configured = new List<(IsotopeHostControl Host, int Renders, Control? Child, object? Parent)>();
         RenderErrorHandler handler = e => TextBlock("handled");
-        var started = Capture(() => ReactorApp.Run("Probe", _ => { renders++; return TextBlock("root"); },
+        var started = Capture(() => IsotopeApp.Run("Probe", _ => { renders++; return TextBlock("root"); },
             fullScreen: true, icon: () => { iconsBuilt++; return icon; }, configure: host =>
             {
                 configured.Add((host, renders, host.Child, host.Parent));
@@ -186,7 +186,7 @@ public sealed class AppStartupTests : IDisposable
 
         var window = started.OpenMainWindow();
         Assert.Equal(1, iconsBuilt);
-        var host = Assert.IsType<ReactorHostControl>(window.Content);
+        var host = Assert.IsType<IsotopeHostControl>(window.Content);
         var (configuredHost, rendersThen, childThen, parentThen) = Assert.Single(configured);
         Assert.Same(host, configuredHost);
         Assert.Same(window, parentThen); // as upstream's: the host of a created window
@@ -204,10 +204,10 @@ public sealed class AppStartupTests : IDisposable
     [AvaloniaFact]
     public void A_throwing_configure_disposes_the_host_closes_the_window_and_propagates()
     {
-        ReactorHostControl? configuredHost = null;
+        IsotopeHostControl? configuredHost = null;
         var closed = 0;
         var renders = 0;
-        var started = Capture(() => ReactorApp.Run<CounterApp>(AppBuilder.Configure<TestApp>(), "Throws", configure: host =>
+        var started = Capture(() => IsotopeApp.Run<CounterApp>(AppBuilder.Configure<TestApp>(), "Throws", configure: host =>
         {
             configuredHost = host;
             ((Window)host.Parent!).Closed += (_, _) => closed++;
@@ -227,8 +227,8 @@ public sealed class AppStartupTests : IDisposable
     [AvaloniaFact]
     public void A_configure_that_closes_the_window_disposes_the_host_and_throws()
     {
-        ReactorHostControl? configuredHost = null;
-        var started = Capture(() => ReactorApp.Run<CounterApp>(AppBuilder.Configure<TestApp>(), "Closes", configure: host =>
+        IsotopeHostControl? configuredHost = null;
+        var started = Capture(() => IsotopeApp.Run<CounterApp>(AppBuilder.Configure<TestApp>(), "Closes", configure: host =>
         {
             configuredHost = host;
             ((Window)host.Parent!).Close();
@@ -246,7 +246,7 @@ public sealed class AppStartupTests : IDisposable
     {
         var builder = AppBuilder.Configure<TestApp>();
         int code = 0;
-        var started = Capture(() => code = ReactorApp.Run<CounterApp>(builder, "Own builder", ["--flag"], width: 200));
+        var started = Capture(() => code = IsotopeApp.Run<CounterApp>(builder, "Own builder", ["--flag"], width: 200));
         Assert.Equal(ExitCode, code);
         Assert.Same(builder, started.Builder);
         Assert.Equal(["--flag"], started.Args);
@@ -257,7 +257,7 @@ public sealed class AppStartupTests : IDisposable
         Assert.True(double.IsNaN(window.Height));
         AssertHostsTheCounter(window);
 
-        started = Capture(() => ReactorApp.Run(builder, "Function", Examples.Counter));
+        started = Capture(() => IsotopeApp.Run(builder, "Function", Examples.Counter));
         Assert.Same(builder, started.Builder);
         Assert.Empty(started.Args);
         window = started.OpenMainWindow();
@@ -268,7 +268,7 @@ public sealed class AppStartupTests : IDisposable
     [AvaloniaFact]
     public void The_default_builder_runs_its_application_on_the_detected_platform_with_the_Fluent_theme()
     {
-        AssertDefaultBuilder(ReactorApp.CreateDefaultAppBuilder());
+        AssertDefaultBuilder(IsotopeApp.CreateDefaultAppBuilder());
         var app = new DefaultApplication();
         app.Initialize();
         Assert.Single(app.Styles.OfType<FluentTheme>());
@@ -298,7 +298,7 @@ public sealed class AppStartupTests : IDisposable
         {
             int thread = 0;
             var state = ApartmentState.Unknown;
-            var value = ReactorApp.RunOnSta(() =>
+            var value = IsotopeApp.RunOnSta(() =>
             {
                 thread = Environment.CurrentManagedThreadId;
                 state = Thread.CurrentThread.GetApartmentState();
@@ -317,7 +317,7 @@ public sealed class AppStartupTests : IDisposable
             Assert.Equal(callerThread, ranOn); // inline: apartments are a Windows notion
         }
 
-        var ex = OnMtaThread(() => Record.Exception(() => ReactorApp.RunOnSta(() => throw new InvalidOperationException("startup failed"))));
+        var ex = OnMtaThread(() => Record.Exception(() => IsotopeApp.RunOnSta(() => throw new InvalidOperationException("startup failed"))));
         Assert.Equal("startup failed", Assert.IsType<InvalidOperationException>(ex).Message);
     }
 
@@ -330,7 +330,7 @@ public sealed class AppStartupTests : IDisposable
         var thread = new Thread(() =>
         {
             caller = Environment.CurrentManagedThreadId;
-            try { ReactorApp.RunOnSta(() => { ranOn = Environment.CurrentManagedThreadId; return 0; }); }
+            try { IsotopeApp.RunOnSta(() => { ranOn = Environment.CurrentManagedThreadId; return 0; }); }
             catch (Exception e) { error = e; }
         });
         thread.SetApartmentState(ApartmentState.STA);
@@ -347,11 +347,11 @@ public sealed class AppStartupTests : IDisposable
     {
         var error = new StringWriter();
         bool started = false;
-        ReactorApp.StartForTest = (_, _, _) => { started = true; return ExitCode; };
-        ReactorApp.ErrorOutputForTest = error;
+        IsotopeApp.StartForTest = (_, _, _) => { started = true; return ExitCode; };
+        IsotopeApp.ErrorOutputForTest = error;
         try
         {
-            var code = ReactorApp.Run(AppBuilder.Configure<Application>(), "Counter", Examples.Counter, ["--isotope-devtools"]);
+            var code = IsotopeApp.Run(AppBuilder.Configure<Application>(), "Counter", Examples.Counter, ["--isotope-devtools"]);
             Assert.Equal(2, code);
             Assert.False(started);
             Assert.Contains("Isotope.UI.Devtools", error.ToString());
@@ -359,7 +359,7 @@ public sealed class AppStartupTests : IDisposable
         }
         finally
         {
-            ReactorApp.ErrorOutputForTest = null;
+            IsotopeApp.ErrorOutputForTest = null;
         }
     }
 
@@ -367,16 +367,16 @@ public sealed class AppStartupTests : IDisposable
     public void The_devtools_flag_with_UseDevtools_starts_the_app()
     {
         bool started = false;
-        ReactorApp.StartForTest = (_, _, _) => { started = true; return ExitCode; };
-        ReactorApp.DevtoolsEnabled = true; // what the devtools package's UseDevtools() sets
+        IsotopeApp.StartForTest = (_, _, _) => { started = true; return ExitCode; };
+        IsotopeApp.DevtoolsEnabled = true; // what the devtools package's UseDevtools() sets
         try
         {
-            Assert.Equal(ExitCode, ReactorApp.Run(AppBuilder.Configure<Application>(), "Counter", Examples.Counter, ["--isotope-devtools"]));
+            Assert.Equal(ExitCode, IsotopeApp.Run(AppBuilder.Configure<Application>(), "Counter", Examples.Counter, ["--isotope-devtools"]));
             Assert.True(started);
         }
         finally
         {
-            ReactorApp.DevtoolsEnabled = false;
+            IsotopeApp.DevtoolsEnabled = false;
         }
     }
 
@@ -387,7 +387,7 @@ public sealed class AppStartupTests : IDisposable
         {
             _ = Dispatcher.CurrentDispatcher; // the app touched Avalonia on this thread before Run
             int thread = 0;
-            ReactorApp.RunOnSta(() => { thread = Environment.CurrentManagedThreadId; return 0; });
+            IsotopeApp.RunOnSta(() => { thread = Environment.CurrentManagedThreadId; return 0; });
             return (Environment.CurrentManagedThreadId, thread);
         });
         Assert.Equal(caller, ranOn);

@@ -43,7 +43,7 @@ internal sealed record ApiEntry(ApiKind Kind, string Name, string Owner, string 
 /// </summary>
 internal sealed class ApiCatalog
 {
-    static readonly Lazy<ApiCatalog> Shared = new(() => new ApiCatalog([typeof(Factories).Assembly, typeof(ReactorAppDesktop).Assembly]));
+    static readonly Lazy<ApiCatalog> Shared = new(() => new ApiCatalog([typeof(Factories).Assembly, typeof(IsotopeAppDesktop).Assembly]));
 
     /// <summary>The catalog of <c>Isotope.UI.Avalonia</c> and <c>Isotope.UI.Avalonia.Desktop</c>.</summary>
     public static ApiCatalog Default => Shared.Value;
@@ -99,7 +99,7 @@ internal sealed class ApiCatalog
         var record = Signatures.IsRecord(type);
         const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-        // C# 14 extension blocks: for a static member (ReactorApp.Run), the compiler's grouping type holds it as declared
+        // C# 14 extension blocks: for a static member (IsotopeApp.Run), the compiler's grouping type holds it as declared
         // (signature and doc) and the static class its implementation under the same name, which is left out. An instance
         // member's implementation is a classic extension method (this T el), listed as such.
         var extensionMembers = ExtensionBlocks(type, xml, signatures, ns).ToList();
@@ -146,7 +146,7 @@ internal sealed class ApiCatalog
     static bool IsElement(Type t) =>
         t.IsGenericParameter ? t.GetGenericParameterConstraints().Any(IsElement) : typeof(Element).IsAssignableFrom(t);
 
-    // The members of the C# 14 extension blocks of a static class, under the type they extend (ReactorApp.Run).
+    // The members of the C# 14 extension blocks of a static class, under the type they extend (IsotopeApp.Run).
     static IEnumerable<ApiEntry> ExtensionBlocks(Type type, XmlDocs xml, Signatures signatures, string ns)
     {
         if (!(type.IsAbstract && type.IsSealed)) yield break;
@@ -205,7 +205,7 @@ internal sealed class ApiCatalog
 
     /// <summary>
     /// The entries a name refers to: every overload of a factory, modifier or hook (<c>Button</c>, <c>UseState</c>), a type
-    /// (<c>ButtonElement</c>), or a type's member (<c>ButtonElement.OnClick</c>, <c>ReactorApp.Run</c>). Namespaces,
+    /// (<c>ButtonElement</c>), or a type's member (<c>ButtonElement.OnClick</c>, <c>IsotopeApp.Run</c>). Namespaces,
     /// <c>()</c> and generic arguments are ignored. Exact case first, then any case.
     /// </summary>
     public IReadOnlyList<ApiEntry> Find(string name)
