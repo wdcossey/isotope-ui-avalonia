@@ -71,9 +71,10 @@ must hold on any machine; machine-specific notes go in a git-ignored `CLAUDE.loc
   (`gen-*` rules; our helpers in `WrapperGenerator.Avalonia.cs`); the descriptor runtime is tier 2 (13 member drops);
   element records are hand-written for now. Records, factory parameters and modifiers use **Avalonia's member names**
   (#27 answer 1, 2026-11-24; #31): a property or event of the control, `On{Event}` or `On{Property}Changed`.
-  `tools/naming/renames.json` maps Reactor's names, and the migration tool (#33) reads it. Types that named Reactor take
-  Isotope's prefix (`IsotopeApp`, `IsotopeHostControl`…; #161, 2026-11-30), and so does any Reactor-named public name
-  brought in later (a type, an MSBuild property, a define or a diagnostic ID); internal names may keep upstream's.
+  `tools/naming/renames.json` maps Reactor's names, and the migration tool (#33) reads it. Public names that name Reactor
+  take Isotope's prefix (`IsotopeApp`, `IsotopeHostControl`…; #161, 2026-11-30): types, attributes, MSBuild
+  properties, defines and diagnostic IDs a user can see, including any brought in later. #167 renames the ones #161
+  missed (`IReactorKeyed`, the wrapper attributes, `REACTORGEN0nn`).
   Factory names follow Avalonia's where they differ from Reactor's (#46; see below), and members on the seam keep
   upstream's names.
 - **Controls behave as upstream's:** a controlled value equal to the last render's isn't re-applied; `ISOTOPEGEN001`
