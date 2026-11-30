@@ -174,7 +174,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   the board, LEDs and menu render; a left click reveals with flood fill; a right click flags and the mine counter
   follows; the timer ticks in the LED and the window title; a lost game shows the mines, the wrong flag and the dead
   face; the High Scores overlay dims the board; Expert scales its 16×30 board into the window. The emoji glyphs
-  (mine, flag) drew as empty boxes: the headless run had no emoji font.
+  (mine, flag) drew as empty boxes: the headless run had no emoji font. With Noto Color Emoji installed they draw in
+  colour (Skia renders its COLRv1 glyphs; checked with a game played to the end), and the devtools guide now says so.
+  Isotope ships no font (the decision on icons and fonts stands).
 - **What it found** (filed):
   - #172 (P1): Isotope has none of upstream's 33 input-event modifiers; upstream's samples call them 63 times in 9
     folders. A fast second right-click doesn't raise Avalonia's `RightTapped` (measured through the devtools: lost
