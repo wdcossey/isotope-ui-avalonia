@@ -145,6 +145,39 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Element refs and mount callbacks (issue #157, 2026-11-30)
+
+- **What landed:** Reactor's `ElementRef`, `ElementRef<T>` (`T : Control`), `TypedElementRef` and `FocusManager`
+  (`Isotope.UI.Input`), the modifiers `.Ref`, `.OnMount`, `.OnMountAdd`, `.OnUnmount` and `.OnUnmountAdd`, and upstream's
+  `UseElementRef<T>()` and `UseElementFocus()` (vendored, with three `FocusState` transform rules), all with Reactor's
+  names (`kept` in `tools/naming/renames.json`). WinUI's `FocusState` is Avalonia's `NavigationMethod`: `Programmatic`
+  is `Unspecified`, `Keyboard` is `Tab` (which shows `:focus-visible`), `Pointer` is `Pointer`. Upstream's internal
+  `OnUpdateAction` is left out.
+- **Order, as upstream's reconciler:** a control's `.OnMount` runs after its children's and after the effects of the
+  component that rendered it, and before the control is put in its parent (no window, no focus, no size yet). On unmount
+  its ref is cleared and its `.OnUnmount` runs before its component's cleanups and before its children. A replacement
+  takes the ref before the old control unmounts; a keyed move keeps the control and runs neither callback. So a
+  component's first-render effect sees its children's refs still null: `UseElementFocus` is the way to focus on
+  appearance.
+- **Equality:** `OnMountAction` takes no part (a new closure each render still skips); `Ref` and `OnUnmountAction`
+  compare by reference, as upstream's.
+- **Deliberate differences from upstream:** the ref is written before `.OnMount` runs, so the callback can read it (a
+  throwing `.OnMount` leaves it empty); `.OnMount` runs only on a real mount, where upstream also runs it when a later
+  render first adds modifiers; on a ref swap the old ref is cleared only while it still holds this control;
+  `FocusAsync` completes synchronously, as Avalonia focuses synchronously.
+- **Name clash:** `Isotope.UI.Input.FocusManager` and `Avalonia.Input.FocusManager` give CS0104 in a file that imports
+  both namespaces, migrated code that imported `Microsoft.UI.Xaml.Input` included. Kept as Reactor's name; documented.
+- **Not added:** the untyped `UseElementRef()` the issue lists, which upstream doesn't have; `UseElementRef<Control>()`
+  covers it.
+- **Also:** `Reconciler.CallSiteChangedOnSkip` compares with `!=` instead of the boxing `!Equals` (#156), with no
+  behaviour change.
+- **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`, upstream
+  93ecabb7): ISOMIG013 left 277 → 253 and compile errors after the fixes 2,762 → 2,754 against main `87f44ee`; with #158
+  merged in, compile errors 2,750 and diagnostics left 840, which match the baseline. Files that build unchanged at 120.
+- **Tests:** library 1,571 → 1,613 on each framework (30 ref tests, upstream's 10 `TypedElementRefTests`, 2 guide
+  examples); migration, MCP and devtools unchanged. The sample's Basics page has a Refs row whose two checklist lines
+  need a real-window run.
+
 ## The migration rewrites SymbolIcon and glyph-string icons (issue #158, 2026-11-30)
 
 - **What landed:** ISOMIG017 now also rewrites Reactor's `SymbolIcon("Add")` (a known name, as in #150),
