@@ -34,11 +34,12 @@ public sealed class SourceTests : IDisposable
 
     private static int Line([CallerLineNumber] int line = 0) => line;
 
-    // Panel's lines: the stack on the first, the total on the second, the row and its two buttons on the third.
+    // Panel's lines: the stack on the first, the total on the second, the row and its two buttons on the third. The row's
+    // padding puts a border (PanelChrome) around its stack panel, and both carry the row's element.
     private static readonly int PanelLine = Line() + 1;
     private static Element Panel(RenderContext ctx) => VStack(
         TextBlock("total").AutomationId("total"),
-        HStack(Button("Save").AutomationId("save"), Button("Cancel").AutomationId("cancel")));
+        HStack(Button("Save").AutomationId("save"), Button("Cancel").AutomationId("cancel")).Padding(2));
 
     private static string FileName(JsonNode? source) => Path.GetFileName(((string)source!["file"]!).Replace('\\', '/'));
 
@@ -90,10 +91,13 @@ public sealed class SourceTests : IDisposable
     {
         using var h = Open(Panel);
 
-        // The row and its two buttons.
+        // The row and its two buttons: the row once, as its outermost control (the chrome, not the stack panel inside it).
+        var nodes = await h.Nodes();
+        Assert.Equal(PanelLine + 2, (int)Node(nodes, "r:main/Panel/PanelChrome[0]")["source"]!["line"]!);
+        Assert.Equal(PanelLine + 2, (int)Node(nodes, "r:main/Panel/StackPanel[1]")["source"]!["line"]!);
         var ambiguous = Error(await h.Tools.Tree($"{{file:'SourceTests.cs',line:{PanelLine + 2}}}"), "ambiguous-selector");
         Assert.Equal(3, (int)ambiguous["count"]!);
-        Assert.Equal(["r:main/Panel/StackPanel[1]", "r:main/Panel/#save", "r:main/Panel/#cancel"],
+        Assert.Equal(["r:main/Panel/PanelChrome[0]", "r:main/Panel/#save", "r:main/Panel/#cancel"],
             ambiguous["candidates"]!.AsArray().Select(c => (string?)c));
         Error(await h.Tools.Tree($"{{file:'SourceTests.cs',line:{PanelLine - 1}}}"), "unknown-selector");
         Error(await h.Tools.Tree($"{{file:'Other.cs',line:{PanelLine + 1}}}"), "unknown-selector");

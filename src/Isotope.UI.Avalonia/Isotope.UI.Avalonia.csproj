@@ -61,7 +61,7 @@
     <!-- The source map's build switch (#155): buildTransitive/Isotope.UI.Avalonia.targets adds the source-map generator
          to a consumer's Debug build (the IsotopeSourceMap property). buildTransitive/ reaches an app that references this
          package directly or through another. -->
-    <None Update="buildTransitive/Isotope.UI.Avalonia.targets" Pack="true" PackagePath="buildTransitive/" />
+    <None Include="buildTransitive/Isotope.UI.Avalonia.targets" Pack="true" PackagePath="buildTransitive/" Visible="false" />
   </ItemGroup>
   <!-- The generator ships in this package (analyzers/dotnet/cs), as upstream's does, so a consumer's own
        [GenerateIsotopeDescriptor] records get their descriptors too; and the source-map generator under
