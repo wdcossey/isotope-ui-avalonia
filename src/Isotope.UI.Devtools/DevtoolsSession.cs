@@ -68,8 +68,11 @@ internal sealed class DevtoolsSession(Func<IReadOnlyList<TopLevel>> windows, Fun
     public async Task SettleAsync(CancellationToken ct = default)
     {
         var clock = Stopwatch.StartNew();
-        while (true)
+        for (int pass = 0; ; pass++)
         {
+            // An app that keeps changing (a timer, an effect that sets state each render) gets a frame's pause between
+            // checks after the first few, rather than a busy loop on its UI thread.
+            if (pass >= 3) await Task.Delay(16, ct);
             await YieldToUi(ct);
             var idle = await OnUi(() =>
             {

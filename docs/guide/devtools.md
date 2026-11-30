@@ -158,9 +158,9 @@ takes it over.
 
 ## Not there yet
 
-- **A real window** (`--window`): the same server over the app's own window. Input and capture would need a second
-  path besides the headless one.
-- **Source file and line** on tree nodes: each node names its component today. File and line need elements stamped
+- **A real window** (`--window`, #154): the same server over the app's own window. Input and capture would need a
+  second path besides the headless one.
+- **Source file and line** on tree nodes (#155): each node names its component today. File and line need elements stamped
   with their call site.
 - **Upstream's other tools:** `fire` (calling a handler directly), `reload` (the client restarts the server instead),
   and the property, style and resource tools.

@@ -66,11 +66,18 @@ public static class DevtoolsAppBuilderExtensions
             {
                 // A platform call after this one (UsePlatformDetect) would have put a real window back: say so, before
                 // anything opens, rather than run a real window under an MCP client.
-                if (b.WindowingSubsystemName != HeadlessName)
-                    throw new InvalidOperationException($"{Flag}: the app's builder uses the {b.WindowingSubsystemName} platform, not the " +
-                        "headless one: call UseDevtools() after the builder's platform calls (UsePlatformDetect…).");
+                CheckPlatform(b);
                 DevtoolsServer.Start(stdin, stdout);
             });
+    }
+
+    // A platform call after UseDevtools() (UsePlatformDetect) puts a real window back: say so before anything opens, rather
+    // than run a real window under an MCP client.
+    internal static void CheckPlatform(AppBuilder builder)
+    {
+        if (builder.WindowingSubsystemName != HeadlessName)
+            throw new InvalidOperationException($"{Flag}: the app's builder uses the {builder.WindowingSubsystemName} platform, not the " +
+                "headless one: call UseDevtools() after the builder's platform calls (UsePlatformDetect…).");
     }
 
     // The package reads the library's internals (the reconciler's component nodes, hook tables): one version of both.
@@ -131,7 +138,8 @@ internal static class DevtoolsServer
             }
             finally
             {
-                await server.DisposeAsync();
+                try { await server.DisposeAsync(); }
+                catch (Exception e) { Console.Error.WriteLine("isotope-devtools: closing the MCP server failed: " + e); }
                 Dispatcher.UIThread.Post(() =>
                 {
                     if (Application.Current?.ApplicationLifetime is IControlledApplicationLifetime lifetime) lifetime.Shutdown(exitCode);

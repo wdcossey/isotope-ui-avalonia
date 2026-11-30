@@ -1,4 +1,6 @@
 using System.Text.Json.Nodes;
+using Avalonia;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Isotope.UI.Core;
 using Isotope.UI.Devtools.TestApp;
@@ -262,6 +264,23 @@ public sealed class LookTests
     private enum Size { Small, Medium }
 
     private sealed record Todo(string Title, bool Done);
+
+    [Fact]
+    public void UseDevtools_refuses_a_real_platform_put_back_after_it_and_matches_the_librarys_version()
+    {
+        // Without the flag, the builder is left as it was.
+        var plain = AppBuilder.Configure<Application>().UsePlatformDetect();
+        var name = plain.WindowingSubsystemName;
+        Assert.Same(plain, DevtoolsAppBuilderExtensions.UseDevtools(plain, []));
+        Assert.Equal(name, plain.WindowingSubsystemName);
+        // UsePlatformDetect after UseDevtools puts a real window back: refused at set-up, before anything opens.
+        var headless = AppBuilder.Configure<Application>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+        DevtoolsAppBuilderExtensions.CheckPlatform(headless);
+        var error = Assert.Throws<InvalidOperationException>(() => { DevtoolsAppBuilderExtensions.CheckPlatform(headless.UsePlatformDetect()); });
+        Assert.Contains("after the builder's platform calls", error.Message);
+        // The package and the library ship together, at one version.
+        DevtoolsAppBuilderExtensions.CheckVersions();
+    }
 
     [Fact]
     public async Task Version_names_the_build_and_the_versions()

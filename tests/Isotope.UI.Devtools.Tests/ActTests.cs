@@ -80,6 +80,9 @@ public sealed class ActTests
         Ok(await h.Tools.Focus("#agree"));
         Ok(await h.Tools.Key("Back", selector: "#name"));
         Assert.Equal("Hello, Ad", Text(await h.Nodes(), "r:main/Root/Form/#greeting"));
+        // A letter types its character too, as a keyboard's does.
+        Ok(await h.Tools.Key("x"));
+        Assert.Equal("Hello, Adx", Text(await h.Nodes(), "r:main/Root/Form/#greeting"));
         Error(await h.Tools.Key("NoSuchKey"), "unknown-key");
         Error(await h.Tools.Key("A", ["Hyper"]), "unknown-key");
     }

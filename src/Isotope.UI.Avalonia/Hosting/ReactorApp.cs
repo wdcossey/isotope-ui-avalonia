@@ -177,7 +177,8 @@ public static class ReactorApp
         {
             var error = ErrorOutputForTest ?? Console.Error;
             error.WriteLine($"{DevtoolsFlag}: this app has no devtools. Reference the package Isotope.UI.Devtools and call " +
-                "UseDevtools() on the app's AppBuilder before ReactorApp.Run (docs/guide/devtools.md).");
+                "UseDevtools() on the app's AppBuilder before ReactorApp.Run; it reads the flag from the process's command line " +
+                "(docs/guide/devtools.md).");
             return DevtoolsMissingExitCode;
         }
         return StartOnSta(builder, args, openMainWindow);

@@ -286,13 +286,14 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
                 return (boxNode.Id, textBox);
             }, ct);
             await session.SettleAsync(ct);
-            var after = await session.OnUi(() => box.Text, ct);
+            var after = await session.OnUi(() => (Live(id) as TextBox ?? box).Text, ct);
             return new JsonObject { ["ok"] = true, ["via"] = "keyboard", ["id"] = id, ["text"] = after };
         }, cancellationToken);
 
     [McpServerTool(Name = "key", Title = "Press a key", Destructive = false, OpenWorld = false)]
     [Description("Presses and releases a key, with modifiers, through the keyboard: to the focused control, or to 'selector' after focusing it. " +
-        "Keys are Avalonia's Key names (Enter, Tab, Escape, Down, PageDown, F2, A, D1) or one letter or digit. { ok, key, modifiers, focused } " +
+        "Keys are Avalonia's Key names (Enter, Tab, Escape, Down, PageDown, F2, A, D1) or one letter or digit; a letter, digit or space with " +
+        "no modifier also types its character. { ok, key, modifiers, focused } " +
         "with the id of the control focused after.")]
     public Task<CallToolResult> Key(
         [Description("The key: Enter, Tab, Escape, Space, Back, Delete, Up, Down, Left, Right, Home, End, PageUp, PageDown, F1…F12, a letter or a digit.")] string key,
@@ -319,6 +320,10 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
                     (top, id) = (walk.Window, walk.WindowId);
                 }
                 Input.Key(top, k, mods, mods == RawInputModifiers.None ? symbol : null);
+                // A letter, digit or space with no modifier also types its character, as a keyboard does (a text box
+                // takes text from text input, not from the key press).
+                if (mods == RawInputModifiers.None && symbol is { Length: 1 } typed && (char.IsAsciiLetterOrDigit(typed[0]) || typed == " "))
+                    top.KeyTextInput(typed);
                 return id;
             }, ct);
             await session.SettleAsync(ct);
@@ -432,7 +437,8 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
                 return (toggle, toggleNode.Id);
             }, ct);
             await session.SettleAsync(ct);
-            var state = await session.OnUi(() => toggle.IsChecked switch { true => "on", false => "off", null => "indeterminate" }, ct);
+            // The control on screen now: a render may have replaced the one clicked.
+            var state = await session.OnUi(() => (Live(id) as ToggleButton ?? toggle).IsChecked switch { true => "on", false => "off", null => "indeterminate" }, ct);
             return new JsonObject { ["ok"] = true, ["via"] = "pointer", ["id"] = id, ["state"] = state };
         }, cancellationToken);
 
@@ -476,7 +482,7 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
                 }
             }, ct);
             await session.SettleAsync(ct);
-            var selected = await session.OnUi(() => container is ISelectable s ? s.IsSelected : (bool?)null, ct);
+            var selected = await session.OnUi(() => (Live(id) ?? container) is ISelectable s ? s.IsSelected : (bool?)null, ct);
             return new JsonObject { ["ok"] = true, ["via"] = "pointer", ["id"] = id, ["selected"] = selected };
         }, cancellationToken);
 
@@ -562,6 +568,13 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
                 yield return McpServerTool.Create(method, this);
     }
 
+    // The control that holds a node id now, after an action and a render, or null when it is gone.
+    private Visual? Live(string id)
+    {
+        try { return session.Resolve(id, null).Node.Visual; }
+        catch (DevtoolsException) { return null; }
+    }
+
     private static (TreeWalk, WalkedNode) Root(TreeWalk walk) =>
         walk.Nodes.Count > 0 ? (walk, walk.Nodes[0]) : throw DevtoolsException.NotReady("The window has no content.");
 
@@ -626,7 +639,9 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
 
     private string? FocusedId(string windowId)
     {
-        var w = session.ResolveWindow(windowId);
+        var open = session.Windows().FirstOrDefault(x => x.Id == windowId);
+        if (open.Window is null) return null; // the key closed its window
+        var w = open;
         var focused = w.Window.FocusManager?.GetFocusedElement() as Visual;
         return focused is null ? null : session.Walk(w).NodeOf(focused)?.Id;
     }
