@@ -145,6 +145,27 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## The migration rewrites SymbolIcon and glyph-string icons (issue #158, 2026-11-30)
+
+- **What landed:** ISOMIG017 now also rewrites Reactor's `SymbolIcon("Add")` (a known name, as in #150),
+  `SymbolIcon(Symbol.Add)` and `SymbolIcon("\uE710")`, and a command bar item's icon string that is a glyph already, to
+  `FontIcon("\uXXXX")`, as upstream's `ResolveIconString` draws any non-symbol string as a glyph in the same fonts. No
+  new rule: the change is the same as #150's.
+- **Where SymbolIcon is rewritten:** only where the semantic model says the code gives it as Isotope's `IconData` (an
+  assigned member, field or local; an argument every overload takes as `IconData`; a typed declaration; a method, local
+  function, get accessor or indexer return). Elsewhere it could be Reactor's `SymbolIconData` and stays ISOMIG011.
+  Reactor's types bind only after the namespace fix, so this rewrite comes one run later.
+- **Glyphs** are private-use code points (U+E000 to U+F8FF, planes 15 and 16), and the fix and the message always write
+  them as escapes.
+- **Left as hand fixes:** `SymbolIcon(cond ? "Stop" : "Play")` (the one left in the samples), and a `SymbolIcon` held in
+  a `var` local, a lambda, a collection or a conditional. `Icon("Home")` and `Icon(Symbol.Home)` (#91's ISOMIG010 and
+  ISOMIG005) are out of scope.
+- **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`, upstream
+  93ecabb7; before is main `87f44ee`, which matched the baseline): compile errors 2,762 → 2,758, migration diagnostics
+  left 868 → 864, ISOMIG011 121 → 117, files that build unchanged at 120, no file broken by the migration. Four command
+  icons are rewritten (`Icon = SymbolIcon("X")` in the demo-script tool and the chat sample).
+- **Tests:** migration 82 → 91; library (1,571) and MCP (68) unchanged.
+
 ## Call sites for the devtools' tree: how to stamp them, and what it costs (issue #155, research, 2026-11-30)
 
 - **Recommendation: upstream's source-map generator, vendored as it is, behind upstream's two gates.** It compiled
@@ -296,6 +317,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Not covered:** `Symbol.X` and `SymbolIcon(...)`. Reactor's item `Icon` is a string, so a `Symbol` can't be given to
   it, and Reactor's `SymbolIcon("X")` is IconData, which goes to `IconElement` or `Command.Icon`. Neither appears in a
   command bar in upstream's samples. `SymbolIcon` is still #91's ISOMIG011, and menu items' icons are still dropped.
+  (#158 has since covered `SymbolIcon(...)` and glyph strings.)
 - **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`, upstream
   93ecabb7; before is main `af44ad8`, measured from a fresh clone, and it matched the baseline):
 
