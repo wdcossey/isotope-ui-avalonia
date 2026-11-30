@@ -692,8 +692,8 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
 
         /// <summary>
         /// A WinUI symbol name for a member that took one (Reactor's <c>AppBarButtonData.Icon</c>), where Isotope's takes
-        /// IconData (#150): a string literal naming a symbol of the table, matched without regard to case as upstream's
-        /// <c>Enum.TryParse(..., ignoreCase: true)</c> does, becomes <c>FontIcon("\uE710")</c>, the glyph WinUI's SymbolIcon
+        /// IconData (#150): a string literal naming a symbol of the table, matched as upstream's
+        /// <c>Enum.TryParse(..., ignoreCase: true)</c> reads it (without regard to case or white space around it), becomes <c>FontIcon("\uE710")</c>, the glyph WinUI's SymbolIcon
         /// draws, in WinUI's own icon fonts (the factory's default). Anything else is left to the caller's hand fix: an
         /// unknown name, a variable, an interpolated string, a number (which upstream would also parse).
         /// </summary>
@@ -701,18 +701,19 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         {
             if (!_t.Symbols.Members.Contains(record + "." + member)) return false;
             if (value is not LiteralExpressionSyntax literal || !literal.IsKind(SyntaxKind.StringLiteralExpression)) return false;
-            if (!_t.Symbols.ByName.TryGetValue(literal.Token.ValueText, out var symbol)) return false;
+            if (!_t.Symbols.ByName.TryGetValue(literal.Token.ValueText.Trim(), out var symbol)) return false;
             var replacement = FontIconFactory(ctx.SemanticModel, literal.SpanStart) + "(\"\\u" + symbol.Glyph + "\")";
             Report(ctx, Rules.SymbolIcon, literal.GetLocation(), replace: replacement, args: [literal.ToString(), symbol.Name, replacement]);
             return true;
         }
 
-        /// <summary>How Isotope's FontIcon factory is named at a position: by its name where that finds it (a
-        /// <c>using static Isotope.UI.Factories;</c>), else in full.</summary>
+        /// <summary>How Isotope's FontIcon factory is named at a position: by its name where a call by that name binds to it
+        /// there (a <c>using static Isotope.UI.Factories;</c>), else in full.</summary>
         static string FontIconFactory(SemanticModel model, int position)
         {
-            var found = model.LookupSymbols(position, name: "FontIcon");
-            return found.Length > 0 && found.All(s => s is IMethodSymbol { ContainingType: { Name: "Factories" } factories } && IsIsotope(factories))
+            var call = SyntaxFactory.ParseExpression("FontIcon(\"x\")");
+            var bound = model.GetSpeculativeSymbolInfo(position, call, SpeculativeBindingOption.BindAsExpression).Symbol;
+            return bound is IMethodSymbol { ContainingType: { Name: "Factories" } factories } && IsIsotope(factories)
                 ? "FontIcon"
                 : "global::Isotope.UI.Factories.FontIcon";
         }

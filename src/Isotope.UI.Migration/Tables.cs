@@ -240,7 +240,8 @@ internal sealed class SymbolTable
 {
     /// <summary>The Reactor record members that take a symbol name (<c>AppBarButtonData.Icon</c>).</summary>
     public HashSet<string> Members = new(StringComparer.Ordinal);
-    /// <summary>By name, without regard to case, as upstream's <c>Enum.TryParse(..., ignoreCase: true)</c> reads it.</summary>
+    /// <summary>By name, without regard to case, as upstream's <c>Enum.TryParse(..., ignoreCase: true)</c> reads it (the
+    /// analyzer trims the white space it also ignores).</summary>
     public Dictionary<string, Symbol> ByName = new(StringComparer.OrdinalIgnoreCase);
 
     internal sealed class Symbol
@@ -260,9 +261,12 @@ internal sealed class SymbolTable
         {
             var glyph = RenameTable.Str(e, "glyph") ?? "";
             if (glyph.Length != 4 || !glyph.All(Uri.IsHexDigit)) throw new FormatException("winui-symbols.json: a glyph is four hex digits.");
+            var name = RenameTable.Str(e, "name");
+            if (string.IsNullOrEmpty(name) || !name!.All(char.IsLetterOrDigit)) throw new FormatException("winui-symbols.json: a name is a symbol's name.");
+            if (t.ByName.ContainsKey(name)) throw new FormatException("winui-symbols.json: " + name + " is listed twice (names are matched without regard to case).");
             var symbol = new Symbol
             {
-                Name = RenameTable.Str(e, "name")!,
+                Name = name,
                 Value = e.TryGetValue("value", out var v) && v is double d ? (int)d : throw new FormatException("winui-symbols.json: a value is a number."),
                 Glyph = glyph.ToUpperInvariant(),
             };

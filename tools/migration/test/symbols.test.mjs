@@ -39,6 +39,10 @@ test('the table keeps its other keys and lists one symbol per line', () => {
   const text = writeSymbolTable({ about: 'a', members: ['X.Icon'], symbols: [] }, [{ name: 'Add', value: 57609, glyph: 'E710' }]);
   assert.equal(text, '{\n  "about": "a",\n  "members": [\n    "X.Icon"\n  ],\n  "symbols": [\n    {"name": "Add", "value": 57609, "glyph": "E710"}\n  ]\n}\n');
   assert.deepEqual(JSON.parse(text).symbols, [{ name: 'Add', value: 57609, glyph: 'E710' }]);
+  // With no other key, and with the symbols before another key, it is still the same JSON.
+  assert.equal(writeSymbolTable({ symbols: [] }, []), '{\n  "symbols": []\n}\n');
+  const ordered = writeSymbolTable({ symbols: [], after: 1 }, [{ name: 'Add', value: 57609, glyph: 'E710' }]);
+  assert.deepEqual(Object.keys(JSON.parse(ordered)), ['symbols', 'after']);
 });
 
 test("the repo's table is as its writer writes it", () => {

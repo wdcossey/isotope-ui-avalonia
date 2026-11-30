@@ -26,10 +26,11 @@ export function parseSymbolPage(html) {
   return rows;
 }
 
-/** The table file's text: its other keys as they are, then the symbols, one per line. */
+/** The table file's text: its other keys as they are, in their order, and the symbols one per line in their place. */
 export function writeSymbolTable(existing, rows) {
-  const { symbols: _, ...rest } = existing;
-  const head = JSON.stringify(rest, null, 2).replace(/\n}$/, '');
+  const marker = '\u0000symbols\u0000';
+  const text = JSON.stringify({ ...existing, symbols: marker }, null, 2);
   const lines = rows.map(r => `    {"name": ${JSON.stringify(r.name)}, "value": ${r.value}, "glyph": "${r.glyph}"}`);
-  return `${head},\n  "symbols": [\n${lines.join(',\n')}\n  ]\n}\n`;
+  const list = lines.length === 0 ? '[]' : `[\n${lines.join(',\n')}\n  ]`;
+  return text.replace(JSON.stringify(marker), () => list) + '\n';
 }

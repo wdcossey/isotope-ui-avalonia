@@ -113,8 +113,8 @@ public class CommandBarMigrationTests
         // #150: Reactor's icon: "Add" names a WinUI symbol; Isotope's icon is IconData. A string literal naming a known
         // symbol becomes a FontIcon of the glyph WinUI's SymbolIcon draws on Windows App SDK 1.5 and later (Add is U+E710,
         // though its enum value is 57609, U+E109), in the factory's default font, WinUI's own. Named, positional, in an
-        // initializer and in a record's constructor, on a button and a toggle, in a bar and a flyout, in any case and any
-        // kind of string literal, as upstream's Enum.TryParse(..., ignoreCase: true) reads it.
+        // initializer and in a record's constructor, on a button and a toggle, in a bar and a flyout, in any case, with
+        // white space around it and in any kind of string literal, as upstream's Enum.TryParse(..., ignoreCase: true) reads it.
         const string reactor = """"
             using System;
             using Microsoft.UI.Reactor;
@@ -134,6 +134,7 @@ public class CommandBarMigrationTests
                     new AppBarButtonData("Built", add, "Save"),
                     new AppBarToggleButtonData("Pin", Icon: @"Pin"),
                     AppBarButton("Raw", add, icon: """Setting"""),
+                    AppBarButton("Spaced", add, icon: " Add "),
                 ];
 
                 public static Element Flyout(Action cut) =>
@@ -150,6 +151,7 @@ public class CommandBarMigrationTests
         Assert.Contains("new CommandBarButtonData(\"Built\", add, FontIcon(\"\\uE74E\"))", fixedText);
         Assert.Contains("new CommandBarToggleButtonData(\"Pin\", Icon: FontIcon(\"\\uE718\"))", fixedText);
         Assert.Contains("CommandBarButton(\"Raw\", add, icon: FontIcon(\"\\uE713\"))", fixedText);
+        Assert.Contains("CommandBarButton(\"Spaced\", add, icon: FontIcon(\"\\uE710\"))", fixedText);
         Assert.Contains("CommandBarButton(\"Cut\", cut, icon: FontIcon(\"\\uE8C6\"))", fixedText);
         Assert.Empty(Migrate.Errors(fixedText));
         Assert.Empty(Migrate.Analyze(fixedText));
@@ -205,9 +207,9 @@ public class CommandBarMigrationTests
     [Fact]
     public void Reactor_s_other_icon_strings_are_reported_for_a_hand_fix()
     {
-        // Only a string literal naming a known symbol is rewritten: an unknown name, a name with spaces, a number (which
-        // upstream's Enum.TryParse would read as a value), a glyph, a variable, an interpolated string or a choice of two
-        // stay the member's shape note.
+        // Only a string literal naming a known symbol is rewritten: an unknown name, a number (which
+        // upstream's Enum.TryParse would read as a value), a glyph, a variable, a constant, an interpolated string or a
+        // choice of two stay the member's shape note.
         const string reactor = """
             using System;
             using Microsoft.UI.Reactor;
@@ -216,10 +218,12 @@ public class CommandBarMigrationTests
 
             static class C
             {
+                const string Plus = "Add";
+
                 public static AppBarItemBase[] Items(Action add, string name, bool on) =>
                 [
                     AppBarButton("Unknown", add, icon: "NotASymbol"),
-                    AppBarButton("Spaced", add, icon: " Add "),
+                    AppBarButton("Constant", add, icon: Plus),
                     AppBarButton("Number", add, icon: "57609"),
                     AppBarButton("Glyph", add, icon: "\uE710"),
                     AppBarButton("Variable", add, icon: name),
@@ -238,6 +242,28 @@ public class CommandBarMigrationTests
             "PathIcon(...) for the app's own shape, or on Windows FontIcon(glyph, \"Segoe Fluent Icons\") with the symbol's code " +
             "point (\"WinUI symbols\" in docs/guide/writing-components.md) (#147).";
         Assert.Equal(Enumerable.Repeat("ISOMIG007: 'AppBarButtonData.Icon' changed shape in Isotope: " + Note, 7), left);
+    }
+
+    [Fact]
+    public void Only_the_members_the_symbol_table_names_take_a_symbol_name()
+    {
+        // The table's members say which retyped members took a symbol name: with none, icon: "Add" is the member's hand fix.
+        const string source = """
+            using System;
+            using Isotope.UI;
+            using Isotope.UI.Core;
+            using static Isotope.UI.Factories;
+
+            static class C
+            {
+                public static CommandBarButtonData Add(Action add) => CommandBarButton("Add", add, icon: "Add");
+            }
+            """;
+        var symbols = SymbolTable.Parse(MigrationTables.Resource("winui-symbols.json"));
+        symbols.Members.Clear();
+        var tables = new MigrationTables(MigrationTables.Default.Renames, MigrationTables.Default.WinUI, MigrationTables.Default.Controls, symbols);
+        Assert.Equal(["ISOMIG007"], Migrate.Analyze(source, tables).Select(d => d.Id));
+        Assert.Equal(["ISOMIG017"], Migrate.Analyze(source).Select(d => d.Id));
     }
 
     [Fact]
