@@ -158,7 +158,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   or unwrapping a target keeps its control; the flyout is taken off (closed, its icons unmounted) when the wrapper goes or
   the control is unmounted. Of nested flyouts the outermost is attached, as upstream's. Two flyouts are updated as one
   (`CanUpdate`) even when their targets can't be: the new target is mounted with the last render's flyout, so the one-shot
-  `IsOpen` doesn't open again a flyout the user closed, as upstream's decorator doesn't. A key on the target is the
+  `IsOpen` doesn't open again a flyout the user closed, as upstream's decorator doesn't (nor one that closed with the
+  old target). A key on the target is the
   flyout's, since the child diff matches the flyout by its own key.
 - **Slots, as upstream's:** on an Avalonia `Button` (or `SplitButton`) it is the button's `Flyout`, so a click opens it;
   on any other control it is `FlyoutBase.AttachedFlyout`, opened only by `IsOpen`. Avalonia's `Button` includes
@@ -171,8 +172,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **`CommandBar.OnIsOpenChanged(bool)`**, Isotope's own: raised from Avalonia's `Opened` and `Closed` for the bar's own
   overflow menu, not inside the engine's `IsOpen` write (an echo-suppression scope, as `SplitView`'s
   `OnIsPaneOpenChanged`). With both in state, the app's value follows the user, and `IsOpen = true` opens the menu again
-  after the user closed it. `IsOpen` is still written only when the app's value changes. Nothing is reported once the bar
-  is unmounted: an open menu's popup closes when the bar leaves the tree, and its two-way `IsOpen` writes the bar's.
+  after the user closed it. `IsOpen` is still written only when the app's value changes. Nothing is reported while the bar
+  isn't in the logical tree: an open menu's popup closes when the bar leaves it (a shrinking list takes the bar out of
+  its panel before unmounting it), and its two-way `IsOpen` writes the bar's.
 - **Migration:** `CommandBarFlyout` is off the WinUI-only list; WinUI's `CommandBarFlyout` type is Avalonia's `Flyout`.
 - **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`, upstream
   93ecabb7; before is main `14598af`):
@@ -187,7 +189,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   No file broken by the migration. The gallery's CommandBarFlyout page still doesn't build: its 4 errors are the
   symbol-name icons (`icon: "Cut"`), reported as ISOMIG007 for a hand fix (#150).
 
-- **Tests:** library 1,544 → 1,564 on each framework; migration 74 → 75; MCP 66 → 68.
+- **Tests:** library 1,544 → 1,565 on each framework; migration 74 → 75; MCP 66 → 68.
 - **Not yet checked:** a real window (the Commands checklist's new lines).
 
 ## ContentDialog: Reactor's dialog inside the window (issue #144, 2026-11-30)

@@ -35,7 +35,8 @@ public record CommandBarFlyoutElement(
     /// <summary>
     /// Opens the flyout, as upstream's: a one-shot trigger. The flyout is shown on mount when this is already true (once
     /// the target is loaded), and on the false to true edge of an update. Setting it back to false doesn't close the flyout:
-    /// the user does (a click outside, Escape, or a secondary command).
+    /// the user does (a click outside, Escape, or a secondary command). A target replaced by another kind of control takes
+    /// its open flyout with it, and the new one isn't opened: there is no false to true edge, as upstream's.
     /// </summary>
     public bool IsOpen { get; init; }
 

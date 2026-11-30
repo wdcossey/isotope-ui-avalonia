@@ -257,11 +257,12 @@ public sealed partial class Reconciler
 
     internal bool CanUpdate(Element oldEl, Element newEl)
     {
-        // #149: a command bar flyout is updated as itself, as upstream's decorator is: when its target can't be updated,
-        // UpdateChildTracked mounts the new target, with the last render's flyout for the one-shot IsOpen.
-        if (oldEl is CommandBarFlyoutElement && newEl is CommandBarFlyoutElement && oldEl.Key == newEl.Key) return true;
         oldEl = Unwrap(oldEl, out var oldModifiers);
         newEl = Unwrap(newEl, out var newModifiers);
+        // #149: a command bar flyout is updated as itself, as upstream's decorator is: when its target can't be updated,
+        // UpdateChildTracked mounts the new target, with the last render's flyout for the one-shot IsOpen.
+        if (oldModifiers?.CommandBarFlyout is not null && newModifiers?.CommandBarFlyout is not null && oldEl.Key == newEl.Key)
+            return true;
         return CanUpdateUnwrapped(oldEl, oldModifiers, newEl, newModifiers);
     }
 
