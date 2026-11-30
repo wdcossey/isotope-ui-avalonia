@@ -145,6 +145,52 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## ContentDialog: Reactor's dialog inside the window (issue #144, 2026-11-30)
+
+- **What landed (the developer's design, 2026-11-29):** `ContentDialog(title, content, primaryButtonText)` and
+  `ContentDialogElement` with all of Reactor's members, and Isotope's own `ContentDialogButton` and `ContentDialogResult`
+  (WinUI's members). It is drawn on Avalonia's overlay layer: a dimmed panel that takes the pointer over the whole
+  window, and a card in WinUI's sizes and tokens (`SolidBackgroundFillColorBase`, `SurfaceStrokeColorDefault`,
+  `LayerFillColorAlt`, `CardStrokeColorDefault`, `TextFillColorPrimary`, `SmokeFillColorDefault`). The card follows the
+  placeholder's theme variant and flow direction, and high contrast resolves through the placeholder's host.
+- **Lifecycle:** as upstream's, the element mounts a hidden placeholder, and the body is a subtree owned off to the side.
+  It is mounted in the render that opens the dialog, reconciled in place while open, and unmounted when the dialog
+  closes or its owner goes. `IsOpen` follows upstream: a rising edge opens; a falling edge closes and reports `None`
+  after the render; a dialog a button closed stays closed until the next rising edge; a teardown doesn't raise
+  `OnClosed`.
+- **Input:** Esc gives `None`, Enter presses the default button, focus moves in and back, and Tab cycles in the card.
+  - Avalonia runs key bindings from the focused control up before `KeyDown`, so the window's bindings and hotkeys are
+    copied onto the dialog as do-nothing bindings, once, when it opens. A bare Esc or Enter does the dialog's Esc or
+    Enter instead.
+  - A focus trap brings focus back if it lands on the page, and closes a menu that Alt opened.
+  - Two dialogs stack in the order they opened (WinUI allows one per window).
+- **Choices made in the build, open to change:** the default button takes Fluent's `accent` class, as `.AccentButton()`
+  does (WinUI's own accent brushes only with `ReactorApp.AccentButtonLook = Brushes`). Initial focus goes to the first
+  focusable control in the body, else the default button, else the first button. Fonts and resources from around the
+  element aren't inherited by the card (the guide says so). There is no `.Set(...)`: no Avalonia dialog control exists
+  for it to act on.
+- **Found on the way:** the error-recovery rollback's parent walk looped forever in Avalonia 12 (Window → TopLevelHost →
+  Window) for a control attached in the window but not under the ancestor. It now stops at the window, and the walk
+  goes from a dialog's overlay to its placeholder.
+- **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1
+  --write-baseline`, upstream 93ecabb7; before is main `47ec2a7`):
+
+  | | main | #144 |
+  |---|---|---|
+  | Files that build | 115 | 118 |
+  | Compile errors | 2,828 | 2,803 |
+  | Migration diagnostics left | 931 | 903 |
+  | ISOMIG005 (WinUI types with no counterpart) | 121 | 108 |
+  | ISOMIG011 (WinUI-only controls) | 166 | 151 |
+
+  No file broken by the migration.
+- **Tests:** library 1,475 → 1,525 on each framework; migration 70 → 71; MCP 60 → 62. 36 deliberate breaks each turned
+  tests red. Review: pass 1 (high, 157.6k tokens) 7 findings and pass 2 (medium, 133.2k tokens) 6 findings, all fixed
+  except two, waived in part: with no overlay layer the dialog retries on the next attach but stays open in the app's
+  state; and a key the window binds (Ctrl+C, or Enter in a multi-line text box) does nothing in the dialog's text
+  boxes, as the window's binding pre-empts a text box on the page too.
+- **Not yet checked:** how it looks in a real window (the sample app's Dialogs checklist).
+
 ## The migration rewrites Reactor's ProgressRing (issue #142, 2026-11-29)
 
 - **What landed (the developer's choice from #13's report: a mapping, not a control):** Avalonia's core has no ring,

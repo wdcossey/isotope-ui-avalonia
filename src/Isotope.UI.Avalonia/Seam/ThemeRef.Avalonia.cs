@@ -84,11 +84,20 @@ public readonly partial record struct ThemeRef
     /// <summary>Where <paramref name="element"/>'s colour values come from; null with no application.</summary>
     internal static IColorValuesSource? ColorValuesSource(Visual element)
     {
-        if (element.FindAncestorOfType<ReactorHostControl>(includeSelf: true)?.ColorValuesOverride is { } fake) return fake;
+        if (HostOf(element)?.ColorValuesOverride is { } fake) return fake;
         if (Application.Current is not { } app || !app.CheckAccess() || app.PlatformSettings is not { } settings) return null;
         var cached = s_platformSource;
         if (cached is null || !ReferenceEquals(cached.Settings, settings)) s_platformSource = cached = new PlatformColorValuesSource(settings);
         return cached;
+    }
+
+    // The host that renders element: its ancestor, or a dialog's (#144), which is on the overlay layer, outside the host:
+    // the walk goes on from the dialog's placeholder.
+    private static ReactorHostControl? HostOf(Visual element)
+    {
+        for (Visual? v = element; v is not null; v = v is ContentDialogOverlay dialog ? dialog.Placeholder : v.GetVisualParent())
+            if (v is ReactorHostControl host) return host;
+        return null;
     }
 
     // One wrapper for the application's settings, not one per resolve.
