@@ -413,6 +413,25 @@ public sealed class CommandBarTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Unmounting_a_bar_with_its_overflow_menu_open_reports_nothing()
+    {
+        var reported = new List<bool>();
+        var shown = true;
+        var host = new TestHost(() => VStack(shown
+            ? CommandBar([CommandBarButton("Add")], [CommandBarButton("Help")]) with { IsOpen = true, OnIsOpenChanged = reported.Add }
+            : TextBlock("gone")));
+        var bar = host.All<AvCommandBar>().Single();
+        Show(host);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(bar.IsOpen);
+
+        shown = false;
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(reported);
+    }
+
+    [AvaloniaFact]
     public void With_OnIsOpenChanged_in_state_IsOpen_is_controlled_so_true_opens_it_again_after_the_user_closes_it()
     {
         Action<bool>? setOpen = null;

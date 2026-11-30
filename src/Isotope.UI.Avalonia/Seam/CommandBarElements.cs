@@ -135,6 +135,10 @@ public partial record CommandBarElement(
             {
                 CommandBarItemsSync.Clear(ctx.Reconciler, c.PrimaryCommands);
                 CommandBarItemsSync.Clear(ctx.Reconciler, c.SecondaryCommands);
+                // An open overflow menu closes when the bar leaves the tree (its popup closes on detach, and the popup's
+                // two-way IsOpen writes the bar's): not the user's doing, so nothing is reported from here on. Controls
+                // aren't reused once unmounted, so the scope is never closed.
+                Reconciler.GetOrCreateReactorState(c).EchoSuppressScopeDepth++;
             })
             .HandCodedEvent<V1Protocol.CommandBarEventPayload, EventHandler<RoutedEventArgs>>(
                 subscribe:       static (c, h) => c.Opened += h,

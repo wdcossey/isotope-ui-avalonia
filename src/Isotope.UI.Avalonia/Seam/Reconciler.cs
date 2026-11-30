@@ -257,8 +257,16 @@ public sealed partial class Reconciler
 
     internal bool CanUpdate(Element oldEl, Element newEl)
     {
+        // #149: a command bar flyout is updated as itself, as upstream's decorator is: when its target can't be updated,
+        // UpdateChildTracked mounts the new target, with the last render's flyout for the one-shot IsOpen.
+        if (oldEl is CommandBarFlyoutElement && newEl is CommandBarFlyoutElement && oldEl.Key == newEl.Key) return true;
         oldEl = Unwrap(oldEl, out var oldModifiers);
         newEl = Unwrap(newEl, out var newModifiers);
+        return CanUpdateUnwrapped(oldEl, oldModifiers, newEl, newModifiers);
+    }
+
+    private static bool CanUpdateUnwrapped(Element oldEl, ElementModifiers? oldModifiers, Element newEl, ElementModifiers? newModifiers)
+    {
         if (oldEl.GetType() != newEl.GetType()) return false;
         if (oldEl.Key != newEl.Key) return false;
         // #49: a panel mounted inside a chrome border, or no longer, is a different control in the slot.
@@ -403,6 +411,9 @@ public sealed partial class Reconciler
     /// <summary>Creates the Avalonia control tree for <paramref name="element"/>; null for an empty element.</summary>
     public UIElement? Mount(Element element, Action requestRerender)
     {
+        // #149: the flyout of the control this mount replaces, for this element's own control only.
+        var replacedFlyout = _replacedFlyout;
+        _replacedFlyout = null;
         element = Unwrap(element, out var modifiers);
         // A mount outside any pass (#28): an exception propagated earlier is an ordinary error again.
         if (_boundaryMountRoots is null) _propagating = null;
@@ -438,7 +449,7 @@ public sealed partial class Reconciler
                 {
                     ApplyModifiers(control, null, null, element, modifiers);
                     ApplyRichToolTip(control, null, element, null, modifiers, requestRerender);
-                    ApplyCommandBarFlyout(control, null, modifiers, requestRerender);
+                    ApplyCommandBarFlyout(control, replacedFlyout, modifiers?.CommandBarFlyout, requestRerender);
                     ApplyEnabled(control, element, modifiers);
                 }
                 catch
@@ -478,6 +489,13 @@ public sealed partial class Reconciler
             return Mount(newEl, requestRerender);
         var oldInner = Unwrap(oldEl, out var oldModifiers);
         var newInner = Unwrap(newEl, out var newModifiers);
+        if (!CanUpdateUnwrapped(oldInner, oldModifiers, newInner, newModifiers))
+        {
+            // #149: a command bar flyout whose target can't be updated: the new target is mounted, and its flyout is
+            // written against the last render's, so a flyout whose IsOpen didn't go from false to true isn't shown again.
+            _replacedFlyout = oldModifiers?.CommandBarFlyout;
+            return Mount(newEl, requestRerender);
+        }
         int pushed = PushContext(newInner);
         bool providerChanged = !Element.ContextValuesEqual(oldInner.ContextValues, newInner.ContextValues);
         if (providerChanged) _providerChangeDepth++;
@@ -519,7 +537,7 @@ public sealed partial class Reconciler
                             // The adapter mounted the unwrapped element: give the new control the wrapper's modifiers too.
                             ApplyModifiers(updated, null, null, newInner, newModifiers);
                             ApplyRichToolTip(updated, null, newInner, null, newModifiers, requestRerender);
-                            ApplyCommandBarFlyout(updated, null, newModifiers, requestRerender);
+                            ApplyCommandBarFlyout(updated, oldModifiers?.CommandBarFlyout, newModifiers?.CommandBarFlyout, requestRerender);
                             ApplyEnabled(updated, newInner, newModifiers);
                             // A chrome border records the element as a mounted control does (the handler tagged the panel).
                             if (updated is PanelChrome) GetOrCreateReactorState(updated).Element = newInner;
@@ -530,7 +548,7 @@ public sealed partial class Reconciler
             }
             ApplyModifiers(control, oldInner, oldModifiers, newInner, newModifiers);
             ApplyRichToolTip(control, oldInner, newInner, oldModifiers, newModifiers, requestRerender);
-            ApplyCommandBarFlyout(control, oldModifiers, newModifiers, requestRerender);
+            ApplyCommandBarFlyout(control, oldModifiers?.CommandBarFlyout, newModifiers?.CommandBarFlyout, requestRerender);
             ApplyEnabled(control, newInner, newModifiers);
             GetOrCreateReactorState(control).Element = newInner;
             return null;

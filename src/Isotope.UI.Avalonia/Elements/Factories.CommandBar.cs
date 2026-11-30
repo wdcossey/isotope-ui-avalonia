@@ -35,11 +35,13 @@ public static partial class Factories
     /// the record's <c>IsOpen</c> becomes true.
     /// <c>CommandBarFlyout(Button("Edit"), [CommandBarButton("Cut", cut), CommandBarButton("Copy", copy)], [CommandBarButton("Select all", selectAll)])</c>.
     /// </summary>
+    /// <remarks>A key on <paramref name="target"/> is the flyout's too, so a keyed target in a list moves with its flyout.</remarks>
     /// <exception cref="ArgumentNullException"><paramref name="target"/> is null.</exception>
     public static CommandBarFlyoutElement CommandBarFlyout(Element target, CommandBarItemBase[]? primaryCommands = null,
         CommandBarItemBase[]? secondaryCommands = null)
     {
         ArgumentNullException.ThrowIfNull(target);
-        return new(target, primaryCommands, secondaryCommands);
+        // The target's key is the flyout's: the child diff matches the element in the list, the flyout, by its own key.
+        return new(target, primaryCommands, secondaryCommands) { Key = target.Key };
     }
 }

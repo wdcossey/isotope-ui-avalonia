@@ -102,7 +102,8 @@ internal static class CommandBarFlyoutSync
         {
             if (installed.Flyout.Placement != placement) installed.Flyout.Placement = placement;
         }
-        else installed.Flyout.ClearValue(PopupFlyoutBase.PlacementProperty);
+        // Cleared only when the last render set it, so a placement a setter writes isn't cleared and rewritten every render.
+        else if (oldElement?.Placement is not null) installed.Flyout.ClearValue(PopupFlyoutBase.PlacementProperty);
         var owner = new CommandBarItemsSync.Owner(installed.Bar, reconciler, requestRerender);
         CommandBarItemsSync.Sync(owner, installed.Bar.PrimaryCommands, newElement.PrimaryCommands);
         CommandBarItemsSync.Sync(owner, installed.Bar.SecondaryCommands, newElement.SecondaryCommands);
@@ -184,10 +185,16 @@ internal static class CommandBarFlyoutSync
 
 public sealed partial class Reconciler
 {
-    /// <summary>Writes the command bar flyout the modifiers carry (#149), after the control's other modifiers.</summary>
-    private void ApplyCommandBarFlyout(UIElement control, ElementModifiers? oldM, ElementModifiers? newM, Action requestRerender)
+    // The flyout of the control an update is replacing (UpdateChildTracked), which the mount that replaces it reads first.
+    private CommandBarFlyoutElement? _replacedFlyout;
+
+    /// <summary>
+    /// Writes the command bar flyout the modifiers carry (#149), after the control's other modifiers. <paramref name="old"/>
+    /// is the last render's, also when the control is new because its target couldn't be updated.
+    /// </summary>
+    private void ApplyCommandBarFlyout(UIElement control, CommandBarFlyoutElement? old, CommandBarFlyoutElement? next, Action requestRerender)
     {
-        if (oldM?.CommandBarFlyout is null && newM?.CommandBarFlyout is null) return;
-        CommandBarFlyoutSync.Apply(this, control, oldM?.CommandBarFlyout, newM?.CommandBarFlyout, requestRerender);
+        if (old is null && next is null) return;
+        CommandBarFlyoutSync.Apply(this, control, old, next, requestRerender);
     }
 }

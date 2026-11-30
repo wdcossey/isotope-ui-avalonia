@@ -150,6 +150,29 @@ public sealed class CommandBarFlyoutTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_flyout_the_user_closed_stays_closed_when_its_target_is_replaced()
+    {
+        // As upstream's decorator: a target that can't be updated is mounted afresh, but IsOpen didn't go from false to
+        // true, so the flyout isn't shown again.
+        var editing = false;
+        var host = new TestHost(() => VStack(
+            CommandBarFlyout(editing ? TextBlock("editing") : Button("Edit"), [CommandBarButton("Cut")]) with { IsOpen = true }));
+        Show(host);
+        var button = host.All<AvButton>().Single();
+        var flyout = FlyoutOf(button);
+        Assert.True(flyout.IsOpen);
+        flyout.Hide(); // the user closes it
+
+        editing = true;
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        var text = host.All<TextBlock>().Single(t => t.Text == "editing");
+        var replaced = Assert.IsType<Flyout>(FlyoutBase.GetAttachedFlyout(text));
+        Assert.False(replaced.IsOpen);
+        Assert.Equal("Cut", Assert.IsType<AvCommandBarButton>(BarOf(replaced).PrimaryCommands[0]).Label);
+    }
+
+    [AvaloniaFact]
     public void Its_items_update_in_place_and_a_click_calls_the_current_callback_and_a_primary_command_leaves_it_open()
     {
         var log = new List<string>();
@@ -302,6 +325,18 @@ public sealed class CommandBarFlyoutTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_placement_a_setter_writes_is_not_cleared_and_written_again_on_every_render()
+    {
+        var host = new TestHost(() => CommandBarFlyout(Button("Edit"), [CommandBarButton("Cut")]).Set(f => f.Placement = PlacementMode.Left));
+        var flyout = FlyoutOf(Assert.IsType<AvButton>(host.Root.Child));
+        var changes = 0;
+        flyout.PropertyChanged += (_, e) => { if (e.Property == PopupFlyoutBase.PlacementProperty) changes++; };
+        host.Render();
+        Assert.Equal(PlacementMode.Left, flyout.Placement);
+        Assert.Equal(0, changes);
+    }
+
+    [AvaloniaFact]
     public void Keyed_flyouts_move_with_their_targets()
     {
         var order = new[] { "a", "b" };
@@ -314,6 +349,19 @@ public sealed class CommandBarFlyoutTests : IDisposable
         var moved = host.All<AvButton>();
         Assert.Same(a, moved[1]);
         Assert.Equal("Cut a", Assert.IsType<AvCommandBarButton>(BarOf(FlyoutOf(a)).PrimaryCommands[0]).Label);
+    }
+
+    [AvaloniaFact]
+    public void A_key_on_the_target_is_the_flyout_s_so_a_keyed_target_moves()
+    {
+        var order = new[] { "a", "b" };
+        var host = new TestHost(() => VStack([.. order.Select(k => CommandBarFlyout(Button(k).WithKey(k), [CommandBarButton("Cut " + k)]))]));
+        var a = host.All<AvButton>()[0];
+        Assert.Equal("a", CommandBarFlyout(Button("x").WithKey("a")).Key);
+
+        order = ["b", "a"];
+        host.Render();
+        Assert.Same(a, host.All<AvButton>()[1]);
     }
 
     [AvaloniaFact]
