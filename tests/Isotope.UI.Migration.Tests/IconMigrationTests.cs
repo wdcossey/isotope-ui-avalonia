@@ -154,7 +154,7 @@ public class IconMigrationTests
     {
         // Only a literal whose glyph is exact, or Symbol's member in its own case, is rewritten: an unknown name, a number,
         // other text, an empty string, a glyph with white space, a variable, a constant, a choice of two, a member in the
-        // wrong case or of another type, and a call with two arguments stay ISOMIG011's.
+        // wrong case, of another type or of the app's own Symbol, and a call with two arguments stay ISOMIG011's.
         const string source = Usings + """
             enum Mine { Add }
 
@@ -178,9 +178,16 @@ public class IconMigrationTests
                     SymbolIcon(glyph: "Add"),
                 ];
             }
+
+            static class D
+            {
+                enum Symbol { Add }
+
+                public static IconData Own() => SymbolIcon(Symbol.Add);
+            }
             """;
         var found = Migrate.Analyze(source).Select(d => d.Id).Where(id => id is "ISOMIG011" or "ISOMIG017").ToList();
-        Assert.Equal(Enumerable.Repeat("ISOMIG011", 12), found);
+        Assert.Equal(Enumerable.Repeat("ISOMIG011", 13), found);
         Assert.Equal(source, Migrate.Fix(source));
     }
 }
