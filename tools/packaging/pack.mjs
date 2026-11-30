@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Packs the four packages and proves them (#52, #60): node tools/packaging/pack.mjs [--out <dir>] [--expect-version <v>]
+// Packs the five packages and proves them (#52, #60, #63): node tools/packaging/pack.mjs [--out <dir>] [--expect-version <v>]
 // [--no-smoke]. CI runs it on every push, and the release workflow before it publishes; docs/releasing.md has the rest.
 //
 // 1. dotnet pack of each package (Release, ContinuousIntegrationBuild so no local path reaches a DLL or PDB), into
@@ -7,8 +7,9 @@
 //    deleted first; a folder holding anything else is refused.
 // 2. The checks in lib/checks.mjs: layout, metadata, dependencies, symbols and SourceLink, personal data, local paths.
 // 3. The smoke test (tests/Isotope.UI.PackageSmoke): an app built against the packed packages alone, from a fresh
-//    packages folder, run headless; the migration analyzer, from its package, run by dotnet format; and the MCP server,
-//    installed from its package into a temporary tool folder, asked for its tools over stdio. Its nuget.config maps
+//    packages folder, run headless; the migration analyzer, from its package, run by dotnet format; the MCP server,
+//    installed from its package into a temporary tool folder, asked for its tools over stdio; and the devtools, in an app
+//    built against their package and started with --isotope-devtools on each framework, driven over stdio. Its nuget.config maps
 //    Isotope.* to the packed folder alone, so nuget.org's copy of a version is never used instead.
 // The version comes from MinVer (git tags); --expect-version fails the run if it is another.
 import { spawnSync } from 'node:child_process';
@@ -204,6 +205,40 @@ if (opts.smoke) {
     }
     timings.push(['smoke tool run', Date.now() - started]);
     console.log('smoke: the MCP tool from its package listed its 6 tools, gave the docs of UseState and ReactorApp.Run, migrated a NumberBox, mapped a member and listed the ' + guides.length + ' guides');
+
+    // The devtools (#63): an app built against their package, started with the flag on each framework as an agent's MCP
+    // client starts it, asked for its tools, its tree and a click, whose render the next tree shows.
+    const devtools = path.join('tests', 'Isotope.UI.PackageSmoke', 'Devtools');
+    r = run('dotnet', ['build', devtools, '-c', 'Release', '-nologo', '-v:q', '--no-incremental', '--disable-build-servers'], { env });
+    timings.push(['smoke devtools build', r.ms]);
+    check(r.status === 0, 'the devtools smoke app did not build against the packages (exit ' + r.status + ')');
+    for (const framework of FRAMEWORKS) {
+      const begun = Date.now();
+      const dll = path.join(REPO, devtools, 'bin', 'Release', framework, 'Isotope.UI.PackageSmoke.Devtools.dll');
+      const app = startMcp('dotnet', [dll, '--isotope-devtools'], { env });
+      try {
+        const info = await initialize(app);
+        check(info?.serverInfo?.name === 'isotope-devtools', 'the devtools app on ' + framework + ' named its server ' + info?.serverInfo?.name);
+        check(info.serverInfo.version === version, 'the devtools on ' + framework + ' say version ' + info.serverInfo.version + ', not ' + version);
+        const tools = (await app.request('tools/list')).tools.map((t) => t.name).sort();
+        const expected = ['click', 'components', 'focus', 'key', 'screenshot', 'scroll', 'select', 'state', 'toggle', 'tree', 'type', 'version', 'waitFor', 'windows'];
+        check(JSON.stringify(tools) === JSON.stringify(expected), 'the devtools on ' + framework + ' list ' + tools.join(', ') + ', not ' + expected.join(', '));
+        const call = async (name, args) => {
+          const result = await app.request('tools/call', { name, arguments: args });
+          const text = result.content.map((c) => c.text ?? '').join('');
+          check(!result.isError, name + ' failed on ' + framework + ': ' + text.slice(0, 500));
+          return JSON.parse(text);
+        };
+        const text = (tree, id) => tree.nodes.find((n) => n.id === id)?.text;
+        check(text(await call('tree', {}), 'r:main/Counter/#count') === 'Clicked 0 times', 'the devtools tree on ' + framework + ' has no "Clicked 0 times" at r:main/Counter/#count');
+        await call('click', { selector: '#click' });
+        check(text(await call('tree', {}), 'r:main/Counter/#count') === 'Clicked 1 times', 'a devtools click on ' + framework + ' did not show "Clicked 1 times" in the next tree');
+      } finally {
+        await app.close();
+      }
+      timings.push(['smoke devtools run ' + framework, Date.now() - begun]);
+    }
+    console.log('smoke: the devtools from their package listed their 14 tools, read the tree and clicked, on each of ' + FRAMEWORKS.length + ' frameworks');
   } catch (e) {
     failure = e;
   } finally {

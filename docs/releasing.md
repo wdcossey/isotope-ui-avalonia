@@ -11,6 +11,7 @@ nothing is published except by pushing a `v*` tag, and agents never push tags.
 | `Isotope.UI.Avalonia.Desktop` | The one-line desktop startup | `lib/net9.0`, `lib/net10.0` and `lib/net11.0`; depends on the library at the same version, declaring every asset (`include="All"`, the generator included) |
 | `Isotope.UI.Migration` | The Reactor → Isotope migration analyzer and code fixes | `analyzers/dotnet/cs` only; a development dependency with no dependencies |
 | `Isotope.UI.Mcp` | The MCP server for coding agents (#60), a `dotnet tool` with the command `isotope-mcp`, and an MCP server package (`McpServer`, #68) | `tools/net10.0/any`: the tool and everything it runs, the library's and desktop startup's DLLs and XML docs (which it reads) and the migration among them; no dependencies, no native libraries and no desktop backends (it never runs Avalonia). `.mcp/server.json`, written at pack time: its name (`io.github.<owner>/<repo>`) and repository from the git remote, as SourceLink's, and the package's version. `THIRD-PARTY-NOTICES.md`: every third-party assembly it carries, by package, with the licence texts |
+| `Isotope.UI.Devtools` | Live devtools over a running app (#63): `builder.UseDevtools()` and `--isotope-devtools` | `lib/net9.0`, `lib/net10.0` and `lib/net11.0`; depends on the library at the same version (every asset), on Avalonia's headless platform and Skia, and on the MCP SDK's core |
 
 Each also carries its README (next to its project file), this repository's `LICENSE`, and upstream's licence and
 third-party notices under `licenses/microsoft-ui-reactor/`, since the packages ship upstream's code (Yoga included).
@@ -111,7 +112,7 @@ secrets or variables without the developer).
      commit of `main`, and unless MinVer's version equals the tag's. It packs, checks, runs the smoke test, and uploads the packages
      (kept 30 days as the run's `packages` artifact).
    - `publish to nuget.org` (after your approval, if the environment requires it) exchanges the run's OIDC token for a
-     key and pushes the four packages, each with its symbols. A re-run skips what is already there.
+     key and pushes the five packages, each with its symbols. A re-run skips what is already there.
 5. nuget.org validates and indexes the packages, which takes a few minutes. Check each package page: version, README,
    licence, the source repository link, and the symbols.
 

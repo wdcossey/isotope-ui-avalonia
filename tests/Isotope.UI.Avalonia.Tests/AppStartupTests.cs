@@ -340,6 +340,46 @@ public sealed class AppStartupTests : IDisposable
         Assert.Equal(caller, ranOn);
     }
 
+    // #63: an MCP client starts an app with the devtools flag and waits for the protocol on stdout. An app with no
+    // UseDevtools() call must not open a real window there: it says what is missing and exits with 2, as upstream's.
+    [Fact]
+    public void The_devtools_flag_without_UseDevtools_is_refused_with_exit_code_2_and_a_message()
+    {
+        var error = new StringWriter();
+        bool started = false;
+        ReactorApp.StartForTest = (_, _, _) => { started = true; return ExitCode; };
+        ReactorApp.ErrorOutputForTest = error;
+        try
+        {
+            var code = ReactorApp.Run(AppBuilder.Configure<Application>(), "Counter", Examples.Counter, ["--isotope-devtools"]);
+            Assert.Equal(2, code);
+            Assert.False(started);
+            Assert.Contains("Isotope.UI.Devtools", error.ToString());
+            Assert.Contains("UseDevtools()", error.ToString());
+        }
+        finally
+        {
+            ReactorApp.ErrorOutputForTest = null;
+        }
+    }
+
+    [Fact]
+    public void The_devtools_flag_with_UseDevtools_starts_the_app()
+    {
+        bool started = false;
+        ReactorApp.StartForTest = (_, _, _) => { started = true; return ExitCode; };
+        ReactorApp.DevtoolsEnabled = true; // what the devtools package's UseDevtools() sets
+        try
+        {
+            Assert.Equal(ExitCode, ReactorApp.Run(AppBuilder.Configure<Application>(), "Counter", Examples.Counter, ["--isotope-devtools"]));
+            Assert.True(started);
+        }
+        finally
+        {
+            ReactorApp.DevtoolsEnabled = false;
+        }
+    }
+
     [Fact]
     public void RunOnSta_stays_inline_on_an_MTA_thread_that_already_has_Avalonias_dispatcher()
     {

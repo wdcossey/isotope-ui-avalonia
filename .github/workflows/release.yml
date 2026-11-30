@@ -1,6 +1,6 @@
 name: release
 
-# Publishes the four packages to nuget.org (the library, the desktop startup, the migration analyzer and the MCP tool, #68) when a v* tag is pushed (#52), with NuGet trusted publishing: GitHub's OIDC
+# Publishes the five packages to nuget.org (the library, the desktop startup, the migration analyzer, the MCP tool, #68, and the devtools, #63) when a v* tag is pushed (#52), with NuGet trusted publishing: GitHub's OIDC
 # token is exchanged for a short-lived nuget.org key, so no API key is stored anywhere. Publishing is the developer's
 # call (CLAUDE.md, ask first): only pushing a tag starts this workflow. docs/releasing.md has the one-time setup on
 # nuget.org and how to cut a release.
@@ -107,7 +107,7 @@ jobs:
           shopt -s nullglob
           packages=()
           for p in packages/*."$VERSION".nupkg; do packages+=("$p"); done
-          [ "${#packages[@]}" -eq 4 ] || { echo "expected 4 packages of version $VERSION, found ${#packages[@]}"; exit 1; }
+          [ "${#packages[@]}" -eq 5 ] || { echo "expected 5 packages of version $VERSION, found ${#packages[@]}"; exit 1; }
 
           # GitHub's OIDC token for nuget.org, then nuget.org's short-lived key for it (what NuGet's login action does).
           # Each response is read whole first, so a refusal's message is printed (a refusal carries no secret).

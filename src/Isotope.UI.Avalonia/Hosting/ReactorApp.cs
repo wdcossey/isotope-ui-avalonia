@@ -141,6 +141,26 @@ public static class ReactorApp
         => Run(builder, title, static _ => Factories.Component<TRoot>(), args, width, height, fullScreen, icon, configure);
 
     /// <summary>
+    /// The command-line flag that starts an app's devtools (#63): the MCP server of the package <c>Isotope.UI.Devtools</c>,
+    /// over the app's stdin and stdout, on the headless platform. The package's <c>UseDevtools()</c> reads it.
+    /// </summary>
+    internal const string DevtoolsFlag = "--isotope-devtools";
+
+    /// <summary>
+    /// Set by the devtools package's <c>UseDevtools()</c> when it has turned devtools on for this run (the call and the
+    /// flag, #63). Read by <see cref="Start"/>: the flag without the call is refused rather than opening a real window.
+    /// </summary>
+    internal static bool DevtoolsEnabled { get; set; }
+
+    /// <summary>
+    /// Where <see cref="Start"/> writes why it refused to run (tests only; the process's standard error otherwise).
+    /// </summary>
+    internal static TextWriter? ErrorOutputForTest { get; set; }
+
+    /// <summary>The exit code of a run that had the devtools flag but no <c>UseDevtools()</c> call (upstream's is 2 too).</summary>
+    internal const int DevtoolsMissingExitCode = 2;
+
+    /// <summary>
     /// Tests only, as upstream's <c>StartApplicationForTest</c>: when set, <see cref="Start"/> hands it the builder, the
     /// arguments and the main window's factory instead of setting up the platform and running the lifetime (a test
     /// process has its own platform, and a real window is out of bounds).
@@ -149,7 +169,25 @@ public static class ReactorApp
 
     // The shared tail of every Run, on an STA thread: set the platform up, capture the UI thread's queue, open the main
     // window, run.
-    private static int Start(AppBuilder builder, string[] args, Func<Window> openMainWindow) => RunOnSta(() =>
+    private static int Start(AppBuilder builder, string[] args, Func<Window> openMainWindow)
+    {
+        // The devtools flag with no UseDevtools() call (#63): an MCP client started this app and is waiting for the
+        // protocol on stdout. A real window would leave it waiting, so say what is missing and stop, as upstream does.
+        if (!DevtoolsEnabled && (args.Contains(DevtoolsFlag) || ProcessArgs().Contains(DevtoolsFlag)))
+        {
+            var error = ErrorOutputForTest ?? Console.Error;
+            error.WriteLine($"{DevtoolsFlag}: this app has no devtools. Reference the package Isotope.UI.Devtools and call " +
+                "UseDevtools() on the app's AppBuilder before ReactorApp.Run; it reads the flag from the process's command line " +
+                "(docs/guide/devtools.md).");
+            return DevtoolsMissingExitCode;
+        }
+        return StartOnSta(builder, args, openMainWindow);
+    }
+
+    // The process's arguments without the program's path: an app may call Run without its args.
+    private static string[] ProcessArgs() => Environment.GetCommandLineArgs()[1..];
+
+    private static int StartOnSta(AppBuilder builder, string[] args, Func<Window> openMainWindow) => RunOnSta(() =>
     {
         if (StartForTest is { } start) return start(builder, args, openMainWindow);
         var lifetime = new ClassicDesktopStyleApplicationLifetime { Args = args, ShutdownMode = ShutdownMode.OnMainWindowClose };

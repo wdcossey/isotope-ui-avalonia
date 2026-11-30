@@ -147,6 +147,17 @@ jobs:
           echo "total=$total expected=$expected"
           test "$total" = "$expected"
 
+      - name: Devtools tests (each tool in a headless window, and the test app over stdio) on each framework, count unchanged
+        shell: bash
+        run: |
+          dotnet test tests/Isotope.UI.Devtools.Tests -nologo -v:q --logger "console;verbosity=minimal" | tee devtools.log
+          # One total per framework (net9.0, net10.0, net11.0), each the expected count, as the library's.
+          totals="$(sed -n 's/.*Total: *\([0-9]*\).*/\1/p' devtools.log)"
+          expected="$(cat tests/Isotope.UI.Devtools.Tests/expected-total.txt)"
+          echo "totals=$(echo $totals) expected=$expected on each of 3 frameworks"
+          test "$(wc -l <<<"$totals")" -eq 3
+          ! grep -qvx "$expected" <<<"$totals"
+
   sync:
     name: sync check (${{ matrix.os }})
     strategy:
@@ -203,7 +214,7 @@ jobs:
           test "$total" = "$expected"
 
   packages:
-    # Packs the four packages (the MCP tool included, #60), checks them, builds and runs a tiny consumer app against the
+    # Packs the five packages (the MCP tool included, #60, and the devtools, #63), checks them, builds and runs a tiny consumer app against the
     # packed packages alone, and installs the tool into a temporary folder and lists its tools over stdio
     # (#52; tools/packaging/pack.mjs), so packaging can't silently break. Then spike J builds a third-party control
     # library against the same packages (#75). Publishing is release.yml's, on a v* tag only.

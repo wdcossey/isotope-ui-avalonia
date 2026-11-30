@@ -9,7 +9,7 @@ export const TAGS = ['avalonia', 'ui', 'react', 'hooks', 'declarative', 'mvu'];
 /** Files every package carries: its README, our licence, and upstream's licence and third-party notices. */
 export const COMMON_FILES = ['README.md', 'LICENSE', 'licenses/microsoft-ui-reactor/LICENSE', 'licenses/microsoft-ui-reactor/ThirdPartyNoticeText.txt'];
 
-/** The frameworks the library and desktop packages ship for (#67): lib/<framework>/ in each, and a dependency group. */
+/** The frameworks the library, desktop and devtools packages ship for (#67): lib/<framework>/ in each, and a dependency group. */
 export const FRAMEWORKS = ['net9.0', 'net10.0', 'net11.0'];
 const lib = (...names) => FRAMEWORKS.flatMap((f) => names.map((n) => 'lib/' + f + '/' + n));
 
@@ -61,6 +61,15 @@ export const PACKAGES = [
       forbidden: ['Avalonia.Win32.dll', 'Avalonia.X11.dll', 'Avalonia.Native.dll', 'Avalonia.FreeDesktop.dll', 'Avalonia.FreeDesktop.AtSpi.dll',
         'Avalonia.Skia.dll', 'Avalonia.HarfBuzz.dll', 'SkiaSharp.dll', 'HarfBuzzSharp.dll', 'MicroCom.Runtime.dll', 'Tmds.DBus.Protocol.dll'],
     },
+  },
+  {
+    // Live devtools over a running app (#63): a library an app references, with the headless platform and the MCP SDK
+    // as NuGet dependencies.
+    id: 'Isotope.UI.Devtools',
+    project: 'src/Isotope.UI.Devtools/Isotope.UI.Devtools.csproj',
+    files: lib('Isotope.UI.Devtools.dll', 'Isotope.UI.Devtools.xml'),
+    symbols: lib('Isotope.UI.Devtools.pdb'),
+    dependsOn: ['Isotope.UI.Avalonia'],
   },
 ];
 

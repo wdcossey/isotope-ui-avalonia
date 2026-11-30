@@ -73,9 +73,13 @@ internal static partial class Guides
     // an app doesn't have, so they aren't examples of Isotope's own API (#80).
     static readonly HashSet<string> NotApiExamples = new(StringComparer.Ordinal) { "writing-controls" };
 
+    // Guides about a tool rather than writing an app (devtools, #63: its start-up code calls ReactorApp.Run with
+    // UseDevtools): their snippets are a name's example only when no other guide has one.
+    static readonly HashSet<string> ToolGuides = new(StringComparer.Ordinal) { "devtools" };
+
     /// <summary>
     /// The tested snippets that use a name, best first: the one named after it (<c>use-state</c> for <c>UseState</c>),
-    /// then those that call it or name it. With an owner, a snippet must name the owner too (a member's type). The
+    /// then those that call it or name it, the tool guides' last (<see cref="ToolGuides"/>). With an owner, a snippet must name the owner too (a member's type). The
     /// guides whose code uses a made-up library (<see cref="NotApiExamples"/>) are left out.
     /// </summary>
     public static IEnumerable<Snippet> Using(string name, string? owner = null)
@@ -83,7 +87,7 @@ internal static partial class Guides
         var kebab = Kebab().Replace(name, "$1-$2").ToLowerInvariant();
         var word = Word(name);
         var ownerWord = owner is null ? null : Word(owner);
-        return Snippets.Where(s => !NotApiExamples.Contains(s.Guide) && word.IsMatch(s.Code) && (ownerWord is null || ownerWord.IsMatch(s.Code))).OrderBy(s => s.Name == kebab ? 0 : 1);
+        return Snippets.Where(s => !NotApiExamples.Contains(s.Guide) && word.IsMatch(s.Code) && (ownerWord is null || ownerWord.IsMatch(s.Code))).OrderBy(s => s.Name == kebab ? 0 : 1).ThenBy(s => ToolGuides.Contains(s.Guide) ? 1 : 0);
 
         static Regex Word(string w) => new(@"(?<![\w])" + Regex.Escape(w) + @"(?![\w])");
     }

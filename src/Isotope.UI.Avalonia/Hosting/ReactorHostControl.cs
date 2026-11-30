@@ -99,6 +99,15 @@ public sealed partial class ReactorHostControl : Decorator, IDisposable
     /// <summary>The handler used right now: this host's, else the app-wide default, else <c>null</c> (the built-in panel).</summary>
     public RenderErrorHandler? EffectiveRenderErrorHandler => RenderErrorHandler ?? ReactorApp.DefaultRenderErrorHandler;
 
+    /// <summary>The reconciler of this host's tree (devtools, #63: its component nodes).</summary>
+    internal Reconciler Reconciler => _reconciler;
+
+    /// <summary>The root component's render function, or <c>null</c> before <see cref="Mount"/> (devtools, #63).</summary>
+    internal Func<RenderContext, Element>? RootRender => _rootRender;
+
+    /// <summary>The root component's render context, or <c>null</c> before <see cref="Mount"/> (devtools, #63).</summary>
+    internal RenderContext? RootContext => _rootContext;
+
     /// <summary>
     /// True when no pass is queued or running and none is asked for. Safe to read from any thread; a disposed host is idle.
     /// </summary>
