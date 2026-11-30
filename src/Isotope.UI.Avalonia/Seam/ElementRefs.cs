@@ -93,7 +93,7 @@ public static class TypedElementRef
 public static class FocusManager
 {
     /// <summary>
-    /// Focuses the ref's control, on the UI thread. False when the ref has no control, or the control can't take focus: it
+    /// Focuses the ref's control. Call it on the UI thread: it doesn't dispatch. False when the ref has no control, or the control can't take focus: it
     /// isn't focusable (a text block, a panel), isn't enabled or visible, or isn't in a window.
     /// </summary>
     public static bool Focus(ElementRef target, NavigationMethod state = NavigationMethod.Unspecified)

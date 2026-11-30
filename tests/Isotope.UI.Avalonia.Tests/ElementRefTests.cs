@@ -377,6 +377,19 @@ public sealed class ElementRefTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_throwing_OnMount_leaves_the_ref_empty()
+    {
+        // A mount outside any pass: nothing tears the control down afterwards, so the ref mustn't keep it.
+        var box = new ElementRef();
+        var reconciler = new Reconciler();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            reconciler.Mount(TextBox("a").Ref(box).OnMount(_ => throw new InvalidOperationException("boom")), () => { }));
+
+        Assert.Null(box.Current);
+    }
+
+    [AvaloniaFact]
     public void OnMountAdd_and_OnUnmountAdd_run_after_the_ones_already_there()
     {
         var log = new List<string>();

@@ -46,7 +46,20 @@ public sealed partial class Reconciler
             AssertTypedRefMatch(newRef, target);
         }
 
-        onMount?.Invoke(target);
+        if (onMount is not null)
+        {
+            try
+            {
+                onMount(target);
+            }
+            catch
+            {
+                // The control won't reach the tree: the ref doesn't keep it (its .OnUnmount isn't recorded, as upstream's).
+                if (newRef is not null && ReferenceEquals(newRef.Current, target)) newRef.SetCurrent(null);
+                if (ReferenceEquals(state.Ref, newRef)) state.Ref = null;
+                throw;
+            }
+        }
 
         // The latest delegate is the one that runs; one the element dropped is forgotten, unless another reconciler's is
         // recorded.
