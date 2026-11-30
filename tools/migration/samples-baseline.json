@@ -13,11 +13,11 @@
     "brokenByMigration": 0,
     "brokenFiles": [],
     "formatFailures": 0,
-    "migrationLeftTotal": 881,
+    "migrationLeftTotal": 879,
     "migrationLeft": {
       "ISOMIG002": 199,
       "ISOMIG005": 108,
-      "ISOMIG007": 25,
+      "ISOMIG007": 23,
       "ISOMIG010": 16,
       "ISOMIG011": 123,
       "ISOMIG012": 78,
