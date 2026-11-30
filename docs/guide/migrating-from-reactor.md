@@ -12,8 +12,8 @@ What it changes:
   `ReactorApp.Run<App>(...)` is `IsotopeApp.Run<App>(...)`), `ReactorHostControl` is `IsotopeHostControl`, and
   `ReactorWindow`, `ReactorDiagnostics`, `ReactorBinding`, `ReactorHostKind`, `ReactorHostInfo`, `ReactorSourceMap`,
   `ReactorSourceTransparentAttribute` and `ReactorStaticInfoBuilder` take `Isotope` in place of `Reactor` too. Their
-  members keep Reactor's names. Isotope doesn't compile the source map's types yet (#155). So do the keyed interface
-  and the wrappers generator's attributes (#167): `IReactorKeyed` is `IsotopeKeyed`, and
+  members keep Reactor's names. Isotope doesn't compile the source map's types yet (#155). The keyed interface and
+  the wrappers generator's attributes take Isotope's prefix too (#167): `IReactorKeyed` is `IsotopeKeyed`, and
   `[GenerateReactorDescriptor(...)]` and `[GenerateReactorWrapper(...)]` are `[GenerateIsotopeDescriptor(...)]` and
   `[GenerateIsotopeWrapper(...)]`.
   - The generator's diagnostic IDs change too: `REACTORGEN0nn` is `ISOTOPEGEN1nn` (`REACTORGEN009` is

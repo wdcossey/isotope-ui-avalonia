@@ -270,7 +270,7 @@ test('no vendored file has the wrappers generator\'s Reactor IDs or category, IR
     const file = path.join(entry.parentPath ?? entry.path, entry.name);
     readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
       // The header names the upstream path, which keeps upstream's file name (Core/IReactorKeyed.cs).
-      if (!line.startsWith('// Vendored by tools/sync') && /REACTORGEN|\bIReactorKeyed\b|\bGenerateReactor(Wrapper|Descriptor)|category: "Reactor\./.test(line))
+      if (!line.startsWith('// Vendored by tools/sync') && /REACTORGEN|\bIReactorKeyed\b|\bGenerateReactor(Wrapper|Descriptor)(Attribute)?\b|category: "Reactor\./.test(line))
         left.push(path.relative(root, file).replaceAll('\\', '/') + ':' + (i + 1));
     });
   }

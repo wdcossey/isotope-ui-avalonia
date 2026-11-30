@@ -405,6 +405,8 @@ Each is an error, reported on your record rather than inside a generated file.
 The generator also checks its attributes' arguments (a `[WrapEvent]`, `[WrapAlias]` or `[WrapConvert]` that names
 something the control doesn't have, for example). Those diagnostics are upstream's, numbered `ISOTOPEGEN1nn`: its
 `REACTORGEN0nn` with a 1 for the 0 (`REACTORGEN009` is `ISOTOPEGEN109`), so `ISOTOPEGEN0nn` stays Isotope's own.
+Most are errors; two are warnings: `ISOTOPEGEN101` (a control the generator can't wrap) and `ISOTOPEGEN116` (WinUI
+metadata providers, which an Avalonia control doesn't have).
 
 A record without `Setters` needs no diagnostic: it builds, and has no escape hatch. One case still errors inside the
 generated file: a controlled value's `On{Property}Changed` with the wrong delegate type. Spike J's probes

@@ -120,7 +120,7 @@ internal static class ReactorNames
     }
 
     /// <summary>One of the wrappers generator's Reactor diagnostic IDs, in any case: <c>REACTORGEN009</c>.</summary>
-    static readonly System.Text.RegularExpressions.Regex GeneratorId = new(@"^REACTORGEN0(\d\d)$",
+    static readonly System.Text.RegularExpressions.Regex GeneratorId = new(@"^REACTORGEN0([0-9]{2})$",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     /// <summary>A name as asked: trimmed, without a trailing <c>()</c> or a <c>global::</c> prefix.</summary>
