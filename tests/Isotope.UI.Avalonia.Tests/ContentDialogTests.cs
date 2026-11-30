@@ -599,11 +599,10 @@ public sealed class ContentDialogTests : IDisposable
         }));
         var window = Show(host);
         setOpen!(true);
-        Assert.Throws<InvalidOperationException>(() => host.Flush());
-        Dispatcher.UIThread.RunJobs();
-        var dialog = Only(window);
-        Assert.NotNull(dialog.Body);
+        Assert.Equal("fails as it opens", Assert.Throws<InvalidOperationException>(() => host.Flush()).Message);
         Assert.Equal(0, cleanups);
+        Dispatcher.UIThread.RunJobs();
+        Assert.NotNull(Only(window).Body);
     }
 
     // ── Two at once ──
