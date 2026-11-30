@@ -145,6 +145,47 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## A Reactor sample migrated end to end: minesweeper (issue #177, 2026-11-30)
+
+- **Why minesweeper:** of upstream's 36 sample projects (`measure-samples.mjs`, per project), it is the largest one that
+  needs only Reactor's core and is close to building after the fixes: 14 files, about 1,700 lines, 7 compile errors in
+  3 files and 9 migration diagnostics left. It is a real app: a reducer, a timer effect, pointer and gesture input,
+  themes, a menu and modal overlays.
+- **The guide's steps, as written** (`docs/guide/migrating-from-reactor.md`), on a copy outside the repo:
+  1. The project file: `net10.0`, the WinUI properties removed, project references to the library, the desktop
+     startup and the analyzer.
+  2. `dotnet format analyzers … --diagnostics <the fixable eight>`: two passes changed the code (9 files, +79/−84
+     lines, about 5 s a pass), a third changed nothing, as the guide says.
+  3. The migration report: 9 diagnostics and 7 compile errors, the same as the samples run. With the usings resolved,
+     the build showed the migration's warnings too.
+  4. The analyzer removed once the app built.
+- **By hand:** 3 files, +65/−41 lines. `App.cs`: WinUI's `TitleBar` dropped, its subtitle put in the window's title
+  with `UseWindow()` and an effect; the Mica backdrop dropped. `ModalOverlay.cs` and `CellComponent.cs`: Reactor's
+  input-event modifiers (`OnPointerPressed`, `OnTapped`, `OnRightTapped`, `OnLongPress`…) are written as a `UseRef`
+  holding each render's handlers and Avalonia's events subscribed once in `.OnMount`. Also: Shift/Ctrl from the tap's
+  `KeyModifiers` instead of WinUI's key-state query; `PointerPoint` is a struct in Avalonia; no `PointerCanceled` (it is
+  `PointerCaptureLost`); no `LineStackingStrategy`. Debug and Release then built with no errors or warnings of the
+  app's own.
+- **The MCP server** (`isotope-mcp`, from a local build, over stdio) answered the API lookups (`OnMount`, `UseRef`,
+  `UseWindow`, `LineHeight`, the `Set` modifiers). For the missing modifiers, `Backdrop` and `LineStackingStrategy`,
+  `map_reactor_name` said only that Isotope has nothing by that name.
+- **Run headless through the devtools** (`UseDevtools()` under `#if DEBUG`, `--isotope-devtools`, driven over stdio):
+  the board, LEDs and menu render; a left click reveals with flood fill; a right click flags and the mine counter
+  follows; the timer ticks in the LED and the window title; a lost game shows the mines, the wrong flag and the dead
+  face; the High Scores overlay dims the board; Expert scales its 16×30 board into the window. The emoji glyphs
+  (mine, flag) drew as empty boxes for want of an emoji font on the machine that ran it.
+- **What it found** (filed):
+  - #172 (P1): Isotope has none of upstream's 33 input-event modifiers; upstream's samples call them 63 times in 9
+    folders. A fast second right-click doesn't raise Avalonia's `RightTapped` (WinUI raises it every time): measured,
+    a decision for #172.
+  - #173 (P2): after one unresolved modifier, the rest of a chain has no type, so ISOMIG013 reports 20 of those 63
+    calls: the samples baseline undercounts chained modifiers about 3x.
+  - #174 (P2): table entries and MCP answers for the names above.
+  - #175 (P3): the devtools' tree gives menu items no text.
+  - #176 (P3): five build warnings that a project referencing Isotope's projects sees (also in the repo's own build).
+- **Not in the repo:** the migrated app is upstream's code changed by hand, so it stays out (vendored files change
+  only by transform rules). Re-running the steps above reproduces it.
+
 ## Call sites on the devtools' tree (issue #155, 2026-11-30)
 
 - **What it does:** the devtools' `tree` gives each node whose control a factory call built `source: { file, line }`,
