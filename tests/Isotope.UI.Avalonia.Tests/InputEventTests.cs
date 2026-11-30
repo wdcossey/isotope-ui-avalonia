@@ -452,4 +452,20 @@ public sealed class InputEventTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Assert.Empty(log);
     }
+
+    [AvaloniaFact]
+    public void The_end_of_a_touch_hold_is_a_right_tap_as_in_Avalonia_and_WinUI()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(TextBlock("x")))
+            .OnRightTapped((_, e) => log.Add($"right {e.Pointer.Type}")));
+        var window = Show(host);
+
+        var touch = window.TouchBegin(On);
+        WaitForHold(host.Root.Child!);
+        window.TouchEnd(touch, On);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["right Touch"], log);
+    }
 }
