@@ -56,7 +56,8 @@ must hold on any machine; machine-specific notes go in a git-ignored `CLAUDE.loc
   `upstream/` is only a cache.
 - **Toolchain:** .NET 11 SDK (11.0.100, `global.json`) for the C# 15 compiler. The library and desktop packages, their
   tests and the package smoke app target `net9.0;net10.0;net11.0` (#67, 2026-11-25: 10 is the LTS, 11 the STS; `net9.0`
-  goes after a few months, as FINDINGS lists). Every other project targets `net10.0` (LTS), except Roslyn analyzer/generator projects (`src/Isotope.UI.Avalonia.Generators`), which target `netstandard2.0`
+  goes after a few months, as FINDINGS lists); so do the devtools package (`Isotope.UI.Devtools`), its tests and its
+  test app (#63). Every other project targets `net10.0` (LTS), except Roslyn analyzer/generator projects (`src/Isotope.UI.Avalonia.Generators`), which target `netstandard2.0`
   as Roslyn requires. Projects that compile upstream files set `LangVersion 15` and link upstream's
   `Core/Polyfills/ClosedTypeAttributes.cs` (the generator project sets `LangVersion 15` but needs no polyfill: it has no
   `closed` hierarchies). Changing the framework list needs the developer's go-ahead.
@@ -78,7 +79,8 @@ must hold on any machine; machine-specific notes go in a git-ignored `CLAUDE.loc
   with Avalonia's names where they differ from Reactor's (2026-11-24; recorded `applied` in `tools/naming/renames.json`;
   existing Reactor names are renamed by #46), callbacks keeping the `On` prefix and `VStack`/`HStack` kept as Reactor's
   shortcuts for `StackPanel`; add a factory when its control arrives. Doc C# blocks must be `#region`s of the test project,
-  or of spike J (`spikes/J-third-party`) for the guide to writing controls (`DocSnippetTests`).
+  of the devtools test app (`tests/Isotope.UI.Devtools.TestApp`) for the devtools guide, or of spike J
+  (`spikes/J-third-party`) for the guide to writing controls (`DocSnippetTests`).
 - **Member drops stay text-based** (the lexer in `tools/sync/lib/csharp.mjs`; #4, 2026-11-24). A `roslyn` rule kind
   (drop-member, retarget-type, drop-attribute; `tools/sync/roslyn`, run before the text rules) complements them for new
   rules, and `syntaxCheck` makes every C# file a rule changes still parse. `tools/sync` therefore needs dotnet.
