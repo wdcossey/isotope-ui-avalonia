@@ -13,9 +13,9 @@ namespace Isotope.UI.Samples;
 /// </summary>
 public static class ListsPage
 {
-    public sealed record Fruit(string Id, string Name) : IReactorKeyed
+    public sealed record Fruit(string Id, string Name) : IsotopeKeyed
     {
-        string IReactorKeyed.Key => Id;
+        string IsotopeKeyed.Key => Id;
     }
 
     private static readonly string[] Names = ["Apple", "Banana", "Cherry", "Damson", "Elderberry", "Fig", "Grape", "Kiwi"];

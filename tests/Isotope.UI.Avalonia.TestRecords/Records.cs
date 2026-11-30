@@ -15,7 +15,7 @@ namespace Isotope.UI.Avalonia.TestRecords;
 /// A library's slider record with nothing but its members: the generator writes its descriptor and its skip
 /// (ShallowEqualsCore, HasCallbacks).
 /// </summary>
-[GenerateReactorDescriptor(typeof(Slider))]
+[GenerateIsotopeDescriptor(typeof(Slider))]
 public partial record LibrarySliderElement(Optional<double> Value = default, Action<double>? OnValueChanged = null) : Element
 {
     public double Maximum { get; init; } = 100;
@@ -28,7 +28,7 @@ public partial record LibrarySliderElement(Optional<double> Value = default, Act
 /// and HasCallbacks to it. It compares only Value and Setters, so a change to Maximum alone is skipped, which shows that
 /// this override, not a generated one, is used.
 /// </summary>
-[GenerateReactorDescriptor(typeof(Slider))]
+[GenerateIsotopeDescriptor(typeof(Slider))]
 public partial record HandSliderElement(Optional<double> Value = default, Action<double>? OnValueChanged = null) : Element
 {
     public double Maximum { get; init; } = 100;
@@ -46,7 +46,7 @@ public partial record HandSliderElement(Optional<double> Value = default, Action
 /// A library's record whose descriptor takes its control out of its parent when it is unmounted, as a Win2D canvas
 /// does upstream (#1742): a replace after the unmount must insert into the gap, not replace the next sibling.
 /// </summary>
-[GenerateReactorDescriptor(typeof(Border))]
+[GenerateIsotopeDescriptor(typeof(Border))]
 [WrapManual("Width")]
 public partial record DetachingElement(double Width = double.NaN) : Element
 {

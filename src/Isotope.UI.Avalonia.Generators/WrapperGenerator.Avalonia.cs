@@ -233,7 +233,7 @@ public sealed partial class WrapperGenerator
     private static readonly DiagnosticDescriptor UnsupportedHandlerAttribute = new(
         id: "ISOTOPEGEN004",
         title: "Decorator records aren't supported on Isotope yet",
-        messageFormat: "'{0}' has [{1}], which Isotope doesn't support yet: the handler it generates needs engine members Isotope doesn't have. Remove it and map the control's properties with [GenerateReactorDescriptor] (writing the rest in Setters or Customize), or wrap the control in a component.",
+        messageFormat: "'{0}' has [{1}], which Isotope doesn't support yet: the handler it generates needs engine members Isotope doesn't have. Remove it and map the control's properties with [GenerateIsotopeDescriptor] (writing the rest in Setters or Customize), or wrap the control in a component.",
         category: "Isotope.Wrappers",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);

@@ -7,7 +7,7 @@ nothing is published except by pushing a `v*` tag, and agents never push tags.
 
 | Package | What | Holds |
 |---|---|---|
-| `Isotope.UI.Avalonia` | The library | `lib/net9.0`, `lib/net10.0` and `lib/net11.0` (DLL and XML docs each), and the wrappers generator in `analyzers/dotnet/cs`, so a consumer's own `[GenerateReactorDescriptor]` records get descriptors as the library's do |
+| `Isotope.UI.Avalonia` | The library | `lib/net9.0`, `lib/net10.0` and `lib/net11.0` (DLL and XML docs each), and the wrappers generator in `analyzers/dotnet/cs`, so a consumer's own `[GenerateIsotopeDescriptor]` records get descriptors as the library's do |
 | `Isotope.UI.Avalonia.Desktop` | The one-line desktop startup | `lib/net9.0`, `lib/net10.0` and `lib/net11.0`; depends on the library at the same version, declaring every asset (`include="All"`, the generator included) |
 | `Isotope.UI.Migration` | The Reactor → Isotope migration analyzer and code fixes | `analyzers/dotnet/cs` only; a development dependency with no dependencies |
 | `Isotope.UI.Mcp` | The MCP server for coding agents (#60), a `dotnet tool` with the command `isotope-mcp`, and an MCP server package (`McpServer`, #68) | `tools/net10.0/any`: the tool and everything it runs, the library's and desktop startup's DLLs and XML docs (which it reads) and the migration among them; no dependencies, no native libraries and no desktop backends (it never runs Avalonia). `.mcp/server.json`, written at pack time: its name (`io.github.<owner>/<repo>`) and repository from the git remote, as SourceLink's, and the package's version. `THIRD-PARTY-NOTICES.md`: every third-party assembly it carries, by package, with the licence texts |
@@ -52,7 +52,7 @@ and review its diff), and builds and runs `tests/Isotope.UI.PackageSmoke` agains
 packages alone: a fresh packages folder, and a `nuget.config` that takes `Isotope.UI.*` from the packed folder only (never
 nuget.org's copy of the same version):
 
-- `App`: a headless counter (mount, click, re-render), a consumer-written `[GenerateReactorDescriptor]` element that
+- `App`: a headless counter (mount, click, re-render), a consumer-written `[GenerateIsotopeDescriptor]` element that
   only compiles if the bundled generator ran, and the desktop package's default app builder, set up headless. It
   references only the desktop package and builds with the consumer's default C# version and warnings as errors.
 - `Migration`: `dotnet format analyzers` must find `ISOMIG001` and offer its fix, from the analyzer package.

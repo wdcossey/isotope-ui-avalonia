@@ -16,7 +16,7 @@ public class GeneratorTests
         using Isotope.UI.Core;
         using Isotope.UI.Wrappers;
         namespace Probe;
-        [GenerateReactorDescriptor(typeof(Avalonia.Controls.TextBox))]
+        [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.TextBox))]
         public partial record ProbeTextBoxElement(string? PlaceholderText = null) : Element
         {
             MEMBERS
@@ -100,7 +100,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.ListBox))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.ListBox))]
             public partial record ProbeListElement(System.Collections.Generic.IReadOnlyList<object> Items) : Element
             {
                 internal System.Action<Avalonia.Controls.ListBox>[] Setters { get; init; } = [];
@@ -121,7 +121,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border), ClearValueOnUnset = true)]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border), ClearValueOnUnset = true)]
             public partial record ProbeBorderElement(Element? Child) : Element
             {
                 public Avalonia.Media.IBrush? BorderBrush { get; init; }
@@ -145,7 +145,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeBorderElement(Element? Child) : Element
             {
                 public Avalonia.Media.IBrush? Background { get; init; }
@@ -174,7 +174,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeBorderElement(Element? Child) : Element
             {
                 public System.Action? OnTapped { get; init; }
@@ -199,7 +199,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeBorderElement(Element? Child) : Element
             {
                 public System.Func<double, string>? Format { get; init; }
@@ -215,7 +215,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeBorderElement(Element? Child) : Element
             {
                 public Isotope.UI.Optional<Element> Header { get; init; }
@@ -235,7 +235,7 @@ public class GeneratorTests
                 public System.Action? OnTapped { get; init; }
                 protected override bool HasCallbacks => OnTapped is not null;
             }
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeBorderElement(Element? Child) : BaseElement
             {
                 public System.Action? OnOther { get; init; }
@@ -252,13 +252,13 @@ public class GeneratorTests
             namespace Probe;
             public record HeaderData(string Title, Element Icon);
             public struct Slot { public Element E; }
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeBorderElement(Element? Child) : Element
             {
                 public HeaderData? Header { get; init; }
                 internal System.Action<Avalonia.Controls.Border>[] Setters { get; init; } = [];
             }
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeSlotElement(Element? Child) : Element
             {
                 public Slot Slot { get; init; }
@@ -272,7 +272,7 @@ public class GeneratorTests
             using Isotope.UI.Wrappers;
             namespace Probe;
             public struct Slot { public Element E; }
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Border))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Border))]
             public partial record ProbeSlotElement(Element? Child) : Element
             {
                 public Slot Slot { get; init; }
@@ -287,7 +287,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Slider))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Slider))]
             public partial record ProbeSliderElement : SliderElement
             {
                 public System.Action<double>? OnOther { get; init; }
@@ -332,7 +332,7 @@ public class GeneratorTests
             public event System.EventHandler? Closed;
             public void Close() => Closed?.Invoke(this, System.EventArgs.Empty);
         }
-        [GenerateReactorDescriptor(typeof(Chip))]
+        [GenerateIsotopeDescriptor(typeof(Chip))]
         ATTRS
         public partial record ChipElement(Element Content) : Element
         {
@@ -407,13 +407,13 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Button))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Button))]
             public partial record ProbeButtonElement : Element
             {
                 public System.Action? OnClick { get; init; }
                 internal System.Action<Avalonia.Controls.Button>[] Setters { get; init; } = [];
             }
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Slider))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Slider))]
             public partial record ProbeSliderElement(double Value = 0) : Element
             {
                 public System.Action<double>? OnValueChanged { get; init; }
@@ -434,7 +434,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.TextBox))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.TextBox))]
             public partial record PlainTextBoxElement(string? PlaceholderText = null) : Element;
             """, "PlainTextBoxElement");
 
@@ -448,7 +448,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.TextBox))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.TextBox))]
             public partial record FieldTextBoxElement(string? PlaceholderText = null) : Element
             {
                 internal System.Action<Avalonia.Controls.TextBox>[] Setters = [];
@@ -468,7 +468,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.TextBox))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.TextBox))]
             {{attribute}}
             public partial record HandMadeElement(string? Text = null) : Element
             {
@@ -510,7 +510,7 @@ public class GeneratorTests
             {
                 public System.Action? OnInherited { get; init; }
             }
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Button))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Button))]
             public partial record ProbeButtonElement : ProbeBaseElement
             {
                 public System.Action? OnVanished { get; init; }
@@ -532,7 +532,7 @@ public class GeneratorTests
             using Isotope.UI.Core;
             using Isotope.UI.Wrappers;
             namespace Probe;
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.TextBox))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.TextBox))]
             public partial record OddTextBoxElement(string? PlaceholderText = null) : Element
             {
                 internal string[] Setters { get; init; } = [];
@@ -552,7 +552,7 @@ public class GeneratorTests
             {
                 private System.Action<Avalonia.Controls.TextBox>[] Setters { get; init; } = [];
             }
-            [GenerateReactorDescriptor(typeof(Avalonia.Controls.TextBox))]
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.TextBox))]
             public partial record HiddenTextBoxElement(string? PlaceholderText = null) : HiddenBaseElement;
             """, "HiddenTextBoxElement");
         Assert.Empty(hiddenErrors);

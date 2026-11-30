@@ -8,7 +8,7 @@ using Vendor.Controls;
 namespace Vendor.Controls.Isotope;
 
 // The element records, as Isotope's own are written (src/Isotope.UI.Avalonia/Seam): partial records with
-// [GenerateReactorDescriptor], members named after the control's (tools/naming/README.md), and the generator writing
+// [GenerateIsotopeDescriptor], members named after the control's (tools/naming/README.md), and the generator writing
 // each descriptor and registering it. The #region blocks are the C# blocks of docs/guide/writing-controls.md
 // (DocSnippetTests): change both together.
 
@@ -17,7 +17,7 @@ namespace Vendor.Controls.Isotope;
 /// A <see cref="RatingBar"/>. <see cref="Value"/> is controlled: Unset (the default) leaves the control's own value, and a
 /// value is written whenever the control drifts from it; <see cref="OnValueChanged"/> reports the user's changes.
 /// </summary>
-[GenerateReactorDescriptor(typeof(RatingBar))]
+[GenerateIsotopeDescriptor(typeof(RatingBar))]
 [WrapEvent("Cleared", Arg = "OldValue")]
 [WrapManual("IsReadOnly")]
 public partial record RatingBarElement(
@@ -49,7 +49,7 @@ public partial record RatingBarElement(
 
 #region controls-panel-record
 /// <summary>A <see cref="SpreadPanel"/>: child elements side by side, matched by key across renders.</summary>
-[GenerateReactorDescriptor(typeof(SpreadPanel))]
+[GenerateIsotopeDescriptor(typeof(SpreadPanel))]
 public partial record SpreadPanelElement(Element[] Children) : Element
 {
     public double Spacing { get; init; }
@@ -64,7 +64,7 @@ public partial record SpreadPanelElement(Element[] Children) : Element
 /// so a component there keeps its state) and an accent stripe. A member set back to null clears the control's value
 /// (<c>ClearValueOnUnset</c>, as Isotope's Border has it); without it the generator leaves the last value written.
 /// </summary>
-[GenerateReactorDescriptor(typeof(CalloutCard), ClearValueOnUnset = true)]
+[GenerateIsotopeDescriptor(typeof(CalloutCard), ClearValueOnUnset = true)]
 public partial record CalloutCardElement(string? Header, Element Content) : Element
 {
     /// <summary>The stripe's brush; null leaves the control's (or a theme token's, <c>.Accent(Theme.Accent)</c>).</summary>

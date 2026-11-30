@@ -33,7 +33,7 @@ public record TreeViewItemData(string Header, TreeViewItemData[]? Items = null)
 }
 
 /// <summary>A hierarchy of text items, as an Avalonia <see cref="Avalonia.Controls.TreeView"/>: one item per node of <see cref="Items"/>.</summary>
-[GenerateReactorDescriptor(typeof(TreeView), ClearValueOnUnset = true, Exclude = new[] { "SelectionChanged" })]
+[GenerateIsotopeDescriptor(typeof(TreeView), ClearValueOnUnset = true, Exclude = new[] { "SelectionChanged" })]
 [WrapManual("Items")]
 [WrapManual("OnItemInvoked")]
 [WrapManual("OnExpanding")]

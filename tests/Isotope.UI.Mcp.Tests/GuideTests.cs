@@ -49,7 +49,7 @@ public class GuideTests
         Assert.True(Guides.Snippets.Count >= 20, Guides.Snippets.Count + " snippets");
         Assert.Equal("use-state", Guides.Using("UseState").First().Name);
         // The guide to writing controls shows spike J's code (#80).
-        Assert.Contains(Guides.Snippets, s => s.Guide == "writing-controls" && s.Name == "controls-rating-record" && s.Code.Contains("[GenerateReactorDescriptor(typeof(RatingBar))]"));
+        Assert.Contains(Guides.Snippets, s => s.Guide == "writing-controls" && s.Name == "controls-rating-record" && s.Code.Contains("[GenerateIsotopeDescriptor(typeof(RatingBar))]"));
     }
 
     [Fact]

@@ -18,7 +18,7 @@ namespace Isotope.UI.Core;
 /// It stretches to its box, so give it a size, or put it where its parent sizes it. A member left null keeps Avalonia's
 /// default: no fill or stroke, square corners; a stroke is 1 wide unless set, as WinUI's.
 /// </summary>
-[GenerateReactorDescriptor(typeof(Rectangle), ClearValueOnUnset = true)]
+[GenerateIsotopeDescriptor(typeof(Rectangle), ClearValueOnUnset = true)]
 [WrapManual("StrokeThickness")]
 public partial record RectangleElement() : Element
 {
@@ -50,7 +50,7 @@ public partial record RectangleElement() : Element
 /// An ellipse, as an Avalonia <see cref="Avalonia.Controls.Shapes.Ellipse"/>: <c>Ellipse().Size(72, 56).Fill(brush)</c>.
 /// It stretches to its box, as <see cref="RectangleElement"/> does.
 /// </summary>
-[GenerateReactorDescriptor(typeof(Ellipse), ClearValueOnUnset = true)]
+[GenerateIsotopeDescriptor(typeof(Ellipse), ClearValueOnUnset = true)]
 [WrapManual("StrokeThickness")]
 public partial record EllipseElement() : Element
 {

@@ -13,7 +13,7 @@ namespace Isotope.UI.Core;
 /// <see cref="StretchDirection"/> left null keep Avalonia's defaults (<see cref="Avalonia.Media.Stretch.Uniform"/>, both
 /// directions).
 /// </summary>
-[GenerateReactorDescriptor(typeof(Viewbox), ClearValueOnUnset = true)]
+[GenerateIsotopeDescriptor(typeof(Viewbox), ClearValueOnUnset = true)]
 public partial record ViewboxElement(Element Child) : Element
 {
     public Stretch? Stretch { get; init; }

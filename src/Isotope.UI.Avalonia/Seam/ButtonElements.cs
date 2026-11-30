@@ -16,7 +16,7 @@ namespace Isotope.UI.Core;
 /// <see cref="IsChecked"/> is written when it changes, as upstream's: a click toggles the control and reaches
 /// <see cref="OnIsCheckedChanged"/>, and the control keeps the toggled state until the element's value changes.
 /// </summary>
-[GenerateReactorDescriptor(typeof(ToggleButton), Exclude = new[] { "IsCheckedChanged" })]
+[GenerateIsotopeDescriptor(typeof(ToggleButton), Exclude = new[] { "IsCheckedChanged" })]
 [WrapManual("Content")]
 [WrapManual("IsThreeState")]
 [WrapManual("IsChecked")]
@@ -69,7 +69,7 @@ public partial record ToggleButtonElement(object? Content, bool? IsChecked = fal
 /// A button that raises its click again and again while held, as an Avalonia <see cref="Avalonia.Controls.RepeatButton"/>:
 /// the first repeat after <see cref="Delay"/> ms, then every <see cref="Interval"/> ms.
 /// </summary>
-[GenerateReactorDescriptor(typeof(RepeatButton))]
+[GenerateIsotopeDescriptor(typeof(RepeatButton))]
 [WrapManual("Content")]
 [WrapManual("Command")]
 public partial record RepeatButtonElement(object? Content, Action? OnClick = null) : Element
@@ -96,7 +96,7 @@ public partial record RepeatButtonElement(object? Content, Action? OnClick = nul
 /// A button that looks like a link, as an Avalonia <see cref="Avalonia.Controls.HyperlinkButton"/>. A click calls
 /// <see cref="OnClick"/>, and Avalonia opens <see cref="NavigateUri"/>, when set, with the platform's launcher.
 /// </summary>
-[GenerateReactorDescriptor(typeof(HyperlinkButton), ClearValueOnUnset = true)]
+[GenerateIsotopeDescriptor(typeof(HyperlinkButton), ClearValueOnUnset = true)]
 [WrapManual("Content")]
 [WrapManual("Command")]
 public partial record HyperlinkButtonElement(object? Content, Uri? NavigateUri = null, Action? OnClick = null) : Element

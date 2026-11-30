@@ -12,7 +12,7 @@ public class Chip : ContentControl
 
 // [WrapEvent] passes the whole args (Action<EventArgs>); the record declares Action: ISOTOPEGEN003 at OnClosed (#78),
 // where the generated trampoline didn't compile before.
-[GenerateReactorDescriptor(typeof(Chip))]
+[GenerateIsotopeDescriptor(typeof(Chip))]
 [WrapEvent("Closed")]
 public partial record ChipElement(Element Content) : Element
 {

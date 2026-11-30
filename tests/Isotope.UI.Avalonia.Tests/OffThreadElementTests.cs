@@ -182,7 +182,7 @@ public sealed class OffThreadElementTests
         private static readonly Type[] StandIns =
             [typeof(string), typeof(int), typeof(Keyed), typeof(Plain), typeof(WithProps), typeof(Element), typeof(global::Avalonia.Controls.Control)];
 
-        public sealed record Keyed(string Key) : IReactorKeyed
+        public sealed record Keyed(string Key) : IsotopeKeyed
         {
             public Keyed() : this("k") { }
         }

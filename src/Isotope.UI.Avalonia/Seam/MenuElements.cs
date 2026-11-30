@@ -65,7 +65,7 @@ public record MenuFlyoutContentElement(MenuFlyoutItemBase[] Items) : Element
 }
 
 /// <summary>A menu bar, as an Avalonia <see cref="Avalonia.Controls.Menu"/>: one top-level menu per item.</summary>
-[GenerateReactorDescriptor(typeof(Menu))]
+[GenerateIsotopeDescriptor(typeof(Menu))]
 [WrapManual("Items")]
 public partial record MenuElement(MenuBarItemData[] Items) : Element
 {

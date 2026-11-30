@@ -54,7 +54,7 @@
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
   <!-- The generator ships in this package (analyzers/dotnet/cs), as upstream's does, so a consumer's own
-       [GenerateReactorDescriptor] records get their descriptors too. Read from the resolved reference, which works
+       [GenerateIsotopeDescriptor] records get their descriptors too. Read from the resolved reference, which works
        when packing without a build too. -->
   <PropertyGroup>
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_IsotopePackGenerator</TargetsForTfmSpecificContentInPackage>

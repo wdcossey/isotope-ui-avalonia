@@ -4,7 +4,7 @@ using Vendor.Controls;
 
 namespace Probes;
 
-[GenerateReactorDescriptor(typeof(RatingBar))]
+[GenerateIsotopeDescriptor(typeof(RatingBar))]
 [WrapDecorator(nameof(Create), OnUpdate = nameof(Patch))]
 public partial record HandMadeRatingElement(int Value) : Element
 {

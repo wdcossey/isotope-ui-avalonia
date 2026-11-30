@@ -23,7 +23,7 @@ namespace Isotope.UI.Core;
 /// A drop-down list of strings, as an Avalonia <see cref="Avalonia.Controls.ComboBox"/>. <see cref="SelectedIndex"/>
 /// defaults to <see cref="Optional{T}.Unset"/>, so the control owns its selection until one is given; -1 selects nothing.
 /// </summary>
-[GenerateReactorDescriptor(typeof(ComboBox), ClearValueOnUnset = true, Exclude = new[] { "SelectionChanged", "DropDownOpened", "DropDownClosed" })]
+[GenerateIsotopeDescriptor(typeof(ComboBox), ClearValueOnUnset = true, Exclude = new[] { "SelectionChanged", "DropDownOpened", "DropDownClosed" })]
 [WrapManual("SelectedIndex")]
 [WrapManual("MaxDropDownHeight")]
 public partial record ComboBoxElement(
@@ -112,7 +112,7 @@ public partial record ComboBoxElement(
 /// Isotope's internal item slots, not the item controls. An item that throws when it is first shown (during layout) gets
 /// the in-tree fallback in its place; once mounted, its errors go to the nearest error boundary, as any control's do.
 /// </remarks>
-[GenerateReactorDescriptor(typeof(ListBox), ClearValueOnUnset = true, Exclude = new[] { "SelectionChanged" })]
+[GenerateIsotopeDescriptor(typeof(ListBox), ClearValueOnUnset = true, Exclude = new[] { "SelectionChanged" })]
 [WrapManual("Items")]
 [WrapManual("SelectedIndex")]
 [WrapManual("OnItemClick")]

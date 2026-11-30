@@ -10,7 +10,7 @@ namespace Isotope.UI.Core
     /// <see cref="ColumnDefinitions"/> and <see cref="RowDefinitions"/>. Each child's cell is attached with
     /// <see cref="GridExtensions.Grid{T}"/>.
     /// </summary>
-    [GenerateReactorDescriptor(typeof(Grid))]
+    [GenerateIsotopeDescriptor(typeof(Grid))]
     [WrapPanelChildren(PerChild = "ApplyGridAttached")]
     [WrapManual("ColumnDefinitions")]
     [WrapManual("RowDefinitions")]

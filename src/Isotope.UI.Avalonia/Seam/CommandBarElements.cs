@@ -66,7 +66,7 @@ public record CommandBarSeparatorData() : CommandBarItemBase;
 /// fed into the state that drives <see cref="IsOpen"/> it makes the value controlled. Choosing a command in the overflow
 /// menu closes it, as WinUI's does, unless the bar is sticky (<c>.Set(b => b.IsSticky = true)</c>).
 /// </summary>
-[GenerateReactorDescriptor(typeof(CommandBar))]
+[GenerateIsotopeDescriptor(typeof(CommandBar))]
 [WrapManual("PrimaryCommands")]
 [WrapManual("SecondaryCommands")]
 [WrapManual("IsOpen")]

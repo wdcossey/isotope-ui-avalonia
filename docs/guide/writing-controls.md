@@ -97,7 +97,7 @@ One record per control, a `partial record` deriving from `Element`, marked with 
 /// A <see cref="RatingBar"/>. <see cref="Value"/> is controlled: Unset (the default) leaves the control's own value, and a
 /// value is written whenever the control drifts from it; <see cref="OnValueChanged"/> reports the user's changes.
 /// </summary>
-[GenerateReactorDescriptor(typeof(RatingBar))]
+[GenerateIsotopeDescriptor(typeof(RatingBar))]
 [WrapEvent("Cleared", Arg = "OldValue")]
 [WrapManual("IsReadOnly")]
 public partial record RatingBarElement(
@@ -127,7 +127,7 @@ public partial record RatingBarElement(
 }
 ```
 
-- **`[GenerateReactorDescriptor(typeof(RatingBar))]`** has the generator write the record's descriptor (how the engine
+- **`[GenerateIsotopeDescriptor(typeof(RatingBar))]`** has the generator write the record's descriptor (how the engine
   mounts and updates the control) and register it. The control can come from another assembly, as `RatingBar` does.
 - **Members take the control's names** ([the naming rule](../../tools/naming/README.md)): a property keeps its name
   (`Maximum`, `Fill`), a callback is `On` plus the event (`OnCleared`), and a value's callback is `On` plus the property
@@ -252,7 +252,7 @@ member ([below](#the-generators-diagnostics)).
 /// so a component there keeps its state) and an accent stripe. A member set back to null clears the control's value
 /// (<c>ClearValueOnUnset</c>, as Isotope's Border has it); without it the generator leaves the last value written.
 /// </summary>
-[GenerateReactorDescriptor(typeof(CalloutCard), ClearValueOnUnset = true)]
+[GenerateIsotopeDescriptor(typeof(CalloutCard), ClearValueOnUnset = true)]
 public partial record CalloutCardElement(string? Header, Element Content) : Element
 {
     /// <summary>The stripe's brush; null leaves the control's (or a theme token's, <c>.Accent(Theme.Accent)</c>).</summary>
@@ -273,7 +273,7 @@ Another kind of element in the slot replaces the child and keeps the card, and c
 <!-- snippet: controls-panel-record -->
 ```csharp
 /// <summary>A <see cref="SpreadPanel"/>: child elements side by side, matched by key across renders.</summary>
-[GenerateReactorDescriptor(typeof(SpreadPanel))]
+[GenerateIsotopeDescriptor(typeof(SpreadPanel))]
 public partial record SpreadPanelElement(Element[] Children) : Element
 {
     public double Spacing { get; init; }
@@ -323,7 +323,7 @@ You can write either member yourself, and the generator then leaves that one to 
 
 <!-- snippet: controls-own-skip -->
 ```csharp
-[GenerateReactorDescriptor(typeof(RatingBar))]
+[GenerateIsotopeDescriptor(typeof(RatingBar))]
 public partial record OwnRatingElement(Optional<int> Value = default, Action<int>? OnValueChanged = null) : Element
 {
     protected override bool HasCallbacks => OnValueChanged is not null;
@@ -400,7 +400,11 @@ Each is an error, reported on your record rather than inside a generated file.
 | `ISOTOPEGEN001` | the record | A public property that isn't a delegate, with no settable property of that name on the control, so the descriptor would never write it. | Give it the control's member name, write it in `Customize` with `[WrapManual]`, or remove it. |
 | `ISOTOPEGEN002` | the member | An `On{X}` callback the descriptor never wires: a plain .NET event with no `[WrapEvent]`, a name the control has no event or controlled property for, or a callback declared on a base record. | Name it after a routed event, add `[WrapEvent("X")]`, or mark it `[WrapManual("OnX")]` and wire it in `Customize`. Declare a base record's callback on the record itself. |
 | `ISOTOPEGEN003` | the member | A callback whose delegate can't take what its event passes. The event is left unwired. | The delegate the message names: `Action` for a routed event, `Action<TArgs>` for a bare `[WrapEvent]`, or the types its `Arg` or `Args` name. |
-| `ISOTOPEGEN004` | the attribute | `[WrapDecorator]` or `[WrapPolymorphic]`, which Isotope doesn't support yet. Nothing is generated. | Map the control's properties with `[GenerateReactorDescriptor]` (the rest in `Setters` or `Customize`), or wrap the control in a component. |
+| `ISOTOPEGEN004` | the attribute | `[WrapDecorator]` or `[WrapPolymorphic]`, which Isotope doesn't support yet. Nothing is generated. | Map the control's properties with `[GenerateIsotopeDescriptor]` (the rest in `Setters` or `Customize`), or wrap the control in a component. |
+
+The generator also checks its attributes' arguments (a `[WrapEvent]`, `[WrapAlias]` or `[WrapConvert]` that names
+something the control doesn't have, for example). Those diagnostics are upstream's, numbered `ISOTOPEGEN1nn`: its
+`REACTORGEN0nn` with a 1 for the 0 (`REACTORGEN009` is `ISOTOPEGEN109`), so `ISOTOPEGEN0nn` stays Isotope's own.
 
 A record without `Setters` needs no diagnostic: it builds, and has no escape hatch. One case still errors inside the
 generated file: a controlled value's `On{Property}Changed` with the wrong delegate type. Spike J's probes

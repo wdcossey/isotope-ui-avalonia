@@ -18,7 +18,7 @@ public record TabItemData(string Header, Element Content);
 /// Tabs, as an Avalonia <see cref="Avalonia.Controls.TabControl"/> (upstream's name: TabView). <see cref="SelectedIndex"/>
 /// defaults to <see cref="Optional{T}.Unset"/>, so the control owns its selection until one is given.
 /// </summary>
-[GenerateReactorDescriptor(typeof(TabControl), ClearValueOnUnset = true, Exclude = new[] { "SelectionChanged" })]
+[GenerateIsotopeDescriptor(typeof(TabControl), ClearValueOnUnset = true, Exclude = new[] { "SelectionChanged" })]
 [WrapManual("Items")]
 [WrapManual("SelectedIndex")]
 public partial record TabControlElement(TabItemData[] Items) : Element
@@ -121,7 +121,7 @@ internal sealed class EchoScopedItems(Control owner, IList<object> inner) : ILis
 /// pane the control closed itself (light dismiss) stays closed when the same value renders again. Feed
 /// <see cref="OnIsPaneOpenChanged"/> into the state that drives it.
 /// </remarks>
-[GenerateReactorDescriptor(typeof(SplitView), ClearValueOnUnset = true, Exclude = new[] { "PaneOpening", "PaneOpened", "PaneClosing", "PaneClosed" })]
+[GenerateIsotopeDescriptor(typeof(SplitView), ClearValueOnUnset = true, Exclude = new[] { "PaneOpening", "PaneOpened", "PaneClosing", "PaneClosed" })]
 [WrapManual("Pane")]
 [WrapManual("Content")]
 [WrapManual("IsPaneOpen")]

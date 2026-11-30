@@ -18,7 +18,7 @@ namespace Isotope.UI.Core;
 /// value is converted, clamped to <see cref="decimal"/>'s range (upstream's default bounds,
 /// <see cref="double.MinValue"/> and <see cref="double.MaxValue"/>, become decimal's).
 /// </remarks>
-[GenerateReactorDescriptor(typeof(NumericUpDown), ClearValueOnUnset = true, Exclude = new[] { "ValueChanged", "Spinned" })]
+[GenerateIsotopeDescriptor(typeof(NumericUpDown), ClearValueOnUnset = true, Exclude = new[] { "ValueChanged", "Spinned" })]
 [WrapManual("Value")]
 [WrapManual("Minimum")]
 [WrapManual("Maximum")]
@@ -103,7 +103,7 @@ public partial record NumericUpDownElement(Optional<double> Value = default, Act
 }
 
 /// <summary>A horizontal line between controls, as an Avalonia <see cref="Avalonia.Controls.Separator"/> (Avalonia-only).</summary>
-[GenerateReactorDescriptor(typeof(Separator))]
+[GenerateIsotopeDescriptor(typeof(Separator))]
 public partial record SeparatorElement() : Element
 {
     internal Action<Separator>[] Setters { get; init; } = [];

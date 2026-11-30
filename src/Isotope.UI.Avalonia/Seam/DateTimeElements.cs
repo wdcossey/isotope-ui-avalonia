@@ -13,7 +13,7 @@ namespace Isotope.UI.Core;
 /// A date picker, as an Avalonia <see cref="Avalonia.Controls.DatePicker"/>. <see cref="SelectedDate"/> defaults to
 /// <see cref="Optional{T}.Unset"/>, so the control owns its date until one is given.
 /// </summary>
-[GenerateReactorDescriptor(typeof(DatePicker), ClearValueOnUnset = true, Exclude = new[] { "SelectedDateChanged" })]
+[GenerateIsotopeDescriptor(typeof(DatePicker), ClearValueOnUnset = true, Exclude = new[] { "SelectedDateChanged" })]
 [WrapManual("SelectedDate")]
 [WrapManual("MinYear")]
 [WrapManual("MaxYear")]
@@ -92,7 +92,7 @@ public partial record DatePickerElement(
 /// A time picker, as an Avalonia <see cref="Avalonia.Controls.TimePicker"/>. <see cref="SelectedTime"/> defaults to
 /// <see cref="Optional{T}.Unset"/>, so the control owns its time until one is given.
 /// </summary>
-[GenerateReactorDescriptor(typeof(TimePicker), ClearValueOnUnset = true, Exclude = new[] { "SelectedTimeChanged" })]
+[GenerateIsotopeDescriptor(typeof(TimePicker), ClearValueOnUnset = true, Exclude = new[] { "SelectedTimeChanged" })]
 [WrapManual("SelectedTime")]
 [WrapManual("ClockIdentifier")]
 public partial record TimePickerElement(

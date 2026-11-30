@@ -11,7 +11,7 @@ public class Chip : ContentControl
     public void Close() => Closed?.Invoke(this, EventArgs.Empty);
 }
 
-[GenerateReactorDescriptor(typeof(Chip))]
+[GenerateIsotopeDescriptor(typeof(Chip))]
 public partial record ChipElement(Element Content) : Element
 {
     public Action? OnClosed { get; init; }

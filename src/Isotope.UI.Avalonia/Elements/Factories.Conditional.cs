@@ -37,7 +37,7 @@ public static partial class Factories
     /// <summary>
     /// The items mapped to elements, as a fragment (a <see cref="GroupElement"/>) flattened into its parent:
     /// <c>VStack(ForEach(todos, t =&gt; TextBlock(t.Title)))</c>. When <typeparamref name="T"/> implements
-    /// <see cref="IReactorKeyed"/>, each element without a key gets the item's, so rows are matched by identity.
+    /// <see cref="IsotopeKeyed"/>, each element without a key gets the item's, so rows are matched by identity.
     /// </summary>
     public static Element ForEach<T>(IEnumerable<T> items, Func<T, Element> render)
     {
@@ -55,17 +55,17 @@ public static partial class Factories
         return new GroupElement(buffer.ToArray());
     }
 
-    // As upstream's: only when T itself is IReactorKeyed (a ForEach over object or another base type keys nothing, so
+    // As upstream's: only when T itself is IsotopeKeyed (a ForEach over object or another base type keys nothing, so
     // its rows stay matched by position); an element the render already keyed keeps its key; a null element passes
     // through to the container's filter, which drops it.
     private static Element AutoKey<T>(Element element, T item)
     {
         if (!SelfKeyingItem<T>.Supported || element is null || element.Key is not null) return element!;
-        return item is IReactorKeyed keyed ? element with { Key = keyed.Key } : element;
+        return item is IsotopeKeyed keyed ? element with { Key = keyed.Key } : element;
     }
 
     private static class SelfKeyingItem<T>
     {
-        internal static readonly bool Supported = typeof(IReactorKeyed).IsAssignableFrom(typeof(T));
+        internal static readonly bool Supported = typeof(IsotopeKeyed).IsAssignableFrom(typeof(T));
     }
 }
