@@ -193,26 +193,27 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 
 ## FlexPanel's cost per change, on optimised code (issue #139, 2026-11-30)
 
-- **Most of #116's "ten times Avalonia's panels" was unoptimised code.** `FlexPanelMeasurements` runs for about 2
-  seconds, so much of it times methods that .NET's tiered JIT hasn't optimised yet, on both sides of the comparison.
-  Run with `DOTNET_TieredCompilation=0`, which compiles every method optimised from its first call, one change costs:
+- **Most of #116's absolute cost was unoptimised code; FlexPanel still costs about 10 times StackPanel.**
+  `FlexPanelMeasurements` runs for about 2 seconds, so much of it times methods that .NET's tiered JIT hasn't optimised
+  yet, on both sides of the comparison. With `DOTNET_TieredCompilation=0`, which compiles every method optimised from
+  its first call, one change costs about a tenth as much. The ratio to Avalonia's panels narrows, but stays near 10 in
+  the flat column. Both columns come from the same build, `-c Release`; only the variable differs:
 
-  | Shape, 1,000 children | FlexPanel, optimised | Avalonia's panel, optimised | FlexPanel, tiered (#116, #133) |
-  |---|---|---|---|
-  | Flat column | 2.3 ms | StackPanel 0.2 ms | 20–30 ms |
-  | Wrapped rows | 1.6–1.7 ms | WrapPanel 0.2–0.3 ms | 12.8–13.9 ms |
-  | Nested 10×10×10 | 0.5–0.6 ms (one run 4.6) | StackPanel 0.1 ms | 2.4–11.2 ms |
-  | Wrapped text | 2.8–3.1 ms | WrapPanel 1.1–1.2 ms | 17.6–21.4 ms |
+  | Shape, 1,000 children | FlexPanel, tiered | Avalonia's panel, tiered | FlexPanel, optimised | Avalonia's panel, optimised |
+  |---|---|---|---|---|
+  | Flat column | 24.5–49.7 ms | StackPanel 1.0–1.1 ms | 2.3 ms | StackPanel 0.2 ms |
+  | Wrapped rows | 10.3–10.5 ms | WrapPanel 1.3 ms | 1.6–1.7 ms | WrapPanel 0.2–0.3 ms |
+  | Nested 10×10×10 | 2.3–10.2 ms | StackPanel 0.4 ms | 0.5–0.6 ms (one run 4.6) | StackPanel 0.1 ms |
+  | Wrapped text | 17.6–21.4 ms | WrapPanel 3.8–4.0 ms | 2.8–3.1 ms | WrapPanel 1.1–1.2 ms |
 
-  (`DOTNET_TieredCompilation=0 ISOTOPE_MEASURE=<file> dotnet test tests/Isotope.UI.Avalonia.Tests -c Release -f
-  net10.0 --filter FullyQualifiedName~FlexPanelMeasurements`, main `1b670d2` plus this branch's measurement, net10.0,
-  headless on Linux; 3 runs each after a warm-up. The tiered timings also move with the test order: with the Yoga-alone
-  measurement below running first, the flat column took 5.6–5.7 ms tiered.) FlexPanel stays about 10 times
-  StackPanel's cost in the flat column, at about 2 µs per child per change, so a 1,000-child panel takes about 2 ms of a
-  16 ms frame.
+  (`[DOTNET_TieredCompilation=0] ISOTOPE_MEASURE=<file> dotnet test tests/Isotope.UI.Avalonia.Tests -c Release -f
+  net10.0 --filter FullyQualifiedName~FlexPanelMeasurements`, main `1b670d2`, net10.0, headless on Linux; 3 runs each
+  after a warm-up. The tiered run is from before the Yoga-alone measurement was added: the tiered timings move with the
+  test order, and with that measurement running first the flat column took 5.6–5.7 ms tiered.) Optimised, FlexPanel
+  costs about 2 µs per child per change in the flat column, so a 1,000-child panel takes about 2 ms of a 16 ms frame.
 - **The vendored Yoga alone is fast** (the new `YogaAlone` measurement: a column of leaf nodes with a fixed-size measure
   function, the median of 21 layouts, optimised): with one leaf dirty, 0.05 ms for 100 leaves, 0.49 ms for 1,000 and
-  5.6 ms for 10,000, calling the measure function once. Tiered, it took 0.7 ms for 1,000.
+  5.6–6.1 ms for 10,000 (two runs), calling the measure function once. Tiered, it took 0.7 ms for 1,000.
 - **Where FlexPanel's 2.3 ms goes** (Stopwatch probes in a local copy of the clean-node version below, not
   committed; optimised; flat column): the child sync about 0.4 ms, Yoga's measure-time layout about 0.7 ms, and a second layout in arrange about 0.9 ms. The
   second one runs because this shape measures at an unbounded width and is then arranged at the window's width. A panel

@@ -15,10 +15,10 @@ namespace Isotope.UI.Avalonia.Tests;
 /// For each, after an untimed warm-up: the first layout of the panel, then a change of one leaf's size, timed and with the
 /// leaves' Measure calls counted. Not tests: they run
 /// only when ISOTOPE_MEASURE names the file to append the lines to
-/// (<c>ISOTOPE_MEASURE=&lt;file&gt; dotnet test tests/Isotope.UI.Avalonia.Tests -f net10.0 --filter FlexPanelMeasurements</c>).
-/// A run this short times much of its code before .NET's tiered JIT has optimised it (#139: one change in the flat
-/// column took 20 to 50 ms that way, and 2.3 ms optimised), so for the cost in a running app set
-/// <c>DOTNET_TieredCompilation=0</c> as well, which compiles every method optimised from its first call.
+/// (<c>DOTNET_TieredCompilation=0 ISOTOPE_MEASURE=&lt;file&gt; dotnet test tests/Isotope.UI.Avalonia.Tests -c Release
+/// -f net10.0 --filter FullyQualifiedName~FlexPanelMeasurements</c>). <c>DOTNET_TieredCompilation=0</c> compiles every
+/// method optimised from its first call: a run this short otherwise times much of its code before .NET's tiered JIT
+/// has optimised it (#139: one change in the flat column took 20 to 50 ms that way, and 2.3 ms optimised).
 /// </summary>
 public sealed class FlexPanelMeasurements
 {
@@ -225,7 +225,7 @@ public sealed class FlexPanelMeasurements
             }
             root.CalculateLayout(float.NaN, float.NaN);
 
-            double Median(Action layout, out int perLayout)
+            double Median(Action layout, out double perLayout)
             {
                 var times = new double[21];
                 calls = 0;
@@ -235,7 +235,7 @@ public sealed class FlexPanelMeasurements
                     layout();
                     times[r] = clock.Elapsed.TotalMilliseconds;
                 }
-                perLayout = calls / times.Length;
+                perLayout = calls / (double)times.Length;
                 Array.Sort(times);
                 return times[times.Length / 2];
             }
@@ -254,7 +254,7 @@ public sealed class FlexPanelMeasurements
                 wide = !wide;
                 root.CalculateLayout(wide ? 400 : float.NaN, float.NaN);
             }, out var widthCalls);
-            if (c >= 2) Log($"yoga alone, {count} leaves: nothing dirty {clean:F2} ms ({cleanCalls} measure calls); one leaf dirty {oneDirty:F2} ms ({dirtyCalls}); width alternating {otherWidth:F2} ms ({widthCalls})");
+            if (c >= 2) Log($"yoga alone, {count} leaves: nothing dirty {clean:F2} ms ({cleanCalls:F1} measure calls a layout); one leaf dirty {oneDirty:F2} ms ({dirtyCalls:F1}); width alternating {otherWidth:F2} ms ({widthCalls:F1})");
         }
     }
 }
