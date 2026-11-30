@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
+using Isotope.UI.Diagnostics;
 
 namespace Isotope.UI.Devtools;
 
@@ -25,10 +26,22 @@ internal static class NodeText
     };
 }
 
+/// <summary>The factory call that built a control's element (#155), when the source map stamped it.</summary>
+internal static class NodeSource
+{
+    /// <summary>
+    /// The call site of the element the reconciler mounted <paramref name="visual"/> for, or <c>null</c>: a control it
+    /// didn't mount (a template part, window chrome), an element built with <c>new</c> or outside a factory call, or one
+    /// built while the flag was off or in a build without the source-map generator (Release, by default).
+    /// </summary>
+    public static global::Isotope.UI.Core.SourceLocation? Of(Visual visual) => visual is Control control ? IsotopeSourceMap.GetSource(control) : null;
+}
+
 /// <summary>
 /// A tree node as JSON, after upstream's node schema (<c>reactor-tree/1</c>), with Avalonia's members. The summary view:
 /// id, type, name, automation id and name, post-layout bounds in the window's coordinates, text, visibility, parent and
-/// children, and the component that rendered it. The full view adds what a layout bug needs. Empty fields are left out.
+/// children, the component that rendered it, and the source file and line of the factory call that built it (#155; spec
+/// 024's <c>reactor</c> block, as <c>source</c>). The full view adds what a layout bug needs. Empty fields are left out.
 /// </summary>
 internal static class NodeJson
 {
@@ -46,6 +59,8 @@ internal static class NodeJson
         o["isVisible"] = IsVisible(v);
         Put(o, "component", node.Scope.Name);
         if (node.IsComponent) o["componentKind"] = node.Scope.Kind.ToString().ToLowerInvariant();
+        // The path as the app's build recorded it (absolute in a local build): an agent opens it as it is.
+        if (NodeSource.Of(v) is { } site) o["source"] = new JsonObject { ["file"] = site.FilePath, ["line"] = site.LineNumber };
         Put(o, "parentId", node.Parent?.Id);
         if (node.Children.Count > 0) o["childIds"] = new JsonArray([.. node.Children.Select(c => (JsonNode?)JsonValue.Create(c.Id))]);
         return o;

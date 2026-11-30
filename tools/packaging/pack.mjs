@@ -157,10 +157,20 @@ if (opts.smoke) {
     check(r.status === 0, 'the smoke app did not build against the packages (exit ' + r.status + ')');
     // The app targets each framework the library ships for (#67), and runs on each.
     for (const framework of FRAMEWORKS) {
-      r = run('dotnet', ['run', '--project', app, '-c', 'Release', '--no-build', '-f', framework], { env });
+      r = run('dotnet', ['run', '--project', app, '-c', 'Release', '--no-build', '-f', framework], { env, capture: true });
       timings.push(['smoke run ' + framework, r.ms]);
       check(r.status === 0, 'the smoke app failed on ' + framework + ' (exit ' + r.status + ')');
+      check(r.out.includes('without the source map'), 'the Release smoke app on ' + framework + ' was built with the source-map generator');
     }
+    // And once in Debug (#155): the package's buildTransitive targets add the source-map generator, which reaches this app
+    // through the desktop package, and its interceptors stamp while the flag is on.
+    r = run('dotnet', ['build', app, '-c', 'Debug', '-f', 'net10.0', '-nologo', '-v:q', '--no-incremental', '--disable-build-servers'], { env });
+    timings.push(['smoke build Debug', r.ms]);
+    check(r.status === 0, 'the smoke app did not build in Debug against the packages (exit ' + r.status + ')');
+    r = run('dotnet', ['run', '--project', app, '-c', 'Debug', '--no-build', '-f', 'net10.0'], { env, capture: true });
+    timings.push(['smoke run Debug net10.0', r.ms]);
+    check(r.status === 0 && r.out.includes('with the source map'), 'the Debug smoke app failed, or was built without the source-map generator (exit ' + r.status + ')');
+    console.log('smoke: the source map stamps in a Debug build of a consumer, and is absent from a Release one');
 
     const migration = path.join('tests', 'Isotope.UI.PackageSmoke', 'Migration', 'Isotope.UI.PackageSmoke.Migration.csproj');
     r = run('dotnet', ['restore', migration, '-nologo', '-v:q', '--disable-build-servers'], { env });

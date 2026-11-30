@@ -48,7 +48,8 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
     private static readonly JsonSerializerOptions Json = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private const string SelectorHelp = "A node id from tree (r:main/Counter/#increment), #automationId, [name='Save'] (automation name or text), " +
-        "or a type path (Button, Button[1], StackPanel > TextBox).";
+        "a type path (Button, Button[1], StackPanel > TextBox), or the source line that built it ({file:'Counter.cs',line:12} or " +
+        "{component:'Counter',line:12}; the file is tree's source.file or its last segments).";
     private const string WindowHelp = "A window id from windows; may be left out when one window is open.";
 
     // ── Look ──
@@ -112,7 +113,8 @@ internal sealed class DevtoolsTools(DevtoolsSession session)
     [Description("The window's visual tree after layout, as a flat node list in document order (from the window itself, so popups, menus and " +
         "the in-window dialog are in it): { $schema, windowId, nodes, truncated? }. Each node: id (stable across calls while the control lives), " +
         "type (Avalonia's control type), name, automationId, automationName, bounds (x, y, width, height in the window's coordinates), text, " +
-        "isVisible, component (the component that rendered it), parentId, childIds. view=full adds enabled and focus state, sizes, margin, " +
+        "isVisible, component (the component that rendered it), source ({ file, line } of the factory call that built its element, in a build " +
+        "with source mapping, a Debug build by default; not on template parts), parentId, childIds. view=full adds enabled and focus state, sizes, margin, " +
         "padding and alignment, the parent's layout context, opacity and transforms, classes, and the control's own state (checked, selected, value…).")]
     public Task<CallToolResult> Tree(
         [Description("Only this control's subtree. " + SelectorHelp)] string? selector = null,

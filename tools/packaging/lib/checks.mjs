@@ -25,7 +25,10 @@ export const PACKAGES = [
   {
     id: 'Isotope.UI.Avalonia',
     project: 'src/Isotope.UI.Avalonia/Isotope.UI.Avalonia.csproj',
-    files: [...lib('Isotope.UI.Avalonia.dll', 'Isotope.UI.Avalonia.xml'), 'analyzers/dotnet/cs/Isotope.UI.Avalonia.Generators.dll'],
+    // The source-map generator (#155) beside the buildTransitive targets that add it in Debug, not in analyzers/ (which
+    // loads into every build).
+    files: [...lib('Isotope.UI.Avalonia.dll', 'Isotope.UI.Avalonia.xml'), 'analyzers/dotnet/cs/Isotope.UI.Avalonia.Generators.dll',
+      'buildTransitive/Isotope.UI.Avalonia.targets', 'buildTransitive/sourcemap/Isotope.UI.Avalonia.SourceMap.Generator.dll'],
     symbols: lib('Isotope.UI.Avalonia.pdb'),
     dependsOn: [],
   },
@@ -304,6 +307,7 @@ export function checkPackages({ packages, symbols = [], expectVersion, localPath
       if (m.dependencies.length) problems.push(where + ': an analyzer package must have no dependencies');
     }
     for (const n of names) if (n.startsWith('analyzers/') && !n.startsWith('analyzers/dotnet/cs/')) problems.push(where + ': analyzer outside analyzers/dotnet/cs: ' + n);
+    for (const n of names) if (/SourceMap\.Generator\.dll$/i.test(n) && n.startsWith('analyzers/')) problems.push(where + ': the source-map generator must not be in analyzers/ (it would load into Release builds): ' + n);
     if (spec.tool) problems.push(...checkTool(spec, pkg, m, names, where));
     else if (m.packageTypes.includes('DotnetTool')) problems.push(where + ': only ' + PACKAGES.filter((s) => s.tool).map((s) => s.id).join(', ') + ' is a dotnet tool');
     if (spec.mcpServer) problems.push(...checkMcpServer(spec, pkg, m, names, where, identities));

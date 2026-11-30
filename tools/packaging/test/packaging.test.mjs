@@ -148,6 +148,10 @@ test('the nuspec parser reads the metadata the checks use', () => {
 
 test('a missing generator, notice or README is reported', () => {
   has(problems({ change: (id, e) => id === 'Isotope.UI.Avalonia' && e.delete('analyzers/dotnet/cs/Isotope.UI.Avalonia.Generators.dll') }), /Isotope\.UI\.Avalonia\.0.*missing analyzers\/dotnet\/cs\/Isotope\.UI\.Avalonia\.Generators\.dll/);
+  // The source map (#155): its targets and generator under buildTransitive/, and the generator never in analyzers/.
+  has(problems({ change: (id, e) => id === 'Isotope.UI.Avalonia' && e.delete('buildTransitive/Isotope.UI.Avalonia.targets') }), /missing buildTransitive\/Isotope\.UI\.Avalonia\.targets/);
+  has(problems({ change: (id, e) => id === 'Isotope.UI.Avalonia' && e.delete('buildTransitive/sourcemap/Isotope.UI.Avalonia.SourceMap.Generator.dll') }), /missing buildTransitive\/sourcemap\/Isotope\.UI\.Avalonia\.SourceMap\.Generator\.dll/);
+  has(problems({ change: (id, e) => id === 'Isotope.UI.Avalonia' && e.set('analyzers/dotnet/cs/Isotope.UI.Avalonia.SourceMap.Generator.dll', Buffer.from('MZ')) }), /source-map generator must not be in analyzers/);
   has(problems({ change: (id, e) => id === 'Isotope.UI.Migration' && e.delete('licenses/microsoft-ui-reactor/ThirdPartyNoticeText.txt') }), /Migration.*missing licenses\/microsoft-ui-reactor\/ThirdPartyNoticeText\.txt/);
   has(problems({ change: (id, e) => id === 'Isotope.UI.Avalonia.Desktop' && e.delete('README.md') }), /Desktop.*missing README\.md/);
 });
