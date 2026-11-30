@@ -44,7 +44,10 @@ and `Isotope.UI.Avalonia` must have the same version: at start-up, `UseDevtools(
 What the flag changes:
 
 - **No real window.** The app runs on Avalonia's headless platform, drawn with Skia, so screenshots show real frames.
-  It needs no display, so it runs in a container or on CI too.
+  It needs no display, so it runs in a container or on CI too. Text is drawn with the fonts installed on the machine,
+  so emoji need an emoji font there: without one (a bare container or CI image) they draw as empty boxes. On Linux,
+  install Noto Color Emoji (`google-noto-color-emoji-fonts` on Fedora, `fonts-noto-color-emoji` on Debian and Ubuntu);
+  Windows and macOS have one already.
 - **stdout belongs to the protocol.** `Console.Out` moves to stderr when `UseDevtools()` runs, so the app's own
   `Console.WriteLine` output goes there. Call `UseDevtools()` before anything prints.
 - **The client owns the app.** When the client closes stdin, the app shuts down. To reload after a code change,
