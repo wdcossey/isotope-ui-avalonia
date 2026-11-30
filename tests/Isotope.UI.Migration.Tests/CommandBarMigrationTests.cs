@@ -179,18 +179,42 @@ public class CommandBarMigrationTests
                     AppBarToggleButton("Raw", bold, setBold, icon: "RAW"),
                     AppBarButton("Two") with { Icon = "\uE710\uE711" },
                     new AppBarButtonData("Verbatim", add, @"RAW"),
+                    AppBarButton("Plane", add, icon: "\U000F0001"),
+                    AppBarButton("RawPlane", add, icon: "PLANE"),
                 ];
             }
-            """.Replace("RAW", "\uE8DD");
+            """.Replace("RAW", "\uE8DD").Replace("PLANE", "\U000F0002");
         var fixedText = Migrate.Fix(reactor);
         Assert.Contains("CommandBarButton(\"Escaped\", add, icon: FontIcon(\"\\uE710\"))", fixedText);
         Assert.Contains("CommandBarButton(\"Lower\", add, FontIcon(\"\\uE70F\"))", fixedText);
         Assert.Contains("CommandBarToggleButton(\"Raw\", bold, setBold, icon: FontIcon(\"\\uE8DD\"))", fixedText);
         Assert.Contains("CommandBarButton(\"Two\") with { Icon = FontIcon(\"\\uE710\\uE711\") }", fixedText);
         Assert.Contains("new CommandBarButtonData(\"Verbatim\", add, FontIcon(\"\\uE8DD\"))", fixedText);
+        Assert.Contains("CommandBarButton(\"Plane\", add, icon: FontIcon(\"\\U000F0001\"))", fixedText);
+        Assert.Contains("CommandBarButton(\"RawPlane\", add, icon: FontIcon(\"\\U000F0002\"))", fixedText);
         Assert.DoesNotContain("\uE8DD", fixedText);
+        Assert.DoesNotContain("\U000F0002", fixedText);
         Assert.Empty(Migrate.Errors(fixedText));
         Assert.Empty(Migrate.Analyze(fixedText));
+    }
+
+    [Fact]
+    public void A_SymbolIcon_given_to_an_item_s_icon_is_reported_once()
+    {
+        // #158: the SymbolIcon call is ISOMIG017's rewrite, so the retyped member it is given to isn't reported as a hand fix.
+        const string source = """
+            using System;
+            using Isotope.UI;
+            using Isotope.UI.Core;
+            using static Isotope.UI.Factories;
+
+            static class C
+            {
+                public static CommandBarButtonData Cut(Action cut) => CommandBarButton("Cut", cut) with { Icon = SymbolIcon("Cut") };
+                public static CommandBarButtonData Copy() => new CommandBarButtonData("Copy") { Icon = Factories.SymbolIcon("Copy") };
+            }
+            """;
+        Assert.Equal(["ISOMIG017", "ISOMIG017"], Migrate.Analyze(source).Select(d => d.Id));
     }
 
     [Fact]

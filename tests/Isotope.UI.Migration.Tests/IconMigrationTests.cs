@@ -196,11 +196,17 @@ public class IconMigrationTests
     public void SymbolIcon_is_rewritten_only_where_it_is_given_as_IconData()
     {
         // Reactor's SymbolIcon gives SymbolIconData, so a FontIcon fits only where the code says IconData goes: an assigned
-        // member, field or local, an argument, a declared variable or property, a method's, local function's or property's
-        // return. Anywhere else it could be used as SymbolIconData (its Symbol read or set, its type named, a var local, a
-        // lambda, a choice, a collection, a pattern), so it stays ISOMIG011's, with the note saying what to use.
+        // member, field or local, an argument (where every overload takes IconData), a declared variable or property, a
+        // method's, local function's, property's or indexer's return. Anywhere else it could be used as SymbolIconData (its
+        // Symbol read or set, its type named, a var local, a lambda, a choice, a collection, a pattern, an overload taking
+        // another type), or it isn't a value at all (a setter's body), so it stays ISOMIG011's.
         const string source = Usings + """
-            sealed class Holder { public IconData? Icon { get; set; } public IconData? Field; }
+            sealed class Holder
+            {
+                public IconData? Icon { get; set; }
+                public IconData? Field;
+                public IconData this[int i] => SymbolIcon("Add");
+            }
 
             static class C
             {
@@ -231,6 +237,10 @@ public class IconMigrationTests
                 public static Func<IconData> Lambda() => () => SymbolIcon("Pin");
                 public static IconData Choice(bool on) => on ? SymbolIcon("Pin") : PathIcon("M 0,0 Z");
                 public static IconData[] Collection() => [SymbolIcon("Pin")];
+                public static IconData? Setter { get => null; set => SymbolIcon("Pin"); }
+                static void M(object value) { }
+                static void M(IconData value) { }
+                public static void Overloads() => M(SymbolIcon("Pin"));
 
                 public static IconData Var()
                 {
@@ -247,9 +257,9 @@ public class IconMigrationTests
             """;
         var found = Migrate.Analyze(source).Where(d => d.Id is "ISOMIG011" or "ISOMIG017")
             .Select(d => d.Id + " " + d.Location.SourceTree!.GetText().ToString(d.Location.SourceSpan)).ToList();
-        Assert.Equal([.. Enumerable.Repeat("ISOMIG017 SymbolIcon(\"Add\")", 11), .. Enumerable.Repeat("ISOMIG011 SymbolIcon", 12)], found);
+        Assert.Equal([.. Enumerable.Repeat("ISOMIG017 SymbolIcon(\"Add\")", 12), .. Enumerable.Repeat("ISOMIG011 SymbolIcon", 14)], found);
         var fixedText = Migrate.Fix(source);
-        Assert.Equal(11, fixedText.Split("FontIcon(\"\\uE710\")").Length - 1);
+        Assert.Equal(12, fixedText.Split("FontIcon(\"\\uE710\")").Length - 1);
         Assert.DoesNotContain("SymbolIcon(\"Add\")", fixedText);
     }
 

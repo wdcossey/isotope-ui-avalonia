@@ -473,6 +473,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     // another member of the initializer becomes this one (Reactor's IconElement, which upstream draws
                     // instead): then both are a hand fix.
                     if (info.Symbol is IPropertySymbol p && value is not null && !Converts(model, value, p.Type)
+                        && !RewrittenSymbolIcon(model, value)
                         && (Merged(type, member, member, siblings) || !SymbolIcon(ctx, record, member, value)))
                         Report(ctx, Rules.MemberShape, name.GetLocation(), args: [record, member, entry.Note ?? ""]);
                     return;
@@ -723,25 +724,46 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         /// </summary>
         bool SymbolIconCall(SyntaxNodeAnalysisContext ctx, InvocationExpressionSyntax inv)
         {
-            var args = inv.ArgumentList.Arguments;
-            if (args.Count != 1 || (args[0].NameColon is { } named && named.Name.Identifier.ValueText != "symbol")) return false;
-            if (!GivenAsIconData(ctx.SemanticModel, inv)) return false;
-            var value = args[0].Expression;
-            string? glyph;
-            SymbolTable.Symbol? symbol;
-            if (value is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.StringLiteralExpression))
-                glyph = Glyph(literal.Token.ValueText, out symbol);
-            else if ((symbol = EnumSymbol(ctx.SemanticModel, value)) is not null)
-                glyph = "\\u" + symbol.Glyph;
-            else return false;
-            if (glyph is null) return false;
-            // Factories.SymbolIcon(...) keeps its receiver, which is Isotope's Factories (Invocation checks it).
-            var (span, factory) = inv.Expression is MemberAccessExpressionSyntax ma
+            var model = ctx.SemanticModel;
+            if (SymbolIconGlyph(model, inv, out var symbol) is not { } glyph) return false;
+            // Factories.SymbolIcon(...) keeps its receiver where it is Isotope's Factories.
+            var (span, factory) = inv.Expression is MemberAccessExpressionSyntax ma && IsIsotopeFactories(model, ma.Expression)
                 ? (TextSpan.FromBounds(ma.Name.SpanStart, inv.Span.End), "FontIcon")
-                : (inv.Span, FontIconFactory(ctx.SemanticModel, inv));
+                : (inv.Span, FontIconFactory(model, inv));
             ReportGlyph(ctx, Location.Create(inv.SyntaxTree, span), inv, symbol, factory + "(\"" + glyph + "\")");
             return true;
         }
+
+        /// <summary>The glyph, as escapes, of a SymbolIcon call the rewrite takes (<see cref="SymbolIconCall"/>), else null.</summary>
+        string? SymbolIconGlyph(SemanticModel model, InvocationExpressionSyntax inv, out SymbolTable.Symbol? symbol)
+        {
+            symbol = null;
+            var args = inv.ArgumentList.Arguments;
+            if (args.Count != 1 || (args[0].NameColon is { } named && named.Name.Identifier.ValueText != "symbol")) return null;
+            if (!GivenAsIconData(model, inv)) return null;
+            var value = args[0].Expression;
+            if (value is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.StringLiteralExpression))
+                return Glyph(literal.Token.ValueText, out symbol);
+            return (symbol = EnumSymbol(model, value)) is null ? null : "\\u" + symbol.Glyph;
+        }
+
+        /// <summary>
+        /// Whether a value is a SymbolIcon call that ISOMIG017 rewrites (an unbound <c>SymbolIcon(...)</c> or Isotope's
+        /// <c>Factories.SymbolIcon(...)</c>, as Invocation reaches it), so the member it is given to isn't reported too.
+        /// </summary>
+        bool RewrittenSymbolIcon(SemanticModel model, ExpressionSyntax value) =>
+            value is InvocationExpressionSyntax inv
+            && inv.Expression switch
+            {
+                IdentifierNameSyntax { Identifier.ValueText: "SymbolIcon" } => true,
+                MemberAccessExpressionSyntax { Name.Identifier.ValueText: "SymbolIcon" } ma => IsIsotopeFactories(model, ma.Expression),
+                _ => false,
+            }
+            && model.GetSymbolInfo(inv) is { Symbol: null, CandidateSymbols.IsEmpty: true }
+            && SymbolIconGlyph(model, inv, out _) is not null;
+
+        static bool IsIsotopeFactories(SemanticModel model, ExpressionSyntax receiver) =>
+            model.GetSymbolInfo(receiver).Symbol is INamedTypeSymbol { Name: "Factories" } factories && IsIsotope(factories);
 
         /// <summary>
         /// Whether a value is given where the code says Isotope's IconData goes, so a FontIcon fits it there: a property or
@@ -772,8 +794,10 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     var methods = (info.Symbol is { } bound ? ImmutableArray.Create(bound) : info.CandidateSymbols).OfType<IMethodSymbol>();
                     var at = list.Arguments.IndexOf(arg);
                     var name = arg.NameColon?.Name.Identifier.ValueText;
-                    return methods.Any(m => (name is null ? (at < m.Parameters.Length ? m.Parameters[at] : null) : m.Parameters.FirstOrDefault(x => x.Name == name))
-                        is { IsParams: false } parameter && IsIconData(parameter.Type));
+                    // Every overload that has the parameter takes IconData there: else the FontIcon could pick another overload.
+                    var parameters = methods.Select(m => name is null ? (at < m.Parameters.Length ? m.Parameters[at] : null) : m.Parameters.FirstOrDefault(x => x.Name == name))
+                        .Where(x => x is not null).ToList();
+                    return parameters.Count > 0 && parameters.All(x => !x!.IsParams && IsIconData(x.Type));
                 }
                 case EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax d } }:
                     // `var` takes the call's type, which Isotope doesn't have.
@@ -781,20 +805,24 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 case EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax property }:
                     return IsIconData(model.GetTypeInfo(property.Type).Type);
                 case ArrowExpressionClauseSyntax arrow:
-                    return IsIconData(ReturnType(model, arrow.Parent is AccessorDeclarationSyntax accessor ? accessor.Parent?.Parent : arrow.Parent));
+                    return IsIconData(ReturnType(model, arrow.Parent is AccessorDeclarationSyntax accessor ? Getter(accessor) : arrow.Parent));
                 case ReturnStatementSyntax ret:
                 {
                     // The nearest function: a lambda's return type isn't written, so it is left alone.
                     var function = ret.Ancestors().FirstOrDefault(n => n is BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax
                         or AnonymousFunctionExpressionSyntax or AccessorDeclarationSyntax);
-                    return IsIconData(ReturnType(model, function is AccessorDeclarationSyntax get ? get.Parent?.Parent : function));
+                    return IsIconData(ReturnType(model, function is AccessorDeclarationSyntax get ? Getter(get) : function));
                 }
                 default:
                     return false;
             }
         }
 
-        /// <summary>The declared type a method, local function or property returns (an accessor's is its property's).</summary>
+        /// <summary>A get accessor's property or indexer; null for a set, init, add or remove accessor, which returns nothing.</summary>
+        static SyntaxNode? Getter(AccessorDeclarationSyntax accessor) =>
+            accessor.IsKind(SyntaxKind.GetAccessorDeclaration) ? accessor.Parent?.Parent : null;
+
+        /// <summary>The declared type a method, local function, property or indexer returns.</summary>
         static ITypeSymbol? ReturnType(SemanticModel model, SyntaxNode? member) => member switch
         {
             MethodDeclarationSyntax m => model.GetTypeInfo(m.ReturnType).Type,
@@ -832,7 +860,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 return "\\u" + named.Glyph;
             }
             symbol = null;
-            return value.Length > 0 && value.All(IsPrivateUse) ? EscapePrivateUse(value) : null;
+            return AllPrivateUse(value) ? EscapePrivateUse(value) : null;
         }
 
         static void ReportGlyph(SyntaxNodeAnalysisContext ctx, Location location, SyntaxNode written, SymbolTable.Symbol? symbol, string replacement) =>
@@ -844,9 +872,39 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         /// <summary>The Basic Multilingual Plane's private use area, where the Segoe icon fonts put their glyphs.</summary>
         static bool IsPrivateUse(char c) => c >= '\uE000' && c <= '\uF8FF';
 
-        /// <summary>Text with each private-use character as its C# escape, so a glyph is never written raw.</summary>
-        static string EscapePrivateUse(string text) =>
-            string.Concat(text.Select(c => IsPrivateUse(c) ? "\\u" + ((int)c).ToString("X4") : c.ToString()));
+        /// <summary>A private-use code point of planes 15 and 16 (U+F0000 and up), as a surrogate pair at <paramref name="i"/>.</summary>
+        static bool IsSupplementaryPrivateUse(string text, int i) =>
+            i + 1 < text.Length && char.IsSurrogatePair(text[i], text[i + 1]) && char.ConvertToUtf32(text[i], text[i + 1]) >= 0xF0000;
+
+        /// <summary>Whether text is one or more private-use characters and nothing else.</summary>
+        static bool AllPrivateUse(string text)
+        {
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (IsPrivateUse(text[i])) continue;
+                if (!IsSupplementaryPrivateUse(text, i)) return false;
+                i++;
+            }
+            return text.Length > 0;
+        }
+
+        /// <summary>Text with each private-use character as its C# escape (<c>\uE710</c>, <c>\U000F0001</c>), so a glyph is never
+        /// written raw.</summary>
+        static string EscapePrivateUse(string text)
+        {
+            var result = new System.Text.StringBuilder(text.Length);
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (IsPrivateUse(text[i])) result.Append("\\u").Append(((int)text[i]).ToString("X4"));
+                else if (IsSupplementaryPrivateUse(text, i))
+                {
+                    result.Append("\\U").Append(char.ConvertToUtf32(text[i], text[i + 1]).ToString("X8"));
+                    i++;
+                }
+                else result.Append(text[i]);
+            }
+            return result.ToString();
+        }
 
         /// <summary>How Isotope's FontIcon factory is named at a node: by its name where a call by that name binds to it
         /// there (a <c>using static Isotope.UI.Factories;</c>), else in full.</summary>
