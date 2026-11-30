@@ -147,15 +147,16 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 
 ## A Reactor sample migrated end to end: minesweeper (issue #177, 2026-11-30)
 
-- **Why minesweeper:** of upstream's 36 sample projects (`measure-samples.mjs`, per project), it is the largest one that
-  needs only Reactor's core and is close to building after the fixes: 14 files, about 1,700 lines, 7 compile errors in
-  3 files and 9 migration diagnostics left. It is a real app: a reducer, a timer effect, pointer and gesture input,
+- **Why minesweeper:** of upstream's 36 sample projects (`measure-samples.mjs`, per project), it has the most files
+  among those that reference only Reactor's core (no other upstream project or package dropped) and have fewer than 10
+  compile errors left after the fixes: 14 files, 1,701 lines, 7 compile errors in 3 files and 9 migration diagnostics.
+  (chat and regedit are larger, but chat's UI needs Reactor.Advanced and regedit has 27 errors left.) It is a real app: a reducer, a timer effect, pointer and gesture input,
   themes, a menu and modal overlays.
 - **The guide's steps, as written** (`docs/guide/migrating-from-reactor.md`), on a copy outside the repo:
   1. The project file: `net10.0`, the WinUI properties removed, project references to the library, the desktop
      startup and the analyzer.
   2. `dotnet format analyzers … --diagnostics <the fixable eight>`: two passes changed the code (9 files, +79/−84
-     lines, about 5 s a pass), a third changed nothing, as the guide says.
+     lines; 5–6 s a pass, wall clock, timed around each run), a third changed nothing, as the guide says.
   3. The migration report: 9 diagnostics and 7 compile errors, the same as the samples run. With the usings resolved,
      the build showed the migration's warnings too.
   4. The analyzer removed once the app built.
@@ -173,11 +174,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   the board, LEDs and menu render; a left click reveals with flood fill; a right click flags and the mine counter
   follows; the timer ticks in the LED and the window title; a lost game shows the mines, the wrong flag and the dead
   face; the High Scores overlay dims the board; Expert scales its 16×30 board into the window. The emoji glyphs
-  (mine, flag) drew as empty boxes for want of an emoji font on the machine that ran it.
+  (mine, flag) drew as empty boxes: the headless run had no emoji font.
 - **What it found** (filed):
   - #172 (P1): Isotope has none of upstream's 33 input-event modifiers; upstream's samples call them 63 times in 9
-    folders. A fast second right-click doesn't raise Avalonia's `RightTapped` (WinUI raises it every time): measured,
-    a decision for #172.
+    folders. A fast second right-click doesn't raise Avalonia's `RightTapped` (measured through the devtools: lost
+    back to back, delivered 800 ms apart); WinUI's documented behaviour is to raise it every time. A decision for #172.
   - #173 (P2): after one unresolved modifier, the rest of a chain has no type, so ISOMIG013 reports 20 of those 63
     calls: the samples baseline undercounts chained modifiers about 3x.
   - #174 (P2): table entries and MCP answers for the names above.
