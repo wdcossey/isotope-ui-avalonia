@@ -107,6 +107,56 @@ public class TableAndFixTests
         Assert.NotNull(new MigrationCodeFix().GetFixAllProvider());
     }
 
+    [Fact]
+    public void The_symbol_table_is_read_whole_and_names_retyped_icon_members()
+    {
+        // #150. Counted with System.Text.Json, independently of the analyzer's reader.
+        using var json = JsonDocument.Parse(MigrationTables.Resource("winui-symbols.json"));
+        var symbols = MigrationTables.Default.Symbols;
+        Assert.Equal(json.RootElement.GetProperty("symbols").GetArrayLength(), symbols.ByName.Count);
+        // The documented enum value, and the glyph Windows App SDK 1.5 and later draw for it.
+        var add = symbols.ByName["Add"];
+        Assert.Equal((57609, "E710"), (add.Value, add.Glyph));
+        Assert.Same(add, symbols.ByName["add"]);
+        // Each member is a retyped (shape) entry of the rename table that keeps its name, a record's IconData in Isotope.
+        Assert.Equal(["AppBarButtonData.Icon", "AppBarToggleButtonData.Icon"], symbols.Members.Order(StringComparer.Ordinal));
+        foreach (var member in symbols.Members)
+        {
+            var (record, name) = (member.Split('.')[0], member.Split('.')[1]);
+            var entry = Assert.Single(MigrationTables.Default.Renames.Members, m => m.Record == record && m.Reactor == name);
+            Assert.Equal(("shape", name), (entry.Kind, entry.SingleAvalonia));
+            var isotope = MigrationTables.Default.Renames.Types.Single(t => t.Applied && t.Reactor == record).Avalonia!;
+            var property = typeof(Isotope.UI.Factories).Assembly.GetType("Isotope.UI.Core." + isotope, throwOnError: true)!.GetProperty(name)!;
+            Assert.Equal(typeof(Isotope.UI.Core.IconData), property.PropertyType);
+        }
+    }
+
+    [Fact]
+    public void The_fix_command_in_the_docs_and_the_samples_measurement_lists_every_fixable_rule()
+    {
+        // The rules a `dotnet format analyzers` run fixes, in the guide and the package's README, and the ones
+        // measure-samples.mjs fixes, are Rules.Fixable, so a new fixable rule (ISOMIG017, #150) is in each.
+        var root = RepoRoot();
+        var fixable = Rules.Fixable.Order(StringComparer.Ordinal).ToList();
+        foreach (var doc in new[] { Path.Combine("docs", "guide", "migrating-from-reactor.md"), Path.Combine("src", "Isotope.UI.Migration", "README.md") })
+        {
+            var line = File.ReadLines(Path.Combine(root, doc)).Single(l => l.Contains("dotnet format analyzers MyApp.csproj"));
+            Assert.Equal(fixable, IDs(line));
+        }
+        var script = File.ReadLines(Path.Combine(root, "tools", "migration", "measure-samples.mjs")).Single(l => l.StartsWith("const fixable = ", StringComparison.Ordinal));
+        Assert.Equal(fixable, IDs(script));
+
+        static List<string> IDs(string line) =>
+            [.. System.Text.RegularExpressions.Regex.Matches(line, @"ISOMIG\d{3}").Select(m => m.Value).Order(StringComparer.Ordinal)];
+    }
+
+    static string RepoRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "UPSTREAM.lock"))) return dir.FullName;
+        throw new InvalidOperationException("no UPSTREAM.lock above the test's folder");
+    }
+
     static bool HasMember(ITypeSymbol type, string name)
     {
         for (var t = type; t is not null; t = t.BaseType)

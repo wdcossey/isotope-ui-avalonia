@@ -78,14 +78,18 @@ internal static class Rules
         "'{0}' is a WinUI name the migration's table doesn't list: find its Avalonia counterpart by hand",
         "A WinUI name the WinUI table (src/Isotope.UI.Migration/Tables/winui-types.json) doesn't list. Avalonia may still have it. No fix.");
 
+    public static readonly DiagnosticDescriptor SymbolIcon = Rule("ISOMIG017", "WinUI symbol icon",
+        "Icon {0} names WinUI's {1} symbol, a glyph of Windows' Segoe icon fonts: it is {2} in Isotope",
+        "A command bar item's icon given as a WinUI symbol name in a string literal (icon: \"Add\") is a FontIcon of the glyph WinUI's SymbolIcon draws, in WinUI's own icon fonts: the same on Windows; elsewhere the app brings a font with those code points (Tables/winui-symbols.json). Fix: rewrite it.");
+
     public static readonly ImmutableArray<DiagnosticDescriptor> All = ImmutableArray.Create(
         ReactorNamespace, NoIsotopeNamespace, WinUIUsing, WinUIType, NoAvaloniaType, MemberRenamed, MemberShape,
         ParameterRenamed, NameRenamed, NameRemoved, WinUIOnlyControl, ControlNotPorted, NoIsotopeMember, WindowIcon, Startup,
-        WinUINotInTable);
+        WinUINotInTable, SymbolIcon);
 
     /// <summary>The IDs whose diagnostics carry an edit.</summary>
     public static readonly ImmutableArray<string> Fixable = ImmutableArray.Create(
-        ReactorNamespace.Id, WinUIUsing.Id, WinUIType.Id, MemberRenamed.Id, ParameterRenamed.Id, NameRenamed.Id, WindowIcon.Id);
+        ReactorNamespace.Id, WinUIUsing.Id, WinUIType.Id, MemberRenamed.Id, ParameterRenamed.Id, NameRenamed.Id, WindowIcon.Id, SymbolIcon.Id);
 }
 
 /// <summary>The keys of a fixable diagnostic's properties.</summary>

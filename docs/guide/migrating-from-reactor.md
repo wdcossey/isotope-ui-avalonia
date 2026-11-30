@@ -30,8 +30,13 @@ What it changes:
   so write `.IsVisible(show && active)`.
 - Reactor's `AppBarButton`, `AppBarToggleButton` and `AppBarSeparator` become `CommandBarButton`,
   `CommandBarToggleButton` and `CommandBarSeparator`, after Avalonia's controls, and their records and their base
-  (`AppBarItemBase`) follow; an item's `IconElement` becomes `Icon`. `CommandBar` keeps its name. An icon given as a WinUI
-  symbol name (`icon: "Add"`) is reported for a hand fix: Isotope's icon is icon data, `PathIcon(...)` or `FontIcon(...)`.
+  (`AppBarItemBase`) follow; an item's `IconElement` becomes `Icon`. `CommandBar` keeps its name.
+- An item's icon given as a WinUI symbol name, `icon: "Add"`, becomes `icon: FontIcon("\uE710")`, the glyph WinUI draws
+  for that symbol, in WinUI's own icon fonts (#150). It looks the same on Windows; on other systems the app brings a font
+  with those glyphs, as with every `FontIcon`. Isotope's icon is icon data, and Isotope ships no symbol set: the names
+  are in the migration's own table (`src/Isotope.UI.Migration/Tables/winui-symbols.json`, from Microsoft's documentation
+  of WinUI's `Symbol`). Only a string literal naming a known symbol is rewritten; any other value (a variable, an unknown
+  name) is reported for a hand fix, `PathIcon(...)` or `FontIcon(...)`.
 - Reactor's `CommandBarFlyout` keeps its name and members (#149). WinUI's `CommandBarFlyout` type, in a `.Set(...)`, becomes
   Avalonia's `Flyout`, whose `Content` is the flyout's `CommandBar`.
 
@@ -64,7 +69,7 @@ The analyzer binds to Isotope's types, so it runs in the project *after* its ref
 2. **Apply the fixes.** Run this until it changes nothing:
 
    ```sh
-   dotnet format analyzers MyApp.csproj --severity warn --diagnostics ISOMIG001 ISOMIG003 ISOMIG004 ISOMIG006 ISOMIG008 ISOMIG009 ISOMIG014
+   dotnet format analyzers MyApp.csproj --severity warn --diagnostics ISOMIG001 ISOMIG003 ISOMIG004 ISOMIG006 ISOMIG008 ISOMIG009 ISOMIG014 ISOMIG017
    ```
 
    It usually takes two runs. The member and parameter renames only bind once the namespaces are Isotope's.
@@ -100,6 +105,7 @@ The analyzer binds to Isotope's types, so it runs in the project *after* its ref
 | ISOMIG014 | yes | `icon: WindowIcon.FromPath(path)` is `icon: () => new Avalonia.Controls.WindowIcon(path)` |
 | ISOMIG015 | no | WinUI startup, or a Reactor startup Isotope doesn't have (several windows, `WindowSpec`) |
 | ISOMIG016 | no | A WinUI name the migration's table doesn't list: Avalonia may still have it |
+| ISOMIG017 | yes | A command bar item's icon given as a WinUI symbol name, `icon: "Add"`, is `icon: FontIcon("\uE710")`, the symbol's glyph |
 
 ## On upstream's samples
 
@@ -147,8 +153,8 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 <!-- samples-baseline: generated from tools/migration/samples-baseline.json by measure-samples.mjs --write-baseline -->
 | | Before the fixes | After |
 |---|---|---|
-| Files that build | 51 of 358 | 118 of 358 |
-| Compile errors | 13,699 | 2,771 |
+| Files that build | 51 of 358 | 120 of 358 |
+| Compile errors | 13,699 | 2,762 |
 | Projects that build | 1 of 36 | 2 of 36 |
 | Files that built before the fixes and not after | | 0 |
 | Failed `dotnet format` runs | | 0 |
@@ -157,14 +163,14 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 |---|---|
 | ISOMIG002 | 199 |
 | ISOMIG005 | 108 |
-| ISOMIG007 | 23 |
+| ISOMIG007 | 14 |
 | ISOMIG010 | 16 |
 | ISOMIG011 | 121 |
 | ISOMIG012 | 78 |
 | ISOMIG013 | 277 |
 | ISOMIG015 | 13 |
 | ISOMIG016 | 42 |
-| All | 877 |
+| All | 868 |
 <!-- end samples-baseline -->
 
 - The files that build before the fixes use no Reactor or WinUI names (the chat sample's model, for one).
