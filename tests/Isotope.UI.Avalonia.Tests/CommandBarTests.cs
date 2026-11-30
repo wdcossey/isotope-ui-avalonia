@@ -9,6 +9,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Isotope.UI.Core;
 using Xunit;
 using static Isotope.UI.Factories;
@@ -26,7 +27,7 @@ namespace Isotope.UI.Avalonia.Tests;
 /// The command bar (#147): Reactor's CommandBar and its items on Avalonia's CommandBar, CommandBarButton,
 /// CommandBarToggleButton and CommandBarSeparator. The items are built from data and updated in place by position, a click
 /// reaches the current render's callback, a toggle's value is written when it changes, an item's icon is an element the bar
-/// owns, and IsOpen is written when it changes.
+/// owns, and IsOpen is written when it changes, with OnIsOpenChanged (#149) reporting the user's opening and closing.
 /// </summary>
 public sealed class CommandBarTests : IDisposable
 {
@@ -378,6 +379,106 @@ public sealed class CommandBarTests : IDisposable
         var pin = Assert.IsType<AvCommandBarToggleButton>(bar.SecondaryCommands[1]);
         Click(host, pin);
         Assert.True(pin.IsChecked);
+        Assert.True(bar.IsOpen);
+    }
+
+    [AvaloniaFact]
+    public void OnIsOpenChanged_reports_the_user_s_opening_and_closing_and_not_the_app_s()
+    {
+        var reported = new List<bool>();
+        var open = false;
+        var host = new TestHost(() => CommandBar([CommandBarButton("Add")], [CommandBarButton("Help")]) with
+        {
+            IsOpen = open, OnIsOpenChanged = reported.Add,
+        });
+        var bar = Bar(host);
+        Show(host);
+
+        var more = bar.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_OverflowButton");
+        Click(host, more); // the user opens the overflow menu with its "..." button
+        Assert.True(bar.IsOpen);
+        Assert.Equal([true], reported);
+
+        Click(host, (Control)bar.SecondaryCommands[0]); // a command chosen in it closes it
+        Assert.False(bar.IsOpen);
+        Assert.Equal([true, false], reported);
+
+        open = true; // the app opens and closes it: not reported
+        host.Render();
+        Assert.True(bar.IsOpen);
+        open = false;
+        host.Render();
+        Assert.False(bar.IsOpen);
+        Assert.Equal([true, false], reported);
+    }
+
+    [AvaloniaFact]
+    public void Unmounting_a_bar_with_its_overflow_menu_open_reports_nothing()
+    {
+        var reported = new List<bool>();
+        var shown = true;
+        var host = new TestHost(() => VStack(shown
+            ? CommandBar([CommandBarButton("Add")], [CommandBarButton("Help")]) with { IsOpen = true, OnIsOpenChanged = reported.Add }
+            : TextBlock("gone")));
+        var bar = host.All<AvCommandBar>().Single();
+        Show(host);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(bar.IsOpen);
+
+        shown = false;
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(reported);
+    }
+
+    [AvaloniaFact]
+    public void Removing_a_bar_with_its_overflow_menu_open_from_a_list_reports_nothing()
+    {
+        // The list shrinks: the child diff takes the bar out of the panel before it unmounts it, so its popup closes on
+        // detach first.
+        var reported = new List<bool>();
+        var shown = true;
+        var host = new TestHost(() => VStack(
+            shown ? CommandBar([CommandBarButton("Add")], [CommandBarButton("Help")]) with { IsOpen = true, OnIsOpenChanged = reported.Add } : null,
+            TextBlock("other")));
+        var bar = host.All<AvCommandBar>().Single();
+        Show(host);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(bar.IsOpen);
+
+        shown = false;
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(host.All<AvCommandBar>());
+        Assert.Empty(reported);
+    }
+
+    [AvaloniaFact]
+    public void With_OnIsOpenChanged_in_state_IsOpen_is_controlled_so_true_opens_it_again_after_the_user_closes_it()
+    {
+        Action<bool>? setOpen = null;
+        var renders = new List<bool>();
+        var host = new TestHost(() => Component(ctx =>
+        {
+            var (open, set) = ctx.UseState(false);
+            setOpen = set;
+            renders.Add(open);
+            return CommandBar([CommandBarButton("Add")], [CommandBarButton("Help")]) with { IsOpen = open, OnIsOpenChanged = set };
+        }));
+        var bar = host.All<AvCommandBar>().Single();
+        Show(host);
+
+        setOpen!(true);
+        host.Flush();
+        Assert.True(bar.IsOpen);
+
+        Click(host, (Control)bar.SecondaryCommands[0]); // the user closes it: the state follows
+        host.Flush();
+        Assert.False(bar.IsOpen);
+        Assert.False(renders[^1]);
+
+        setOpen!(true); // so the app's true is a change again, and opens it
+        host.Flush();
         Assert.True(bar.IsOpen);
     }
 

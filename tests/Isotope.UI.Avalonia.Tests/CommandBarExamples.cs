@@ -6,7 +6,7 @@ using static Isotope.UI.Factories;
 
 namespace Isotope.UI.Avalonia.Tests;
 
-/// <summary>The command bar (#147), for docs/guide/writing-components.md (DocSnippetTests); CommandBarTests runs it.</summary>
+/// <summary>The command bar (#147) and its flyout (#149), for docs/guide/writing-components.md (DocSnippetTests); CommandBarTests runs it.</summary>
 internal static class CommandBarExamples
 {
     #region command-bar
@@ -30,5 +30,12 @@ internal static class CommandBarExamples
             DefaultLabelPosition = CommandBarDefaultLabelPosition.Right,
         };
     }
+    #endregion
+
+    #region command-bar-flyout
+    public static Element EditButton(Action<string> edit) =>
+        CommandBarFlyout(Button("Edit"),
+            [CommandBarButton("Cut", () => edit("cut")), CommandBarButton("Copy", () => edit("copy"))],
+            [CommandBarButton("Select all", () => edit("select all"))]);
     #endregion
 }

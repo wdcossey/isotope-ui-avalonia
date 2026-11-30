@@ -61,3 +61,10 @@ internal sealed class ToggleButtonEventPayload
 {
     public EventHandler<Avalonia.Interactivity.RoutedEventArgs>? ClickTrampoline;
 }
+
+/// <summary>The per-control event payload of a <see cref="Avalonia.Controls.CommandBar"/> (#149): its overflow menu's opening and closing.</summary>
+internal sealed class CommandBarEventPayload
+{
+    public EventHandler<Avalonia.Interactivity.RoutedEventArgs>? OpenedTrampoline;
+    public EventHandler<Avalonia.Interactivity.RoutedEventArgs>? ClosedTrampoline;
+}

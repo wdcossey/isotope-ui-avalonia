@@ -12,7 +12,6 @@
     {"factory": "BreadcrumbBar", "status": "winui-only", "alternative": "Avalonia's core has no counterpart. Use an HStack of HyperlinkButtons."},
     {"factory": "Breadcrumb", "status": "winui-only", "alternative": "Avalonia's core has no counterpart. Use an HStack of HyperlinkButtons."},
     {"factory": "ColorPicker", "status": "winui-only", "alternative": "Avalonia's ColorPicker is in the separate Avalonia.Controls.ColorPicker package; Isotope has no element for it."},
-    {"factory": "CommandBarFlyout", "status": "winui-only", "alternative": "Avalonia's core has no CommandBarFlyout: use a context menu (.ContextFlyout(MenuItems(...)))."},
     {"factory": "Frame", "status": "winui-only", "alternative": "Avalonia's core has no counterpart. Render the current page from state (Isotope.UI.Navigation)."},
     {"factory": "InfoBadge", "status": "winui-only", "alternative": "Avalonia's core has no counterpart. Use a Border holding a TextBlock."},
     {"factory": "InfoBar", "status": "winui-only", "alternative": "Avalonia's core has no counterpart. Use a Border holding a TextBlock and a Button."},

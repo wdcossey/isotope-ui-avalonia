@@ -5,7 +5,7 @@ namespace Isotope.UI.Migration.Tests;
 /// <summary>
 /// The migration of Reactor's command bar (#147): CommandBar keeps its name, the AppBar items and their records take the
 /// names of Avalonia's controls, IconElement is Icon, and WinUI's label position is Avalonia's. Reactor's icon, a WinUI
-/// symbol name, is reported for a hand fix, since Isotope's takes IconData.
+/// symbol name, is reported for a hand fix, since Isotope's takes IconData. CommandBarFlyout (#149) keeps its name.
 /// </summary>
 public class CommandBarMigrationTests
 {
@@ -61,6 +61,46 @@ public class CommandBarMigrationTests
         Assert.Contains("static CommandBarButtonData One() => CommandBarButton(\"Help\");", fixedText);
         Assert.Contains("new Avalonia.Controls.CommandBarSeparator()", fixedText);
         Assert.DoesNotContain("AppBar", fixedText);
+        Assert.DoesNotContain("Microsoft.UI", fixedText);
+        Assert.Empty(Migrate.Errors(fixedText));
+        Assert.Empty(Migrate.Analyze(fixedText));
+    }
+
+    [Fact]
+    public void A_Reactor_command_bar_flyout_keeps_its_names_and_builds()
+    {
+        // #149: CommandBarFlyout is no longer WinUI-only; its items migrate as the bar's do, WinUI's placement is
+        // Avalonia's, and WinUI's CommandBarFlyout type (a setter's) is Avalonia's Flyout.
+        const string reactor = """
+            using System;
+            using Microsoft.UI.Reactor;
+            using Microsoft.UI.Reactor.Core;
+            using static Microsoft.UI.Reactor.Factories;
+
+            static class C
+            {
+                public static Element Edit(Action<string> setLast, bool open) =>
+                    CommandBarFlyout(
+                        Button("Show Commands"),
+                        primaryCommands: new AppBarItemBase[] { AppBarButton("Cut", () => setLast("Cut")) },
+                        secondaryCommands: new AppBarItemBase[] { AppBarButton("Print", () => setLast("Print")) }) with
+                    {
+                        IsOpen = open,
+                        Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.Bottom,
+                    };
+
+                static void Configure(Microsoft.UI.Xaml.Controls.CommandBarFlyout flyout) { }
+            }
+            """;
+        var before = Migrate.Analyze(reactor).Describe();
+        Assert.DoesNotContain(before, d => d.StartsWith("ISOMIG011", StringComparison.Ordinal));
+        Assert.Contains("ISOMIG009: Factory 'AppBarButton' is 'CommandBarButton' in Isotope", before);
+
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("CommandBarFlyout(", fixedText);
+        Assert.Contains("primaryCommands: new CommandBarItemBase[] { CommandBarButton(\"Cut\", () => setLast(\"Cut\")) }", fixedText);
+        Assert.Contains("Placement = Avalonia.Controls.PlacementMode.Bottom,", fixedText);
+        Assert.Contains("static void Configure(Avalonia.Controls.Flyout flyout)", fixedText);
         Assert.DoesNotContain("Microsoft.UI", fixedText);
         Assert.Empty(Migrate.Errors(fixedText));
         Assert.Empty(Migrate.Analyze(fixedText));

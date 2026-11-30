@@ -62,12 +62,14 @@ public record CommandBarSeparatorData() : CommandBarItemBase;
 /// A bar of commands, as an Avalonia <see cref="Avalonia.Controls.CommandBar"/>: <see cref="PrimaryCommands"/> in the bar,
 /// <see cref="SecondaryCommands"/> in the overflow menu its "..." button opens, and an element, <see cref="Content"/>, at its
 /// start. <see cref="IsOpen"/> opens the overflow menu, and is written when it changes, so the menu the user opened or
-/// closed stays as it is until the value changes. Choosing a command in the overflow menu closes it, as WinUI's does, unless
-/// the bar is sticky (<c>.Set(b => b.IsSticky = true)</c>).
+/// closed stays as it is until the value changes; <see cref="OnIsOpenChanged"/> reports the user's opening and closing, so
+/// fed into the state that drives <see cref="IsOpen"/> it makes the value controlled. Choosing a command in the overflow
+/// menu closes it, as WinUI's does, unless the bar is sticky (<c>.Set(b => b.IsSticky = true)</c>).
 /// </summary>
 [GenerateReactorDescriptor(typeof(CommandBar))]
 [WrapManual("PrimaryCommands")]
 [WrapManual("SecondaryCommands")]
+[WrapManual("IsOpen")]
 public partial record CommandBarElement(
     CommandBarItemBase[]? PrimaryCommands = null,
     CommandBarItemBase[]? SecondaryCommands = null) : Element
@@ -75,39 +77,92 @@ public partial record CommandBarElement(
     /// <summary>Where the buttons' labels go: under their icons (the default), beside them, or nowhere.</summary>
     public CommandBarDefaultLabelPosition DefaultLabelPosition { get; init; } = CommandBarDefaultLabelPosition.Bottom;
 
-    /// <summary>Whether the overflow menu is open; written when it changes.</summary>
+    /// <summary>Whether the overflow menu is open; written when it changes (see <see cref="OnIsOpenChanged"/>).</summary>
     public bool IsOpen { get; init; }
+
+    /// <summary>
+    /// Called with true when the overflow menu opens and false when it closes, for the user's actions only (Isotope's own:
+    /// Reactor's record has none): the "..." button, a light dismiss, Escape, or a command chosen in the menu. A change the
+    /// app wrote through <see cref="IsOpen"/> isn't reported.
+    /// </summary>
+    public Action<bool>? OnIsOpenChanged { get; init; }
 
     /// <summary>An element shown at the start of the bar, reconciled in place across renders.</summary>
     public Element? Content { get; init; }
 
     internal Action<CommandBar>[] Setters { get; init; } = [];
 
-    // The items are written on every update, by position. This entry comes before the generated ones (DefaultLabelPosition,
-    // then IsOpen), so it runs first; the bar applies its label position to items whenever either changes. The items'
-    // icons are elements the bar owns, so its teardown unmounts them. Null items, and items of a kind the bar doesn't know,
-    // are refused before anything is written, so a refused render mounts no icon it can't tear down.
+    protected internal override bool HasCallbacks => OnIsOpenChanged is not null;
+
+    // Opened and Closed are bubbling routed events on Avalonia: a command bar in this one's content raises them on this one
+    // too, so only this bar's own are reported. Avalonia raises them inside an IsOpen write, which the engine makes in an
+    // echo-suppression scope, as a setter's writes are.
+    private static readonly EventHandler<RoutedEventArgs> __OpenedTrampoline = static (s, args) => ReportIsOpen((CommandBar)s!, args, true);
+
+    private static readonly EventHandler<RoutedEventArgs> __ClosedTrampoline = static (s, args) => ReportIsOpen((CommandBar)s!, args, false);
+
+    private static void ReportIsOpen(CommandBar bar, RoutedEventArgs args, bool open)
+    {
+        if (!ReferenceEquals(args.Source, bar)) return;
+        // An open menu's popup closes when the bar leaves the tree (its popup closes on detach, and the popup's two-way
+        // IsOpen writes the bar's), before or after the bar is unmounted: not the user's doing.
+        if (!((Avalonia.LogicalTree.ILogical)bar).IsAttachedToLogicalTree) return;
+        if (!Reconciler.TryGetReactorState(bar, out var state)) return;
+        if (ChangeEchoSuppressor.ShouldSuppress(state)) return;
+        (state.Element as CommandBarElement)?.OnIsOpenChanged?.Invoke(open);
+    }
+
+    // The items are written on every update, by position, then IsOpen when it changes. This entry comes before the generated
+    // ones (DefaultLabelPosition), so it runs first; the bar applies its label position to items whenever either changes. The
+    // items' icons are elements the bar owns, so its teardown unmounts them. Null items, and items of a kind the bar doesn't
+    // know, are refused before anything is written, so a refused render mounts no icon it can't tear down.
     private static partial ControlDescriptor<CommandBarElement, CommandBar> Customize(ControlDescriptor<CommandBarElement, CommandBar> d)
         => d.ImperativeBridged(
             mount: static (ctx, c, e) =>
             {
-                CommandBarItemsSync.Validate(e);
+                CommandBarItemsSync.Validate(e.PrimaryCommands, e.SecondaryCommands);
                 var owner = new CommandBarItemsSync.Owner(c, ctx.Reconciler, ctx.RequestRerender);
                 CommandBarItemsSync.Sync(owner, c.PrimaryCommands, e.PrimaryCommands);
                 CommandBarItemsSync.Sync(owner, c.SecondaryCommands, e.SecondaryCommands);
+                WriteIsOpen(c, e.IsOpen);
             },
             update: static (ctx, c, oldEl, newEl) =>
             {
-                CommandBarItemsSync.Validate(newEl);
+                CommandBarItemsSync.Validate(newEl.PrimaryCommands, newEl.SecondaryCommands);
                 var owner = new CommandBarItemsSync.Owner(c, ctx.Reconciler, ctx.RequestRerender);
                 CommandBarItemsSync.Sync(owner, c.PrimaryCommands, newEl.PrimaryCommands);
                 CommandBarItemsSync.Sync(owner, c.SecondaryCommands, newEl.SecondaryCommands);
+                if (oldEl.IsOpen != newEl.IsOpen) WriteIsOpen(c, newEl.IsOpen);
             },
             unmount: static (ctx, c) =>
             {
                 CommandBarItemsSync.Clear(ctx.Reconciler, c.PrimaryCommands);
                 CommandBarItemsSync.Clear(ctx.Reconciler, c.SecondaryCommands);
-            });
+            })
+            .HandCodedEvent<V1Protocol.CommandBarEventPayload, EventHandler<RoutedEventArgs>>(
+                subscribe:       static (c, h) => c.Opened += h,
+                callbackPresent: static e => e.OnIsOpenChanged,
+                trampoline:      __OpenedTrampoline,
+                slotIsNull:      static p => p.OpenedTrampoline is null,
+                setSlot:         static (p, h) => p.OpenedTrampoline = h)
+            .HandCodedEvent<V1Protocol.CommandBarEventPayload, EventHandler<RoutedEventArgs>>(
+                subscribe:       static (c, h) => c.Closed += h,
+                callbackPresent: static e => e.OnIsOpenChanged,
+                trampoline:      __ClosedTrampoline,
+                slotIsNull:      static p => p.ClosedTrampoline is null,
+                setSlot:         static (p, h) => p.ClosedTrampoline = h);
+
+    // The events the write raises are echoes: dropped in a scope rather than by a token, so a write the bar doesn't act on
+    // leaves nothing behind. Written with SetCurrentValue, as the bar's own "..." button writes it, so the popup's two-way
+    // binding of IsOpen keeps working.
+    private static void WriteIsOpen(CommandBar c, bool open)
+    {
+        if (c.IsOpen == open) return;
+        var state = Reconciler.GetOrCreateReactorState(c);
+        state.EchoSuppressScopeDepth++;
+        try { c.SetCurrentValue(CommandBar.IsOpenProperty, open); }
+        finally { state.EchoSuppressScopeDepth--; }
+    }
 }
 
 /// <summary>Builds a command bar's Avalonia items from their data and keeps them in step with it, by position.</summary>
@@ -134,10 +189,10 @@ internal static class CommandBarItemsSync
     internal static CommandBarItemBase? DataOf(Control item) => item.GetValue(StateProperty)?.Data;
 
     /// <summary>Throws when either list of a bar's items holds a null, or an item of a kind the bar doesn't know.</summary>
-    internal static void Validate(CommandBarElement element)
+    internal static void Validate(CommandBarItemBase[]? primaryCommands, CommandBarItemBase[]? secondaryCommands)
     {
-        Check(element.PrimaryCommands, nameof(CommandBarElement.PrimaryCommands));
-        Check(element.SecondaryCommands, nameof(CommandBarElement.SecondaryCommands));
+        Check(primaryCommands, nameof(CommandBarElement.PrimaryCommands));
+        Check(secondaryCommands, nameof(CommandBarElement.SecondaryCommands));
 
         static void Check(CommandBarItemBase[]? items, string name)
         {
@@ -304,6 +359,9 @@ internal static class CommandBarItemsSync
         // As WinUI's: a command chosen in the overflow menu closes it, unless the bar is sticky.
         if (item is ICommandBarElement { IsInOverflow: true } && state.Bar.IsOpen && !state.Bar.IsSticky)
             state.Bar.SetCurrentValue(CommandBar.IsOpenProperty, false);
+        // As WinUI's CommandBarFlyout (#149): a secondary command chosen closes the flyout, a primary one leaves it open.
+        if (CommandBarFlyoutSync.FlyoutOf(state.Bar) is { IsOpen: true } flyout && state.Bar.SecondaryCommands.Contains((ICommandBarElement)item))
+            flyout.Hide();
         switch (state.Data)
         {
             case CommandBarButtonData d:

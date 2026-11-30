@@ -57,6 +57,7 @@
     {"winui": "Microsoft.UI.Xaml.Controls.AppBarSeparator", "avalonia": "Avalonia.Controls.CommandBarSeparator"},
     {"winui": "Microsoft.UI.Xaml.Controls.ICommandBarElement", "avalonia": "Avalonia.Controls.ICommandBarElement"},
     {"winui": "Microsoft.UI.Xaml.Controls.CommandBarDefaultLabelPosition", "avalonia": "Avalonia.Controls.CommandBarDefaultLabelPosition"},
+    {"winui": "Microsoft.UI.Xaml.Controls.CommandBarFlyout", "avalonia": "Avalonia.Controls.Flyout", "note": "Avalonia's core has no CommandBarFlyout: Isotope's is an Avalonia Flyout whose Content is a CommandBar, so a setter reaches the commands through ((CommandBar)flyout.Content) (#149)."},
     {"winui": "Microsoft.UI.Xaml.Controls.CommandBarOverflowButtonVisibility", "avalonia": "Avalonia.Controls.CommandBarOverflowButtonVisibility"},
     {"winui": "Microsoft.UI.Xaml.Controls.CommandBarLabelPosition", "avalonia": null, "note": "Avalonia's command bar buttons take their label position from the bar: set the CommandBar's DefaultLabelPosition (Bottom, Right or Collapsed) (#147)."},
     {"winui": "Microsoft.UI.Xaml.Controls.Button", "avalonia": "Avalonia.Controls.Button"},
