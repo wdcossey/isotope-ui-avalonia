@@ -231,21 +231,74 @@ internal sealed class ControlTable
     }
 }
 
-/// <summary>The three tables the analyzer reads.</summary>
+/// <summary>
+/// WinUI's Symbol enum (<c>Tables/winui-symbols.json</c>, #150), for the migration only: Isotope ships no symbol table. A
+/// symbol's name, its enum value, and the glyph WinUI's SymbolIcon draws, which on Windows App SDK 1.5 and later is a
+/// Segoe Fluent Icons code point other than the value for most symbols.
+/// </summary>
+internal sealed class SymbolTable
+{
+    /// <summary>The Reactor record members that take a symbol name (<c>AppBarButtonData.Icon</c>).</summary>
+    public HashSet<string> Members = new(StringComparer.Ordinal);
+    /// <summary>By name, without regard to case, as upstream's <c>Enum.TryParse(..., ignoreCase: true)</c> reads it (the
+    /// analyzer trims the white space it also ignores).</summary>
+    public Dictionary<string, Symbol> ByName = new(StringComparer.OrdinalIgnoreCase);
+
+    internal sealed class Symbol
+    {
+        public string Name = "";
+        public int Value;
+        /// <summary>The glyph's code point, four hex digits (<c>E710</c>).</summary>
+        public string Glyph = "";
+    }
+
+    public static SymbolTable Parse(string json)
+    {
+        var root = RenameTable.Obj(Json.Parse(json), "winui-symbols.json");
+        var t = new SymbolTable();
+        foreach (var m in RenameTable.Arr(root, "members"))
+            t.Members.Add(m is string member && member.Split('.').Length == 2 && !member.Split('.').Any(string.IsNullOrEmpty)
+                ? member
+                : throw new FormatException("winui-symbols.json: a member is \"Record.Member\"."));
+        foreach (var e in RenameTable.Arr(root, "symbols").Select(o => RenameTable.Obj(o, "symbols")))
+        {
+            var glyph = RenameTable.Str(e, "glyph") ?? "";
+            if (glyph.Length != 4 || !glyph.All(Uri.IsHexDigit)) throw new FormatException("winui-symbols.json: a glyph is four hex digits.");
+            var name = RenameTable.Str(e, "name");
+            if (string.IsNullOrEmpty(name) || !name!.All(char.IsLetterOrDigit)) throw new FormatException("winui-symbols.json: a name is a symbol's name.");
+            if (t.ByName.ContainsKey(name)) throw new FormatException("winui-symbols.json: " + name + " is listed twice (names are matched without regard to case).");
+            var symbol = new Symbol
+            {
+                Name = name,
+                Value = e.TryGetValue("value", out var v) && v is double d ? (int)d : throw new FormatException("winui-symbols.json: a value is a number."),
+                Glyph = glyph.ToUpperInvariant(),
+            };
+            t.ByName.Add(symbol.Name, symbol);
+        }
+        return t;
+    }
+}
+
+/// <summary>The tables the analyzer reads.</summary>
 internal sealed class MigrationTables
 {
     public RenameTable Renames;
     public WinUITable WinUI;
     public ControlTable Controls;
+    public SymbolTable Symbols;
 
-    public MigrationTables(RenameTable renames, WinUITable winui, ControlTable controls)
+    public MigrationTables(RenameTable renames, WinUITable winui, ControlTable controls, SymbolTable? symbols = null)
     {
         Renames = renames;
         WinUI = winui;
         Controls = controls;
+        Symbols = symbols ?? DefaultSymbols;
     }
 
     static MigrationTables? _default;
+    static SymbolTable? _symbols;
+
+    static SymbolTable DefaultSymbols => _symbols ??= SymbolTable.Parse(Resource("winui-symbols.json"));
 
     /// <summary>The tables embedded in this assembly.</summary>
     public static MigrationTables Default => _default ??= new MigrationTables(

@@ -77,7 +77,7 @@ const jobs = Math.max(1, Math.floor(Number(args.jobs ?? os.availableParallelism(
 // commit, with the default passes, so a run measured otherwise is refused before it starts (and --summary refuses its file).
 const measured = { upstream: upstreamCommit(), samples: samples === path.resolve(repo, 'upstream', 'samples') ? 'upstream' : 'other', passes, only: args.only ?? null };
 if (gating && notComparable(measured)) fail('this run ' + notComparable(measured));
-const fixable = ['ISOMIG001', 'ISOMIG003', 'ISOMIG004', 'ISOMIG006', 'ISOMIG008', 'ISOMIG009', 'ISOMIG014'];
+const fixable = ['ISOMIG001', 'ISOMIG003', 'ISOMIG004', 'ISOMIG006', 'ISOMIG008', 'ISOMIG009', 'ISOMIG014', 'ISOMIG017'];
 
 for (const forbidden of [repo, samples])
   if (isInside(out, forbidden)) fail('--out must be outside the repo and the samples folder');

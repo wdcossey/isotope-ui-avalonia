@@ -493,12 +493,49 @@ public sealed class SampleAppTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Assert.Contains("Last command: Saved", Texts(page));
 
-        // The labels go beside the icons; the check box keeps the overflow menu open.
+        // The labels go beside the icons. The "Menu open" box opens the overflow menu, and follows the user closing it
+        // (#149); "Keep it open" makes the bar sticky.
         All<ComboBox>(page).Single().SelectedIndex = 1;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(CommandBarDefaultLabelPosition.Right, bar.DefaultLabelPosition);
-        Click(All<CheckBox>(page).Single());
+        var menuOpen = Labelled<CheckBox>(page, "Menu open");
+        Click(menuOpen);
+        Assert.True(bar.IsOpen);
+        Click(Command("Help"));
+        Assert.False(bar.IsOpen);
+        Assert.False(menuOpen.IsChecked);
+        Click(Labelled<CheckBox>(page, "Keep it open"));
+        Click(menuOpen);
         Assert.True((bar.IsOpen, bar.IsSticky) == (true, true));
+        Click(All<Button>(bar).Single(b => b.Name == "PART_OverflowButton"));
+        Assert.False(bar.IsOpen);
+        Assert.False(menuOpen.IsChecked);
+    }
+
+    [AvaloniaFact]
+    public void Commands_page_s_flyout_opens_from_its_button_and_a_secondary_command_closes_it()
+    {
+        var (host, window) = Open();
+        var page = Page(host, "Commands");
+        var edit = Labelled<Button>(page, "Edit the note");
+        var flyout = Assert.IsType<Flyout>(edit.Flyout);
+        var bar = Assert.IsType<CommandBar>(flyout.Content);
+        CommandBarButton Command(string label) =>
+            bar.PrimaryCommands.Concat(bar.SecondaryCommands).OfType<CommandBarButton>().Single(b => b.Label == label);
+
+        Click(edit);
+        Assert.True(flyout.IsOpen);
+        Assert.IsType<PathIcon>(Command("Copy").Icon);
+        Save(window, "sample-command-bar-flyout.png");
+        Click(Command("Copy"));
+        Assert.Contains("Last edit: Copy", Texts(page));
+        Assert.True(flyout.IsOpen); // a primary command leaves it open
+
+        Click(All<Button>(bar).Single(b => b.Name == "PART_OverflowButton"));
+        Assert.True(bar.IsOpen);
+        Click(Command("Print"));
+        Assert.Contains("Last edit: Print", Texts(page));
+        Assert.False(flyout.IsOpen);
     }
 
     [AvaloniaFact]

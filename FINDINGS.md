@@ -145,6 +145,89 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## The migration rewrites WinUI symbol-name icons (issue #150, 2026-11-30)
+
+- **What landed (the developer's design, 2026-11-30):** a command bar item's icon given as a string literal that names a
+  WinUI symbol, `icon: "Add"`, becomes `icon: FontIcon("\uE710")`. A new fixable rule, ISOMIG017, applies it named,
+  positionally, in an initializer or in a record's constructor. The font is left out, so it is the factory's default,
+  WinUI's own Segoe icon fonts. Any other value stays ISOMIG007's hand fix: an unknown name, a variable, a constant, an
+  interpolated string, a number or a glyph string. Names match without regard to case or the white space around them,
+  as upstream's `Enum.TryParse(..., ignoreCase: true)` reads them. An `Icon = "Save"` beside an `IconElement` in one
+  initializer stays a hand fix with it: both are `Icon` in Isotope, and upstream draws the `IconElement`.
+- **The table** is the migration's own (`src/Isotope.UI.Migration/Tables/winui-symbols.json`); the library ships no
+  symbol table. It holds the 197 fields of the `Microsoft.UI.Xaml.Controls.Symbol` page on learn.microsoft.com
+  (Windows App SDK 2.0 view; the 1.6 view gives the same rows), each with its enum value and its glyph.
+  `node tools/migration/winui-symbols.mjs` writes it from the page, and `--check` compares the two.
+- **A symbol's enum value isn't the glyph WinUI 3 draws.** `Add` is 57609, which is U+E109, the old Segoe UI Symbol
+  code point that UWP's `SymbolIcon` draws. The page says Windows App SDK 1.5 and later remap these codes to the Segoe
+  Fluent Icons ones it lists, so `Add` draws U+E710, the code point the issue gives. Upstream is on Windows App SDK 2.2,
+  so the rewrite writes the page's glyph, and the table keeps both. 192 of the 197 symbols have a glyph other than
+  their value (counted by the script).
+- **`FontIcon` or its full name:** the short name is written only where a call by that name binds to Isotope's factory
+  (checked by speculative binding); anywhere else it is `global::Isotope.UI.Factories.FontIcon`.
+- **Not covered:** `Symbol.X` and `SymbolIcon(...)`. Reactor's item `Icon` is a string, so a `Symbol` can't be given to
+  it, and Reactor's `SymbolIcon("X")` is IconData, which goes to `IconElement` or `Command.Icon`. Neither appears in a
+  command bar in upstream's samples. `SymbolIcon` is still #91's ISOMIG011, and menu items' icons are still dropped.
+- **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`, upstream
+  93ecabb7; before is main `af44ad8`, measured from a fresh clone, and it matched the baseline):
+
+  | | main | #150 |
+  |---|---|---|
+  | Files that build | 118 | 120 (the gallery's CommandBarPage and CommandBarFlyoutPage) |
+  | Compile errors | 2,771 | 2,762 |
+  | Migration diagnostics left | 877 | 868 |
+  | ISOMIG007 (hand fixes) | 23 | 14 |
+
+  No file broken by the migration.
+- **Tests:** migration 75 → 82; library (1,565) and MCP (68) unchanged; the table's script has 4 node tests.
+
+## Command bar flyout, and OnIsOpenChanged on CommandBar (issue #149, 2026-11-30)
+
+- **What landed:** Reactor's `CommandBarFlyout(target, primaryCommands, secondaryCommands)` and `CommandBarFlyoutElement`,
+  with Reactor's names and members (`kept` in `tools/naming/renames.json`). Avalonia 12.1 has no CommandBarFlyout, so it is
+  an Avalonia `Flyout` whose content is an Avalonia `CommandBar` of #147's items, updated in place by position (icons
+  owned and unmounted with them). `Placement` is Avalonia's `PlacementMode?` (null for Reactor's `Auto`), and
+  `.Set(f => ...)` runs on the `Flyout`.
+- **How it attaches:** the reconciler reads the record as a wrapper of its target, as it reads a `ModifiedElement`: the
+  target is mounted and updated as itself, so its control keeps its own element (a button's click still reaches its
+  callback), and the flyout goes on that control with the modifiers, as `.ContextFlyout(...)` writes its menu. Wrapping
+  or unwrapping a target keeps its control; the flyout is taken off (closed, its icons unmounted) when the wrapper goes or
+  the control is unmounted. Of nested flyouts the outermost is attached, as upstream's. Two flyouts are updated as one
+  (`CanUpdate`) even when their targets can't be: the new target is mounted with the last render's flyout, so the one-shot
+  `IsOpen` doesn't open again a flyout the user closed, as upstream's decorator doesn't (nor one that closed with the
+  old target). A key on the target is the
+  flyout's, since the child diff matches the flyout by its own key.
+- **Slots, as upstream's:** on an Avalonia `Button` (or `SplitButton`) it is the button's `Flyout`, so a click opens it;
+  on any other control it is `FlyoutBase.AttachedFlyout`, opened only by `IsOpen`. Avalonia's `Button` includes
+  `ToggleButton` (so `CheckBox`, `RadioButton`, `ToggleSwitch`), `RepeatButton` and `HyperlinkButton` (checked by
+  reflection on Avalonia 12.1.6), which WinUI's doesn't: a flyout on one of them opens on its click here.
+- **`IsOpen` is one-shot**, as upstream's: shown on mount (once the target is loaded, unless a render in between set it
+  back to false) and on a false to true edge; false doesn't close it.
+- **Closing, as WinUI's** (its `CommandBarFlyout.cpp` hooks the secondary commands only): a secondary command chosen
+  closes the flyout, a primary one leaves it open; a click outside or Escape (Avalonia's `FlyoutPresenter`) closes it.
+- **`CommandBar.OnIsOpenChanged(bool)`**, Isotope's own: raised from Avalonia's `Opened` and `Closed` for the bar's own
+  overflow menu, not inside the engine's `IsOpen` write (an echo-suppression scope, as `SplitView`'s
+  `OnIsPaneOpenChanged`). With both in state, the app's value follows the user, and `IsOpen = true` opens the menu again
+  after the user closed it. `IsOpen` is still written only when the app's value changes. Nothing is reported while the bar
+  isn't in the logical tree: an open menu's popup closes when the bar leaves it (a shrinking list takes the bar out of
+  its panel before unmounting it), and its two-way `IsOpen` writes the bar's.
+- **Migration:** `CommandBarFlyout` is off the WinUI-only list; WinUI's `CommandBarFlyout` type is Avalonia's `Flyout`.
+- **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`, upstream
+  93ecabb7; before is main `14598af`):
+
+  | | main | #149 |
+  |---|---|---|
+  | Files that build | 118 | 118 |
+  | Compile errors | 2,773 | 2,771 |
+  | Migration diagnostics left | 879 | 877 |
+  | ISOMIG011 (WinUI-only controls) | 123 | 121 (the gallery's two CommandBarFlyout cards) |
+
+  No file broken by the migration. The gallery's CommandBarFlyout page still doesn't build: its 4 errors are the
+  symbol-name icons (`icon: "Cut"`), reported as ISOMIG007 for a hand fix (#150).
+
+- **Tests:** library 1,544 → 1,565 on each framework; migration 74 → 75; MCP 66 → 68.
+- **Not yet checked:** a real window (the Commands checklist's new lines).
+
 ## ContentDialog: Reactor's dialog inside the window (issue #144, 2026-11-30)
 
 - **What landed (the developer's design, 2026-11-29):** `ContentDialog(title, content, primaryButtonText)` and

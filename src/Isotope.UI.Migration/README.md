@@ -14,7 +14,7 @@ saying what to use instead.
 2. Run the fixes until they change nothing (usually twice):
 
    ```sh
-   dotnet format analyzers MyApp.csproj --severity warn --diagnostics ISOMIG001 ISOMIG003 ISOMIG004 ISOMIG006 ISOMIG008 ISOMIG009 ISOMIG014
+   dotnet format analyzers MyApp.csproj --severity warn --diagnostics ISOMIG001 ISOMIG003 ISOMIG004 ISOMIG006 ISOMIG008 ISOMIG009 ISOMIG014 ISOMIG017
    ```
 
 3. Build, fix what is reported by hand, and remove the package reference.

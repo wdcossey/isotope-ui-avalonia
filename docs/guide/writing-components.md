@@ -261,7 +261,10 @@ public static Element SaveSymbol() => Icon(FontIcon("\uE74E", "Segoe Fluent Icon
 ```
 
 > **Coming from Reactor?** WinUI's symbols aren't here: `Icon(Symbol.Home)`, `Icon("Home")` and `SymbolIcon(...)` show
-> glyphs of Windows' Segoe icon fonts, which Isotope doesn't ship (see WinUI symbols above).
+> glyphs of Windows' Segoe icon fonts, which Isotope doesn't ship (see WinUI symbols above). A symbol's enum value isn't
+> its glyph: `Symbol.Add` is 57609 (U+E109, the old Segoe UI Symbol code point), and WinUI 3 (Windows App SDK 1.5 and
+> later) draws it as U+E710, so take the glyph from the Segoe Fluent Icons page. The migration does this for a command
+> bar item's `icon: "Add"`.
 > A font the app ships is named by its resource: `FontIcon(glyph, "avares://MyApp/Assets/Fonts#My Icons")`.
 > A `FontIcon` with no font uses WinUI's, Segoe Fluent Icons then Segoe MDL2 Assets, which only Windows has, at WinUI's
 > size, 20. Its font is a name, as upstream's (null is the default), or Avalonia's `FontFamily`, and a glyph is centred in
@@ -510,8 +513,11 @@ position, and a click calls the current render's callback. An icon is the icon d
 (`PathIcon(...)`, `FontIcon(...)`, …). A button's `IsEnabled`, `Description` (its tooltip and help text) and
 `KeyboardAccelerators` (the first is its shortcut) are written when they change; a toggle's `IsChecked` is written when
 it changes, as a `ToggleButton`'s. `DefaultLabelPosition` puts the labels under the icons, beside them or nowhere, and
-`IsOpen` opens the overflow menu, written when it changes. A command chosen in the overflow menu closes it, unless the bar
-is sticky; Avalonia's other members, such as `IsSticky` and `IsDynamicOverflowEnabled`, are set with `.Set(b => ...)`:
+`IsOpen` opens the overflow menu, written when it changes. `OnIsOpenChanged` reports the user opening and closing it (not a
+change the app wrote), so with both in state the app's value follows the menu, and `true` opens it again after the user
+closed it: `CommandBar(...) with { IsOpen = open, OnIsOpenChanged = setOpen }`. A command chosen in the overflow menu
+closes it, unless the bar is sticky; Avalonia's other members, such as `IsSticky` and `IsDynamicOverflowEnabled`, are set
+with `.Set(b => ...)`:
 
 <!-- snippet: command-bar -->
 ```csharp
@@ -540,12 +546,32 @@ public static Element Toolbar(RenderContext ctx, Action save)
 > **Coming from Reactor?** `AppBarButton`, `AppBarToggleButton` and `AppBarSeparator` are `CommandBarButton`,
 > `CommandBarToggleButton` and `CommandBarSeparator`, after Avalonia's controls; `CommandBar` keeps its name, and
 > `DefaultLabelPosition` takes Avalonia's `CommandBarDefaultLabelPosition`, with WinUI's members. An item's icon is
-> icon data, Reactor's `IconElement` (now `Icon`), not a WinUI symbol name: the migration renames the rest and reports
-> `icon: "Add"` for a hand fix (see WinUI symbols, above). A button's `AccessKey` is written as its
+> icon data, Reactor's `IconElement` (now `Icon`), not a WinUI symbol name: the migration renames the rest and rewrites
+> `icon: "Add"` as `icon: FontIcon("\uE710")`, the symbol's glyph in WinUI's own fonts (see WinUI symbols, above). A button's `AccessKey` is written as its
 > `AutomationProperties.AccessKey`, which assistive technology announces, but Alt and the key don't press it: Avalonia's
 > access keys come from an underscore in a text, and the button's label isn't one. A shortcut on a secondary command
-> works only while the overflow menu is open (it is in the menu's popup), and the bar doesn't report the user opening or
-> closing the overflow menu: `IsOpen` is written when the app's value changes. `CommandBarFlyout` isn't here yet.
+> works only while the overflow menu is open (it is in the menu's popup). `OnIsOpenChanged` is Isotope's own: Reactor's
+> bar has no callback, so its `IsOpen` couldn't follow the user.
+
+A command bar flyout pops a command bar up from a target: `CommandBarFlyout(target, primaryCommands, secondaryCommands)`,
+an Avalonia `Flyout` whose content is a `CommandBar` of the same items. The target is mounted as itself. A button target
+opens the flyout when it is clicked (it is the button's `Flyout`); any other target opens it only through `IsOpen`, which
+is one-shot: it opens the flyout on mount and when it goes from false to true, and false doesn't close it. The user closes
+it with a click outside, Escape, or a secondary command, while a primary command leaves it open, as WinUI's do.
+`Placement` takes Avalonia's `PlacementMode` (null keeps Avalonia's default), and `.Set(f => ...)` runs on the `Flyout`:
+
+<!-- snippet: command-bar-flyout -->
+```csharp
+public static Element EditButton(Action<string> edit) =>
+    CommandBarFlyout(Button("Edit"),
+        [CommandBarButton("Cut", () => edit("cut")), CommandBarButton("Copy", () => edit("copy"))],
+        [CommandBarButton("Select all", () => edit("select all"))]);
+```
+
+> **Coming from Reactor?** `CommandBarFlyout` keeps its name and members; Avalonia's core has none, and WinUI's
+> `CommandBarFlyout` type is Avalonia's `Flyout` here (its `Content` is the `CommandBar`), so a `.Set(...)` that used the
+> flyout's own `PrimaryCommands` reaches them through the bar. Reactor's `FlyoutPlacementMode.Auto` is no placement
+> (null).
 
 More factories arrive with their controls. An app host that opens a window on a component is #16; the tests mount
 components with a test host.

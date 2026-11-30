@@ -138,6 +138,14 @@ public static partial class ElementExtensions
     public static CommandBarElement Set(this CommandBarElement el, Action<global::Avalonia.Controls.CommandBar> configure) =>
         el with { Setters = [.. el.Setters, configure] };
 
+    /// <summary>
+    /// Runs <paramref name="configure"/> on the command bar flyout's <see cref="global::Avalonia.Controls.Flyout"/> after every
+    /// mount and update (#149): Avalonia's members the record hasn't, such as <c>ShowMode</c> and the offsets. Its
+    /// <c>Content</c> is the flyout's <see cref="global::Avalonia.Controls.CommandBar"/>.
+    /// </summary>
+    public static CommandBarFlyoutElement Set(this CommandBarFlyoutElement el, Action<global::Avalonia.Controls.Flyout> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
     /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.TreeView"/> after every mount and update.</summary>
     public static TreeViewElement Set(this TreeViewElement el, Action<global::Avalonia.Controls.TreeView> configure) =>
         el with { Setters = [.. el.Setters, configure] };

@@ -300,6 +300,12 @@ public partial record ElementModifiers
     /// <summary>The menu the control opens on a right-click or the menu key (Avalonia's <c>ContextFlyout</c>, #26).</summary>
     public MenuFlyoutContentElement? ContextFlyout { get; init; }
 
+    /// <summary>
+    /// The command bar flyout a <see cref="CommandBarFlyoutElement"/> around the element gives its control (#149): not a
+    /// modifier of its own, but carried with them, so it is written, compared and taken off as they are.
+    /// </summary>
+    internal CommandBarFlyoutElement? CommandBarFlyout { get; init; }
+
     /// <summary>These modifiers, with <paramref name="other"/>'s set values taking precedence.</summary>
     public ElementModifiers Merge(ElementModifiers other) => new()
     {
@@ -317,6 +323,7 @@ public partial record ElementModifiers
         RichToolTip = other.RichToolTip ?? RichToolTip,
         ToolTipPlacement = other.ToolTipPlacement ?? ToolTipPlacement,
         ContextFlyout = other.ContextFlyout ?? ContextFlyout,
+        CommandBarFlyout = other.CommandBarFlyout ?? CommandBarFlyout,
         Foreground = other.Foreground ?? Foreground,
         FontSize = other.FontSize ?? FontSize,
         FontWeight = other.FontWeight ?? FontWeight,
