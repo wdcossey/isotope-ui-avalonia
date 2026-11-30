@@ -1,0 +1,46 @@
+<Project>
+  <!--
+    Source mapping (#155; upstream's spec 010 and build/Reactor.targets): the source-map generator stamps each element a
+    Factories call builds with the call's file, line and column (Element.CallSite), which the devtools' tree reports.
+    Packed under buildTransitive/, so an app that gets Isotope.UI.Avalonia through another package gets it too. In the
+    repo, projects import ../build/Isotope.UI.Avalonia.SourceMap.InRepo.targets, which imports this file.
+
+    Two gates, as upstream's:
+    - Build: the MSBuild property IsotopeSourceMap. On by default in a Debug build, off in Release. Set it in the
+      project to change that: <IsotopeSourceMap>false</IsotopeSourceMap> saves the generator's build time in Debug, and
+      true in a Release build generates the interceptors there too, with the source paths in the binary (don't ship one).
+    - Runtime: IsotopeSourceMap.Enabled (Isotope.UI.Diagnostics), off by default even in Debug. The interceptors stamp
+      only while it is on: the devtools turn it on (UseDevtools(), with the devtools flag on the command line), and so does ISOTOPE_SOURCEMAP=1.
+
+    The generator sits in buildTransitive/sourcemap/, not analyzers/dotnet/cs, so a build with the property off never
+    loads it. InterceptorsNamespaces is set with it: an interceptor in a namespace the project hasn't opted in is a
+    CS9137 build error. The define ISOTOPE_SOURCEMAP means "the interceptors are compiled into this assembly".
+
+    $(Configuration) is empty only where this file is imported before the SDK sets it, which the package's import isn't;
+    empty counts as Debug, as MSBuild's own default.
+  -->
+  <PropertyGroup Condition="'$(IsotopeSourceMap)' == '' and ('$(Configuration)' == 'Debug' or '$(Configuration)' == '')">
+    <IsotopeSourceMap>true</IsotopeSourceMap>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- The generator: the package's copy, or (in the repo) the project the in-repo targets reference. -->
+    <_IsotopeSourceMapGenerator>$(MSBuildThisFileDirectory)sourcemap/Isotope.UI.Avalonia.SourceMap.Generator.dll</_IsotopeSourceMapGenerator>
+    <_IsotopeSourceMapWired Condition="'$(IsotopeSourceMap)' == 'true' and ('$(_IsotopeSourceMapFromProject)' == 'true' or Exists('$(_IsotopeSourceMapGenerator)'))">true</_IsotopeSourceMapWired>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_IsotopeSourceMapWired)' == 'true'">
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);Isotope.UI.Generated</InterceptorsNamespaces>
+    <DefineConstants>$(DefineConstants);ISOTOPE_SOURCEMAP</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_IsotopeSourceMapWired)' == 'true' and '$(_IsotopeSourceMapFromProject)' != 'true'">
+    <Analyzer Include="$(_IsotopeSourceMapGenerator)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The generators read the property (the source-map generator, and the wrappers generator for the factories it
+         writes). -->
+    <CompilerVisibleProperty Include="IsotopeSourceMap" />
+  </ItemGroup>
+</Project>
