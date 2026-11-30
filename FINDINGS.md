@@ -145,6 +145,134 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Call sites for the devtools' tree: how to stamp them, and what it costs (issue #155, research, 2026-11-30)
+
+- **Recommendation: upstream's source-map generator, vendored as it is, behind upstream's two gates.** It compiled
+  with only the namespace rename and bound to Isotope's factories with no other change. It reaches every factory,
+  `params` containers included, and changes no public signature. It stays right under hot reload, and it costs nothing
+  in a Release build. Switched on, the only real cost is the element copy each stamp makes: +0.04 to 0.07 ms and
+  +208 KB a render of 1,101 elements. That is cheap enough for a devtools session. What it costs instead is build time
+  in Debug: the test project compiles 2.7 times slower. Caller-info parameters are ruled out by `params` and by hot
+  reload. The reconciler already maps every control to its element, so the tree needs no new mapping. One line has to
+  change first: `CallSiteChangedOnSkip` boxes both values it compares.
+- **What upstream does** (spec 010, as built; spec 024 §9):
+  - **The generator** (`src/Reactor.SourceMap.Generator`, 4 files) runs in the consumer's compilation. For each call to
+    a `Factories` method it emits a C# interceptor (`[InterceptsLocation]`) with the factory's own signature. The
+    interceptor calls the factory and then, if the runtime flag is on and the element has no call site yet, returns
+    `element with { CallSite = new SourceLocation(file, line, column) }`. It also stamps strings converted to elements
+    in argument position, defers `[ReactorSourceTransparent]` helpers to their callers, brackets root mounts
+    (`ReactorApp.Run`…) and emits a static-info table of declared names and hooks, gated on a type Isotope doesn't have.
+  - **Build gate:** the MSBuild property `ReactorSourceMap` adds the generator and `InterceptorsNamespaces`. It is on by
+    default in Debug and off in Release (`build/Reactor.targets`). Without the namespace opt-in an emitted interceptor
+    is a CS9137 build error, so the two are set together. **Runtime gate:** `ReactorSourceMap.Enabled`, off even in
+    Debug, set from `REACTOR_SOURCEMAP=1` or by the devtools. So a Release build doesn't stamp unless it opts in, and a
+    Debug build stamps only while something inspects it.
+  - **Control to element:** `ReactorSourceMap.GetSource(control)` reads the reconciler's existing back-pointer
+    (`ReactorState.Element`) and unwraps flyout decorators to their target. Upstream tags only some controls, so a leaf
+    is found only when stamping put a bucket on its element. Spec 024 leaves the `reactor` block out of template parts.
+  - **Upstream measured caller-info and rejected it:** C# allows nothing after a `params` array, so 40 of its 189
+    factories can't take the parameters. The workarounds either break every call site or are never chosen by overload
+    resolution. It also measured the line going stale under hot reload.
+- **In Isotope today:** `Element.CallSite` exists inline and nothing stamps it. Of the generator, only
+  `SourceMapShared.cs` is vendored (tier 1, linked by the wrappers generator). `ReactorSourceMap.cs` (tier 2) and
+  `ReactorSourceMap.RootMount.cs` and `.StaticInfo.cs` (tier 1) are vendored but not compiled. The wrappers generator's
+  own source-map part (`WrapperGenerator.SourceMap.cs`) is compiled but inert: it waits for that type. With the type
+  and the property both present, it still emitted nothing for the test project, which has no wrapper factories.
+- **Per render, measured** (`CallSiteMeasurements.Render_cost`, a skipped measurement:
+  `DOTNET_TieredCompilation=0 ISOTOPE_MEASURE=<file> dotnet test tests/Isotope.UI.Avalonia.Tests -c Release -f net10.0
+  --filter FullyQualifiedName~CallSiteMeasurements`, net10.0, headless on Linux). The tree is a column of 100 rows, each
+  with texts, a button, a check box, a progress bar and a border around a text, 1,101 elements in all. It renders through
+  the reconciler into a detached root, with no layout. Each figure is a median of 101 after 20 warm-ups. The ranges are
+  three interleaved rounds:
+
+  | Way | Stamped | Build: time, bytes | Equal render (900 skips) | One text per row changed |
+  |---|---|---|---|---|
+  | None (today) | 0 | 0.031–0.034 ms, 308,952 B | 0.195–0.200 ms, 317,880 B | 0.274–0.285 ms, 328,280 B |
+  | Interceptor, flag off | 0 | 0.036–0.037 ms, 308,952 B | 0.201–0.209 ms, 317,880 B | 0.276–0.280 ms, 328,280 B |
+  | Interceptor, flag on (upstream's copy) | 1,101 | 0.069–0.070 ms, 517,080 B | 0.263–0.270 ms, 564,408 B | 0.339–0.346 ms, 568,408 B |
+  | Interceptor, flag on, stamping in place | 1,101 | 0.037 ms, 308,952 B | 0.223–0.227 ms, 356,280 B | 0.302–0.309 ms, 360,280 B |
+  | Caller-info parameters | 1,000 (no containers) | 0.030–0.032 ms, 308,952 B | 0.221–0.225 ms, 356,280 B | 0.295–0.303 ms, 360,280 B |
+
+  - **The copy is the cost:** +208,128 B a build, 189 B per element (a `TextBlockElement` is 224 B, a
+    `ProgressBarElement` 136 B), and about 0.035 ms. With the flag off, an interceptor costs 5 to 6 µs per 1,101 calls
+    and nothing in bytes.
+  - **Stamping makes the reconciler allocate today:** `Reconciler.CallSiteChangedOnSkip` is
+    `!Equals(oldEl.CallSite, newEl.CallSite)`, and `object.Equals` boxes both `SourceLocation?` values. That is 64 B for
+    each skipped child without callbacks, 600 per render here, or +38,400 B. Measured with upstream's form,
+    `oldEl.CallSite != newEl.CallSite` (a local change, not committed): an in-place or caller-info stamp then costs
+    nothing measurable: an equal render allocated the same bytes as with no stamp, in 0.193–0.205 ms against
+    0.195–0.200. The copying interceptor still costs +208,128 B and about 0.04 ms (0.233–0.240 ms). That run came
+    before the measurement stopped allocating a `Stopwatch` per call, so its absolute bytes are 40 B higher than the
+    table's; the differences hold.
+  - **The real generator gave the same numbers** as the hand-written interceptor bodies the measurement uses. In a
+    console app over the same tree, built with the generator (upstream's 4 files with the namespace rename; a stub for
+    the runtime flag), it measured 0.030–0.031 ms without the generator and 0.036–0.037 ms with the flag off. With the
+    flag on it took 0.064–0.066 ms and +208,128 B (two runs of three rounds).
+  - **First render (mount):** 2.8 to 5.7 ms for every way, with no pattern among them. The cost of creating controls
+    hides the stamp.
+  - **Reading the stack instead** (spec 010's approach 5, `new StackFrame(2, true)` per element): 36.1–36.5 ms and
+    26.97 MB per build, about 1,000 times the copy. That rules it out except on demand.
+- **The slot itself, stamped or not:** `CallSite` is an inline `SourceLocation?`, and it costs every element 24 B
+  (`Slot_and_factories`: two records alike but for the property, 48 B against 24). That is 26,424 B of the 308,952 a
+  1,101-element build allocates (8.6%). Upstream moved it into a side bucket for this reason, measuring +0.00 B
+  unstamped. That change is independent of how stamping is done, and it is not needed for #155.
+- **Control to element in Isotope: already there, for every control.** The reconciler records the element on each
+  control it mounts (`ReactorState.Element`, refreshed on a skip). It doesn't tag sparsely as upstream does. Every one
+  of the 1,101 mounted controls carried its element, so with stamping on all 1,101 carried a call site (1,000 with
+  caller-info). The devtools read it with `Reconciler.GetMountedElement(control)?.CallSite`, which they can already see
+  (`InternalsVisibleTo`). That read took 9.8–10.4 µs for the 1,101 controls, about 9 ns each. Gaps, as upstream's:
+  - template parts (a button's presenter and text) carry no element, so they get no `{ file, line }`;
+  - an element built with `new` is not stamped, nor is a string converted to a text block by the caller-info way.
+    Upstream's interceptors stamp a converted string in argument position.
+  - a chrome border and its panel both carry the panel's element.
+- **Public API and pipeline, per way:**
+
+  | | Upstream's generator, vendored | Caller-info parameters | In-place stamp (a variant of the generator) |
+  |---|---|---|---|
+  | Factories it reaches | all 108 public element factories (`Slot_and_factories`) | 76: not the 32 with `params` (21 of 77 names: `VStack`, `HStack`, `Flex`, `Grid`, `Group`, `Memo`…) | all |
+  | Public API | no signature changes; a runtime flag class (`ReactorSourceMap`, or a rename) and an MSBuild property | two optional parameters on 76 factories, so they show in IntelliSense and the MCP server's API; a method-group use (`items.Select(TextBlock)`) stops compiling. A regex search found one in upstream's tests and none in Isotope's code, samples or docs. | as the generator, plus one public hidden stamp method the generated code calls |
+  | Hot reload | right: inserting 10 lines above a render moved the interceptor's line from 11 to 21 (`dotnet watch`, applied in 536 ms) | stale: the caller-info line stayed 11 in the same run | as the generator (the same mechanism; not run) |
+  | Release builds | nothing, unless the property is set | every call passes the file and line, and the absolute source paths are compiled into every consumer build, Release included | nothing |
+  | Equality | stamped only while the flag is on | always stamped, so two equal elements from different lines are no longer `Equals` (the record compares `CallSite`) | as the generator |
+  | Vendoring | the 4 generator files as tier 1 (namespace rename only), a new analyzer project, and a `buildTransitive` targets file (Isotope's package has none yet) with the property and `InterceptorsNamespaces`. `ReactorSourceMap.cs` compiled as tier 2: it needs drop rules for the flyout decorators, the host registry and the source publisher, which Isotope lacks. `ReactorSourceMap.RootMount.cs` linked for the root-mount interceptors. | tier 3 factories only; nothing vendored | as the generator, plus a transform rule on the emitted text (the `with` lines) |
+  | Shared elements | a copy, so a shared element is never written | not applicable: the factory stamps the element it builds | writes into the element the factory returned. A factory that returns a shared instance would keep the first call site for every call. In Isotope that is `Empty()` (`EmptyElement.Instance`), which the generator already skips; the conditional factories return the caller's element and aren't intercepted. Any future factory that caches would need the same exclusion. |
+  | Build time (below) | +3.1 to 4.2 s on the test project, +0.2 to 0.3 s on the samples, in Debug builds with the property on | none | as the generator |
+
+- **Build time, measured:** each project was compiled alone (`dotnet build -c <Debug|Release> -f net10.0
+  --no-dependencies`, `Csc` time from `-clp:PerformanceSummary`), after touching one of its files, alternating without
+  and with the generator:
+
+  | Project | Call sites | Debug `Csc` | Debug wall | Release `Csc` | Release wall |
+  |---|---|---|---|---|---|
+  | Samples (984 lines) | 221 | 99–160 → 348–499 ms | 0.93–1.00 → 1.17–1.32 s | 60–77 (one 138) → 214–236 (first 316) ms | 0.84–0.95 → 1.00–1.03 s |
+  | Library's tests | 2,238 | 1,873–2,275 → 4,959–6,391 ms | 2.8–3.2 → 5.9–7.4 s | 1,654–1,718 → 4,785–4,825 ms | 2.5–2.6 → 5.6–5.7 s |
+
+  (Debug: 5 and 4 runs; Release: 6 and 4.) In Release the assemblies grew from 82,432 B to 130,560 B (samples) and from
+  1.63 MB to 2.17 MB (tests). The tests' generated interceptors, 1.6 MB of source, compiled on their own as plain files
+  in 2,274–2,703 ms (Release). So about 0.6–1.0 s of the extra time is compiling them, and 2.1–2.5 s is the generator's
+  analysis. Upstream measured +16–22% wall and +20–27% `Csc` on its own projects. Here it is 2.7 times the `Csc` time in
+  Debug (2.9 in Release), paid in every Debug build while the property defaults to on.
+- **With stamping on, the library's tests still pass:** the test project was built with the generator and run on
+  net10.0 with the flag off and on. Both gave 1,559 passed and 10 skipped, and a probe test confirmed the flag stamped.
+  Upstream needed three fixes for equality. Isotope's inline slot avoids the one that bit there: a bucket that exists
+  on a stamped element and not on an unstamped one.
+- **Not measured:** a tiered (cold-start) run, the effect on a real window's frame, and the `[ReactorSourceTransparent]`
+  helper path. Nothing in Isotope uses that attribute yet.
+- **For the developer to decide** (#155 stays open):
+  1. Interceptors (recommended) or caller-info parameters.
+  2. The build gate's default: on in Debug, as upstream (+3.1 to 4.2 s a test-project build here), or off until the
+     devtools ask for it.
+  3. Upstream's names (`ReactorSourceMap`, `REACTOR_SOURCEMAP`, `[ReactorSourceTransparent]`) or Isotope's, through a
+     transform rule.
+  4. Whether to stamp in place, which avoids the copy for a public hidden method and a transform rule, on the
+     condition that no intercepted factory returns a shared element (see the table).
+  5. Whether to move `CallSite` (and the other rarely set members) into a side bucket, a separate issue that saves 24 B
+     per element.
+
+  Whatever is chosen, the feature should change `CallSiteChangedOnSkip` to `!=`.
+- **Tests:** library 1,569 → 1,571 on each framework, both of them skipped measurements (`CallSiteMeasurements`). The
+  prototype generator, the console apps and the build-time script stayed outside the repo.
+
 ## The migration rewrites WinUI symbol-name icons (issue #150, 2026-11-30)
 
 - **What landed (the developer's design, 2026-11-30):** a command bar item's icon given as a string literal that names a
