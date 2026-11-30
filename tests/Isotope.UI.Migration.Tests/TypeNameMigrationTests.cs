@@ -89,7 +89,8 @@ public class TypeNameMigrationTests
     [Fact]
     public void Source_map_and_host_diagnostics_types_take_Isotope_names()
     {
-        // Vendored but not compiled yet (#155): the names are renamed now, so the code is right once they are.
+        // The source map's types are compiled since #155 (Isotope.UI.Diagnostics); the host list's and the static-info
+        // builder aren't. Every name is renamed, so the code is right once each is compiled.
         const string reactor = """
             using Isotope.UI;
 
@@ -121,12 +122,18 @@ public class TypeNameMigrationTests
         Assert.Contains("Fill(IsotopeStaticInfoBuilder builder)", fixedText);
         Assert.Contains("typeof(IsotopeSourceTransparentAttribute)", fixedText);
         Assert.DoesNotContain("Reactor", fixedText);
-        // What is left to build is only these types, under Isotope's names, until #155 compiles them.
+        // What is left to build is only these types, under Isotope's names: the host list's and the static-info builder,
+        // which Isotope doesn't compile, and the source map's, which this file uses without importing Isotope.UI.Diagnostics.
         Assert.NotEmpty(Migrate.Errors(fixedText));
         Assert.All(Migrate.Errors(fixedText).Describe(), e => Assert.Matches("'Isotope(SourceTransparent|SourceMap|HostInfo|HostKind|StaticInfoBuilder)", e));
-        // Under its Reactor namespace, the source map's is a namespace Isotope doesn't have yet: reported, not renamed.
-        Assert.Equal(["ISOMIG002: 'Microsoft.UI.Reactor.Diagnostics' has no Isotope counterpart ('Isotope.UI.Diagnostics' doesn't exist)"],
-            Migrate.Analyze("static class D { public static bool On => Microsoft.UI.Reactor.Diagnostics.ReactorSourceMap.Enabled; }").Describe());
+        // Under its Reactor namespace: Isotope.UI.Diagnostics exists since #155 (before, this was ISOMIG002, a namespace
+        // with no counterpart), so the qualified name is renamed, namespace and type, and the code builds.
+        const string qualified = "static class D { public static bool On => Microsoft.UI.Reactor.Diagnostics.ReactorSourceMap.Enabled; }";
+        var described = Migrate.Analyze(qualified).Describe();
+        Assert.StartsWith("ISOMIG009: Type 'Microsoft.UI.Reactor.Diagnostics.ReactorSourceMap'", Assert.Single(described));
+        var fixedQualified = Migrate.Fix(qualified);
+        Assert.Contains("Isotope.UI.Diagnostics.IsotopeSourceMap.Enabled", fixedQualified);
+        Assert.Empty(Migrate.Errors(fixedQualified));
     }
 
     [Fact]

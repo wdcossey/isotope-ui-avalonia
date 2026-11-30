@@ -31,6 +31,10 @@ With `using Isotope.UI.Core;` and `using static Isotope.UI.Factories;`. Host a c
 - **Controls** with Avalonia's member names, keyed lists, function and class components, and error boundaries.
 - **The wrappers generator**, as an analyzer: mark your own `partial record` with `[GenerateIsotopeDescriptor(typeof(SomeControl))]`
   (namespace `Isotope.UI.Wrappers`) and it is wired to that Avalonia control like the built-in ones.
+- **Source mapping** in Debug builds: a source generator stamps each element a factory call builds with the call's
+  file and line, which the devtools (`Isotope.UI.Devtools`) report per control. It is on while the MSBuild property
+  `IsotopeSourceMap` is (Debug builds, by default) and stamps only while `IsotopeSourceMap.Enabled` is on (the devtools,
+  or `ISOTOPE_SOURCEMAP=1`). A Release build doesn't load it.
 
 Targets `net9.0`, `net10.0` and `net11.0`. On `net9.0`, C# 14 binds `array.Reverse()` to the span overload, which
 returns nothing: write `Enumerable.Reverse(array)`. The project's source repository (linked on this page) has the guide, the samples and the licences.

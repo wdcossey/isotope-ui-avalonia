@@ -8,15 +8,15 @@ headless platform, drawn with Skia, and is an MCP server over its own stdin and 
 | Tool | What it does |
 |---|---|
 | `windows`, `components` | The open windows, and the components mounted in each |
-| `tree` | The visual tree after layout: each control's stable id, type, automation id and name, bounds, text, and the component that rendered it |
+| `tree` | The visual tree after layout: each control's stable id, type, automation id and name, bounds, text, the component that rendered it, and in a Debug build the source file and line that built it |
 | `screenshot` | A PNG of the window or of one control |
 | `state` | The hook values of a component, or of all of them |
 | `click`, `type`, `key`, `focus`, `scroll`, `toggle`, `select` | Input through Avalonia's own pointer and keyboard, after which the app settles, so the next tree shows the result |
 | `waitFor` | Waits until the tree matches a predicate |
 | `version` | The app's build and the versions |
 
-Controls are selected by node id (`r:main/Counter/#increment`), automation id (`#increment`), name (`[name='Save']`) or
-type path (`Button[1]`, `StackPanel > TextBox`).
+Controls are selected by node id (`r:main/Counter/#increment`), automation id (`#increment`), name (`[name='Save']`),
+type path (`Button[1]`, `StackPanel > TextBox`) or source line (`{file:'Counter.cs',line:12}`).
 
 There is no port and no token: only the process that started the app can talk to it. stdout belongs to the protocol,
 so the app's `Console.Out` moves to stderr. When the client closes stdin, the app shuts down.

@@ -69,7 +69,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   app runs headless and is an MCP server over its own stdio. An agent reads its element tree with bounds, takes
   screenshots, reads component state, and clicks, types and presses keys through Avalonia's own input
   ([guide](docs/guide/devtools.md)).
-- **Tests:** 1,613 headless library tests, 634 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
+- **Tests:** 1,632 headless library tests, 634 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
 
 Not there yet: more controls (grid views, flip views…), tracked from what the migration tool finds missing in
 upstream's samples (#35); animation; and published packages (they build and are checked on every push;
@@ -122,6 +122,7 @@ Upstream gets several commits a day. The approach, measured in four spikes (see 
 | `src/Isotope.UI.Avalonia/` | The library (`Isotope.UI.*`): our Avalonia seam (`Element`, `ElementModifiers`, `Reconciler`, …) plus upstream's engine files, compiled from the vendored `src/Upstream/` (listed in `UpstreamFiles.props`) |
 | `src/Isotope.UI.Avalonia.Desktop/` | The one-line startup, `IsotopeApp.Run<TRoot>(title, width, height)`, over a default app builder (platform detection, Fluent theme); desktop only |
 | `src/Isotope.UI.Avalonia.Generators/` | Upstream's wrappers generator built for Avalonia (vendored, `gen-*` rules), referenced by the library as an analyzer |
+| `src/Isotope.UI.Avalonia.SourceMap.Generator/` | Upstream's source-map generator (vendored, tier 1): C# interceptors that stamp each factory call's file and line in Debug builds, for the devtools' tree; shipped in `buildTransitive/sourcemap/` |
 | `src/Isotope.UI.Migration/` | The Reactor → Isotope migration analyzer and code fixes, run with `dotnet format analyzers` |
 | `src/Isotope.UI.Mcp/` | The MCP server for coding agents, a `dotnet tool` (`isotope-mcp`) over stdio: the API by reflection over the library and its XML docs, Reactor's names from the migration's tables, the migration itself, the guides |
 | `src/Isotope.UI.Devtools/` | Live devtools (`builder.UseDevtools()`, `--isotope-devtools`): the app on the headless platform as an MCP server over its stdio, with its tree, screenshots, state and input |
@@ -149,10 +150,10 @@ Besides the .NET SDK and git: Node.js 20 or later for `tools/`.
 git clone https://github.com/microsoft/microsoft-ui-reactor upstream
 git -C upstream checkout "$(sed -n 's/^baseline=\([0-9a-f]*\).*/\1/p' UPSTREAM.lock)"
 
-dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (1613 tests on each of net9.0, net10.0, net11.0; no upstream/)
-dotnet test tests/Isotope.UI.Migration.Tests             # the migration analyzer (95 tests)
-dotnet test tests/Isotope.UI.Mcp.Tests                   # the MCP server (71 tests)
-dotnet test tests/Isotope.UI.Devtools.Tests              # the devtools (28 tests on each of net9.0, net10.0, net11.0)
+dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (1632 tests on each of net9.0, net10.0, net11.0; no upstream/)
+dotnet test tests/Isotope.UI.Migration.Tests             # the migration analyzer (97 tests)
+dotnet test tests/Isotope.UI.Mcp.Tests                   # the MCP server (77 tests)
+dotnet test tests/Isotope.UI.Devtools.Tests              # the devtools (34 tests on each of net9.0, net10.0, net11.0)
 node tools/sync/sync.mjs --check --no-fetch              # vendored files match upstream + transforms
 node tools/sync/test/all.mjs                             # the sync harness's own tests (needs dotnet: the Roslyn step)
 dotnet test tools/sync/verify/Upstream.Yoga.Tests        # upstream's Yoga tests on the vendored code

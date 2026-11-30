@@ -27,8 +27,14 @@ namespace Isotope.UI.Avalonia.Tests;
 /// and a render that changes one text per row, through the reconciler into a detached root (no layout), timed as the
 /// median of many after a warm-up; then the mounted controls whose element the reconciler recorded, and those whose
 /// element has a call site. Rounds interleave the ways, so a drift in the machine reaches each alike. Last, for scale, the
-/// tree built with each call site read from the stack (<c>stackframe</c>, spec 010's approach 5). Not tests: they run
-/// only when ISOTOPE_MEASURE names the file to append the lines to
+/// tree built with each call site read from the stack (<c>stackframe</c>, spec 010's approach 5).
+/// <para>
+/// With the real generator (#155): a build with <c>IsotopeSourceMap</c> (<c>-p:IsotopeSourceMap=true</c> in Release)
+/// intercepts every factory call here, so <c>none</c> becomes <c>generator-off</c> (the real interceptors with
+/// <see cref="Diagnostics.IsotopeSourceMap.Enabled"/> off) and <c>generator-on</c> is added; the hand-written ways, whose
+/// factory calls would go through the real interceptors too, are left out of that build.
+/// </para>
+/// Not tests: they run only when ISOTOPE_MEASURE names the file to append the lines to
 /// (<c>DOTNET_TieredCompilation=0 ISOTOPE_MEASURE=&lt;file&gt; dotnet test tests/Isotope.UI.Avalonia.Tests -c Release
 /// -f net10.0 --filter FullyQualifiedName~CallSiteMeasurements</c>; see <see cref="FlexPanelMeasurements"/> for why
 /// optimised).
@@ -230,16 +236,23 @@ public sealed class CallSiteMeasurements
 
     // ── Measuring ─────────────────────────────────────────────────────────────────────────────────────
 
-    private sealed record Way(string Name, Func<int, Element> Build, bool Flag);
+    // Flag: the hand-written interceptors' flag; SourceMap: the real one, IsotopeSourceMap.Enabled.
+    private sealed record Way(string Name, Func<int, Element> Build, bool Flag, bool SourceMap = false);
 
-    private static readonly Way[] Ways =
-    [
-        new("none", BuildNone, false),
-        new("intercept-off", BuildIntercept, false),
-        new("intercept-on", BuildIntercept, true),
-        new("inplace-on", BuildInPlace, true),
-        new("callerinfo", BuildCallerInfo, false),
-    ];
+    private static readonly Way[] Ways = SourceMapTests.Intercepted
+        ?
+        [
+            new("generator-off", BuildNone, false),
+            new("generator-on", BuildNone, false, SourceMap: true),
+        ]
+        :
+        [
+            new("none", BuildNone, false),
+            new("intercept-off", BuildIntercept, false),
+            new("intercept-on", BuildIntercept, true),
+            new("inplace-on", BuildInPlace, true),
+            new("callerinfo", BuildCallerInfo, false),
+        ];
 
     private static int CountElements(Element e, out int stamped)
     {
@@ -303,6 +316,7 @@ public sealed class CallSiteMeasurements
                 foreach (var way in Ways)
                 {
                     Volatile.Write(ref s_enabled, way.Flag ? 1 : 0);
+                    Diagnostics.IsotopeSourceMap.Enabled = way.SourceMap;
                     var sample = way.Build(0);
                     var elements = CountElements(sample, out var stamped);
 
@@ -361,6 +375,7 @@ public sealed class CallSiteMeasurements
         finally
         {
             Volatile.Write(ref s_enabled, 0);
+            Diagnostics.IsotopeSourceMap.Enabled = false;
         }
     }
 

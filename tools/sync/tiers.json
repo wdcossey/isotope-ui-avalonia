@@ -59,7 +59,12 @@
     {
       "path": "src/Reactor.SourceMap.Generator/SourceMapShared.cs",
       "tier": 1,
-      "note": "Spike F (#12): the wrappers generator, built for Avalonia; shared with the source-map generator, linked by the wrappers generator"
+      "note": "Spike F (#12): the wrappers generator, built for Avalonia; shared with the source-map generator, linked by the wrappers generator and compiled by the source-map generator (#155)"
+    },
+    {
+      "glob": "src/Reactor.SourceMap.Generator/*.cs",
+      "tier": 1,
+      "note": "#155: upstream's source-map generator (C# interceptors that stamp Element.CallSite at each factory call), compiled unmodified apart from the repo-wide renames by src/Isotope.UI.Avalonia.SourceMap.Generator and shipped in the library package under buildTransitive/sourcemap. Inert in Isotope: the root-mount names Isotope.UI.Hosting.ReactorHost and Isotope.UI.ReactorAppContext (no such types), and the static-info output (IsotopeStaticInfoBuilder isn't compiled)"
     },
     {
       "path": "src/Reactor/Core/RenderContext.cs",
@@ -324,7 +329,7 @@
     {
       "path": "src/Reactor/Diagnostics/ReactorSourceMap.RootMount.cs",
       "tier": 1,
-      "note": "Spike A: unmodified, compiles"
+      "note": "Spike A: unmodified, compiles; compiled by the library since #155, because the source-map generator brackets root mounts (IsotopeApp.Run…) with its EnterRootMountSite/ExitRootMountSite (nothing in Isotope claims the site yet)"
     },
     {
       "path": "src/Reactor/Controls/PropertyGrid/TypeMetadata.cs",
@@ -429,7 +434,7 @@
     {
       "path": "src/Reactor/Diagnostics/ReactorSourceMap.cs",
       "tier": 2,
-      "note": "Spike A: needs edits (5 edit lines)"
+      "note": "#155: IsotopeSourceMap's runtime flag and GetSource, compiled by the library; transforms sourcemap-* drop upstream's diagnostics mode (REACTOR_DIAGNOSTICS, the published source property), the host registry's boundary tagging and the Flyout and MenuFlyout records Isotope lacks"
     },
     {
       "path": "src/Reactor/Core/Diagnostics/ReactorDiagnostics.cs",

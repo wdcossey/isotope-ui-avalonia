@@ -64,6 +64,11 @@ public sealed class StdioTests
 
         var before = await Call(client, "tree", null, ct);
         Assert.Equal("Clicked 0 times", TextOf(before, "r:main/App/Counter/#count"));
+        // The flag turned source mapping on (#155), and the test app is a Debug build: each node a factory built says where.
+        var source = before["nodes"]!.AsArray().Single(n => (string?)n!["id"] == "r:main/App/Counter/#count")!["source"]!;
+        Assert.Equal("Program.cs", Path.GetFileName(((string)source["file"]!).Replace('\\', '/')));
+        var bySource = await Call(client, "tree", new() { ["selector"] = $"{{file:'Program.cs',line:{(int)source["line"]!}}}" }, ct);
+        Assert.Equal("r:main/App/Counter/#count", (string?)bySource["nodes"]![0]!["id"]);
 
         var clicked = await Call(client, "click", new() { ["selector"] = "#increment" }, ct);
         Assert.Equal("r:main/App/Counter/#increment", (string?)clicked["id"]);

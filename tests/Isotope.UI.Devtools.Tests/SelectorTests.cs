@@ -18,7 +18,8 @@ public sealed class SelectorTests
         Assert.Equal("It's", Selector.Parse("[name=\"It's\"]").Name);
         var path = Selector.Parse("StackPanel > Button[2]").TypePath!;
         Assert.Equal([new TypeStep("StackPanel", null), new TypeStep("Button", 2)], path);
-        foreach (var bad in new[] { "", "  ", "#", "Button[x]", "Stack Panel", "{component:'A',line:1}", "Button[99999999999]" })
+        Assert.Equal(new SourceStep(1, null, "A"), Selector.Parse("{component:'A',line:1}").Source);
+        foreach (var bad in new[] { "", "  ", "#", "Button[x]", "Stack Panel", "{component:'A'}", "Button[99999999999]" })
             Assert.Equal("invalid-selector", Assert.Throws<DevtoolsException>(() => Selector.Parse(bad)).Code);
         Assert.Equal("main", Selector.WindowOf("r:main/Counter"));
         Assert.Equal("win2", Selector.WindowOf("r:win2/~"));

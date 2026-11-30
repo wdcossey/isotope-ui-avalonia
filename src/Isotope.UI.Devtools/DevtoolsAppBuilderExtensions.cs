@@ -4,6 +4,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Threading;
 using Isotope.UI.Devtools;
+using Isotope.UI.Diagnostics;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
@@ -59,6 +60,9 @@ public static class DevtoolsAppBuilderExtensions
         var stdout = output ?? Console.OpenStandardOutput();
         Console.SetOut(Console.Error);
         IsotopeApp.DevtoolsEnabled = true;
+        // Source mapping's runtime flag (#155): in a build with the source-map generator (Debug, by default), each element
+        // a factory call builds from now on carries its call site, which tree reports. Set before the app renders anything.
+        IsotopeSourceMap.Enabled = true;
         return builder
             .UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
@@ -98,10 +102,12 @@ internal static class DevtoolsServer
 
     public const string Instructions =
         "This server is a running Isotope.UI.Avalonia app (React-style C# components on Avalonia 12), on the headless platform. " +
-        "Look with windows, tree (the element tree with bounds, text and the component that rendered each node), screenshot, " +
+        "Look with windows, tree (the element tree with bounds, text, the component that rendered each node and, in a Debug build, " +
+        "the source file and line of the factory call that built it), screenshot, " +
         "components and state (the hooks' values). Act with click, type, key, toggle, select, scroll and focus: real pointer and " +
         "keyboard input, after which the app settles, so the next tree shows the result; waitFor waits for the tree to match. " +
-        "Select controls by node id from tree (r:main/Counter/#increment), #automationId, [name='Save'], or a type path (Button[1]). " +
+        "Select controls by node id from tree (r:main/Counter/#increment), #automationId, [name='Save'], a type path (Button[1]), " +
+        "or the source line that built them ({file:'Counter.cs',line:12} or {component:'Counter',line:12}). " +
         "Ids stay the same across calls while the control lives. To see a code change, rebuild and restart this server.";
 
     /// <summary>The server's options: its name and version, the instructions, the tools over <paramref name="session"/>.</summary>

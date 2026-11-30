@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Diagnostics/ReactorSourceTransparentAttribute.cs, last changed upstream in 27ed66626235; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Diagnostics/ReactorSourceTransparentAttribute.cs, last changed upstream in 27ed66626235; transforms: type-names-isotope, sourcemap-ids-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System;
 
 namespace Isotope.UI.Diagnostics;
@@ -51,7 +51,7 @@ namespace Isotope.UI.Diagnostics;
 /// <see langword="internal"/> (never <see langword="private"/>), not declared in
 /// a <c>file</c>-local or generic type, and not a local function (C# interceptors
 /// cannot intercept those). An annotation the generator cannot honour is reported
-/// as <c>REACTOR_SOURCEMAP_001</c> rather than silently doing nothing, and
+/// as <c>ISOTOPE_SOURCEMAP_001</c> rather than silently doing nothing, and
 /// attribution falls back to today's behaviour — the helper's own line — so a bad
 /// annotation never makes attribution worse than no annotation.
 /// </para>

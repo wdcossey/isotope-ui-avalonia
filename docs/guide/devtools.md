@@ -91,7 +91,7 @@ VS Code (`.vscode/mcp.json`):
 |---|---|
 | `windows` | The open windows: `id` (`main`, `win2`, …), title, bounds, whether it is the main one, and its root component |
 | `components` | The components mounted in a window, in tree order: id, name, kind (`root`, `function`, `memo`, `class`), parent, hook count |
-| `tree` | The visual tree as a flat list of nodes: id, Avalonia type, name, automation id and name, bounds in the window's coordinates, text, visibility, the component that rendered it, parent and children. `view: "full"` adds enabled and focus state, sizes, margin, padding and alignment, the parent's layout, opacity, transforms, classes, and the control's own state (checked, selected, value…). `selector` gives one subtree |
+| `tree` | The visual tree as a flat list of nodes: id, Avalonia type, name, automation id and name, bounds in the window's coordinates, text, visibility, the component that rendered it, the source file and line that built it (`source`, see below), parent and children. `view: "full"` adds enabled and focus state, sizes, margin, padding and alignment, the parent's layout, opacity, transforms, classes, and the control's own state (checked, selected, value…). `selector` gives one subtree |
 | `screenshot` | A PNG of the window, or of one control's bounds (`selector`) |
 | `state` | The hook table of one component (`selector`: its id, its name, or any control inside it) or of all of them: each hook's kind, index, value type and value |
 | `click` | A pointer press and release at the control's centre (`button`: left, right or middle) |
@@ -128,6 +128,7 @@ A tool that acts on a control takes a selector:
 | Automation id | `#increment` | `.AutomationId("increment")` |
 | Name | `[name='Increment']` | `.AutomationName(...)`, or failing that the control's text |
 | Type path | `Button`, `Button[1]`, `StackPanel > TextBox` | Controls by Avalonia's type name, an index among the matches in tree order, each step below the one before |
+| Source | `{file:'Counter.cs',line:12}`, `{component:'Counter',line:12}` | The control whose element that line built (see below). `file` is the tree's `source.file` or its last segments (`Pages/Counter.cs`); `component` is the tree's `component`; give a line and either or both |
 
 A selector that matches several controls is an error that lists them; a tool never picks the first. Give the controls
 an agent drives an automation id, as this component does:
@@ -156,11 +157,53 @@ As in Reactor, a control gets its id the first time a tree walk sees it, and kee
 around it changes. When the control leaves the window, its id answers `gone`, until a control in the same place
 takes it over.
 
+## Source file and line
+
+In a Debug build, each `tree` node whose control a factory call built says where that call is, so an agent can go
+from what it sees to the line to change:
+
+```json
+{ "id": "r:main/App/Counter/#count", "type": "TextBlock", "text": "Clicked 0 times", "component": "Counter",
+  "source": { "file": "/src/MyApp/Program.cs", "line": 42 } }
+```
+
+`file` is the path the build recorded: absolute in a local build, `/_/…` in a deterministic CI build. The line is the
+one with the call's opening parenthesis. A line that built several controls (a row and its buttons, a list's items)
+makes a source selector ambiguous, and the error lists the candidates' ids.
+
+It works as Reactor's source mapping does (its spec 010), with Isotope's names, and has two switches:
+
+- **The build:** the MSBuild property `IsotopeSourceMap`, which `Isotope.UI.Avalonia` sets on in Debug builds and off
+  in Release. When it is on, the package's source-map generator adds a C# interceptor to each `Factories` call in the
+  project, which calls the factory and stamps the element it returns (a copy, `with { CallSite = … }`). No factory
+  signature changes. The project also gets the define `ISOTOPE_SOURCEMAP`. A Release build doesn't load the generator
+  and costs nothing. The generator adds to the build time of each Debug build, in proportion to the factory calls it
+  intercepts: measured on this repository, the compiler's time for its test project (2,405 calls) went from 1.8–2.0 s to
+  4.6–5.1 s, and for the sample app (229 calls) from 0.07–0.10 s to 0.22–0.30 s. To turn it off in Debug, or on in Release (the binary then holds the source
+  paths: don't ship one), set the property in the project:
+
+  ```xml
+  <PropertyGroup>
+    <IsotopeSourceMap>false</IsotopeSourceMap>
+  </PropertyGroup>
+  ```
+
+- **The run:** `IsotopeSourceMap.Enabled` (`Isotope.UI.Diagnostics`), off by default, even in Debug. The interceptors
+  stamp only while it is on, so a Debug run without devtools allocates nothing more per element. (Each
+  `IsotopeApp.Run`, `OpenWindow` or `Mount` call also opens a small root-mount scope, upstream's, which nothing reads yet.) `UseDevtools()` turns it on when
+  the app starts with `--isotope-devtools`; the environment variable `ISOTOPE_SOURCEMAP=1` turns it on at start-up for
+  any run, and code can set it.
+
+`IsotopeSourceMap.GetSource(control)` gives a mounted control's call site in code, as `tree` reads it.
+
+What has no `source`: template parts (a button's presenter and text), window chrome, elements built with `new` or by
+code that isn't a `Factories` call, and elements built before the flag was on. A helper that wraps a factory reports
+its own line; mark it `[IsotopeSourceTransparent]` to report its caller's instead (the generator warns with
+`ISOTOPE_SOURCEMAP_001` when it can't honour that: the helper must be static and not private).
+
 ## Not there yet
 
 - **A real window** (`--window`, #154): the same server over the app's own window. Input and capture would need a
   second path besides the headless one.
-- **Source file and line** on tree nodes (#155): each node names its component today. File and line need elements stamped
-  with their call site.
 - **Upstream's other tools:** `fire` (calling a handler directly), `reload` (the client restarts the server instead),
   and the property, style and resource tools.
