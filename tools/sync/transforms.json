@@ -1438,6 +1438,27 @@
       "glob": "**/*.cs"
     },
     {
+      "id": "keyed-name-isotope",
+      "find": "\\bIReactorKeyed\\b",
+      "replace": "IsotopeKeyed",
+      "why": "Upstream's IReactorKeyed (the key a data item gives its element: ForEach, LazyVStack/LazyHStack, ListBox) is IsotopeKeyed (#167, following #161: Isotope isn't a Reactor library). Whole word, so the member Key keeps upstream's name; the vendored file keeps upstream's path (Core/IReactorKeyed.cs). tools/naming/renames.json maps the old name for the migration.",
+      "glob": "**/*.cs"
+    },
+    {
+      "id": "wrapper-attributes-isotope",
+      "find": "\\bGenerateReactor(Wrapper|Descriptor)(Attribute)?\\b",
+      "replace": "GenerateIsotope$1$2",
+      "why": "The wrappers generator's attributes, which a control author writes on an element record, are GenerateIsotopeWrapperAttribute and GenerateIsotopeDescriptorAttribute (#167, following #161: Isotope isn't a Reactor library). Renames the declarations, the generator's metadata names (Isotope.UI.Wrappers.GenerateReactor…Attribute, so it finds the renamed attributes), its messages and the doc comments' short names ([GenerateReactorDescriptor]). tools/naming/renames.json maps the old names for the migration.",
+      "glob": "**/*.cs"
+    },
+    {
+      "id": "generator-ids-isotope",
+      "find": "\\bREACTORGEN0(\\d\\d)\\b",
+      "replace": "ISOTOPEGEN1$1",
+      "why": "The wrappers generator ships in the library package as an analyzer, so its diagnostic IDs take Isotope's prefix (#167): upstream's REACTORGEN0nn is ISOTOPEGEN1nn (REACTORGEN003 is ISOTOPEGEN103), keeping upstream's number and leaving ISOTOPEGEN0nn to Isotope's own diagnostics (WrapperGenerator.Avalonia.cs: ISOTOPEGEN001 to 004), so neither range can collide with the other as both grow. A new upstream ID is mapped the same way with no change here.",
+      "glob": "**/*.cs"
+    },
+    {
       "id": "event-provider-isotope",
       "find": "Microsoft-UI-Reactor",
       "replace": "Isotope-UI",

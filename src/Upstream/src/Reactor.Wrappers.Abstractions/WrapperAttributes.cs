@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs, last changed upstream in 0234f14f3f97; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs, last changed upstream in 0234f14f3f97; transforms: type-names-isotope, wrapper-attributes-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 // Authoring attributes for Reactor.Wrappers.Generator.
 //
 // These were previously emitted into every consuming compilation by the source
@@ -15,10 +15,10 @@ namespace Isotope.UI.Wrappers
 {
     /// <summary>Marks a partial element record for source-generated Reactor wrapping of <c>controlType</c>.</summary>
     [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct, AllowMultiple = false)]
-    public sealed class GenerateReactorWrapperAttribute : global::System.Attribute
+    public sealed class GenerateIsotopeWrapperAttribute : global::System.Attribute
     {
         /// <summary>Marks a partial element record for source-generated wrapping of <paramref name="controlType"/>.</summary>
-        public GenerateReactorWrapperAttribute(global::System.Type controlType) { ControlType = controlType; }
+        public GenerateIsotopeWrapperAttribute(global::System.Type controlType) { ControlType = controlType; }
 
         /// <summary>The WinUI / third-party control to wrap.</summary>
         public global::System.Type ControlType { get; }
@@ -51,10 +51,10 @@ namespace Isotope.UI.Wrappers
     /// control by name, or via <see cref="WrapAliasAttribute"/>; the content slot maps to the
     /// control's content property; <c>Setters</c>/<c>On{Event}</c> must already exist on the record).</summary>
     [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct, AllowMultiple = false)]
-    public sealed class GenerateReactorDescriptorAttribute : global::System.Attribute
+    public sealed class GenerateIsotopeDescriptorAttribute : global::System.Attribute
     {
         /// <summary>Marks an existing partial element record for descriptor-only generation against <paramref name="controlType"/>.</summary>
-        public GenerateReactorDescriptorAttribute(global::System.Type controlType) { ControlType = controlType; }
+        public GenerateIsotopeDescriptorAttribute(global::System.Type controlType) { ControlType = controlType; }
 
         /// <summary>The WinUI / third-party control whose descriptor to generate.</summary>
         public global::System.Type ControlType { get; }
@@ -267,7 +267,7 @@ namespace Isotope.UI.Wrappers
     /// assumes a single fixed control built with <c>new TControl()</c>), the generator emits an
     /// <c>IDecoratorElementHandler&lt;TElement&gt;</c> that resolves the control via the author's
     /// <see cref="Resolve"/> method. The <c>controlType</c> passed to
-    /// <see cref="GenerateReactorDescriptorAttribute"/> is the common <b>base</b> every resolved
+    /// <see cref="GenerateIsotopeDescriptorAttribute"/> is the common <b>base</b> every resolved
     /// control derives from (e.g. <c>IconElement</c> for <c>SymbolIcon</c>/<c>FontIcon</c>/…).
     ///
     /// <para>Mount calls <see cref="Resolve"/>; Update re-resolves and either patches in place (when the
@@ -299,7 +299,7 @@ namespace Isotope.UI.Wrappers
     /// (e.g. <c>Frame.Navigate</c>, an interop <c>Factory()</c> + <c>Updater</c>). The generator emits
     /// an <c>IDecoratorElementHandler&lt;TElement&gt;</c> (NOT a <c>ControlDescriptor</c>) + a Pattern-A
     /// <c>RegisterDecorator&lt;TElement&gt;</c> cctor. The <c>controlType</c> on
-    /// <see cref="GenerateReactorDescriptorAttribute"/> is the control type the handler casts to.
+    /// <see cref="GenerateIsotopeDescriptorAttribute"/> is the control type the handler casts to.
     ///
     /// <para>Mount calls <see cref="Create"/> then tags the control. Update casts the existing control,
     /// runs <see cref="OnUpdate"/> (in-place mutation), re-tags, and returns the <b>same</b> control.

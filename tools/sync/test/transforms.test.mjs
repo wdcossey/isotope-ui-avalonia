@@ -230,6 +230,34 @@ test('the tracked type-name rules rename the Reactor-named types and the source-
   ].join('\n'));
 });
 
+test('the tracked keyed, wrapper-attribute and generator-ID rules rename those names only (#167)', () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const rules = loadTransforms(JSON.parse(readFileSync(path.join(here, '..', 'transforms.json'), 'utf8')));
+  const ids = ['keyed-name-isotope', 'wrapper-attributes-isotope', 'generator-ids-isotope'];
+  const own = ids.map((id) => rules.find((r) => r.id === id));
+  own.forEach((r, i) => assert.ok(r, ids[i] + ' exists'));
+  const src = [
+    'public interface IReactorKeyed { string Key { get; } } record R(string Key) : IReactorKeyed; string IReactorKeyed.Key => Id;',
+    '<see cref="IReactorKeyed.Key"/> where T : Microsoft.UI.Reactor.Core.IReactorKeyed; IReactorKeyedList IReactorKeyedX MyIReactorKeyed',
+    'public sealed class GenerateReactorWrapperAttribute : Attribute; public GenerateReactorDescriptorAttribute(Type t) { }',
+    '[GenerateReactorWrapper(typeof(C))] [GenerateReactorDescriptor(typeof(C))] "Microsoft.UI.Reactor.Wrappers.GenerateReactorDescriptorAttribute"',
+    '"GenerateReactorWrapper control \'{0}\'" GenerateReactorWrapperX GenerateReactorProps GenerateReactorElement',
+    'id: "REACTORGEN001", id: "REACTORGEN016", /// REACTORGEN003 — ok; <b>REACTORGEN015</b>',
+    'ISOTOPEGEN001 REACTORGEN0017 REACTORGEN1 REACTOR_SOURCEMAP_001 XREACTORGEN005',
+  ].join('\n');
+  const r = applyTransforms(own, 'src/Reactor.Wrappers.Generator/WrapperGenerator.cs', src);
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.text, [
+    'public interface IsotopeKeyed { string Key { get; } } record R(string Key) : IsotopeKeyed; string IsotopeKeyed.Key => Id;',
+    '<see cref="IsotopeKeyed.Key"/> where T : Microsoft.UI.Reactor.Core.IsotopeKeyed; IReactorKeyedList IReactorKeyedX MyIReactorKeyed',
+    'public sealed class GenerateIsotopeWrapperAttribute : Attribute; public GenerateIsotopeDescriptorAttribute(Type t) { }',
+    '[GenerateIsotopeWrapper(typeof(C))] [GenerateIsotopeDescriptor(typeof(C))] "Microsoft.UI.Reactor.Wrappers.GenerateIsotopeDescriptorAttribute"',
+    '"GenerateIsotopeWrapper control \'{0}\'" GenerateReactorWrapperX GenerateReactorProps GenerateReactorElement',
+    'id: "ISOTOPEGEN101", id: "ISOTOPEGEN116", /// ISOTOPEGEN103 — ok; <b>ISOTOPEGEN115</b>',
+    'ISOTOPEGEN001 REACTORGEN0017 REACTORGEN1 REACTOR_SOURCEMAP_001 XREACTORGEN005',
+  ].join('\n'));
+});
+
 test('glob rules come after every listed rule, so none can hide new upstream code from the unlisted-file guard', () => {
   const listed = { id: 'l', find: 'a', replace: 'b', files: ['f.cs'] };
   const glob = { id: 'g', find: 'c', replace: 'd', glob: '**/*.cs' };

@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperIncludeExcludeAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperIncludeExcludeAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: wrapper-attributes-isotope, generator-ids-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -10,8 +10,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Isotope.UI.Wrappers.Generator;
 
 /// <summary>
-/// REACTORGEN002 — errors when a name in the <c>Include</c> or <c>Exclude</c>
-/// list of a <c>[GenerateReactorWrapper(...)]</c> attribute does not correspond
+/// ISOTOPEGEN102 — errors when a name in the <c>Include</c> or <c>Exclude</c>
+/// list of a <c>[GenerateIsotopeWrapper(...)]</c> attribute does not correspond
 /// to a public property on the wrapped control. Catches typos and stale names
 /// (e.g. after a control library rename) at author time instead of silently
 /// surfacing/​dropping nothing.
@@ -19,9 +19,9 @@ namespace Isotope.UI.Wrappers.Generator;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class WrapperIncludeExcludeAnalyzer : DiagnosticAnalyzer
 {
-    public const string DiagnosticId = "REACTORGEN002";
+    public const string DiagnosticId = "ISOTOPEGEN102";
 
-    private const string AttributeFqn = "Isotope.UI.Wrappers.GenerateReactorWrapperAttribute";
+    private const string AttributeFqn = "Isotope.UI.Wrappers.GenerateIsotopeWrapperAttribute";
 
     private static readonly DiagnosticDescriptor Rule = new(
         id: DiagnosticId,
@@ -30,7 +30,7 @@ public sealed class WrapperIncludeExcludeAnalyzer : DiagnosticAnalyzer
         category: "Reactor.Wrappers",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Include/Exclude on [GenerateReactorWrapper] must name public properties of the wrapped control.");
+        description: "Include/Exclude on [GenerateIsotopeWrapper] must name public properties of the wrapped control.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 

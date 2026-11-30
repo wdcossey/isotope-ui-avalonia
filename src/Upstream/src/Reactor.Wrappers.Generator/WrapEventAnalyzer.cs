@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapEventAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapEventAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: wrapper-attributes-isotope, generator-ids-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -13,22 +13,22 @@ namespace Isotope.UI.Wrappers.Generator;
 /// typos surface as a clear diagnostic instead of a cryptic generated-code error
 /// (a bad <c>Arg</c> currently compiles to <c>args.Eror</c> → CS1061 in a
 /// generated file; a bad <c>EventName</c> is silently ignored). Recognized for
-/// both <c>[GenerateReactorWrapper]</c> and <c>[GenerateReactorDescriptor]</c>.
+/// both <c>[GenerateIsotopeWrapper]</c> and <c>[GenerateIsotopeDescriptor]</c>.
 /// <list type="bullet">
-///   <item><b>REACTORGEN009</b> — <c>EventName</c> is not a public event of the control.</item>
-///   <item><b>REACTORGEN010</b> — an <c>Arg</c> / <c>Args</c> entry is not a public
+///   <item><b>ISOTOPEGEN109</b> — <c>EventName</c> is not a public event of the control.</item>
+///   <item><b>ISOTOPEGEN110</b> — an <c>Arg</c> / <c>Args</c> entry is not a public
 ///   property of the event's argument type.</item>
 /// </list>
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class WrapEventAnalyzer : DiagnosticAnalyzer
 {
-    private const string GenAttrFqn = "Isotope.UI.Wrappers.GenerateReactorWrapperAttribute";
-    private const string DescAttrFqn = "Isotope.UI.Wrappers.GenerateReactorDescriptorAttribute";
+    private const string GenAttrFqn = "Isotope.UI.Wrappers.GenerateIsotopeWrapperAttribute";
+    private const string DescAttrFqn = "Isotope.UI.Wrappers.GenerateIsotopeDescriptorAttribute";
     private const string EventAttrFqn = "Isotope.UI.Wrappers.WrapEventAttribute";
 
     private static readonly DiagnosticDescriptor EventNotFound = new(
-        id: "REACTORGEN009",
+        id: "ISOTOPEGEN109",
         title: "Invalid WrapEvent event",
         messageFormat: "WrapEvent event '{0}' is not a public event of control '{1}'",
         category: "Reactor.Wrappers",
@@ -36,7 +36,7 @@ public sealed class WrapEventAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor ArgNotFound = new(
-        id: "REACTORGEN010",
+        id: "ISOTOPEGEN110",
         title: "Invalid WrapEvent argument property",
         messageFormat: "WrapEvent argument '{0}' is not a public property of event '{1}'s argument type '{2}'",
         category: "Reactor.Wrappers",

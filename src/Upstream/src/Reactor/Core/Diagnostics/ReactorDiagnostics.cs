@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/ReactorDiagnostics.cs, last changed upstream in 74791562c117; transforms: winui-qualified-element, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Diagnostics/ReactorDiagnostics.cs, last changed upstream in 74791562c117; transforms: winui-qualified-element, type-names-isotope, keyed-name-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 
@@ -12,7 +12,7 @@ namespace Isotope.UI.Core.Diagnostics;
 /// </summary>
 public enum KeyedListDiagnosticKind
 {
-    /// <summary>A <c>KeySelector</c> / <c>IReactorKeyed.Key</c> returned <c>null</c>.</summary>
+    /// <summary>A <c>KeySelector</c> / <c>IsotopeKeyed.Key</c> returned <c>null</c>.</summary>
     NullKey,
 
     /// <summary>Two or more items in the new list returned the same key.</summary>

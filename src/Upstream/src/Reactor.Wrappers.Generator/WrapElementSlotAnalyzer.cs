@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapElementSlotAnalyzer.cs, last changed upstream in b69ec14add50; transforms: gen-uielement, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapElementSlotAnalyzer.cs, last changed upstream in b69ec14add50; transforms: gen-uielement, wrapper-attributes-isotope, generator-ids-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -11,24 +11,24 @@ namespace Isotope.UI.Wrappers.Generator;
 /// <summary>
 /// Validates <c>[WrapElementSlot("Prop", ControlProperty="...")]</c>:
 /// <list type="bullet">
-/// <item>REACTORGEN013 — the target control property must be a public settable property.</item>
-/// <item>REACTORGEN014 — that property's type must be assignable from a mounted
+/// <item>ISOTOPEGEN113 — the target control property must be a public settable property.</item>
+/// <item>ISOTOPEGEN114 — that property's type must be assignable from a mounted
 /// <c>UIElement</c> (i.e. <c>object</c> or a <c>UIElement</c>-derived type); otherwise the
 /// generated assignment can never succeed.</item>
-/// <item>REACTORGEN015 — the element-facing slot property name (the attribute's first
+/// <item>ISOTOPEGEN115 — the element-facing slot property name (the attribute's first
 /// argument) must be a valid C# identifier, since it becomes a generated member name.</item>
 /// </list>
-/// Applies under both <c>[GenerateReactorWrapper]</c> and <c>[GenerateReactorDescriptor]</c>.
+/// Applies under both <c>[GenerateIsotopeWrapper]</c> and <c>[GenerateIsotopeDescriptor]</c>.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class WrapElementSlotAnalyzer : DiagnosticAnalyzer
 {
-    private const string WrapperAttrFqn = "Isotope.UI.Wrappers.GenerateReactorWrapperAttribute";
-    private const string DescriptorAttrFqn = "Isotope.UI.Wrappers.GenerateReactorDescriptorAttribute";
+    private const string WrapperAttrFqn = "Isotope.UI.Wrappers.GenerateIsotopeWrapperAttribute";
+    private const string DescriptorAttrFqn = "Isotope.UI.Wrappers.GenerateIsotopeDescriptorAttribute";
     private const string SlotAttrFqn = "Isotope.UI.Wrappers.WrapElementSlotAttribute";
 
     private static readonly DiagnosticDescriptor UnknownProperty = new(
-        id: "REACTORGEN013",
+        id: "ISOTOPEGEN113",
         title: "Unknown WrapElementSlot control property",
         messageFormat: "WrapElementSlot target property '{0}' is not a public settable property of control '{1}' (set ControlProperty= if the control property name differs from the slot name)",
         category: "Reactor.Wrappers",
@@ -36,7 +36,7 @@ public sealed class WrapElementSlotAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor NotElementTyped = new(
-        id: "REACTORGEN014",
+        id: "ISOTOPEGEN114",
         title: "WrapElementSlot control property is not element-typed",
         messageFormat: "WrapElementSlot target property '{0}' on control '{1}' is type '{2}', which is not assignable from a mounted UIElement (use object or a UIElement-derived type)",
         category: "Reactor.Wrappers",
@@ -44,7 +44,7 @@ public sealed class WrapElementSlotAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor InvalidSlotName = new(
-        id: "REACTORGEN015",
+        id: "ISOTOPEGEN115",
         title: "Invalid WrapElementSlot property name",
         messageFormat: "WrapElementSlot property name '{0}' is not a valid C# identifier; it is emitted as a generated member name",
         category: "Reactor.Wrappers",

@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapLifecycleAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapLifecycleAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: wrapper-attributes-isotope, generator-ids-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -8,22 +8,22 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Isotope.UI.Wrappers.Generator;
 
 /// <summary>
-/// REACTORGEN011 — validates that each method named by
+/// ISOTOPEGEN111 — validates that each method named by
 /// <c>[WrapLifecycle(onMounted, OnUnmounted = ...)]</c> is a <c>static</c> method on
 /// the element record taking a single parameter to which the wrapped control type is
 /// assignable (<c>static void M(TControl)</c>). Catches a typo'd / mis-signatured
 /// lifecycle method at the attribute site instead of as a generated-code error.
-/// Recognized for both <c>[GenerateReactorWrapper]</c> and <c>[GenerateReactorDescriptor]</c>.
+/// Recognized for both <c>[GenerateIsotopeWrapper]</c> and <c>[GenerateIsotopeDescriptor]</c>.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class WrapLifecycleAnalyzer : DiagnosticAnalyzer
 {
-    private const string GenAttrFqn = "Isotope.UI.Wrappers.GenerateReactorWrapperAttribute";
-    private const string DescAttrFqn = "Isotope.UI.Wrappers.GenerateReactorDescriptorAttribute";
+    private const string GenAttrFqn = "Isotope.UI.Wrappers.GenerateIsotopeWrapperAttribute";
+    private const string DescAttrFqn = "Isotope.UI.Wrappers.GenerateIsotopeDescriptorAttribute";
     private const string LifecycleAttrFqn = "Isotope.UI.Wrappers.WrapLifecycleAttribute";
 
     private static readonly DiagnosticDescriptor InvalidMethod = new(
-        id: "REACTORGEN011",
+        id: "ISOTOPEGEN111",
         title: "Invalid WrapLifecycle method",
         messageFormat: "WrapLifecycle method '{0}' must be a static method on '{1}' taking a single '{2}' parameter",
         category: "Reactor.Wrappers",

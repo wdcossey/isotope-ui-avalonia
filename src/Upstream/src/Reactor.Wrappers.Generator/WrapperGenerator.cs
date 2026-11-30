@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.cs, last changed upstream in df815e2ce697; transforms: gen-target-base, gen-target-message, gen-uielement, gen-member-walk-cutoff, gen-full-wrapper-cutoffs, gen-routed-event-handler, gen-routed-event-args, gen-panel-children, gen-template-exclusions, gen-polymorphic-textblock, gen-avalonia-property-lookup, gen-avalonia-content-attribute, gen-obsolete-filter, gen-items-host-ilist, gen-items-host-adapter, gen-panel-children-flatten, gen-missing-counterpart-check, gen-missing-counterpart-report, gen-drop-try-register-assembly, gen-reference-clear-channel-of, gen-skip-members, gen-unsupported-handler, gen-callback-check, gen-setters-if-declared, gen-more-diagnostics-member, gen-more-diagnostics-report, gen-manual-content-slot, gen-lazy-descriptor-open, gen-lazy-descriptor-close, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.cs, last changed upstream in df815e2ce697; transforms: gen-target-base, gen-target-message, gen-uielement, gen-member-walk-cutoff, gen-full-wrapper-cutoffs, gen-routed-event-handler, gen-routed-event-args, gen-panel-children, gen-template-exclusions, gen-polymorphic-textblock, gen-avalonia-property-lookup, gen-avalonia-content-attribute, gen-obsolete-filter, gen-items-host-ilist, gen-items-host-adapter, gen-panel-children-flatten, gen-missing-counterpart-check, gen-missing-counterpart-report, gen-drop-try-register-assembly, gen-reference-clear-channel-of, gen-skip-members, gen-unsupported-handler, gen-callback-check, gen-setters-if-declared, gen-more-diagnostics-member, gen-more-diagnostics-report, gen-manual-content-slot, gen-lazy-descriptor-open, gen-lazy-descriptor-close, type-names-isotope, wrapper-attributes-isotope, generator-ids-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -18,7 +18,7 @@ namespace Isotope.UI.Wrappers.Generator;
 /// control to wrap; the generator fills in the rest of that same partial:
 ///
 /// <code>
-/// [GenerateReactorWrapper(typeof(CommunityToolkit.WinUI.Controls.SettingsCard))]
+/// [GenerateIsotopeWrapper(typeof(CommunityToolkit.WinUI.Controls.SettingsCard))]
 /// public partial record SettingsCardElement;
 /// </code>
 ///
@@ -45,13 +45,13 @@ namespace Isotope.UI.Wrappers.Generator;
 [Generator(LanguageNames.CSharp)]
 public sealed partial class WrapperGenerator : IIncrementalGenerator
 {
-    private const string AttributeFqn = "Isotope.UI.Wrappers.GenerateReactorWrapperAttribute";
-    private const string DescriptorAttributeFqn = "Isotope.UI.Wrappers.GenerateReactorDescriptorAttribute";
+    private const string AttributeFqn = "Isotope.UI.Wrappers.GenerateIsotopeWrapperAttribute";
+    private const string DescriptorAttributeFqn = "Isotope.UI.Wrappers.GenerateIsotopeDescriptorAttribute";
 
     private static readonly DiagnosticDescriptor UnsupportedTarget = new(
-        id: "REACTORGEN001",
+        id: "ISOTOPEGEN101",
         title: "Unsupported wrapper target",
-        messageFormat: "GenerateReactorWrapper control '{0}' must be a non-static class deriving from Avalonia.Controls.Control with a public parameterless constructor",
+        messageFormat: "GenerateIsotopeWrapper control '{0}' must be a non-static class deriving from Avalonia.Controls.Control with a public parameterless constructor",
         category: "Reactor.Wrappers",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);

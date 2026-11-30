@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapControlledAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapControlledAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: wrapper-attributes-isotope, generator-ids-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -12,19 +12,19 @@ namespace Isotope.UI.Wrappers.Generator;
 /// <c>[WrapControlled("Prop", Events = new[]{"A","B"})]</c> overrides
 /// against the wrapped control:
 /// <list type="bullet">
-///   <item><b>REACTORGEN003</b> — <c>Property</c> is not a public settable property of the control.</item>
-///   <item><b>REACTORGEN004</b> — a change event (<c>ChangedEvent</c>, any entry of <c>Events</c>, or
+///   <item><b>ISOTOPEGEN103</b> — <c>Property</c> is not a public settable property of the control.</item>
+///   <item><b>ISOTOPEGEN104</b> — a change event (<c>ChangedEvent</c>, any entry of <c>Events</c>, or
 ///   <c>{Property}Changed</c>) is not a public event with a two-parameter (sender, args) delegate.</item>
 /// </list>
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class WrapControlledAnalyzer : DiagnosticAnalyzer
 {
-    private const string GenAttrFqn = "Isotope.UI.Wrappers.GenerateReactorWrapperAttribute";
+    private const string GenAttrFqn = "Isotope.UI.Wrappers.GenerateIsotopeWrapperAttribute";
     private const string WcAttrFqn = "Isotope.UI.Wrappers.WrapControlledAttribute";
 
     private static readonly DiagnosticDescriptor UnknownProperty = new(
-        id: "REACTORGEN003",
+        id: "ISOTOPEGEN103",
         title: "Unknown WrapControlled property",
         messageFormat: "WrapControlled property '{0}' is not a public settable property of control '{1}'",
         category: "Reactor.Wrappers",
@@ -32,7 +32,7 @@ public sealed class WrapControlledAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true);
 
     private static readonly DiagnosticDescriptor InvalidEvent = new(
-        id: "REACTORGEN004",
+        id: "ISOTOPEGEN104",
         title: "Invalid WrapControlled change event",
         messageFormat: "Change event '{0}' for WrapControlled property '{1}' is not a public (sender, args) event on control '{2}'",
         category: "Reactor.Wrappers",
