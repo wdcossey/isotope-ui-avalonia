@@ -16,9 +16,11 @@
       "lastChanged": "e8825993408bbe4c6ae3ce36eec368f2f16598f0",
       "transforms": [
         "type-names-isotope",
+        "sourcemap-generated-names-isotope",
+        "sourcemap-generated-headers-isotope",
         "namespace-isotope"
       ],
-      "sha256": "3670f9724b347301e4a66ccc5144e0053b01495c8a9f4600c0776b4e3fec2ed1"
+      "sha256": "bbc497890d970702cb903c074253a1bb02fc073c4f1cbcc4cacfbdfbe1f84a06"
     },
     {
       "path": "src/Reactor.SourceMap.Generator/SourceMapInterceptorGenerator.WrapperFactories.cs",
@@ -39,9 +41,11 @@
         "type-names-isotope",
         "sourcemap-ids-isotope",
         "sourcemap-category-isotope",
+        "sourcemap-generated-names-isotope",
+        "sourcemap-generated-headers-isotope",
         "namespace-isotope"
       ],
-      "sha256": "fa63aba52bb5fefae0e972fb28f45279d8bfaf0d2ad7d8109cd2e76f36aa084c"
+      "sha256": "c9909e8c28c37b029368cd1b465fa4932185bd26b7177338d5a3b11c3baa0fc6"
     },
     {
       "path": "src/Reactor.SourceMap.Generator/SourceMapShared.cs",
@@ -199,10 +203,12 @@
       "lastChanged": "e8825993408bbe4c6ae3ce36eec368f2f16598f0",
       "transforms": [
         "type-names-isotope",
+        "sourcemap-generated-names-isotope",
+        "sourcemap-generated-headers-isotope",
         "wrapper-attributes-isotope",
         "namespace-isotope"
       ],
-      "sha256": "102d7d82e21458d5217f50f5516421678d619fb7eef9e80d05f99021b18c4dec"
+      "sha256": "420591076625883c72bafe4c2dc62991eddb402ef58088856aab51e41e9c8569"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperGenerator.cs",

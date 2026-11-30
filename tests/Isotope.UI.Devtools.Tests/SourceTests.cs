@@ -41,6 +41,14 @@ public sealed class SourceTests : IDisposable
         TextBlock("total").AutomationId("total"),
         HStack(Button("Save").AutomationId("save"), Button("Cancel").AutomationId("cancel")).Padding(2));
 
+    // An element built once and placed twice: two controls from one line, and one element instance.
+    private static readonly int SharedLine = Line() + 3;
+    private static Element Shared(RenderContext ctx)
+    {
+        var divider = TextBlock("-").AutomationId("divider");
+        return VStack(divider, TextBlock("between"), divider);
+    }
+
     private static string FileName(JsonNode? source) => Path.GetFileName(((string)source!["file"]!).Replace('\\', '/'));
 
     [AvaloniaFact(SkipUnless = nameof(Intercepted), Skip = NeedsInterceptors)]
@@ -102,6 +110,9 @@ public sealed class SourceTests : IDisposable
         Error(await h.Tools.Tree($"{{file:'SourceTests.cs',line:{PanelLine - 1}}}"), "unknown-selector");
         Error(await h.Tools.Tree($"{{file:'Other.cs',line:{PanelLine + 1}}}"), "unknown-selector");
         Error(await h.Tools.Tree($"{{component:'Other',line:{PanelLine + 1}}}"), "unknown-selector");
+        // An element placed twice is two controls: still ambiguous, not the first of them.
+        using var shared = Open(Shared);
+        Assert.Equal(2, (int)Error(await shared.Tools.Tree($"{{file:'SourceTests.cs',line:{SharedLine}}}"), "ambiguous-selector")["count"]!);
         // A file name must match whole segments.
         Error(await h.Tools.Tree($"{{file:'Tests.cs',line:{PanelLine + 1}}}"), "unknown-selector");
     }
@@ -131,6 +142,7 @@ public sealed class SourceTests : IDisposable
         Assert.True(new SourceStep(12, "Pages\\Counter.cs", null).Matches(site, null));
         Assert.True(new SourceStep(12, "/src/app/Pages/Counter.cs", null).Matches(site, null));
         Assert.True(new SourceStep(12, "C.cs", "Counter").Matches(new SourceLocation("\\app\\C.cs", 12, 1), "Counter"));
+        Assert.True(new SourceStep(12, "./pages/COUNTER.cs", null).Matches(site, null));
         Assert.False(new SourceStep(12, "ounter.cs", null).Matches(site, null));
         Assert.False(new SourceStep(13, "Counter.cs", null).Matches(site, null));
         Assert.False(new SourceStep(12, "Counter.cs", "Other").Matches(site, "Counter"));

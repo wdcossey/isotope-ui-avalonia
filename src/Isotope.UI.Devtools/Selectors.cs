@@ -16,7 +16,8 @@ internal sealed record SourceStep(int Line, string? File, string? Component)
 {
     /// <summary>
     /// Whether a call site is this step's: its line, its file (the whole path, or its last segments: <c>Counter.cs</c>,
-    /// <c>Pages/Counter.cs</c>; either separator), and the component that rendered the control.
+    /// <c>Pages/Counter.cs</c>, <c>./Pages/Counter.cs</c>; either separator, any letter case, as a lookup aid), and the
+    /// component that rendered the control.
     /// </summary>
     public bool Matches(global::Isotope.UI.Core.SourceLocation site, string? component)
     {
@@ -24,8 +25,10 @@ internal sealed record SourceStep(int Line, string? File, string? Component)
         if (Component is { } c && c != component) return false;
         if (File is not { } file) return true;
         var path = site.FilePath.Replace('\\', '/');
-        file = file.Replace('\\', '/').TrimStart('/');
-        return path == file || path.EndsWith("/" + file, StringComparison.Ordinal);
+        file = file.Replace('\\', '/');
+        while (file.StartsWith("./", StringComparison.Ordinal)) file = file[2..];
+        file = file.TrimStart('/');
+        return path.Equals(file, StringComparison.OrdinalIgnoreCase) || path.EndsWith("/" + file, StringComparison.OrdinalIgnoreCase);
     }
 }
 
@@ -66,7 +69,8 @@ internal sealed record Selector(SelectorKind Kind, string Text, string? NodeId =
             var m = Step.Match(part);
             if (!m.Success)
                 throw Invalid(input, $"'{part}' is not a control type with an optional [index]. Selectors are a node id (r:…), " +
-                    "#automationId, [name='…'] or a type path (Button, Button[1], StackPanel > TextBox).");
+                    "#automationId, [name='…'], a type path (Button, Button[1], StackPanel > TextBox) or a source line " +
+                    "({file:'Counter.cs',line:12}).");
             int? index = null;
             if (m.Groups[2].Success)
             {
@@ -127,7 +131,7 @@ internal sealed record Selector(SelectorKind Kind, string Text, string? NodeId =
     /// <summary>
     /// Every node of <paramref name="walk"/> the selector matches, in document order. A name match claims its subtree
     /// (a button labelled "Save" and the text inside it are one match, the button), as upstream's. A source match is one
-    /// node per element: the outermost, where a control's chrome and the control both carry it.
+    /// node per placed element: a panel's chrome, not the panel inside it that carries the same element.
     /// </summary>
     public List<WalkedNode> Matches(TreeWalk walk)
     {
@@ -151,11 +155,14 @@ internal sealed record Selector(SelectorKind Kind, string Text, string? NodeId =
             case SelectorKind.Source:
             {
                 var found = new List<WalkedNode>();
-                var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
                 foreach (var n in walk.Nodes)
                 {
                     if (n.Parent is null || NodeSource.Of(n.Visual) is not { } site || !Source!.Matches(site, n.Scope.Name)) continue;
-                    if (n.Visual is Avalonia.Controls.Control c && Isotope.UI.Core.Reconciler.GetMountedElement(c) is { } element && !seen.Add(element))
+                    // A panel inside its own chrome (PanelChrome, for padding or a border) carries the chrome's element: the
+                    // chrome stands for both. An element placed twice is two matches, so the selector stays ambiguous.
+                    if (n.Visual is Avalonia.Controls.Control c && n.Parent.Visual is Avalonia.Controls.Control parent
+                        && Isotope.UI.Core.Reconciler.GetMountedElement(c) is { } element
+                        && ReferenceEquals(Isotope.UI.Core.Reconciler.GetMountedElement(parent), element))
                         continue;
                     found.Add(n);
                 }

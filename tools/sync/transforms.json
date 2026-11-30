@@ -1478,7 +1478,7 @@
       "id": "source-map-switch-isotope",
       "find": "\\bREACTOR_SOURCEMAP\\b",
       "replace": "ISOTOPE_SOURCEMAP",
-      "why": "The source map's switch (the define, and the environment variable upstream reads under the same name) is ISOTOPE_SOURCEMAP, with the MSBuild property IsotopeSourceMap (#161, decided 2026-11-30; wired up by #155). Whole word, so diagnostic IDs such as REACTOR_SOURCEMAP_001 stay.",
+      "why": "The source map's switch (the define, and the environment variable upstream reads under the same name) is ISOTOPE_SOURCEMAP, with the MSBuild property IsotopeSourceMap (#161, decided 2026-11-30; wired up by #155). Whole word, so it leaves the diagnostic IDs (REACTOR_SOURCEMAP_001) to sourcemap-ids-isotope.",
       "glob": "**/*.cs"
     },
     {
@@ -1493,6 +1493,20 @@
       "find": "\"Reactor\\.SourceMap\"",
       "replace": "\"Isotope.SourceMap\"",
       "why": "The source-map generator's diagnostic category is Isotope.SourceMap (#155), as the wrappers generator's is Isotope.Wrappers (#167), so an .editorconfig category setting names Isotope.",
+      "glob": "**/*.cs"
+    },
+    {
+      "id": "sourcemap-generated-names-isotope",
+      "find": "\\b(__)?Reactor(_|Root_|Wrapper_|StampArgument\\b|SourceMapInterceptors\\b|SourceMapRootMountInterceptors\\b|WrapperSourceMapInterceptors\\b|SourceMapStaticInfo\\b|Wrappers\\.SourceMap\\.Interceptors\\.g\\.cs)",
+      "replace": "$1Isotope$2",
+      "why": "The code the source-map generator and the wrappers generator's source-map part write into a consumer's Debug build names Isotope, not Reactor (#155, the CLAUDE.md rule for user-visible names): its classes and methods show in the consumer's stack traces and generated sources (IsotopeSourceMapInterceptors.__Isotope_TextBlock_3, __IsotopeRoot_Run_0, __IsotopeStampArgument, IsotopeWrapperSourceMapInterceptors, IsotopeSourceMapStaticInfo, the IsotopeWrappers.SourceMap.Interceptors.g.cs hint name). Only these emitted names: the generators' own members (AcceptsReactorInterceptors) keep upstream's.",
+      "glob": "**/*.cs"
+    },
+    {
+      "id": "sourcemap-generated-headers-isotope",
+      "find": "\\bReactor source(-| )map\\b",
+      "replace": "Isotope source$1map",
+      "why": "The header comment of each file the source-map generators write into a consumer's build says Isotope source map (#155), with sourcemap-generated-names-isotope.",
       "glob": "**/*.cs"
     },
     {
