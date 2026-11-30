@@ -206,7 +206,9 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 else
                 {
                     var isotope = "Isotope.UI" + string.Concat(segs.Skip(3).Take(consumed - 3).Select(s => "." + s)) + "." + type.Avalonia;
-                    Report(ctx, Rules.NameRenamed, nodes[consumed].GetLocation(), replace: Prefix(nodes) + isotope, args: ["Type", name, isotope]);
+                    // A generic type keeps its type arguments (ReactorBinding<T> is IsotopeBinding<T>, #161).
+                    var typeArguments = LastName(nodes[consumed]) is GenericNameSyntax generic ? generic.TypeArgumentList.ToString() : "";
+                    Report(ctx, Rules.NameRenamed, nodes[consumed].GetLocation(), replace: Prefix(nodes) + isotope + typeArguments, args: ["Type", name, isotope]);
                 }
                 return;
             }
@@ -948,6 +950,16 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             AliasQualifiedNameSyntax a => a.Name.Identifier.ValueText,
             SimpleNameSyntax s => s.Identifier.ValueText,
             _ => node.ToString(),
+        };
+
+        /// <summary>The last name of a dotted chain's node: <c>C&lt;T&gt;</c> in <c>A.B.C&lt;T&gt;</c>.</summary>
+        static SimpleNameSyntax? LastName(SyntaxNode node) => node switch
+        {
+            QualifiedNameSyntax q => q.Right,
+            MemberAccessExpressionSyntax m => m.Name,
+            AliasQualifiedNameSyntax a => a.Name,
+            SimpleNameSyntax s => s,
+            _ => null,
         };
 
         static string Prefix(List<SyntaxNode> nodes) => nodes[0] is AliasQualifiedNameSyntax ? "global::" : "";

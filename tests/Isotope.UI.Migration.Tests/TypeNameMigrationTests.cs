@@ -61,17 +61,25 @@ public class TypeNameMigrationTests
     [Fact]
     public void Reactor_named_types_under_Reactor_namespaces_take_Isotope_names()
     {
-        // The namespace's fix first, then the type's on the next run, as dotnet format repeats.
+        // The namespace and the type in one edit; a generic type keeps its type arguments.
         const string reactor = """
+            using Binding = Microsoft.UI.Reactor.Core.V1Protocol.ReactorBinding<Isotope.UI.Core.TextBlockElement>;
+
             static class C
             {
                 public static object? Handler => Microsoft.UI.Reactor.ReactorApp.DefaultRenderErrorHandler;
                 public static Microsoft.UI.Reactor.Hosting.ReactorHostControl? Host;
+                public static void Bind(Microsoft.UI.Reactor.Core.V1Protocol.ReactorBinding<Isotope.UI.Core.TextBlockElement> b) { }
+                public static void Bind2(global::Microsoft.UI.Reactor.Core.V1Protocol.ReactorBinding<Isotope.UI.Core.ButtonElement> b) { }
+                public static void Bind3(Binding b) { }
             }
             """;
         var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("using Binding = Isotope.UI.Core.V1Protocol.IsotopeBinding<Isotope.UI.Core.TextBlockElement>;", fixedText);
         Assert.Contains("Isotope.UI.IsotopeApp.DefaultRenderErrorHandler", fixedText);
         Assert.Contains("public static Isotope.UI.Hosting.IsotopeHostControl? Host;", fixedText);
+        Assert.Contains("Bind(Isotope.UI.Core.V1Protocol.IsotopeBinding<Isotope.UI.Core.TextBlockElement> b)", fixedText);
+        Assert.Contains("Bind2(global::Isotope.UI.Core.V1Protocol.IsotopeBinding<Isotope.UI.Core.ButtonElement> b)", fixedText);
         Assert.Empty(Migrate.Errors(fixedText));
     }
 
@@ -110,6 +118,9 @@ public class TypeNameMigrationTests
         Assert.Contains("Fill(IsotopeStaticInfoBuilder builder)", fixedText);
         Assert.Contains("typeof(IsotopeSourceTransparentAttribute)", fixedText);
         Assert.DoesNotContain("Reactor", fixedText);
+        // What is left to build is only these types, under Isotope's names, until #155 compiles them.
+        Assert.NotEmpty(Migrate.Errors(fixedText));
+        Assert.All(Migrate.Errors(fixedText).Describe(), e => Assert.Matches("'Isotope(SourceTransparent|SourceMap|HostInfo|HostKind|StaticInfoBuilder)", e));
     }
 
     [Fact]

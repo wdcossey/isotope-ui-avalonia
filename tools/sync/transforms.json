@@ -1377,9 +1377,9 @@
     },
     {
       "id": "type-name-isotope-window",
-      "find": "(?<!\\?\\.|Info\\.)\\bReactorWindow\\b(?!\\s*(?:\\{|=(?!=)))",
+      "find": "(?<=\\b(?:new|class|struct|record|interface)\\s+)ReactorWindow\\b|(?<!(?<!\\bMicrosoft\\.UI\\.Reactor)\\.)\\bReactorWindow\\b(?!\\s*(?:\\{|=(?!=)))",
       "replace": "IsotopeWindow",
-      "why": "Upstream's ReactorWindow type is IsotopeWindow (#161, decided 2026-11-30: Isotope isn't a Reactor library). Members keep upstream's names, and two members share the type's name (IContentOwner.ReactorWindow, ReactorHostInfo.ReactorWindow): their declarations (followed by { or an assignment) and their uses (after ?. or Info.) stay. Runs before type-names-isotope, so ReactorHostInfo.ReactorWindow still reads as written upstream.",
+      "why": "Upstream's ReactorWindow type is IsotopeWindow (#161, decided 2026-11-30: Isotope isn't a Reactor library). Members keep upstream's names, and two members share the type's name (IContentOwner.ReactorWindow, ReactorHostInfo.ReactorWindow): their declarations (followed by { or an assignment, unless after new or a type keyword) and every member access (a name after a dot, unless the dot ends the namespace Microsoft.UI.Reactor) stay. Runs before the namespace rename, so a qualified type still reads Microsoft.UI.Reactor.ReactorWindow.",
       "glob": "**/*.cs"
     },
     {
