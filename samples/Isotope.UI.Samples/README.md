@@ -107,11 +107,20 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [ ] Press Ctrl+S anywhere on the page (with no text box focused) → "Last command: Saved".
 - [ ] Pick **Labels beside the icons** → each label moves to the right of its icon, and the buttons get wider; **No labels**
   → icons only. Back to **Labels under the icons**.
-- [ ] Tick **Keep the overflow menu open** → the menu opens and stays open when **Help** is chosen and when the page is
-  clicked; untick it → it closes. With it ticked, "..." still closes the menu, and the box stays ticked: the bar doesn't
-  report the user closing it, so the menu opens again only when the box is unticked and ticked.
+- [ ] Tick **Menu open** → the overflow menu opens; choose **Help** → it closes and **Menu open** unticks itself. Click
+  "..." → the box ticks itself; click outside the menu → it closes and the box unticks. Tick it again → the menu opens
+  again.
+- [ ] Tick **Keep it open**, then **Menu open** → the menu stays open when **Help** is chosen and when the page is
+  clicked; "..." still closes it, and **Menu open** unticks. Untick **Keep it open**.
 - [ ] Make the window narrow enough that the bar can't show all its commands → note what happens (Avalonia's dynamic
   overflow, which moves commands into the menu, is off unless `IsDynamicOverflowEnabled` is set, and the page doesn't).
+- [ ] Click **Edit the note** → a command bar pops up under the button: **Cut**, **Copy** and **Paste**, each a label
+  under its icon (scissors, two sheets, a clipboard), and a "..." button. Note how its box looks around the bar (an
+  Avalonia flyout's padding and border, then the bar's own background).
+- [ ] In it, click **Copy** → "Last edit: Copy", and the flyout stays open. Click "..." → a menu with **Select all** and
+  **Print** drops down; **Print** → "Last edit: Print", and both the menu and the flyout close.
+- [ ] Open the flyout again and click outside it → it closes with nothing chosen; open it again and press Escape → it
+  closes. With **View > Dark theme**, the flyout and its bar are dark.
 
 ### Dialogs
 

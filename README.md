@@ -41,10 +41,10 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
 - **Platform hooks**, with Reactor's names, written for Avalonia: theme and colour scheme, high contrast, windows,
   displays and DPI ([guide](docs/guide/platform-hooks.md)), Reactor's theme tokens (`Theme.*`, [guide](docs/guide/theme-tokens.md)), and its named text styles (`Title`, `Body`,
   `Caption`…, [guide](docs/guide/text-styles.md)).
-- **41 controls:** text, selectable text and image, with rich text (runs, spans and elements in the text); icons (shapes, font glyphs, bitmaps and images); rectangle and ellipse shapes; button,
+- **42 controls:** text, selectable text and image, with rich text (runs, spans and elements in the text); icons (shapes, font glyphs, bitmaps and images); rectangle and ellipse shapes; button,
   toggle, repeat and hyperlink buttons; check box, radio button, toggle switch; text box, numeric up-down, auto-complete
   box, combo box, list box (strings, elements or typed items), lazy stacks and a virtual list (only the rows in view are
-  built and mounted), slider, progress; date and time pickers; tabs, menus, context menus and tooltips; a command bar; a dialog (`ContentDialog`, drawn inside the window); split view,
+  built and mounted), slider, progress; date and time pickers; tabs, menus, context menus and tooltips; a command bar and a command bar flyout; a dialog (`ContentDialog`, drawn inside the window); split view,
   expander, border, scroll viewer, separator, tree view, viewbox; and stack, grid, wrap and flexbox layouts (`FlexPanel`,
   over Reactor's port of Yoga).
 - **Controls from other libraries:** an Avalonia control library adds element records, factories and modifiers for its

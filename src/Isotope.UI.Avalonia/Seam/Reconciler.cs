@@ -438,6 +438,7 @@ public sealed partial class Reconciler
                 {
                     ApplyModifiers(control, null, null, element, modifiers);
                     ApplyRichToolTip(control, null, element, null, modifiers, requestRerender);
+                    ApplyCommandBarFlyout(control, null, modifiers, requestRerender);
                     ApplyEnabled(control, element, modifiers);
                 }
                 catch
@@ -518,6 +519,7 @@ public sealed partial class Reconciler
                             // The adapter mounted the unwrapped element: give the new control the wrapper's modifiers too.
                             ApplyModifiers(updated, null, null, newInner, newModifiers);
                             ApplyRichToolTip(updated, null, newInner, null, newModifiers, requestRerender);
+                            ApplyCommandBarFlyout(updated, null, newModifiers, requestRerender);
                             ApplyEnabled(updated, newInner, newModifiers);
                             // A chrome border records the element as a mounted control does (the handler tagged the panel).
                             if (updated is PanelChrome) GetOrCreateReactorState(updated).Element = newInner;
@@ -528,6 +530,7 @@ public sealed partial class Reconciler
             }
             ApplyModifiers(control, oldInner, oldModifiers, newInner, newModifiers);
             ApplyRichToolTip(control, oldInner, newInner, oldModifiers, newModifiers, requestRerender);
+            ApplyCommandBarFlyout(control, oldModifiers, newModifiers, requestRerender);
             ApplyEnabled(control, newInner, newModifiers);
             GetOrCreateReactorState(control).Element = newInner;
             return null;
@@ -574,7 +577,8 @@ public sealed partial class Reconciler
     /// The element a (possibly nested) legacy <see cref="ModifiedElement"/> chain wraps, and the modifiers that
     /// apply to its control: each wrapper's, with inner ones winning, as upstream merges them. The result
     /// carries the outermost key and every wrapper's provided context values, since the child diff and the
-    /// context scope see the wrapper, not what it wraps.
+    /// context scope see the wrapper, not what it wraps. A <see cref="CommandBarFlyoutElement"/> in the chain (#149) is a
+    /// wrapper too: its target is the element, and the modifiers carry the flyout.
     /// </summary>
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Element[], Element[]> s_flattened = new();
 
@@ -617,30 +621,46 @@ public sealed partial class Reconciler
 
     private static Element Unwrap(Element element, out ElementModifiers? modifiers)
     {
-        if (element is not ModifiedElement)
+        if (element is not (ModifiedElement or CommandBarFlyoutElement))
         {
             modifiers = element.Modifiers;
             return element;
         }
         var outerKey = element.Key;
         ElementModifiers? wrapped = null;
+        CommandBarFlyoutElement? flyout = null;
         Dictionary<ContextBase, object?>? provided = null;
         Dictionary<string, ThemeRef>? themeBindings = null;
-        while (element is ModifiedElement mod)
+        while (element is ModifiedElement or CommandBarFlyoutElement)
         {
-            wrapped = wrapped is null ? mod.WrappedModifiers : wrapped.Merge(mod.WrappedModifiers);
+            Element inner;
+            if (element is ModifiedElement mod)
+            {
+                wrapped = wrapped is null ? mod.WrappedModifiers : wrapped.Merge(mod.WrappedModifiers);
+                inner = mod.Inner;
+            }
+            else
+            {
+                // #149: a command bar flyout wraps its target, which is mounted as itself; the flyout goes on the target's
+                // control with the modifiers. Of nested ones, the outermost is the flyout, as upstream's nested flyout
+                // decorators share a target and attach the outermost.
+                var cbf = (CommandBarFlyoutElement)element;
+                flyout ??= cbf;
+                inner = cbf.Target ?? throw new ArgumentException("A CommandBarFlyout's Target can't be null.", nameof(element));
+            }
             // The wrapper's own modifiers (set through WithModifiers) apply too. Upstream reads only
             // WrappedModifiers; dropping these silently would surprise.
-            if (mod.Modifiers is not null) wrapped = wrapped.Merge(mod.Modifiers);
-            AddProvided(ref provided, mod.ContextValues);
-            if (mod.ThemeBindings is { Count: > 0 } wrapperTokens)
+            if (element.Modifiers is not null) wrapped = wrapped is null ? element.Modifiers : wrapped.Merge(element.Modifiers);
+            AddProvided(ref provided, element.ContextValues);
+            if (element.ThemeBindings is { Count: > 0 } wrapperTokens)
             {
                 themeBindings ??= new Dictionary<string, ThemeRef>(StringComparer.Ordinal);
                 foreach (var (k, v) in wrapperTokens) themeBindings[k] = v;
             }
-            element = mod.Inner;
+            element = inner;
         }
-        modifiers = element.Modifiers is null ? wrapped : wrapped!.Merge(element.Modifiers);
+        modifiers = element.Modifiers is null ? wrapped : wrapped is null ? element.Modifiers : wrapped.Merge(element.Modifiers);
+        if (flyout is not null) modifiers = (modifiers ?? ElementModifiers.Empty) with { CommandBarFlyout = flyout };
         if (provided is not null) AddProvided(ref provided, element.ContextValues);
         // The outer key wins; with none, the inner element keeps its own (as upstream's wrapper-key rule does).
         var key = outerKey ?? element.Key;
@@ -1018,6 +1038,7 @@ public sealed partial class Reconciler
             }
         }
         UnmountOwnedToolTip(control);
+        CommandBarFlyoutSync.Release(this, control); // #149
         // #49: a panel's chrome border holds the element's modifiers only; the panel inside it is the handler's.
         if (control is PanelChrome { Child: { } panel })
         {

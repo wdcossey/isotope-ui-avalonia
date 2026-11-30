@@ -31,6 +31,9 @@ public class ReactorNameTests
     [InlineData("AppBarItemBase", "Type: `AppBarItemBase` is `CommandBarItemBase` in Isotope.")]
     [InlineData("AppBarButtonData.IconElement", "Member: `AppBarButtonData.IconElement` is `CommandBarButtonData.Icon` in Isotope.")]
     [InlineData("Microsoft.UI.Xaml.Controls.CommandBarDefaultLabelPosition", "WinUI type: `Microsoft.UI.Xaml.Controls.CommandBarDefaultLabelPosition` is `Avalonia.Controls.CommandBarDefaultLabelPosition` in Avalonia.")]
+    // #149: the command bar flyout keeps Reactor's name; WinUI's type is Avalonia's Flyout.
+    [InlineData("CommandBarFlyout", "Factory: `CommandBarFlyout` keeps Reactor's name in Isotope.")]
+    [InlineData("Microsoft.UI.Xaml.Controls.CommandBarFlyout", "WinUI type: `Microsoft.UI.Xaml.Controls.CommandBarFlyout` is `Avalonia.Controls.Flyout` in Avalonia.")]
     [InlineData("Microsoft.UI.Xaml.Thickness", "WinUI type: `Microsoft.UI.Xaml.Thickness` is `Avalonia.Thickness` in Avalonia.")]
     [InlineData("Visibility", "WinUI type: `Microsoft.UI.Xaml.Visibility` has no Avalonia counterpart.")]
     [InlineData("Microsoft.UI.Reactor.Core", "`Microsoft.UI.Reactor.Core` is `Isotope.UI.Core`")]

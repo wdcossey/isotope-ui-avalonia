@@ -32,10 +32,12 @@ What it changes:
   `CommandBarToggleButton` and `CommandBarSeparator`, after Avalonia's controls, and their records and their base
   (`AppBarItemBase`) follow; an item's `IconElement` becomes `Icon`. `CommandBar` keeps its name. An icon given as a WinUI
   symbol name (`icon: "Add"`) is reported for a hand fix: Isotope's icon is icon data, `PathIcon(...)` or `FontIcon(...)`.
+- Reactor's `CommandBarFlyout` keeps its name and members (#149). WinUI's `CommandBarFlyout` type, in a `.Set(...)`, becomes
+  Avalonia's `Flyout`, whose `Content` is the flyout's `CommandBar`.
 
 What it reports, with no fix:
 
-- WinUI-only controls (`TitleBar`, `NavigationView`, `CommandBarFlyout`…), with an alternative.
+- WinUI-only controls (`TitleBar`, `NavigationView`, `InfoBar`…), with an alternative.
 - Reactor controls Isotope doesn't have yet (`src/Isotope.UI.Migration/Tables/reactor-controls.json`).
 - Members and modifiers Isotope lacks.
 - Shape changes the table can't apply mechanically (`GridElement.Definition`).

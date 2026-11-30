@@ -2,8 +2,8 @@ using Isotope.UI.Core;
 
 namespace Isotope.UI;
 
-// The command bar's factories (#147), as part of our own version (tier 3) of upstream's src/Reactor/Elements/Dsl.cs:
-// upstream's parameters and records, under the names of Avalonia's controls (AppBarButton is CommandBarButton), with
+// The command bar's factories (#147) and its flyout's (#149), as part of our own version (tier 3) of upstream's
+// src/Reactor/Elements/Dsl.cs: upstream's parameters and records, under the names of Avalonia's controls (AppBarButton is CommandBarButton), with
 // Isotope's icon data in place of upstream's WinUI symbol name. CommandBarButton(Command) is in Factories.Commands.cs.
 
 public static partial class Factories
@@ -28,4 +28,18 @@ public static partial class Factories
 
     /// <summary>A line between the commands of a command bar.</summary>
     public static CommandBarSeparatorData CommandBarSeparator() => new();
+
+    /// <summary>
+    /// A command bar that pops up from <paramref name="target"/> (#149), as an Avalonia <see cref="Avalonia.Controls.Flyout"/>
+    /// holding an Avalonia <see cref="Avalonia.Controls.CommandBar"/>: a button opens it when clicked, any other target when
+    /// the record's <c>IsOpen</c> becomes true.
+    /// <c>CommandBarFlyout(Button("Edit"), [CommandBarButton("Cut", cut), CommandBarButton("Copy", copy)], [CommandBarButton("Select all", selectAll)])</c>.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="target"/> is null.</exception>
+    public static CommandBarFlyoutElement CommandBarFlyout(Element target, CommandBarItemBase[]? primaryCommands = null,
+        CommandBarItemBase[]? secondaryCommands = null)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new(target, primaryCommands, secondaryCommands);
+    }
 }
