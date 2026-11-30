@@ -1511,8 +1511,8 @@ Measured: 1258 library tests on each of net9.0, net10.0 and net11.0; spike J's p
   - `FRAMEWORKS` in `tools/packaging/lib/checks.mjs`;
   - in `ci.yml`, the library test count check (`-eq 3` and "each of 3 frameworks"), and the `9.0.x` runtime there and in
     `release.yml`;
-  - CLAUDE.md's toolchain line, `docs/releasing.md`'s `lib/net9.0`, and the `net9.0` notes in the READMEs (library,
-    desktop, migration) and the migration guide.
+  - CLAUDE.md's toolchain line, `docs/releasing.md`'s `lib/net9.0`, the `net9.0` notes in the READMEs (library,
+    desktop, migration) and the migration guide, and the `.NET 9 | 10 | 11` badge at the top of the root README.
 
 ## MCP server, phase 1 (#60, 2026-11-25)
 

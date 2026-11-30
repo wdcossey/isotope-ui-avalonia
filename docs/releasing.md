@@ -117,9 +117,10 @@ secrets or variables without the developer).
    licence, the source repository link, and the symbols.
 6. **First release only:** add a NuGet version badge to the top of the root `README.md`, next to the CI badges, e.g.
    `[![NuGet](https://img.shields.io/nuget/vpre/Isotope.UI.Avalonia)](https://www.nuget.org/packages/Isotope.UI.Avalonia)`
-   (`vpre` while every release is a preview), and drop "no packages are published yet" from its status note. The CI
-   badges use paths relative to the repo (`../../actions/…`), which GitHub resolves on `main`, so the README names no
-   account; a GitHub release badge would have to name one, so there is none.
+   (`vpre` while every release is a preview). Rewrite the README's status note ("Nothing is released and no packages
+   are published yet…") to name the first preview, and drop "(nothing is published yet)" from its `pack.mjs` line. The
+   CI badges use paths relative to the repo (`../../actions/…`), which GitHub resolves on `main`, so the README names no
+   account. There is no release badge: no GitHub Release is created for a tag (see below), so it would show none.
 
 **If it fails before publishing,** delete the tag (`git push origin :refs/tags/v0.1.0-preview.1` and
 `git tag -d v0.1.0-preview.1`), fix `main`, and tag again. **Once published,** a version can't be replaced: unlist it
