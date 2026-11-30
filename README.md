@@ -1,5 +1,11 @@
 # Isotope.UI.Avalonia
 
+[![ci](../../actions/workflows/ci.yml/badge.svg?branch=main)](../../actions/workflows/ci.yml?query=branch%3Amain)
+[![upstream-sync](../../actions/workflows/upstream-sync.yml/badge.svg?branch=main)](../../actions/workflows/upstream-sync.yml?query=branch%3Amain)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+![.NET 9 | 10 | 11](https://img.shields.io/badge/.NET-9%20%7C%2010%20%7C%2011-512BD4)
+![Avalonia 12](https://img.shields.io/badge/Avalonia-12-8B44AC)
+
 React-style function components and hooks for **Avalonia 12**, built on the engine of
 [microsoft/microsoft-ui-reactor](https://github.com/microsoft/microsoft-ui-reactor) (MIT), with an Avalonia-native API.
 
