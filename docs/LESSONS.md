@@ -308,6 +308,12 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 - **`pgrep -f` matches the shell that runs it.** A `while pgrep -f "dotnet test"; do sleep; done` guard waited forever:
   its own command line holds the pattern. Use `pgrep -x` on a process name, or a bracket (`"[d]otnet test"`).
   (2026-11-29)
+- **Avalonia runs a control's and its ancestors' `KeyBindings` before raising `KeyDown`.** Marking a key handled in a
+  `KeyDown` handler can't stop a window's shortcuts: a modal overlay has to shadow them with bindings of its own (#144).
+  (2026-11-30)
+- **In Avalonia 12 a window's visual parent is its `TopLevelHost`, whose logical parent is the window again.** A parent
+  walk that takes the logical parent and falls back to the visual one loops forever unless it stops at the `TopLevel`
+  (the error-recovery rollback hung on a control attached in the window but outside the ancestor, #144). (2026-11-30)
 
 ## Working with the developer
 
