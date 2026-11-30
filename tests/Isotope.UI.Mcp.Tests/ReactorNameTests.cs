@@ -38,6 +38,11 @@ public class ReactorNameTests
     [InlineData("ReactorApp", "Type: `ReactorApp` is `IsotopeApp` in Isotope.")]
     [InlineData("ReactorHostControl", "Type: `ReactorHostControl` is `IsotopeHostControl` in Isotope.")]
     [InlineData("ReactorSourceMap", "Type: `ReactorSourceMap` is `IsotopeSourceMap` in Isotope.")]
+    // #167: the keyed interface and the wrapper attributes, by full and short name.
+    [InlineData("IReactorKeyed", "Type: `IReactorKeyed` is `IsotopeKeyed` in Isotope.")]
+    [InlineData("GenerateReactorDescriptorAttribute", "Type: `GenerateReactorDescriptorAttribute` is `GenerateIsotopeDescriptorAttribute` in Isotope.")]
+    [InlineData("GenerateReactorDescriptor", "Type: `GenerateReactorDescriptor` is `GenerateIsotopeDescriptor` in Isotope.")]
+    [InlineData("GenerateReactorWrapper", "Type: `GenerateReactorWrapper` is `GenerateIsotopeWrapper` in Isotope.")]
     [InlineData("Microsoft.UI.Xaml.Thickness","WinUI type: `Microsoft.UI.Xaml.Thickness` is `Avalonia.Thickness` in Avalonia.")]
     [InlineData("Visibility", "WinUI type: `Microsoft.UI.Xaml.Visibility` has no Avalonia counterpart.")]
     [InlineData("Microsoft.UI.Reactor.Core", "`Microsoft.UI.Reactor.Core` is `Isotope.UI.Core`")]

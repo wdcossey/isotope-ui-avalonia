@@ -130,6 +130,75 @@ public class TypeNameMigrationTests
     }
 
     [Fact]
+    public void The_keyed_interface_and_the_wrapper_attributes_take_Isotope_names_and_the_code_builds()
+    {
+        // #167: IReactorKeyed and the wrappers generator's attributes, by short and full name, in a base list, an
+        // explicit implementation, a constraint and typeof.
+        const string reactor = """
+            using System.Collections.Generic;
+            using Isotope.UI.Core;
+            using Isotope.UI.Wrappers;
+            using static Isotope.UI.Factories;
+
+            sealed record Fruit(string Id) : IReactorKeyed
+            {
+                string IReactorKeyed.Key => Id;
+            }
+
+            [GenerateReactorDescriptor(typeof(Avalonia.Controls.Slider))]
+            sealed partial record MySliderElement(double Value) : Element;
+
+            static class C
+            {
+                public static Element List(IReadOnlyList<Fruit> items) => LazyVStack(items, (f, i) => TextBlock(f.Id));
+                public static string KeyOf<T>(T item) where T : Isotope.UI.Core.IReactorKeyed => item.Key;
+                public static readonly System.Type[] Types =
+                [
+                    typeof(GenerateReactorDescriptorAttribute),
+                    typeof(Isotope.UI.Wrappers.GenerateReactorWrapperAttribute),
+                ];
+            }
+            """;
+        Assert.Equal([
+            "ISOMIG009: Type 'IReactorKeyed' is 'IsotopeKeyed' in Isotope",
+            "ISOMIG009: Type 'IReactorKeyed' is 'IsotopeKeyed' in Isotope",
+            "ISOMIG009: Type 'GenerateReactorDescriptor' is 'GenerateIsotopeDescriptor' in Isotope",
+            "ISOMIG009: Type 'IReactorKeyed' is 'IsotopeKeyed' in Isotope",
+            "ISOMIG009: Type 'GenerateReactorDescriptorAttribute' is 'GenerateIsotopeDescriptorAttribute' in Isotope",
+            "ISOMIG009: Type 'GenerateReactorWrapperAttribute' is 'GenerateIsotopeWrapperAttribute' in Isotope",
+        ], Migrate.Analyze(reactor).Describe());
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("sealed record Fruit(string Id) : IsotopeKeyed", fixedText);
+        Assert.Contains("string IsotopeKeyed.Key => Id;", fixedText);
+        Assert.Contains("[GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Slider))]", fixedText);
+        Assert.Contains("where T : Isotope.UI.Core.IsotopeKeyed => item.Key;", fixedText);
+        Assert.Contains("typeof(GenerateIsotopeDescriptorAttribute)", fixedText);
+        Assert.Contains("typeof(Isotope.UI.Wrappers.GenerateIsotopeWrapperAttribute)", fixedText);
+        Assert.DoesNotContain("Reactor", fixedText);
+        Assert.Empty(Migrate.Errors(fixedText));
+        Assert.Empty(Migrate.Analyze(fixedText));
+    }
+
+    [Fact]
+    public void The_keyed_interface_and_the_wrapper_attributes_under_Reactor_namespaces_take_Isotope_names()
+    {
+        const string reactor = """
+            sealed record Fruit(string Id) : Microsoft.UI.Reactor.Core.IReactorKeyed
+            {
+                string Microsoft.UI.Reactor.Core.IReactorKeyed.Key => Id;
+            }
+
+            [Microsoft.UI.Reactor.Wrappers.GenerateReactorDescriptor(typeof(Avalonia.Controls.Slider))]
+            sealed partial record MySliderElement(double Value) : Isotope.UI.Core.Element;
+            """;
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("sealed record Fruit(string Id) : Isotope.UI.Core.IsotopeKeyed", fixedText);
+        Assert.Contains("string Isotope.UI.Core.IsotopeKeyed.Key => Id;", fixedText);
+        Assert.Contains("[Isotope.UI.Wrappers.GenerateIsotopeDescriptor(typeof(Avalonia.Controls.Slider))]", fixedText);
+        Assert.Empty(Migrate.Errors(fixedText));
+    }
+
+    [Fact]
     public void A_project_s_own_type_with_a_Reactor_name_is_left_alone()
     {
         const string code = """
