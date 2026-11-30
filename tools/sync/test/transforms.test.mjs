@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadTransforms, applyTransforms, checkTransformTargets, transformFile, rulesFor } from '../lib/transforms.mjs';
@@ -230,10 +230,10 @@ test('the tracked type-name rules rename the Reactor-named types and the source-
   ].join('\n'));
 });
 
-test('the tracked keyed, wrapper-attribute and generator-ID rules rename those names only (#167)', () => {
+test('the tracked keyed, wrapper-attribute and generator rules rename those names only (#167)', () => {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const rules = loadTransforms(JSON.parse(readFileSync(path.join(here, '..', 'transforms.json'), 'utf8')));
-  const ids = ['keyed-name-isotope', 'wrapper-attributes-isotope', 'generator-ids-isotope'];
+  const ids = ['keyed-name-isotope', 'wrapper-attributes-isotope', 'generator-ids-isotope', 'generator-category-isotope'];
   const own = ids.map((id) => rules.find((r) => r.id === id));
   own.forEach((r, i) => assert.ok(r, ids[i] + ' exists'));
   const src = [
@@ -244,6 +244,7 @@ test('the tracked keyed, wrapper-attribute and generator-ID rules rename those n
     '"GenerateReactorWrapper control \'{0}\'" GenerateReactorWrapperX GenerateReactorProps GenerateReactorElement',
     'id: "REACTORGEN001", id: "REACTORGEN016", /// REACTORGEN003 — ok; <b>REACTORGEN015</b>',
     'ISOTOPEGEN001 REACTORGEN0017 REACTORGEN1 REACTOR_SOURCEMAP_001 XREACTORGEN005',
+    'category: "Reactor.Wrappers", category: "Reactor.Wrappers.X" "Reactor.Wrappers" namespace Reactor.Wrappers.Generator;',
   ].join('\n');
   const r = applyTransforms(own, 'src/Reactor.Wrappers.Generator/WrapperGenerator.cs', src);
   assert.deepEqual(r.errors, []);
@@ -255,7 +256,26 @@ test('the tracked keyed, wrapper-attribute and generator-ID rules rename those n
     '"GenerateIsotopeWrapper control \'{0}\'" GenerateReactorWrapperX GenerateReactorProps GenerateReactorElement',
     'id: "ISOTOPEGEN101", id: "ISOTOPEGEN116", /// ISOTOPEGEN103 — ok; <b>ISOTOPEGEN115</b>',
     'ISOTOPEGEN001 REACTORGEN0017 REACTORGEN1 REACTOR_SOURCEMAP_001 XREACTORGEN005',
+    'category: "Isotope.Wrappers", category: "Reactor.Wrappers.X" "Reactor.Wrappers" namespace Reactor.Wrappers.Generator;',
   ].join('\n'));
+});
+
+test('no vendored file has the wrappers generator\'s Reactor IDs or category, IReactorKeyed or the Reactor wrapper attributes (#167)', () => {
+  // The rules above map REACTORGEN000 to REACTORGEN099 only: an upstream ID past them, or a name a rule misses, fails here.
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const root = path.join(here, '..', '..', '..', 'src', 'Upstream', 'src');
+  const left = [];
+  for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith('.cs')) continue;
+    const file = path.join(entry.parentPath ?? entry.path, entry.name);
+    readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+      // The header names the upstream path, which keeps upstream's file name (Core/IReactorKeyed.cs).
+      if (!line.startsWith('// Vendored by tools/sync') && /REACTORGEN|\bIReactorKeyed\b|\bGenerateReactor(Wrapper|Descriptor)|category: "Reactor\./.test(line))
+        left.push(path.relative(root, file).replaceAll('\\', '/') + ':' + (i + 1));
+    });
+  }
+  assert.ok(readdirSync(root).length > 0, 'the vendored files are there');
+  assert.deepEqual(left, []);
 });
 
 test('glob rules come after every listed rule, so none can hide new upstream code from the unlisted-file guard', () => {

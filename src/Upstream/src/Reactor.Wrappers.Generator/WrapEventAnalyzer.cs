@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapEventAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: wrapper-attributes-isotope, generator-ids-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapEventAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -31,7 +31,7 @@ public sealed class WrapEventAnalyzer : DiagnosticAnalyzer
         id: "ISOTOPEGEN109",
         title: "Invalid WrapEvent event",
         messageFormat: "WrapEvent event '{0}' is not a public event of control '{1}'",
-        category: "Reactor.Wrappers",
+        category: "Isotope.Wrappers",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
@@ -39,7 +39,7 @@ public sealed class WrapEventAnalyzer : DiagnosticAnalyzer
         id: "ISOTOPEGEN110",
         title: "Invalid WrapEvent argument property",
         messageFormat: "WrapEvent argument '{0}' is not a public property of event '{1}'s argument type '{2}'",
-        category: "Reactor.Wrappers",
+        category: "Isotope.Wrappers",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 

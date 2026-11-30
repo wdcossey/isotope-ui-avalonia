@@ -1455,7 +1455,14 @@
       "id": "generator-ids-isotope",
       "find": "\\bREACTORGEN0(\\d\\d)\\b",
       "replace": "ISOTOPEGEN1$1",
-      "why": "The wrappers generator ships in the library package as an analyzer, so its diagnostic IDs take Isotope's prefix (#167): upstream's REACTORGEN0nn is ISOTOPEGEN1nn (REACTORGEN003 is ISOTOPEGEN103), keeping upstream's number and leaving ISOTOPEGEN0nn to Isotope's own diagnostics (WrapperGenerator.Avalonia.cs: ISOTOPEGEN001 to 004), so neither range can collide with the other as both grow. A new upstream ID is mapped the same way with no change here.",
+      "why": "The wrappers generator ships in the library package as an analyzer, so its diagnostic IDs take Isotope's prefix (#167): upstream's REACTORGEN0nn is ISOTOPEGEN1nn (REACTORGEN003 is ISOTOPEGEN103), keeping upstream's number and leaving ISOTOPEGEN0nn to Isotope's own diagnostics (WrapperGenerator.Avalonia.cs: ISOTOPEGEN001 to 004), so neither range can collide with the other as both grow. A new upstream ID up to REACTORGEN099 is mapped the same way with no change here; one from REACTORGEN100 on isn't matched, and the sync harness test that no vendored file names REACTORGEN fails until a rule maps it.",
+      "glob": "**/*.cs"
+    },
+    {
+      "id": "generator-category-isotope",
+      "find": "\\bcategory: \"Reactor\\.Wrappers\"",
+      "replace": "category: \"Isotope.Wrappers\"",
+      "why": "The wrappers generator's diagnostics take Isotope's category, Isotope.Wrappers, as its own ISOTOPEGEN0nn have (WrapperGenerator.Avalonia.cs), so one .editorconfig category setting (dotnet_analyzer_diagnostic.category-Isotope.Wrappers.severity) covers every generator diagnostic (#167).",
       "glob": "**/*.cs"
     },
     {

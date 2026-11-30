@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperIncludeExcludeAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: wrapper-attributes-isotope, generator-ids-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperIncludeExcludeAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -27,7 +27,7 @@ public sealed class WrapperIncludeExcludeAnalyzer : DiagnosticAnalyzer
         id: DiagnosticId,
         title: "Unknown control property in Include/Exclude",
         messageFormat: "Property '{0}' in {1} does not exist on control '{2}'",
-        category: "Reactor.Wrappers",
+        category: "Isotope.Wrappers",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "Include/Exclude on [GenerateIsotopeWrapper] must name public properties of the wrapped control.");

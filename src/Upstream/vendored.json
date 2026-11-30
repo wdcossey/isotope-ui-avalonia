@@ -46,9 +46,10 @@
       "transforms": [
         "wrapper-attributes-isotope",
         "generator-ids-isotope",
+        "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "f59f1fcec3627fe7cc49be3bc7f82539cabd1e3a51d1109e5cbafc8321778b64"
+      "sha256": "9b7e0738f84874aa95fc7af7067dc8cb915971d1b5cb518bfc097ee74578b284"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapContentAnalyzer.cs",
@@ -57,9 +58,10 @@
       "transforms": [
         "wrapper-attributes-isotope",
         "generator-ids-isotope",
+        "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "95c5a9dc9777f2f3a091f1c18f159b668b334c84412e6533779ec9c2db3b64bd"
+      "sha256": "d327fe3bb650e384a28989879aefec3f9b734ff20a9cd30d920c22b77202eff1"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapControlledAnalyzer.cs",
@@ -68,9 +70,10 @@
       "transforms": [
         "wrapper-attributes-isotope",
         "generator-ids-isotope",
+        "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "6d05635c7403d85855e35ea8495d9a84f8ef7611c056f805907b38c10fba2702"
+      "sha256": "02d3684f590d9a76a93654742582bc9b4c943b9dae8038eb1a631425649c282b"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapConvertAnalyzer.cs",
@@ -79,9 +82,10 @@
       "transforms": [
         "wrapper-attributes-isotope",
         "generator-ids-isotope",
+        "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "489b1925ca6d52ffcea032b161953d01779040eef6dbd8468a9c4ad7ed6095bf"
+      "sha256": "4df51fdbbeedffc68db33f1c60122f525ff710ea76edabf06f0689e99035a4b4"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapElementSlotAnalyzer.cs",
@@ -91,9 +95,10 @@
         "gen-uielement",
         "wrapper-attributes-isotope",
         "generator-ids-isotope",
+        "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "30e62d2f5dc5a266f886aa3e3b15acd77a8e98aae79ca46fb3690d6aca362ea7"
+      "sha256": "3f2b1cb570e24aebfe433324f92bcfef751ce94c3317251b4d74a829af98f799"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapEventAnalyzer.cs",
@@ -102,9 +107,10 @@
       "transforms": [
         "wrapper-attributes-isotope",
         "generator-ids-isotope",
+        "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "4b444411a8123c3fdc64514b08bcc2ce0cda74e2792d189e98c660941ca16289"
+      "sha256": "c93be5dbe99f774ad9224aa3f97512f42c97607f96f81c6184ca013928edb744"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapLifecycleAnalyzer.cs",
@@ -113,9 +119,10 @@
       "transforms": [
         "wrapper-attributes-isotope",
         "generator-ids-isotope",
+        "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "e9fc39bc5c42b9dc4b58f44091ecc840a91c4dde446dc396f2adc0396c4d9add"
+      "sha256": "f57639642ab59d4ee98825c897ac378254d14ff3233378eae0e1d126013f827c"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapOneWayAnalyzer.cs",
@@ -124,9 +131,10 @@
       "transforms": [
         "wrapper-attributes-isotope",
         "generator-ids-isotope",
+        "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "83d144548a691cb8c5c2dc961b133340298fc505046c7ba8640c518e47a78485"
+      "sha256": "54a740a631263f93eac947172bb48673c4b2b7340e000b415d41ec718278229c"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperGenerator.Controlled.cs",
@@ -147,9 +155,10 @@
       "transforms": [
         "type-names-isotope",
         "generator-ids-isotope",
+        "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "824dafbc556f625c701a72d41e942b569e480cb8772f9a7ef8c57277b83de0c2"
+      "sha256": "e209924bb49d15b9157982bdfc7be1b308bec5c41e62024e0dfd694738669104"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperGenerator.SourceMap.cs",
@@ -199,9 +208,10 @@
         "type-names-isotope",
         "wrapper-attributes-isotope",
         "generator-ids-isotope",
+        "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "af6dbab561b84c22d754b31080c2ddd2e97f153e7778e67f2328a504baca0538"
+      "sha256": "6e904140f019011d7d9bd5f9b5c0ca73270dbadddfa3c4f604810b24cb520dc2"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperIncludeExcludeAnalyzer.cs",
@@ -210,9 +220,10 @@
       "transforms": [
         "wrapper-attributes-isotope",
         "generator-ids-isotope",
+        "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "7c626f22c5603d229868dd6f185a546dec0134b58d13f57919b3bb5fb09184c9"
+      "sha256": "e766835b7b268b8d5610c179278b03924a9699d7f780ff916a1e30fd7c27fc78"
     },
     {
       "path": "src/Reactor/Controls/PropertyGrid/PropertyGridElement.cs",
