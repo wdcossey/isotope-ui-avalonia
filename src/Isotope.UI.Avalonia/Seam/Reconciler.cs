@@ -378,6 +378,14 @@ public sealed partial class Reconciler
 
         /// <summary>A lazy stack's rows, mounted as their containers are realised (#121).</summary>
         internal LazyStackState? LazyStack;
+
+        /// <summary>The ref the element's <c>.Ref(...)</c> pointed at this control (#157), cleared when it unmounts.</summary>
+        internal Isotope.UI.Input.ElementRef? Ref;
+
+        /// <summary>The element's latest <c>.OnUnmount(...)</c> (#157), and the reconciler that recorded it.</summary>
+        internal Action<UIElement>? UnmountAction;
+
+        internal object? UnmountActionOwner;
     }
 
     internal sealed class ReactorAttached : AvaloniaObject
@@ -452,6 +460,8 @@ public sealed partial class Reconciler
                     ApplyRichToolTip(control, null, element, null, modifiers, requestRerender);
                     ApplyCommandBarFlyout(control, replacedFlyout, modifiers?.CommandBarFlyout, requestRerender);
                     ApplyEnabled(control, element, modifiers);
+                    // #157: the ref, then .OnMount, last (Reconciler.Lifecycle.cs).
+                    ApplyLifecycleModifiers(control, null, modifiers, mounting: true);
                 }
                 catch
                 {
@@ -540,6 +550,9 @@ public sealed partial class Reconciler
                             ApplyRichToolTip(updated, null, newInner, null, newModifiers, requestRerender);
                             ApplyCommandBarFlyout(updated, oldModifiers?.CommandBarFlyout, newModifiers?.CommandBarFlyout, requestRerender);
                             ApplyEnabled(updated, newInner, newModifiers);
+                            // #157: a new control, so its .OnMount runs; the caller unmounts the old one, which keeps the ref
+                            // only while it still holds the old control.
+                            ApplyLifecycleModifiers(updated, null, newModifiers, mounting: true);
                             // A chrome border records the element as a mounted control does (the handler tagged the panel).
                             if (updated is PanelChrome) GetOrCreateReactorState(updated).Element = newInner;
                             return updated;
@@ -551,6 +564,7 @@ public sealed partial class Reconciler
             ApplyRichToolTip(control, oldInner, newInner, oldModifiers, newModifiers, requestRerender);
             ApplyCommandBarFlyout(control, oldModifiers?.CommandBarFlyout, newModifiers?.CommandBarFlyout, requestRerender);
             ApplyEnabled(control, newInner, newModifiers);
+            ApplyLifecycleModifiers(control, oldModifiers, newModifiers, mounting: false); // #157
             GetOrCreateReactorState(control).Element = newInner;
             return null;
         }
@@ -1042,6 +1056,8 @@ public sealed partial class Reconciler
         if (SkipOrTrackIsolatedTeardown(control)) return;
         CountPerfChanges();
         _exitingControls?.Remove(control);
+        // #157: its ref is cleared and its .OnUnmount runs before its component's cleanups and its children, as upstream's.
+        ReleaseLifecycleModifiers(control);
         _errorBoundaryNodes.Remove(control);
         if (_componentNodes.Remove(control, out var node))
         {
