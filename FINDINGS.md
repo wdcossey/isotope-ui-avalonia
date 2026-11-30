@@ -145,6 +145,47 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Command bar flyout, and OnIsOpenChanged on CommandBar (issue #149, 2026-11-30)
+
+- **What landed:** Reactor's `CommandBarFlyout(target, primaryCommands, secondaryCommands)` and `CommandBarFlyoutElement`,
+  with Reactor's names and members (`kept` in `tools/naming/renames.json`). Avalonia 12.1 has no CommandBarFlyout, so it is
+  an Avalonia `Flyout` whose content is an Avalonia `CommandBar` of #147's items, updated in place by position (icons
+  owned and unmounted with them). `Placement` is Avalonia's `PlacementMode?` (null for Reactor's `Auto`), and
+  `.Set(f => ...)` runs on the `Flyout`.
+- **How it attaches:** the reconciler reads the record as a wrapper of its target, as it reads a `ModifiedElement`: the
+  target is mounted and updated as itself, so its control keeps its own element (a button's click still reaches its
+  callback), and the flyout goes on that control with the modifiers, as `.ContextFlyout(...)` writes its menu. Wrapping
+  or unwrapping a target keeps its control; the flyout is taken off (closed, its icons unmounted) when the wrapper goes or
+  the control is unmounted. Of nested flyouts the outermost is attached, as upstream's.
+- **Slots, as upstream's:** on an Avalonia `Button` (or `SplitButton`) it is the button's `Flyout`, so a click opens it;
+  on any other control it is `FlyoutBase.AttachedFlyout`, opened only by `IsOpen`. Avalonia's `Button` includes
+  `ToggleButton` (so `CheckBox`, `RadioButton`, `ToggleSwitch`), `RepeatButton` and `HyperlinkButton` (checked by
+  reflection on Avalonia 12.1.6), which WinUI's doesn't: a flyout on one of them opens on its click here.
+- **`IsOpen` is one-shot**, as upstream's: shown on mount (once the target is loaded, unless a render in between set it
+  back to false) and on a false to true edge; false doesn't close it.
+- **Closing, as WinUI's** (its `CommandBarFlyout.cpp` hooks the secondary commands only): a secondary command chosen
+  closes the flyout, a primary one leaves it open; a click outside or Escape (Avalonia's `FlyoutPresenter`) closes it.
+- **`CommandBar.OnIsOpenChanged(bool)`**, Isotope's own: raised from Avalonia's `Opened` and `Closed` for the bar's own
+  overflow menu, not inside the engine's `IsOpen` write (an echo-suppression scope, as `SplitView`'s
+  `OnIsPaneOpenChanged`). With both in state, the app's value follows the user, and `IsOpen = true` opens the menu again
+  after the user closed it. `IsOpen` is still written only when the app's value changes.
+- **Migration:** `CommandBarFlyout` is off the WinUI-only list; WinUI's `CommandBarFlyout` type is Avalonia's `Flyout`.
+- **Measured on upstream's samples** (`node tools/migration/measure-samples.mjs --out <empty folder> --jobs 1`, upstream
+  93ecabb7; before is main `14598af`):
+
+  | | main | #149 |
+  |---|---|---|
+  | Files that build | 118 | 118 |
+  | Compile errors | 2,773 | 2,771 |
+  | Migration diagnostics left | 879 | 877 |
+  | ISOMIG011 (WinUI-only controls) | 123 | 121 (the gallery's two CommandBarFlyout cards) |
+
+  No file broken by the migration. The gallery's CommandBarFlyout page still doesn't build: its 4 errors are the
+  symbol-name icons (`icon: "Cut"`), reported as ISOMIG007 for a hand fix (#150).
+
+- **Tests:** library 1,544 → 1,560 on each framework; migration 74 → 75; MCP 66 → 68.
+- **Not yet checked:** a real window (the Commands checklist's new lines).
+
 ## ContentDialog: Reactor's dialog inside the window (issue #144, 2026-11-30)
 
 - **What landed (the developer's design, 2026-11-29):** `ContentDialog(title, content, primaryButtonText)` and
