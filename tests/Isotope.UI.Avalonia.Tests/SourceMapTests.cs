@@ -137,16 +137,17 @@ public sealed class SourceMapTests : IDisposable
         IsotopeSourceMap.Enabled = true;
         bool second = false;
         int first = Line() + 1, other = Line() + 2;
-        var host = new TestHost(() => !second ? TextBlock("same")
-            : TextBlock("same"));
-        var control = host.Root.Child!;
+        var host = new TestHost(() => VStack(!second ? TextBlock("same")
+            : TextBlock("same")));
+        var control = ((StackPanel)host.Root.Child!).Children[0];
         Assert.Equal(first, IsotopeSourceMap.GetSource(control)?.LineNumber);
 
         second = true;
         host.Render();
 
-        // The same control (an equal element but for its call site updates it in place), now reporting the other line.
-        Assert.Same(control, host.Root.Child);
+        // A child equal but for its call site is skipped (Reconciler.CallSiteChangedOnSkip), and the skip refreshes the
+        // element the control records: the same control, now reporting the other line.
+        Assert.Same(control, ((StackPanel)host.Root.Child!).Children[0]);
         Assert.Equal(other, IsotopeSourceMap.GetSource(control)?.LineNumber);
     }
 
