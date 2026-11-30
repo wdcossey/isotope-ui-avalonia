@@ -16,6 +16,9 @@ export function parseSymbolPage(html) {
     rows.push({ name, value: Number(value), glyph });
   }
   if (rows.length === 0) throw new Error('no Symbol fields found on the page');
+  // A row the pattern can't read (markup in a cell) would be left out: every field's cell must have been read.
+  const cells = html.match(/<td id="[^"]*-symbol-[^"]*">/g).length;
+  if (cells !== rows.length) throw new Error(`${cells} Symbol fields on the page, ${rows.length} read`);
   const seen = new Set();
   for (const r of rows) {
     // Upstream matches names without regard to case (Enum.TryParse(..., ignoreCase: true)), so none may differ by case only.

@@ -445,6 +445,11 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             }
         }
 
+        /// <summary>Whether another member of the initializer is, or becomes, <paramref name="target"/> too.</summary>
+        bool Merged(ITypeSymbol type, string member, string target, List<string>? siblings) =>
+            siblings is not null && siblings.Any(s => s != member &&
+                (s == target || (FindMember(type, s, out _) is { } other && other.SingleAvalonia == target)));
+
         void MemberUse(SyntaxNodeAnalysisContext ctx, ITypeSymbol type, IdentifierNameSyntax name, ExpressionSyntax? value,
             List<string>? siblings = null)
         {
@@ -464,16 +469,17 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 var target = entry.SingleAvalonia;
                 if (target == member)
                 {
-                    // Retyped: flag it only where the value no longer fits, and rewrite a WinUI symbol name (#150).
+                    // Retyped: flag it only where the value no longer fits, and rewrite a WinUI symbol name (#150), unless
+                    // another member of the initializer becomes this one (Reactor's IconElement, which upstream draws
+                    // instead): then both are a hand fix.
                     if (info.Symbol is IPropertySymbol p && value is not null && !Converts(model, value, p.Type)
-                        && !SymbolIcon(ctx, record, member, value))
+                        && (Merged(type, member, member, siblings) || !SymbolIcon(ctx, record, member, value)))
                         Report(ctx, Rules.MemberShape, name.GetLocation(), args: [record, member, entry.Note ?? ""]);
                     return;
                 }
                 if (info.Symbol is not null) return;
                 // Two members of one initializer becoming one (Label and ContentElement are Content): merge them by hand.
-                if (siblings is not null && target is not null && siblings.Any(s => s != member &&
-                        (s == target || (FindMember(type, s, out _) is { } other && other.SingleAvalonia == target))))
+                if (target is not null && Merged(type, member, target, siblings))
                 {
                     Report(ctx, Rules.MemberShape, name.GetLocation(), args: [record, member, "it and another member here are both " + target + " in Isotope: keep one."]);
                     return;

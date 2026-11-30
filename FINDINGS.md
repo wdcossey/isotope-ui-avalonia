@@ -148,11 +148,12 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 ## The migration rewrites WinUI symbol-name icons (issue #150, 2026-11-30)
 
 - **What landed (the developer's design, 2026-11-30):** a command bar item's icon given as a string literal that names a
-  WinUI symbol, `icon: "Add"`, becomes `icon: FontIcon("")`. A new fixable rule, ISOMIG017, applies it named,
+  WinUI symbol, `icon: "Add"`, becomes `icon: FontIcon("\uE710")`. A new fixable rule, ISOMIG017, applies it named,
   positionally, in an initializer or in a record's constructor. The font is left out, so it is the factory's default,
   WinUI's own Segoe icon fonts. Any other value stays ISOMIG007's hand fix: an unknown name, a variable, a constant, an
   interpolated string, a number or a glyph string. Names match without regard to case or the white space around them,
-  as upstream's `Enum.TryParse(..., ignoreCase: true)` reads them.
+  as upstream's `Enum.TryParse(..., ignoreCase: true)` reads them. An `Icon = "Save"` beside an `IconElement` in one
+  initializer stays a hand fix with it: both are `Icon` in Isotope, and upstream draws the `IconElement`.
 - **The table** is the migration's own (`src/Isotope.UI.Migration/Tables/winui-symbols.json`); the library ships no
   symbol table. It holds the 197 fields of the `Microsoft.UI.Xaml.Controls.Symbol` page on learn.microsoft.com
   (Windows App SDK 2.0 view; the 1.6 view gives the same rows), each with its enum value and its glyph.
@@ -178,7 +179,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   | ISOMIG007 (hand fixes) | 23 | 14 |
 
   No file broken by the migration.
-- **Tests:** migration 75 → 81; library (1,565) and MCP (68) unchanged; the table's script has 4 node tests.
+- **Tests:** migration 75 → 82; library (1,565) and MCP (68) unchanged; the table's script has 4 node tests.
 
 ## Command bar flyout, and OnIsOpenChanged on CommandBar (issue #149, 2026-11-30)
 

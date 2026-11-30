@@ -32,6 +32,7 @@ test('a row that cannot be read fails, as does a page with none or a name listed
   assert.throws(() => parseSymbolPage(row('add', 'Add', 57609, 'The enum member value is 57609.')), /a glyph that isn't a code point/);
   assert.throws(() => parseSymbolPage(row('add', 'Add', 'x', icon('E710'))), /a value that isn't a number/);
   assert.throws(() => parseSymbolPage('<p>moved</p>'), /no Symbol fields/);
+  assert.throws(() => parseSymbolPage(row('add', 'Add', 1, icon('E710')) + row('cut', '<code>Cut</code>', 2, icon('E8C6'))), /2 Symbol fields on the page, 1 read/);
   assert.throws(() => parseSymbolPage(row('add', 'Add', 1, icon('E710')) + row('add2', 'ADD', 2, icon('E711'))), /listed twice/);
 });
 

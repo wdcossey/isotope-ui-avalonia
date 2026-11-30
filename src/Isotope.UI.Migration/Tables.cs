@@ -256,7 +256,10 @@ internal sealed class SymbolTable
     {
         var root = RenameTable.Obj(Json.Parse(json), "winui-symbols.json");
         var t = new SymbolTable();
-        foreach (var m in RenameTable.Arr(root, "members")) t.Members.Add((string)m!);
+        foreach (var m in RenameTable.Arr(root, "members"))
+            t.Members.Add(m is string member && member.Split('.').Length == 2 && !member.Split('.').Any(string.IsNullOrEmpty)
+                ? member
+                : throw new FormatException("winui-symbols.json: a member is \"Record.Member\"."));
         foreach (var e in RenameTable.Arr(root, "symbols").Select(o => RenameTable.Obj(o, "symbols")))
         {
             var glyph = RenameTable.Str(e, "glyph") ?? "";

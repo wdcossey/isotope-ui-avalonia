@@ -245,6 +245,26 @@ public class CommandBarMigrationTests
     }
 
     [Fact]
+    public void A_symbol_name_beside_an_icon_element_is_left_with_it_for_a_hand_fix()
+    {
+        // Upstream draws IconElement when both are set; both are Icon in Isotope, so neither is chosen for the user.
+        const string reactor = """
+            using System;
+            using Microsoft.UI.Reactor;
+            using Microsoft.UI.Reactor.Core;
+            using static Microsoft.UI.Reactor.Factories;
+
+            static class C
+            {
+                public static AppBarButtonData Save() => AppBarButton("Save") with { IconElement = PathIcon("M 0,0 L 1,1 Z"), Icon = "Save" };
+            }
+            """;
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("CommandBarButton(\"Save\") with { IconElement = PathIcon(\"M 0,0 L 1,1 Z\"), Icon = \"Save\" }", fixedText);
+        Assert.Equal(["ISOMIG007", "ISOMIG007"], Migrate.Analyze(fixedText).Select(d => d.Id));
+    }
+
+    [Fact]
     public void Only_the_members_the_symbol_table_names_take_a_symbol_name()
     {
         // The table's members say which retyped members took a symbol name: with none, icon: "Add" is the member's hand fix.
