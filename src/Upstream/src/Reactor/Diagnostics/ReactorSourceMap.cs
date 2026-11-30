@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Diagnostics/ReactorSourceMap.cs, last changed upstream in 587dd6ae6169; transforms: winui-usings, type-names-isotope, source-map-switch-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Diagnostics/ReactorSourceMap.cs, last changed upstream in 587dd6ae6169; transforms: winui-usings, sourcemap-env-only, drop-SourceMap-IsEnabledAtStartup, sourcemap-no-host-registry, sourcemap-GetSource-mounted-only, sourcemap-decorators-isotope, type-names-isotope, source-map-switch-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 using Isotope.UI.Core.V1Protocol;
 
@@ -48,24 +48,19 @@ public static partial class IsotopeSourceMap
     /// interceptor, where an unhoistable class-init check would show up.</para>
     /// </summary>
     private static int s_enabled =
-        IsEnabledAtStartup(
-            global::System.Environment.GetEnvironmentVariable("ISOTOPE_SOURCEMAP"),
-            // Guarded inline so a build without Reactor.DevtoolsSupport folds the read (and
-            // the variable's name) away.
-            global::Isotope.UI.Hosting.ReactorFeatures.DevtoolsSupported
-                ? global::System.Environment.GetEnvironmentVariable("REACTOR_DIAGNOSTICS")
-                : null) ? 1 : 0;
+        IsEnabledByEnvironment(
+            global::System.Environment.GetEnvironmentVariable("ISOTOPE_SOURCEMAP")) ? 1 : 0;
 
-    /// <summary>
-    /// The startup value of <see cref="Enabled"/>: <c>ISOTOPE_SOURCEMAP=1</c>, or the
-    /// diagnostics launch opt-in <c>REACTOR_DIAGNOSTICS=1</c> in a build with the
-    /// <c>Reactor.DevtoolsSupport</c> switch (diagnostics mode needs call sites, including on
-    /// elements an app builds before its first host exists, such as a page's field
-    /// initializers).
-    /// </summary>
-    internal static bool IsEnabledAtStartup(string? sourceMapValue, string? diagnosticsValue)
-        => IsEnabledByEnvironment(sourceMapValue)
-            || (global::Isotope.UI.Hosting.ReactorFeatures.DevtoolsSupported && IsEnabledByEnvironment(diagnosticsValue));
+
+
+
+
+
+
+
+
+
+
 
     /// <summary>
     /// The <c>ISOTOPE_SOURCEMAP</c> contract: exactly <c>"1"</c> enables, anything else
@@ -89,13 +84,7 @@ public static partial class IsotopeSourceMap
         get => Volatile.Read(ref s_enabled) != 0;
         set
         {
-            var was = Interlocked.Exchange(ref s_enabled, value ? 1 : 0);
-            // Off → on: component boundaries mounted while mapping was off carry no tag, and
-            // a cached subtree may never be re-rendered to pick one up. Tag them now, on each
-            // host's UI thread, so an inspector that turns mapping on late still sees every
-            // component. A no-op before any host exists (startup) and on repeated sets.
-            if (was == 0 && value)
-                Core.Diagnostics.ReactorHostRegistry.TagComponentBoundariesInAllHosts();
+            Interlocked.Exchange(ref s_enabled, value ? 1 : 0);
         }
     }
 
@@ -134,28 +123,7 @@ public static partial class IsotopeSourceMap
     public static SourceLocation? GetSource(UIElement control)
     {
         var element = Reconciler.GetMountedElement(control);
-        if (element is not null)
-        {
-            // Native AOT diagnostics mode: a forwarding RegisterType registration that needs a
-            // tag (a key, an unmount callback) tags the control with itself, because the stamped
-            // child it forwarded to was not tagged; under JIT the child's tag stays and names the
-            // child. The published value still describes the child, so it answers instead.
-            if (Reconciler.SkipsCallSiteOnlyTags
-                && control.GetValue(global::Isotope.UI.Core.Diagnostics.IsotopeDiagnostics.SourceProperty) is string published
-                && global::Isotope.UI.Core.Diagnostics.ReactorSourcePublisher.AtKey(published) is not null
-                && global::Isotope.UI.Core.Diagnostics.ReactorSourcePublisher.DescribesAnotherElement(published, element))
-                return global::Isotope.UI.Core.Diagnostics.ReactorSourcePublisher.ResolvePublishedSource(control);
-            return UnwrapDecorators(element)?.CallSite;
-        }
-        // No tag: Native AOT's call-site-only skip (above), or a menu / command-bar item a
-        // flyout built from an item record rather than an element (MenuItem(…), AppBarButton(…)).
-        // An item records its exact call site; otherwise the published value names it.
-        if (!global::Isotope.UI.Hosting.ReactorFeatures.DevtoolsSupported
-            || !global::Isotope.UI.Core.Diagnostics.ReactorSourcePublisher.IsEnabled)
-            return null;
-        if (global::Isotope.UI.Core.Diagnostics.IsotopeDiagnostics.GetItemSite(control) is { } itemSite)
-            return itemSite;
-        return global::Isotope.UI.Core.Diagnostics.ReactorSourcePublisher.ResolvePublishedSource(control);
+        return element is null ? null : UnwrapDecorators(element)?.CallSite;
     }
 
     /// <summary>
@@ -261,13 +229,11 @@ public static partial class IsotopeSourceMap
 
         return element switch
         {
-            FlyoutElement f => f.Target,
-            MenuFlyoutElement m => m.Target,
             CommandBarFlyoutElement c => c.Target,
             _ => null,
         };
     }
 
     private static bool IsBuiltInDecoratorShape(Element element)
-        => element is FlyoutElement or MenuFlyoutElement or CommandBarFlyoutElement;
+        => element is CommandBarFlyoutElement;
 }
