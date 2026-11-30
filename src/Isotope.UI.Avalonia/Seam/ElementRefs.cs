@@ -17,7 +17,8 @@ namespace Isotope.UI.Input;
 /// <remarks>
 /// The same instance lasts across renders (<c>ctx.UseElementRef&lt;T&gt;()</c>, <c>ctx.UseElementFocus()</c>). A component's
 /// effects run after its render and before its children mount, as upstream's do, so on a component's first render an
-/// effect sees its own children's refs still null: focus from an event handler, from <c>.OnMount(...)</c>, or with
+/// effect sees its own children's refs still null. <c>.OnMount(...)</c> sees the ref set, but runs before the control is
+/// put in its parent, so the control can't take focus there yet: focus from an event handler, or with
 /// <c>UseElementFocus</c>'s <c>RequestFocus</c>, which runs after the pass.
 /// </remarks>
 public sealed class ElementRef
@@ -83,6 +84,8 @@ public static class TypedElementRef
 /// button, or move focus to a field that failed validation.
 /// </summary>
 /// <remarks>
+/// <para>Avalonia has a <c>FocusManager</c> of its own, in <c>Avalonia.Input</c>: a file that imports both namespaces names
+/// this one <c>Isotope.UI.Input.FocusManager</c>, or aliases it.</para>
 /// WinUI's <c>FocusState</c> is Avalonia's <see cref="NavigationMethod"/>: <c>Programmatic</c> is
 /// <see cref="NavigationMethod.Unspecified"/> (the default), <c>Keyboard</c> is <see cref="NavigationMethod.Tab"/> (which
 /// shows the focus rectangle) and <c>Pointer</c> is <see cref="NavigationMethod.Pointer"/>.

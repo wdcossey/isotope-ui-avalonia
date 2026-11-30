@@ -299,8 +299,12 @@ public sealed class ElementRefTests : IDisposable
     public void The_latest_OnUnmount_runs_and_a_dropped_one_doesnt()
     {
         var log = new List<string>();
-        var name = "first";
-        var host = new TestHost(() => name is null ? TextBox("a") : TextBox("a").OnUnmount(_ => log.Add(name)));
+        string? name = "first";
+        var host = new TestHost(() =>
+        {
+            var n = name; // each render's delegate captures its own value
+            return n is null ? TextBox("a") : TextBox("a").OnUnmount(_ => log.Add(n));
+        });
 
         name = "second";
         host.Render();
@@ -314,6 +318,62 @@ public sealed class ElementRefTests : IDisposable
         host.Render();
         host.Unmount();
         Assert.Empty(log);
+    }
+
+    private void Logged(Control control) => _unmountLog.Add(control);
+
+    private readonly List<Control> _unmountLog = new();
+
+    [AvaloniaFact]
+    public void A_dropped_OnUnmount_doesnt_run_after_a_render_that_gave_an_equal_delegate()
+    {
+        // A method group makes a new delegate each render, equal by value to the last (the same method and target): as
+        // upstream's, the modifier compares it by reference, so that render records it and a later drop finds it.
+        var on = true;
+        var host = new TestHost(() => VStack(on ? TextBox("a").OnUnmount(Logged) : TextBox("a")));
+
+        host.Render();
+        on = false;
+        host.Render();
+        host.Unmount();
+
+        Assert.Empty(_unmountLog);
+    }
+
+    [AvaloniaFact]
+    public void A_control_a_handler_remounts_runs_OnMount_once()
+    {
+        // Upstream's #919 defence: an update that finds a control of another type mounts the element afresh (through
+        // Mount, which runs its .OnMount); the update doesn't run it again. A wrapper's mount action, which Mount doesn't
+        // see, runs once too.
+        var mounts = new List<string>();
+        var host = new TestHost(() => Button("b"));
+        var foreign = host.Root.Child!;
+        var target = new ElementRef();
+
+        var updated = host.Reconciler.UpdateChildTracked(TextBox("a"), TextBox("b").OnMount(_ => mounts.Add("own")).Ref(target),
+            foreign, () => { }, out _);
+        var wrapped = host.Reconciler.UpdateChildTracked(TextBox("a"),
+            new ModifiedElement(TextBox("b"), new ElementModifiers { OnMountAction = _ => mounts.Add("wrapper") }), foreign, () => { }, out _);
+
+        Assert.IsType<TextBox>(updated);
+        Assert.Same(updated, target.Current);
+        Assert.IsType<TextBox>(wrapped);
+        Assert.Equal(["own", "wrapper"], mounts);
+    }
+
+    [AvaloniaFact]
+    public void OnMount_runs_before_the_control_is_in_its_parent()
+    {
+        // As upstream's: the control's modifiers, .OnMount last, are applied before the parent puts it in its slot.
+        bool? attached = null;
+        var show = false;
+        var host = Show(() => VStack(TextBlock("x"), When(show, () => TextBox("a").OnMount(c => attached = c.Parent is not null))));
+
+        show = true;
+        host.Render();
+
+        Assert.False(attached);
     }
 
     [AvaloniaFact]
@@ -376,13 +436,23 @@ public sealed class ElementRefTests : IDisposable
         Assert.Equal(new ElementModifiers { Ref = r }, new ElementModifiers { Ref = r });
         Assert.NotEqual(new ElementModifiers { Ref = r }, new ElementModifiers { Ref = new ElementRef() });
         Assert.NotEqual(new ElementModifiers { OnUnmountAction = Unmount(target) }, new ElementModifiers { OnUnmountAction = Unmount(new object()) });
+        // By reference, as upstream's: two delegates of one method on one target are equal as values, not here.
+        Action<Control> a = Logged, b = Logged;
+        Assert.Equal(a, b);
+        Assert.NotEqual(new ElementModifiers { OnUnmountAction = a }, new ElementModifiers { OnUnmountAction = b });
+        Assert.Equal(new ElementModifiers { OnUnmountAction = a }, new ElementModifiers { OnUnmountAction = a });
         Assert.Same(mount1, new ElementModifiers { OnMountAction = mount1 }.OnMountAction);
     }
 
     [AvaloniaFact]
     public void An_element_with_a_new_OnMount_closure_each_render_still_skips()
     {
-        var host = new TestHost(() => VStack(TextBox("a").OnMount(_ => GC.KeepAlive(this))));
+        var renders = 0;
+        var host = new TestHost(() =>
+        {
+            var render = renders++; // a closure of its own each render, unequal to the last
+            return VStack(TextBox("a").OnMount(_ => GC.KeepAlive(render)));
+        });
         var skipped = host.Reconciler.DebugElementsSkipped;
 
         host.Render();

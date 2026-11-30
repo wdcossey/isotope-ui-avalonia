@@ -28,7 +28,8 @@ public static partial class ElementExtensions
     /// <summary>
     /// Runs <paramref name="action"/> once, with the control, when the element's control mounts: after its children have
     /// mounted and its modifiers are written, not on later renders. For setup the element's members don't cover, such
-    /// as subscribing to one of the control's events; undo it in <see cref="OnUnmount{T}"/>.
+    /// as subscribing to one of the control's events; undo it in <see cref="OnUnmount{T}"/>. It runs before the control is
+    /// put in its parent, so the control isn't in a window yet: it can't take focus and has no size there.
     /// </summary>
     /// <example><c>Border(child).OnMount(c => c.SizeChanged += OnSize).OnUnmount(c => c.SizeChanged -= OnSize)</c></example>
     public static T OnMount<T>(this T el, Action<Control> action) where T : Element =>

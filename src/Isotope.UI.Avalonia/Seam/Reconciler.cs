@@ -550,9 +550,12 @@ public sealed partial class Reconciler
                             ApplyRichToolTip(updated, null, newInner, null, newModifiers, requestRerender);
                             ApplyCommandBarFlyout(updated, oldModifiers?.CommandBarFlyout, newModifiers?.CommandBarFlyout, requestRerender);
                             ApplyEnabled(updated, newInner, newModifiers);
-                            // #157: a new control, so its .OnMount runs; the caller unmounts the old one, which keeps the ref
-                            // only while it still holds the old control.
-                            ApplyLifecycleModifiers(updated, null, newModifiers, mounting: true);
+                            // #157: the handler mounted the new control through Mount, which wrote the element's own ref and
+                            // ran its own .OnMount: a wrapper's (a ModifiedElement's) is written here, and only a mount action
+                            // Mount didn't run is run. The caller unmounts the old control, which keeps the ref only while
+                            // it still holds the old control.
+                            ApplyLifecycleModifiers(updated, null, newModifiers,
+                                mounting: !ReferenceEquals(newModifiers?.OnMountAction, newInner.Modifiers?.OnMountAction));
                             // A chrome border records the element as a mounted control does (the handler tagged the panel).
                             if (updated is PanelChrome) GetOrCreateReactorState(updated).Element = newInner;
                             return updated;
