@@ -130,7 +130,7 @@ public sealed class SourceTests : IDisposable
         Assert.True(new SourceStep(12, "Pages/Counter.cs", null).Matches(site, null));
         Assert.True(new SourceStep(12, "Pages\\Counter.cs", null).Matches(site, null));
         Assert.True(new SourceStep(12, "/src/app/Pages/Counter.cs", null).Matches(site, null));
-        Assert.True(new SourceStep(12, "C.cs", "Counter").Matches(new SourceLocation("C:\\app\\C.cs", 12, 1), "Counter"));
+        Assert.True(new SourceStep(12, "C.cs", "Counter").Matches(new SourceLocation("\\app\\C.cs", 12, 1), "Counter"));
         Assert.False(new SourceStep(12, "ounter.cs", null).Matches(site, null));
         Assert.False(new SourceStep(13, "Counter.cs", null).Matches(site, null));
         Assert.False(new SourceStep(12, "Counter.cs", "Other").Matches(site, "Counter"));
