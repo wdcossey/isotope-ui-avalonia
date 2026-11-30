@@ -213,7 +213,9 @@ internal static class ReactorNames
         if (e.Arguments is { } n) target += n switch { 0 => " with no argument", 1 => " with 1 argument", _ => $" with {n} arguments" };
         var status = e.Applied ? "" : $" ({e.Status}: Isotope's code still has Reactor's name)";
         var with = e.With is null ? "" : $" The migration writes `({e.Avalonia}(...) with {{ {e.With} }})` to keep Reactor's behaviour.";
-        return $"{what}: `{e.Reactor}`{target} is `{e.Avalonia}` in Isotope{status}.{note}{with}";
+        // #172: a modifier whose Isotope counterpart takes another handler: the migration reports the call instead of renaming it.
+        var shape = e.Shape ? " The migration leaves each call for a hand fix (ISOMIG007) instead of renaming it." : "";
+        return $"{what}: `{e.Reactor}`{target} is `{e.Avalonia}` in Isotope{status}.{note}{with}{shape}";
     }
 
     static string Member(MemberEntry m, MigrationTables tables)

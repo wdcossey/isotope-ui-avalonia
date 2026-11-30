@@ -59,6 +59,11 @@ public class ReactorNameTests
     [InlineData("ListBoxElement.MountAllItems", "Member: `ListBoxElement.MountAllItems` is Isotope's own: neither Reactor nor Avalonia has it.")]
     [InlineData("MountAllItems", "Member: `ListBoxElement.MountAllItems` is Isotope's own: neither Reactor nor Avalonia has it.")]
     [InlineData("ScrollView", "The migration writes `(ScrollViewer(...) with { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled })`")]
+    // #172: the input-event modifiers. One named after an Avalonia event is Isotope's too; one whose counterpart takes another
+    // handler is left for a hand fix.
+    [InlineData("OnTapped", "modifier `static T ElementExtensions.OnTapped<T>(this T el, Action<object, TappedEventArgs> handler) where T : Element`")]
+    [InlineData("OnLongPress", "Modifier: `OnLongPress` is `OnHolding` in Isotope. Avalonia's InputElement.Holding (#172)")]
+    [InlineData("OnLongPress", "The migration leaves each call for a hand fix (ISOMIG007) instead of renaming it.")]
     public void A_Reactor_name_maps_to_Isotopes(string reactor, string expected) =>
         Assert.Contains(expected, IsotopeTools.MapReactorName(reactor));
 

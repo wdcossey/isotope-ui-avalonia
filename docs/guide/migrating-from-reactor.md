@@ -56,7 +56,12 @@ What it reports, with no fix:
 - WinUI-only controls (`TitleBar`, `NavigationView`, `InfoBar`…), with an alternative.
 - Reactor controls Isotope doesn't have yet (`src/Isotope.UI.Migration/Tables/reactor-controls.json`).
 - Members and modifiers Isotope lacks.
-- Shape changes the table can't apply mechanically (`GridElement.Definition`).
+- Shape changes the table can't apply mechanically (`GridElement.Definition`), and the input-event modifiers whose Isotope
+  counterpart takes another handler (#172): `OnLongPress` is `.OnHolding`, `OnCharacterReceived` is `.OnTextInput`,
+  `OnPointerCanceled` is `.OnPointerCaptureLost` and `OnDoubleTap` is `.OnDoubleTapped`, each with the table's note.
+  Reactor's other input modifiers (`OnPointerPressed`, `OnTapped`, `OnRightTapped`, `OnKeyDown`, …) have Avalonia's event
+  names already, so they stay; their handlers get Avalonia's event args, so a handler that reads a WinUI-only member of
+  the args is a compile error to fix by hand.
 - WinUI startup (an `Application` with `OnLaunched`, `ReactorApp.OpenWindow`, `WindowSpec`).
 
 The analyzer binds to Isotope's types, so it runs in the project *after* its references are switched to Isotope.

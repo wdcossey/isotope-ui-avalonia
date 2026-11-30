@@ -452,7 +452,9 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     {
                         var inv = call.Parent as InvocationExpressionSyntax;
                         if (modifier.Avalonia is null) Report(ctx, Rules.NameRemoved, name.GetLocation(), args: ["Modifier", text, modifier.Note ?? ""]);
-                        else if (modifier.Conflicts.Length > 0 && (inv is null || !FromFactoryCall(model, inv, ctx.CancellationToken) || ChainCalls(inv).Any(c => Conflicts(modifier, c))))
+                        // #172: a handler of another shape (OnLongPress's gesture, OnHolding's event args) is a hand fix.
+                        else if (modifier.Shape
+                            || (modifier.Conflicts.Length > 0 && (inv is null || !FromFactoryCall(model, inv, ctx.CancellationToken) || ChainCalls(inv).Any(c => Conflicts(modifier, c)))))
                             Report(ctx, Rules.MemberShape, name.GetLocation(), args: [receiver.Name, text, modifier.Note ?? ""]);
                         else if (inv is not null && RewrittenArguments(inv, modifier) is { } arguments)
                         {

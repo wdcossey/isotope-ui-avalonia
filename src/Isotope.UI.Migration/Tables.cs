@@ -57,6 +57,12 @@ internal sealed class NameEntry
     /// </summary>
     public string[] Conflicts = [];
 
+    /// <summary>
+    /// A modifier whose Isotope counterpart takes another handler (Reactor's <c>OnLongPress</c> gives a gesture,
+    /// <c>OnHolding</c> Avalonia's event args, #172): a call is reported for a hand fix with the note, never renamed.
+    /// </summary>
+    public bool Shape;
+
     /// <summary>Only applied entries migrate: a proposed one is still Reactor's name in Isotope's code.</summary>
     public bool Applied => Status == "applied";
 }
@@ -116,6 +122,7 @@ internal sealed class RenameTable
             Arguments = e.TryGetValue("arguments", out var arguments) && arguments is double n ? (int)n : null,
             Argument = Str(e, "argument"),
             Conflicts = e.TryGetValue("conflicts", out var conflicts) && conflicts is List<object?> list ? [.. list.Select(x => (string)x!)] : [],
+            Shape = e.TryGetValue("shape", out var shape) && shape is true,
         }).ToList();
 
     internal static Dictionary<string, object?> Obj(object? o, string what) =>
