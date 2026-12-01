@@ -1114,10 +1114,11 @@ public static Element NameField(RenderContext ctx, Action<string> log)
 
 ### Platform hooks
 
-The theme, the window and the displays, with Reactor's names: `UseColorScheme`, `UseIsDarkTheme`, `UseHighContrast`,
-`UseWindow`, `UseWindowSize`, `UseBreakpoint`, `UseWindowState`, `UseIsActive`, `UseWindowPosition`, `UseDpi`,
-`UseDisplays` and `UseClosingGuard`. Each reads its value during the render and re-renders the component when it
-changes. See [Platform hooks](platform-hooks.md) for what each returns, examples, and what differs from Reactor.
+The theme, the accessibility settings, the window and the displays, with Reactor's names: `UseColorScheme`,
+`UseIsDarkTheme`, `UseHighContrast`, `UseHighContrastScheme`, `UseReducedMotion`, `UseWindow`, `UseWindowSize`,
+`UseBreakpoint`, `UseWindowState`, `UseIsActive`, `UseWindowPosition`, `UseDpi`, `UseDisplays` and `UseClosingGuard`.
+Each reads its value during the render and re-renders the component when it changes. `UseAnnounce` has screen readers
+announce a message. See [Platform hooks](platform-hooks.md) for what each returns, examples, and what differs from Reactor.
 
 ## Running an app
 

@@ -81,7 +81,7 @@ Avalonia 12 doesn't report either setting below, so Isotope reads the OS where i
 
 | Platform | `UseReducedMotion()` | `UseHighContrastScheme()` while high contrast is on |
 |---|---|---|
-| Windows | "Show animations" is off (Settings, Accessibility, Visual effects; `SPI_GETCLIENTAREAANIMATION`, which upstream reads through `UISettings.AnimationsEnabled`), followed through the window's `WM_SETTINGCHANGE` | the OS's name for the scheme (`SPI_GETHIGHCONTRAST`) |
+| Windows | "Show animations" is off (Settings, Accessibility, Visual effects; `SPI_GETCLIENTAREAANIMATION`, which upstream reads through `UISettings.AnimationsEnabled`), followed through the window's `WM_SETTINGCHANGE` | the OS's name for the scheme (`SPI_GETHIGHCONTRAST`), or the stand-in below while the OS gives none |
 | macOS, Linux, mobile, browser | always `false`: not read yet | `"High Contrast Black"` or `"High Contrast White"`, from the platform's theme variant |
 
 Whether high contrast is on is Avalonia's `ContrastPreference` on every platform, as `UseHighContrast()` reads it.
@@ -118,7 +118,8 @@ announced twice. The region takes no room, but a stack's spacing still counts it
 The region is a `TextBlock` whose `AutomationProperties.LiveSetting` is polite or assertive, and each announcement
 sets its text. What a screen reader does with that is the platform's, in Avalonia 12.1:
 
-- **Windows:** Avalonia raises UI Automation's live region event for it, which Narrator and NVDA read.
+- **Windows:** Avalonia raises UI Automation's live region event for it, the event Narrator and NVDA announce; not
+  checked with either yet.
 - **macOS:** Avalonia passes the name change and the live setting to its native side; not checked with VoiceOver yet.
 - **Linux:** Avalonia's AT-SPI bridge sends the name change but not the live setting, so Orca isn't expected to read
   it.

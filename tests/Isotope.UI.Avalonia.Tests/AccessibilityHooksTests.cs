@@ -313,9 +313,10 @@ public sealed class AccessibilityHooksTests : IDisposable
         Assert.Equal(0, region.Opacity);
         Assert.False(region.IsHitTestVisible);
         Assert.False(region.Focusable);
-        // Visible, so its automation peer is in the tree screen readers walk.
+        // Visible, so its automation peer is in the tree screen readers walk, and not reported offscreen.
         Assert.True(region.IsEffectivelyVisible);
         Assert.NotEqual(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(region));
+        Assert.False(ControlAutomationPeer.CreatePeerForElement(region).IsOffscreen());
     }
 
     [AvaloniaFact]
@@ -403,6 +404,32 @@ public sealed class AccessibilityHooksTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void The_apps_own_mount_and_unmount_actions_on_the_region_dont_unhook_it()
+    {
+        AnnounceHandle? handle = null;
+        Action<bool>? setShow = null;
+        var mounts = 0;
+        var m = Mount(ctx =>
+        {
+            var (show, set) = ctx.UseState(true);
+            setShow = set;
+            handle = ctx.UseAnnounce();
+            var region = handle.Region.OnMount(_ => mounts++).OnUnmount(_ => { }).Margin(4);
+            return VStack(show ? region : null, TextBlock("content"));
+        });
+        Assert.Equal(1, mounts);
+        var control = Region(m.Host);
+        Assert.Equal(0, control.Opacity);
+        handle!.Announce("Still heard");
+        Assert.Equal("Still heard", control.Text);
+
+        setShow!(false);
+        Pump();
+        handle.Announce("Gone");
+        Assert.Equal("Still heard", control.Text);
+    }
+
+    [AvaloniaFact]
     public void Announce_from_another_thread_is_posted_to_the_UI_thread()
     {
         AnnounceHandle? handle = null;
@@ -413,10 +440,16 @@ public sealed class AccessibilityHooksTests : IDisposable
         });
         var region = Region(m.Host);
 
-        // A thread of its own: Task.Wait may run a task inline, on this (the UI) thread.
-        var worker = new Thread(() => handle!.Announce("Downloaded"));
+        // A thread of its own: Task.Wait may run a task inline, on this (the UI) thread. A control touched from it throws.
+        Exception? error = null;
+        var worker = new Thread(() =>
+        {
+            try { handle!.Announce("Downloaded"); }
+            catch (Exception ex) { error = ex; }
+        });
         worker.Start();
         worker.Join();
+        Assert.Null(error);
         Assert.Equal("", region.Text);
         Pump();
         Assert.Equal("Downloaded", region.Text);

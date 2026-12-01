@@ -19,7 +19,7 @@ namespace Isotope.UI.Hooks;
 /// </summary>
 public sealed class AnnounceHandle
 {
-    // Written on the UI thread (mount and unmount), read from any thread by Announce.
+    // The region's control, as last mounted or updated: written on the UI thread, read from any thread by Announce.
     private volatile TextBlock? _region;
 
     /// <summary>
@@ -31,23 +31,22 @@ public sealed class AnnounceHandle
 
     internal AnnounceHandle()
     {
-        Region = new AnnounceRegionElement()
-            .OnMount(control =>
-            {
-                var region = (TextBlock)control;
-                region.Width = 0;
-                region.Height = 0;
-                region.Opacity = 0;
-                region.IsHitTestVisible = false;
-                region.Focusable = false;
-                AutomationProperties.SetLiveSetting(region, AutomationLiveSetting.Polite);
-                _region = region;
-            })
-            .OnUnmount(control =>
-            {
-                // Only the region this handle announces through: a later mount may have replaced it already.
-                if (ReferenceEquals(_region, control)) _region = null;
-            });
+        // A setter of the record's own, which runs after every mount and update: unlike .OnMount, a modifier the app
+        // chains on the region can't replace it.
+        Region = new AnnounceRegionElement { Setters = [SetUp] };
+    }
+
+    private void SetUp(TextBlock region)
+    {
+        region.Width = 0;
+        region.Height = 0;
+        region.Opacity = 0;
+        region.IsHitTestVisible = false;
+        region.Focusable = false;
+        // Polite on the mount; an update keeps the last announcement's setting.
+        if (AutomationProperties.GetLiveSetting(region) == AutomationLiveSetting.Off)
+            AutomationProperties.SetLiveSetting(region, AutomationLiveSetting.Polite);
+        _region = region;
     }
 
     /// <summary>Announces <paramref name="message"/> to screen readers, politely: after what they are saying.</summary>
@@ -78,7 +77,8 @@ public sealed class AnnounceHandle
 
     private void AnnounceCore(string message, bool assertive)
     {
-        if (_region is not { } region) return;
+        // An unmounted region is out of the visual tree, so in no top level: it announces nothing.
+        if (_region is not { } region || TopLevel.GetTopLevel(region) is null) return;
         AutomationProperties.SetLiveSetting(region, assertive ? AutomationLiveSetting.Assertive : AutomationLiveSetting.Polite);
         // A text equal to the region's raises no change, so a repeated message gets a zero-width space (which screen
         // readers don't read) added, or taken off.

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Avalonia.Controls;
@@ -44,14 +45,41 @@ internal static partial class OsAccessibility
     {
         if (topLevel is null || !OperatingSystem.IsWindows() || topLevel.TryGetPlatformHandle()?.HandleDescriptor != "HWND")
             return null;
-        Win32Properties.CustomWndProcHookCallback hook = (nint hWnd, uint msg, nint wParam, nint lParam, ref bool handled) =>
+        var watch = s_settingWatches.GetValue(topLevel, static t => new SettingWatch(t));
+        return Subscriptions.Event(() => watch.Add(changed), () => watch.Remove(changed));
+    }
+
+    // One window procedure hook per window, however many hooks watch it (the window calls it for every message), which
+    // calls each watcher on WM_SETTINGCHANGE. On the UI thread only, as the hooks' effects and the window's messages are.
+    private static readonly ConditionalWeakTable<TopLevel, SettingWatch> s_settingWatches = new();
+
+    private sealed class SettingWatch(TopLevel topLevel)
+    {
+        private readonly List<Action> _watchers = new();
+        private Win32Properties.CustomWndProcHookCallback? _hook;
+
+        public void Add(Action changed)
         {
-            if (msg == Win32.WM_SETTINGCHANGE) changed();
+            _watchers.Add(changed);
+            if (_hook is not null) return;
+            _hook = OnMessage;
+            Win32Properties.AddWndProcHookCallback(topLevel, _hook);
+        }
+
+        public void Remove(Action changed)
+        {
+            _watchers.Remove(changed);
+            if (_watchers.Count > 0 || _hook is null) return;
+            Win32Properties.RemoveWndProcHookCallback(topLevel, _hook);
+            _hook = null;
+        }
+
+        private nint OnMessage(nint hWnd, uint msg, nint wParam, nint lParam, ref bool handled)
+        {
+            if (msg == Win32.WM_SETTINGCHANGE)
+                foreach (var watcher in _watchers.ToArray()) watcher();
             return 0;
-        };
-        return Subscriptions.Event(
-            () => Win32Properties.AddWndProcHookCallback(topLevel, hook),
-            () => Win32Properties.RemoveWndProcHookCallback(topLevel, hook));
+        }
     }
 
     [SupportedOSPlatform("windows")]

@@ -45,7 +45,7 @@ public sealed partial class RenderContext
     /// <summary>
     /// Returns the high contrast scheme's name while the platform asks for high contrast (when <see cref="UseHighContrast"/>
     /// is <c>true</c>), else <c>null</c>, and re-renders when it changes. On Windows it is the OS's name for the scheme.
-    /// Avalonia names no scheme, so on other platforms it is upstream's name for a dark or a light one, from the
+    /// Avalonia names no scheme, so on other platforms (and on Windows while the OS gives no name) it is upstream's name for a dark or a light one, from the
     /// platform's theme variant: <c>"High Contrast Black"</c> or <c>"High Contrast White"</c>.
     /// </summary>
     public string? UseHighContrastScheme() =>
