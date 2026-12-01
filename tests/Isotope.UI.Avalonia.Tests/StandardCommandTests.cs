@@ -65,22 +65,22 @@ public sealed class StandardCommandTests : IDisposable
     // and the shortcut on a platform whose command modifier is Ctrl (null: none).
     public static TheoryData<string, string, string?, Key?, KeyModifiers> Presets => new()
     {
-        { "Cut", "Cut", "", Key.X, KeyModifiers.Control },
-        { "Copy", "Copy", "", Key.C, KeyModifiers.Control },
-        { "Paste", "Paste", "", Key.V, KeyModifiers.Control },
-        { "Undo", "Undo", "", Key.Z, KeyModifiers.Control },
-        { "Redo", "Redo", "", Key.Y, KeyModifiers.Control },
-        { "Delete", "Delete", "", Key.Delete, KeyModifiers.None },
+        { "Cut", "Cut", "\uE8C6", Key.X, KeyModifiers.Control },
+        { "Copy", "Copy", "\uE8C8", Key.C, KeyModifiers.Control },
+        { "Paste", "Paste", "\uE77F", Key.V, KeyModifiers.Control },
+        { "Undo", "Undo", "\uE7A7", Key.Z, KeyModifiers.Control },
+        { "Redo", "Redo", "\uE7A6", Key.Y, KeyModifiers.Control },
+        { "Delete", "Delete", "\uE74D", Key.Delete, KeyModifiers.None },
         { "SelectAll", "Select all", null, Key.A, KeyModifiers.Control },
-        { "Save", "Save", "", Key.S, KeyModifiers.Control },
-        { "Open", "Open", "", Key.O, KeyModifiers.Control },
+        { "Save", "Save", "\uE74E", Key.S, KeyModifiers.Control },
+        { "Open", "Open", "\uE8E5", Key.O, KeyModifiers.Control },
         { "Close", "Close", null, Key.W, KeyModifiers.Control },
-        { "Share", "Share", "", null, KeyModifiers.None },
-        { "Play", "Play", "", null, KeyModifiers.None },
-        { "Pause", "Pause", "", null, KeyModifiers.None },
-        { "Stop", "Stop", "", null, KeyModifiers.None },
-        { "Forward", "Forward", "", null, KeyModifiers.None },
-        { "Backward", "Backward", "", null, KeyModifiers.None },
+        { "Share", "Share", "\uE72D", null, KeyModifiers.None },
+        { "Play", "Play", "\uE768", null, KeyModifiers.None },
+        { "Pause", "Pause", "\uE769", null, KeyModifiers.None },
+        { "Stop", "Stop", "\uE71A", null, KeyModifiers.None },
+        { "Forward", "Forward", "\uE72A", null, KeyModifiers.None },
+        { "Backward", "Backward", "\uE72B", null, KeyModifiers.None },
     };
 
     // A preset's two overloads, by name.
@@ -222,7 +222,7 @@ public sealed class StandardCommandTests : IDisposable
         var cut = Assert.IsType<AvCommandBarButton>(host.All<AvCommandBar>()[0].PrimaryCommands[0]);
         Assert.Equal("Cut", cut.Label);
         var icon = Assert.IsType<GlyphTextBlock>(cut.Icon);
-        Assert.Equal("", icon.Text);
+        Assert.Equal("\uE8C6", icon.Text);
 
         Press(host, PhysicalKey.C, RawInputModifiers.Control); // the menu is closed: the shortcut still runs the item
         Press(host, PhysicalKey.X, RawInputModifiers.Control);

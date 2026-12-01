@@ -37,18 +37,18 @@ internal static class StandardCommandKeys
 /// </summary>
 internal static class StandardCommandGlyphs
 {
-    internal const string Cut = "";
-    internal const string Copy = "";
-    internal const string Paste = "";
-    internal const string Undo = "";
-    internal const string Redo = "";
-    internal const string Delete = "";
-    internal const string Save = "";
-    internal const string OpenFile = "";
-    internal const string Share = "";
-    internal const string Play = "";
-    internal const string Pause = "";
-    internal const string Stop = "";
-    internal const string Forward = "";
-    internal const string Back = "";
+    internal const string Cut = "\uE8C6";
+    internal const string Copy = "\uE8C8";
+    internal const string Paste = "\uE77F";
+    internal const string Undo = "\uE7A7";
+    internal const string Redo = "\uE7A6";
+    internal const string Delete = "\uE74D";
+    internal const string Save = "\uE74E";
+    internal const string OpenFile = "\uE8E5";
+    internal const string Share = "\uE72D";
+    internal const string Play = "\uE768";
+    internal const string Pause = "\uE769";
+    internal const string Stop = "\uE71A";
+    internal const string Forward = "\uE72A";
+    internal const string Back = "\uE72B";
 }

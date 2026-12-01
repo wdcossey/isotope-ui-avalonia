@@ -198,7 +198,7 @@ A menu item's `KeyboardAccelerators` and `Description` are its shortcut and tool
 from an `Action` or a `Func<Task>`, with `canExecute`. Change any member with `with`. The shortcuts use the platform's
 command modifier, as Avalonia's own text box shortcuts do (its `PlatformHotkeyConfiguration`): Ctrl on Windows and
 Linux, Cmd on macOS, where Redo is Shift+Cmd+Z instead of Ctrl+Y. Delete is the Delete key alone, and Share and the
-media commands have no shortcut. The icon is the glyph WinUI draws for the command's symbol, `FontIcon("")` for
+media commands have no shortcut. The icon is the glyph WinUI draws for the command's symbol, `FontIcon("\uE74E")` for
 Save, in the Segoe icon fonts that only Windows has (see WinUI symbols, below): elsewhere the font is missing, so an app
 that runs there gives its own, `with { Icon = PathIcon(...) }`.
 
