@@ -164,7 +164,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   the one reading `ValidationContext` dropped, 2 guide examples); upstream engine tests 634 → 646; 20 deliberate
   breaks each turned a new test red; two tests no break could turn red were removed (Avalonia itself takes the focus
   off an unmounted or hidden container).
-- **Samples baseline:** SAMPLES259
+- **Samples baseline** (CI's samples job): ISOMIG013 142 → 136 (validation-showcase's `UseFocus` calls no longer
+  reported), all diagnostics 912 → 906, compile errors after the fixes 2,599 → 2,597.
 
 ## StandardCommand (issue #193, 2026-12-01)
 
