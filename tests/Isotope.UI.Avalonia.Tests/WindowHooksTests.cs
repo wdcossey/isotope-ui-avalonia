@@ -267,9 +267,11 @@ public sealed class WindowHooksTests : IDisposable
             setCount = set;
             var drag = ctx.UseWindowDragMove();
             callbacks.Add(drag);
-            return Border(TextBlock($"drag {count}"))
-                .Background(global::Avalonia.Media.Brushes.Gray)
-                .OnPointerPressed((_, e) => { handled = e; drag(); });
+            // The handle is at the top; the rest of the window is the window's.
+            return VStack(
+                Border(TextBlock($"drag {count}"))
+                    .Background(global::Avalonia.Media.Brushes.Gray)
+                    .OnPointerPressed((_, e) => { handled = e; drag(); }));
         }, window, host => host.DragMoveOverride = (w, e) => started.Add((w, e)));
 
         // Not during a press: nothing.
@@ -285,6 +287,12 @@ public sealed class WindowHooksTests : IDisposable
         // Another button doesn't move the window, and the press is over once it has been routed.
         window.MouseDown(new Point(10, 10), MouseButton.Right);
         window.MouseUp(new Point(10, 10), MouseButton.Right);
+        callbacks[^1]();
+        Assert.Single(started);
+
+        // A left press handled by no one who calls it is over once routed: a later call starts nothing.
+        window.MouseDown(new Point(10, 250), MouseButton.Left);
+        window.MouseUp(new Point(10, 250), MouseButton.Left);
         callbacks[^1]();
         Assert.Single(started);
 
