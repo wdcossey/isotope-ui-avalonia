@@ -424,21 +424,18 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
 
         /// <summary>
         /// The receiver type of an unresolved modifier chain: past each unresolved call (a.B().C()) to the first receiver
-        /// that resolves, or null. A call that binds but gives the error type is passed too: a generic modifier
-        /// (Isotope's <c>Margin&lt;T&gt;</c>) called past an unresolved link takes the error type as its T (#173). The walk
-        /// stops at one of Reactor's methods that returns something else than the record it is called on
-        /// (<c>Semantics</c>), since the links after it aren't on that record.
+        /// that resolves, or null. A call that binds ends the walk: past it the chain binds again (a single generic method
+        /// binds with its constraint as its T), and the bound rules see it. The walk also stops at one of Reactor's methods
+        /// that returns something else than the record it is called on (<c>Semantics</c>), since the links after it aren't
+        /// on that record (#173).
         /// </summary>
         ITypeSymbol? ChainReceiver(SemanticModel model, ExpressionSyntax e, System.Threading.CancellationToken ct)
         {
             for (var depth = 0; depth < 64 && e is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax inner } call; depth++)
             {
                 var info = model.GetSymbolInfo(call, ct);
-                if (info.Symbol is not null || !info.CandidateSymbols.IsEmpty)
-                {
-                    if (model.GetTypeInfo(call, ct).Type is not IErrorTypeSymbol) return null;
-                }
-                else if (_t.ReactorModifiers.NotChained.Contains(inner.Name.Identifier.ValueText)) return null;
+                if (info.Symbol is not null || !info.CandidateSymbols.IsEmpty) return null;
+                if (_t.ReactorModifiers.NotChained.Contains(inner.Name.Identifier.ValueText)) return null;
                 var t = model.GetTypeInfo(inner.Expression, ct).Type;
                 if (t is not null and not IErrorTypeSymbol) return t;
                 e = inner.Expression;

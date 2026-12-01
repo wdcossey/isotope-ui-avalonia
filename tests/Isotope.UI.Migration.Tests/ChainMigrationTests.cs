@@ -58,22 +58,30 @@ public class ChainMigrationTests
     }
 
     [Fact]
-    public void The_walk_goes_past_a_generic_method_that_binds_and_stops_where_Reactor_s_method_gives_another_record()
+    public void The_walk_goes_past_what_doesn_t_bind_and_stops_where_Reactor_s_method_gives_another_record()
     {
-        // Tilt<T>, one generic method, binds past Rotation with the error type as its T, so the chain is still unresolved
-        // after it; Margin and Padding, Isotope's, don't bind there (several overloads), and nothing reports them.
+        // Margin and Padding, Isotope's, don't bind past Rotation (several overloads), and nothing reports them: in scope.
         const string past = Usings + """
+            static class C
+            {
+                public static Element Cell() => Border(TextBlock("x")).Rotation(45).Margin(4).Scale(2).Padding(2).TabIndex(1);
+            }
+            """;
+        Assert.Equal([Message("Rotation", byName: false), Message("Scale", byName: true), Message("TabIndex", byName: true)],
+            Migrate.Analyze(past).Describe());
+        // A single generic method (the app's Tilt<T>) binds there, with its constraint as its T: the chain binds again
+        // from it, as an Element, and the bound rule reports what follows, once.
+        const string binds = Usings + """
             static class Mine
             {
                 public static T Tilt<T>(this T el, double angle) where T : Element => el;
             }
             static class C
             {
-                public static Element Cell() => Border(TextBlock("x")).Rotation(45).Tilt(3).Scale(2).Margin(4).Padding(2).TabIndex(1);
+                public static Element Cell() => Border(TextBlock("x")).Rotation(45).Tilt(3).Scale(2);
             }
             """;
-        Assert.Equal([Message("Rotation", byName: false), Message("Scale", byName: true), Message("TabIndex", byName: true)],
-            Migrate.Analyze(past).Describe());
+        Assert.Equal([Message("Rotation", byName: false), "ISOMIG013: 'Element' has no member 'Scale' in Isotope"], Migrate.Analyze(binds).Describe());
         // Reactor's Semantics gives a SemanticElement, so what follows it isn't on the Border: left to the compiler.
         const string stop = Usings + """
             static class C
