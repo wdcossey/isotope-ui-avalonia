@@ -1185,6 +1185,20 @@
       "sha256": "a08ea5bc4fa144b623b3c5a60f1cffc6eee91391cceeca37b91166d9e5e6c688"
     },
     {
+      "path": "src/Reactor/Core/StandardCommand.cs",
+      "tier": 2,
+      "lastChanged": "ca65995135d5d3a32eb2a5ba337687fa41f457bb",
+      "transforms": [
+        "standard-command-usings",
+        "standard-command-redo",
+        "standard-command-modifiers",
+        "standard-command-keys",
+        "standard-command-symbols",
+        "namespace-isotope"
+      ],
+      "sha256": "c8db4488d55f0cad41493db991616cc9023501a40fdc043bd380ee92ce6c13fe"
+    },
+    {
       "path": "src/Reactor/Core/Theme.cs",
       "tier": 2,
       "lastChanged": "93ecabb7c9bcabc0b837b0b5762927b19820cb02",
@@ -1618,22 +1632,33 @@
       "tier": 2,
       "lastChanged": "b824003026c53a2da854f222997fdee76e76f969",
       "transforms": [
+        "use-focus-usings",
         "winui-usings",
         "routed-event-handler",
         "focus-state-programmatic",
+        "use-focus-controls",
+        "use-focus-numeric-up-down",
         "namespace-isotope"
       ],
-      "sha256": "71f4e6bc69004884314a77dea6dcc77126ce31c9dfd5d60f91cf0ff8f24e8517"
+      "sha256": "da56381f9d8933540306ec820ced5b63fb24804af11d4c2f062756acc94c9efc"
     },
     {
       "path": "src/Reactor/Hooks/UseFocusTrap.cs",
       "tier": 2,
       "lastChanged": "ffe1de4d884d09f54a3938f04904620f8137ce9c",
       "transforms": [
+        "focus-trap-usings",
         "winui-usings",
+        "focus-trap-losing-focus-handler",
+        "focus-trap-cancel",
+        "focus-trap-visibility",
+        "focus-trap-xaml-root",
+        "focus-trap-visual-parent",
+        "focus-trap-tab-cycle-on",
+        "focus-trap-tab-cycle-off",
         "namespace-isotope"
       ],
-      "sha256": "61154f8d3a04795ccd2463c757121404d5c0671a7abf70b22ecb516c96748bad"
+      "sha256": "070c90931300c2ca1a0fcc890a5cdf6c8fc26606d1d17208281a2a93d1684898"
     },
     {
       "path": "src/Reactor/Hooks/UseInfiniteResource.cs",
@@ -2170,6 +2195,16 @@
         "namespace-isotope"
       ],
       "sha256": "3ad51fd4096ffc5b72f8aeca8a19fcbe060d60aaa1af853b4f249a0497a47b1a"
+    },
+    {
+      "path": "tests/Reactor.Tests/UseFocusTests.cs",
+      "tier": 2,
+      "lastChanged": "b824003026c53a2da854f222997fdee76e76f969",
+      "transforms": [
+        "drop-test-UseFocus-touched",
+        "namespace-isotope"
+      ],
+      "sha256": "c5abf8cf3c00b1037bf5321b14c2a158e3ca9b9a595f655b6d2f97b93dcba3cb"
     },
     {
       "path": "tests/Reactor.Tests/UseNavigationTests.cs",

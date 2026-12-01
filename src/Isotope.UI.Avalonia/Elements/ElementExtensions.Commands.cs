@@ -25,4 +25,18 @@ public static partial class ElementExtensions
     /// <summary>Binds a command to a toggle button: each toggle runs it. Clears <see cref="ToggleButtonElement.OnIsCheckedChanged"/>.</summary>
     public static ToggleButtonElement Command(this ToggleButtonElement el, Core.Command command) =>
         el with { Command = command, OnIsCheckedChanged = null };
+
+    /// <summary>
+    /// Binds a command to a split button's primary part (#226): a click on it runs the command, and the button is disabled
+    /// while it can't run. Clears <see cref="SplitButtonElement.OnClick"/>.
+    /// </summary>
+    public static SplitButtonElement Command(this SplitButtonElement el, Core.Command command) =>
+        el with { Command = command, OnClick = null };
+
+    /// <summary>
+    /// Binds a command to a toggle split button (#226): each toggle runs it. Clears
+    /// <see cref="ToggleSplitButtonElement.OnIsCheckedChanged"/>.
+    /// </summary>
+    public static ToggleSplitButtonElement Command(this ToggleSplitButtonElement el, Core.Command command) =>
+        el with { Command = command, OnIsCheckedChanged = null };
 }

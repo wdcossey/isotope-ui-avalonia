@@ -34,6 +34,18 @@ public static partial class ElementExtensions
     public static HyperlinkButtonElement Set(this HyperlinkButtonElement el, Action<global::Avalonia.Controls.HyperlinkButton> configure) =>
         el with { Setters = [.. el.Setters, configure] };
 
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.DropDownButton"/> after every mount and update.</summary>
+    public static DropDownButtonElement Set(this DropDownButtonElement el, Action<global::Avalonia.Controls.DropDownButton> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.SplitButton"/> after every mount and update.</summary>
+    public static SplitButtonElement Set(this SplitButtonElement el, Action<global::Avalonia.Controls.SplitButton> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.ToggleSplitButton"/> after every mount and update.</summary>
+    public static ToggleSplitButtonElement Set(this ToggleSplitButtonElement el, Action<global::Avalonia.Controls.ToggleSplitButton> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
     /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.TextBox"/> after every mount and update.</summary>
     public static TextBoxElement Set(this TextBoxElement el, Action<global::Avalonia.Controls.TextBox> configure) =>
         el with { Setters = [.. el.Setters, configure] };
@@ -98,6 +110,18 @@ public static partial class ElementExtensions
     public static GridElement Set(this GridElement el, Action<global::Avalonia.Controls.Grid> configure) =>
         el with { Setters = [.. el.Setters, configure] };
 
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Canvas"/> after every mount and update.</summary>
+    public static CanvasElement Set(this CanvasElement el, Action<global::Avalonia.Controls.Canvas> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Primitives.UniformGrid"/> after every mount and update.</summary>
+    public static UniformGridElement Set(this UniformGridElement el, Action<global::Avalonia.Controls.Primitives.UniformGrid> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.RelativePanel"/> after every mount and update.</summary>
+    public static RelativePanelElement Set(this RelativePanelElement el, Action<global::Avalonia.Controls.RelativePanel> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
     /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Isotope.UI.Layout.FlexPanel"/> after every mount and update.</summary>
     public static FlexElement Set(this FlexElement el, Action<global::Isotope.UI.Layout.FlexPanel> configure) =>
         el with { Setters = [.. el.Setters, configure] };
@@ -146,6 +170,27 @@ public static partial class ElementExtensions
     public static CommandBarFlyoutElement Set(this CommandBarFlyoutElement el, Action<global::Avalonia.Controls.Flyout> configure) =>
         el with { Setters = [.. el.Setters, configure] };
 
+    /// <summary>
+    /// Runs <paramref name="configure"/> on the flyout's <see cref="global::Avalonia.Controls.Flyout"/> after every mount and
+    /// update (#225): Avalonia's members the record hasn't, such as the offsets and <c>OverlayDismissEventPassThrough</c>.
+    /// </summary>
+    public static FlyoutElement Set(this FlyoutElement el, Action<global::Avalonia.Controls.Flyout> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>
+    /// Runs <paramref name="configure"/> on the menu flyout's <see cref="global::Avalonia.Controls.MenuFlyout"/> after every
+    /// mount and update (#225): Avalonia's members the record hasn't, such as <c>Placement</c>.
+    /// </summary>
+    public static MenuFlyoutElement Set(this MenuFlyoutElement el, Action<global::Avalonia.Controls.MenuFlyout> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>
+    /// Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Primitives.Popup"/> after every mount
+    /// and update (#225): Avalonia's members the record hasn't, such as <c>Placement</c> and <c>PlacementTarget</c>.
+    /// </summary>
+    public static PopupElement Set(this PopupElement el, Action<global::Avalonia.Controls.Primitives.Popup> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
     /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.TreeView"/> after every mount and update.</summary>
     public static TreeViewElement Set(this TreeViewElement el, Action<global::Avalonia.Controls.TreeView> configure) =>
         el with { Setters = [.. el.Setters, configure] };
@@ -156,6 +201,14 @@ public static partial class ElementExtensions
 
     /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Shapes.Ellipse"/> after every mount and update.</summary>
     public static EllipseElement Set(this EllipseElement el, Action<global::Avalonia.Controls.Shapes.Ellipse> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Shapes.Line"/> after every mount and update.</summary>
+    public static LineElement Set(this LineElement el, Action<global::Avalonia.Controls.Shapes.Line> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Shapes.Path"/> after every mount and update.</summary>
+    public static PathElement Set(this PathElement el, Action<global::Avalonia.Controls.Shapes.Path> configure) =>
         el with { Setters = [.. el.Setters, configure] };
 
     /// <summary>

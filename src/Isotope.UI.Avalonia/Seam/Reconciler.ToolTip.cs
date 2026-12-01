@@ -25,12 +25,12 @@ public sealed partial class Reconciler
     internal static Control? OwnedToolTipOf(UIElement control) => control.GetValue(OwnedToolTipProperty);
 
     /// <summary>
-    /// The next control up from <paramref name="child"/> on a dirty path: the owner of an element tooltip, or the
-    /// placeholder of a dialog's body (#144), else the logical parent.
+    /// The next control up from <paramref name="child"/> on a dirty path: the owner of an element tooltip, the
+    /// placeholder of a dialog's body (#144), or the control of a flyout's content (#225), else the logical parent.
     /// </summary>
     private static Control? DirtyPathParent(UIElement child, out bool viaSideOwner)
     {
-        if ((child.GetValue(ToolTipOwnerProperty) ?? child.GetValue(DialogOwnerProperty)) is { } owner)
+        if ((child.GetValue(ToolTipOwnerProperty) ?? child.GetValue(DialogOwnerProperty) ?? child.GetValue(FlyoutContentOwnerProperty)) is { } owner)
         {
             viaSideOwner = true;
             return owner;

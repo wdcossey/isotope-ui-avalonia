@@ -84,8 +84,9 @@ public static class TypedElementRef
 /// button, or move focus to a field that failed validation.
 /// </summary>
 /// <remarks>
-/// <para>Avalonia has a <c>FocusManager</c> of its own, in <c>Avalonia.Input</c>: a file that imports both namespaces names
-/// this one <c>Isotope.UI.Input.FocusManager</c>, or aliases it.</para>
+/// <para>Two other namespaces have a <c>FocusManager</c>: <c>Isotope.UI.Hooks</c> (the field order <c>UseFocus</c> returns,
+/// as Reactor has both) and Avalonia's <c>Avalonia.Input</c>. A file that imports one of them as well names this one
+/// <c>Isotope.UI.Input.FocusManager</c>, or aliases it: <c>using FocusManager = Isotope.UI.Input.FocusManager;</c>.</para>
 /// WinUI's <c>FocusState</c> is Avalonia's <see cref="NavigationMethod"/>: <c>Programmatic</c> is
 /// <see cref="NavigationMethod.Unspecified"/> (the default), <c>Keyboard</c> is <see cref="NavigationMethod.Tab"/> (which
 /// shows the focus rectangle) and <c>Pointer</c> is <see cref="NavigationMethod.Pointer"/>.

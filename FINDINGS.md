@@ -145,6 +145,96 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Focus hooks (issue #230, 2026-12-01)
+
+- **What:** upstream's `UseFocus` and `UseFocusTrap` vendored as tier 2 (rules `use-focus-*`, `focus-trap-*`).
+  `UseFocus()` returns upstream's `FocusManager` (`Isotope.UI.Hooks`): fields registered by name with
+  `.Focus(fm, name, autoFocus)` on a `TextBox` or `NumericUpDown`; `FocusField`, `FocusFirst`, `FocusNext` (submits
+  from the last field), `FocusPrevious`; `autoFocus` focuses once the field is in the window (Avalonia's `Loaded`).
+  `UseFocusTrap(isActive)` with `.FocusTrap(handle)` refuses a move out of the container on Avalonia's bubbling
+  `LosingFocus` (`FocusChangingEventArgs.TryCancel`); `TopLevel` stands in for `XamlRoot`, `IsEffectivelyVisible` for
+  `Visibility`, `GetVisualParent` for `VisualTreeHelper`.
+- **Differs from upstream:** Tab cycles inside an active trap, as upstream's docs say; upstream's handler only refuses
+  the move out, so its focus stops at the edge. The container's `KeyboardNavigation.TabNavigation` is `Cycle` while a
+  trap holds it, counted per handle and removed on release (`Seam/FocusTrapTabCycle.cs`). As upstream's, the trap
+  doesn't move the focus in, restore it or handle Escape, and refuses moves into overlay popups (documented).
+- **Source break, kept (the developer, 2026-12-01):** `Isotope.UI.Hooks.FocusManager` beside
+  `Isotope.UI.Input.FocusManager`, as Reactor has both. A file importing both namespaces aliases the one it names.
+- **Tests:** library 1,919 → 1,952 on each framework (19 `FocusHookTests`, upstream's 12 `UseFocusTests` vendored,
+  the one reading `ValidationContext` dropped, 2 guide examples); upstream engine tests 634 → 646; 20 deliberate
+  breaks each turned a new test red; two tests no break could turn red were removed (Avalonia itself takes the focus
+  off an unmounted or hidden container).
+- **Samples baseline** (CI's samples job): ISOMIG013 142 → 136 (`UseFocus` and `UseFocusTrap` no longer reported),
+  all diagnostics 912 → 906, compile errors after the fixes 2,599 → 2,597.
+
+## StandardCommand (issue #193, 2026-12-01)
+
+- **What:** upstream's `StandardCommand.cs` vendored as tier 2 (rules `standard-command-*`), its 32 presets with
+  upstream's labels and docs: WinUI's keys become Avalonia's; Ctrl becomes the platform's command modifier from
+  Avalonia's `PlatformHotkeyConfiguration` (Ctrl on Windows and Linux, Cmd on macOS; read on the UI thread only, else
+  Cmd on macOS and Ctrl elsewhere); Redo is Shift+Cmd+Z where the modifier is Cmd; each symbol icon becomes its Segoe
+  Fluent Icons glyph (`FontIconData`, a Windows font, as Isotope's other WinUI symbols).
+- **Found:** like every Isotope shortcut (an Avalonia hot key, run before the focused control's KeyDown), a preset
+  takes Copy, Paste, Undo, Select all and Delete from a focused text box (headless probe); WinUI lets the text box go
+  first. #254, in the alpha milestone; the guide says to use `with { Accelerator = null }` until then.
+- **Tests:** library 1,898 → 1,919 on each framework (21 new); 6 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #226): ISOMIG018 170 → 152 (StandardCommand no longer reported), all
+  diagnostics 930 → 912, compile errors after the fixes 2,617 → 2,599.
+
+## Drop-down and split buttons (issue #226, 2026-12-01)
+
+- **What:** `DropDownButton(content, flyout)`, `SplitButton(content, onClick, flyout)` / `SplitButton(command, flyout)`
+  and `ToggleSplitButton(content, isChecked, onIsCheckedChanged, flyout)` on Avalonia's controls. `OnClick` is
+  Avalonia's `Click`, raised by the primary part only; `SplitButton.Command` is mapped as `Button.Command` (the whole
+  button, arrow too, is disabled while it can't run, as Avalonia's is); `ToggleSplitButton.IsChecked` is controlled
+  (`Optional<bool>`), echo-suppressed, as `ToggleSwitch`'s.
+- **The drop-down** is a menu for now (`MenuItems(...)`: an Avalonia `MenuFlyout` in the button's `Flyout`, updated in
+  place; it never replaces an open flyout and goes back when the slot is emptied). Any flyout (`ContentFlyout`, #225)
+  is #256.
+- **Found:** Avalonia's `HotKeyManager` runs an `ICommandSource`'s command directly, not its click, so a command's
+  shortcut doesn't toggle a toggle button (#255).
+- **Tests:** library 1,871 → 1,898 on each framework (27 new); 27 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #227): ISOMIG012 52 → 45, ISOMIG007 20 → 21 (the drop-down's
+  `Flyout` is a menu, a shape change), all diagnostics 936 → 930, files that build after the fixes 134 → 137, compile
+  errors 2,623 → 2,617.
+
+## Panels and shapes (issue #227, 2026-12-01)
+
+- **What:** `Canvas(...)` with `.Canvas(left, top)` (and Reactor's anchored forms, `.CenterAt(x, y)`), `UniformGrid(...)`
+  on Avalonia's control, `RelativePanel(...)` with `.RelativePanel(name, rightOf:, …)`, `Line` (Avalonia's
+  `StartPoint`/`EndPoint`; Reactor's positional `Line(x1, y1, x2, y2)` kept) and `Path2D` (Avalonia's `Path`, with
+  `Data` or path markup parsed by `PathGeometry.Parse` when it changes).
+- **`Path2D` keeps Reactor's name:** a `Path` factory makes `Path.Combine(...)` fail with CS0119 in every file that
+  imports the factories, since implicit usings import `System.IO` (10 of the repo's 138 such files use `Path.`).
+- **RelativePanel:** Avalonia's attached properties take the sibling control, not a name, so names are resolved among
+  the panel's children after every reconcile; a cycle throws, as WinUI's does. A fill rule is drawn through a copy of a
+  `Data` geometry (Avalonia's `PathGeometry.FillRule` doesn't redraw), never written onto the caller's. Avalonia's path
+  parser rejects NaN, Infinity and 1e400 (measured headless). Reactor's `WrapGrid` is reported as WinUI-only (use
+  WrapPanel); `InterspersedGrid` says how to build its Grid.
+- **Tests:** library 1,846 → 1,871 on each framework (25 new); 24 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #225): files that build after the fixes 131 → 134, compile errors
+  2,640 → 2,623, all diagnostics 955 → 936 (ISOMIG012 64 → 52, ISOMIG013 152 → 142; ISOMIG011 117 → 120, WrapGrid now
+  reported as WinUI-only).
+
+## Flyouts and popups (issue #225, 2026-12-01)
+
+- **What:** `Flyout(target, content)` and `MenuFlyout(target, items...)` wrap their target as `CommandBarFlyout` does:
+  on an Avalonia `Button` (`SplitButton` too) the flyout is the button's own `Flyout`, so a click opens it; on anything
+  else it is `FlyoutBase.AttachedFlyout`, which only `IsOpen` opens. `IsOpen` is one-shot, as upstream's (opens on
+  mount and on a false→true edge; `false` doesn't close). `ContentFlyout(content, placement)` is an Avalonia `Flyout` for
+  a slot: `.ContextFlyout(...)` now takes it, `MenuItems(...)` or any element (`ElementModifiers.ContextFlyout` became
+  `Element?`). `Popup(child, isOpen, onClosed)` mounts Avalonia's `Popup` in the tree, at its own place (WinUI's),
+  moved by `.Offset(h, v)`.
+- **Content:** a flyout's content is a subtree owned beside its control (as an element tooltip's), mounted with the
+  flyout (also while closed, as upstream's) and reconciled in place on every update, so it follows state while open.
+  `OnOpened`/`OnClosed` are posted (WinUI raises them synchronously) and not raised once the element is unmounted.
+- **Unlike upstream:** Avalonia's `ToggleButton`, `RepeatButton` and `HyperlinkButton` are `Button`s, so a click opens
+  their flyout; Popup's `IsOpen` is written only when it changes (Isotope's controlled-value rule), so a dismissed
+  popup doesn't reopen on a render while the state stays true.
+- **Tests:** library 1,809 → 1,846 on each framework (37 new); 22 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #195): ISOMIG012 73 → 64, all diagnostics 964 → 955, files that build
+  after the fixes 129 → 131, compile errors 2,649 → 2,640.
+
 ## TextBox selection (issue #195, 2026-12-01)
 
 - **What:** `TextBoxElement.SelectionStart` and `SelectionEnd` (`int?`, Avalonia's names; Reactor's `SelectionLength`
@@ -749,6 +839,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `FocusAsync` completes synchronously, as Avalonia focuses synchronously.
 - **Name clash:** `Isotope.UI.Input.FocusManager` and `Avalonia.Input.FocusManager` give CS0104 in a file that imports
   both namespaces, migrated code that imported `Microsoft.UI.Xaml.Input` included. Kept as Reactor's name; documented.
+  Since #230, `Isotope.UI.Hooks.FocusManager` (`UseFocus`) is a third, as in Reactor: the sample app, the guide's
+  examples and `ElementRefTests.cs` alias the one they name.
 - **Not added:** the untyped `UseElementRef()` the issue lists, which upstream doesn't have; `UseElementRef<Control>()`
   covers it.
 - **Also:** `Reconciler.CallSiteChangedOnSkip` compares with `!=` instead of the boxing `!Equals` (#156), with no

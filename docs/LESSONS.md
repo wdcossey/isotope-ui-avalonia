@@ -326,7 +326,8 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   (2026-11-29)
 - **`pgrep -f` matches the shell that runs it.** A `while pgrep -f "dotnet test"; do sleep; done` guard waited forever:
   its own command line holds the pattern. Use `pgrep -x` on a process name, or a bracket (`"[d]otnet test"`).
-  (2026-11-29)
+  (2026-11-29) Four agents' loops waited forever this way on 2026-12-01; the agent brief now says to let the harness
+  notify the end of a background job instead.
 - **Avalonia runs a control's and its ancestors' `KeyBindings` before raising `KeyDown`.** Marking a key handled in a
   `KeyDown` handler can't stop a window's shortcuts: a modal overlay has to shadow them with bindings of its own (#144).
   (2026-11-30)
@@ -380,6 +381,21 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   the text's end is clamped and comes back when the text grows, so the order of writes changes which value an echo check
   records, not what the box holds. And it clears its selection on lost focus (`ClearSelectionOnLostFocus`), unlike
   WinUI (#195, 2026-12-01).
+
+- **A test that renders an identical element twice proves nothing about the second render:** the reconciler skips it
+  (`ShallowEquals`, `ModifiersEqual`). Make each render differ (a counter in a text), and prove the test fails with the
+  behaviour broken (#225, 2026-12-01).
+
+- **A record's static field that reads an Avalonia property runs that control's static constructor** when the first
+  record is made, which may be off the UI thread (`OffThreadElementTests` fails): keep such arrays in a nested static
+  class that only the reconcile reads (#227, 2026-12-01).
+
+- **Avalonia hides an open flyout when a button's `Flyout` changes:** a slot written on every update closes another
+  writer's open flyout, so write it only when it changes (#226, 2026-12-01).
+
+- **A private-use glyph can be written out as an invisible character:** a file-writing step may turn a `\uE710`
+  escape into the literal character, which reads as nothing in source and docs. After writing glyphs, check with
+  `grep -P '[\x{E000}-\x{F8FF}]'` and put the escapes back (#193, 2026-12-01).
 
 ## Working with the developer
 

@@ -4,6 +4,8 @@ using Isotope.UI.Core;
 using Isotope.UI.Hooks;
 using Isotope.UI.Input;
 using static Isotope.UI.Factories;
+// Isotope.UI.Hooks has a FocusManager too (UseFocus's, as upstream's): this file's is the element refs' one.
+using FocusManager = Isotope.UI.Input.FocusManager;
 
 namespace Isotope.UI.Avalonia.Tests;
 
