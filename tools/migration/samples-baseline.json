@@ -9,21 +9,22 @@
     "filesBuildBefore": 51,
     "filesBuildAfter": 124,
     "errorsBefore": 13699,
-    "errorsAfter": 2733,
+    "errorsAfter": 2732,
     "brokenByMigration": 0,
     "brokenFiles": [],
     "formatFailures": 0,
-    "migrationLeftTotal": 873,
+    "migrationLeftTotal": 1049,
     "migrationLeft": {
       "ISOMIG002": 197,
       "ISOMIG005": 116,
       "ISOMIG007": 19,
-      "ISOMIG010": 60,
+      "ISOMIG010": 77,
       "ISOMIG011": 117,
       "ISOMIG012": 73,
-      "ISOMIG013": 240,
+      "ISOMIG013": 235,
       "ISOMIG015": 13,
-      "ISOMIG016": 38
+      "ISOMIG016": 38,
+      "ISOMIG018": 164
     }
   }
 }
