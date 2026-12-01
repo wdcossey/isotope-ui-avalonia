@@ -50,7 +50,7 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `ToggleButton(content, isChecked, onIsCheckedChanged)`, `ThreeStateToggleButton(content, isChecked, onIsCheckedChanged)`, `ToggleButton(command, isChecked)` | `ToggleButtonElement` | `ToggleButton` |
 | `RepeatButton(content, onClick)`, `RepeatButton(command)` | `RepeatButtonElement` | `RepeatButton` |
 | `HyperlinkButton(content, navigateUri, onClick)`, `HyperlinkButton(command)` | `HyperlinkButtonElement` | `HyperlinkButton` |
-| `DropDownButton(content, flyout)` | `DropDownButtonElement` | `DropDownButton` (`flyout` is a menu, `MenuItems(...)`; see drop-down and split buttons below) |
+| `DropDownButton(content, flyout)` | `DropDownButtonElement` | `DropDownButton` (`flyout` is `MenuItems(...)`, `ContentFlyout(...)` or any element; see drop-down and split buttons below) |
 | `SplitButton(content, onClick, flyout)`, `SplitButton(command, flyout)` | `SplitButtonElement` | `SplitButton` |
 | `ToggleSplitButton(content, isChecked, onIsCheckedChanged, flyout)`, `ToggleSplitButton(command, isChecked, flyout)` | `ToggleSplitButtonElement` | `ToggleSplitButton` |
 | `TextBox(text, onTextChanged, placeholderText)` | `TextBoxElement` | `TextBox` |
@@ -81,7 +81,7 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `CommandBar(primaryCommands, secondaryCommands)` | `CommandBarElement` | `CommandBar` (items: `CommandBarButton(label, onClick, icon)` or `CommandBarButton(command)`, `CommandBarToggleButton`, `CommandBarSeparator()`; see command bars below) |
 | `ContentDialog(title, content, primaryButtonText)` | `ContentDialogElement` | none: Isotope's own dialog, drawn inside the window over the page (see dialogs below) |
 | `Flyout(target, content)`, `MenuFlyout(target, items...)` | `FlyoutElement`, `MenuFlyoutElement` | `Flyout`, `MenuFlyout` on the target's control (a button's `Flyout`, else its attached flyout; see flyouts below) |
-| `ContentFlyout(content, placement)` | `ContentFlyoutElement` | `Flyout`, for `.ContextFlyout(...)` (see flyouts below) |
+| `ContentFlyout(content, placement)` | `ContentFlyoutElement` | `Flyout`, for `.ContextFlyout(...)` and a drop-down or split button's `flyout` (see flyouts below) |
 | `Popup(child, isOpen, onClosed)` | `PopupElement` | `Popup` (see popups below) |
 | `Separator()` | `SeparatorElement` | `Separator` (Avalonia-only, so Avalonia's name) |
 | `Grid(columnDefinitions, rowDefinitions, ...)` | `GridElement` | `Grid` (tracks are `GridSize.Auto`, `GridSize.Star(weight)`, `GridSize.Px(size)`) |
@@ -751,13 +751,17 @@ public static Element EditButton(Action<string> edit) =>
 > flyout's own `PrimaryCommands` reaches them through the bar. Reactor's `FlyoutPlacementMode.Auto` is no placement
 > (null).
 
-Three buttons open a menu. `DropDownButton(content, flyout)` opens it when clicked. `SplitButton(content, onClick,
-flyout)` has two parts: a click on the primary part calls `onClick` (Avalonia's `Click`), and its arrow opens the menu.
+Three buttons open a flyout. `DropDownButton(content, flyout)` opens it when clicked. `SplitButton(content, onClick,
+flyout)` has two parts: a click on the primary part calls `onClick` (Avalonia's `Click`), and its arrow opens the flyout.
 `ToggleSplitButton(content, isChecked, onIsCheckedChanged, flyout)` is a split button whose primary part stays pressed:
 its `isChecked` is controlled, as a `ToggleSwitch`'s is (what the user toggles reaches the callback, and what the state
-writes doesn't come back through it), and left out, the control owns it. The menu is `MenuItems(...)`, as a context
-menu's, an Avalonia `MenuFlyout` in the button's `Flyout`, made once and updated in place, so an open menu follows the
-state and an item calls the current render's callback; `MenuItems(placement, ...)` sets where it opens. A split button
+writes doesn't come back through it), and left out, the control owns it. The flyout is any flyout element, as a context
+flyout's: a menu, `MenuItems(...)` (an Avalonia `MenuFlyout`), or a flyout of elements, `ContentFlyout(...)` (an
+Avalonia `Flyout`; any other element is a flyout's content too). It is the button's `Flyout`, made once and updated in
+place, so an open flyout follows the state and an item calls the current render's callback; `MenuItems(placement, ...)`
+and `ContentFlyout(content, placement)` set where it opens. A flyout that `.Set(...)` or a `Flyout(...)` or
+`CommandBarFlyout(...)` around the button puts there wins; the button's own is back as soon as the `Flyout` is emptied
+(when that wrapper goes, say), and a setter's flyout stays until then. A split button
 takes a command too, `SplitButton(command, flyout)` or `.Command(command)`: the primary part runs it (a toggle split
 button runs it on each toggle), the whole button, its arrow too, is disabled while it can't run, as Avalonia's is, and the
 button's own callback, when set, wins.
@@ -778,8 +782,22 @@ public static Element MailToolbar(RenderContext ctx, Action<string> run)
 }
 ```
 
+A flyout of elements is reconciled in place too, so a choice made in it shows while it is open:
+
+<!-- snippet: split-button-content-flyout -->
+```csharp
+public static Element ZoomButton(RenderContext ctx, Action<int> zoom)
+{
+    var (percent, setPercent) = ctx.UseState(100);
+    return SplitButton($"Zoom {percent}%", () => zoom(percent), ContentFlyout(
+        VStack(
+            Slider(percent, 25, 400, v => setPercent((int)v)),
+            Button("Actual size", () => setPercent(100)).IsEnabled(percent != 100))));
+}
+```
+
 > **Coming from Reactor?** The three keep their names, and `Label` and `ContentElement` are one `Content`, as on the other
-> buttons. The drop-down is a menu, `MenuItems(...)`, for now: a `ContentFlyout(...)` of elements isn't taken yet (#256).
+> buttons. `Flyout` takes the same elements as Reactor's.
 
 A flyout pops content up from a target: `Flyout(target, content)` is an Avalonia `Flyout`, and
 `MenuFlyout(target, items...)` an Avalonia `MenuFlyout` of menu items (the same `MenuItem(...)`, `ToggleMenuItem`,
@@ -819,7 +837,8 @@ public static Element SortButton(Action<string> sort) =>
 
 `ContentFlyout(content, placement)` describes a flyout of elements without a target, for a flyout slot:
 `.ContextFlyout(ContentFlyout(...))` opens it on a right-click or the menu key, as `.ContextFlyout(MenuItems(...))` opens
-a menu (any other element there is a flyout's content too, as in Reactor). A control can have both a flyout and a context flyout, and each is taken off, with its content unmounted, when
+a menu (any other element there is a flyout's content too, as in Reactor), and a drop-down or split button's `flyout`
+takes it (see drop-down and split buttons above). A control can have both a flyout and a context flyout, and each is taken off, with its content unmounted, when
 its element goes or the control is unmounted:
 
 <!-- snippet: content-flyout -->
