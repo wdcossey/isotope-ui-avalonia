@@ -11,15 +11,21 @@ using Isotope.UI.Diagnostics;
 
 namespace Isotope.UI.Devtools;
 
-/// <summary>The text a control shows, as the tree reports it and <c>[name='…']</c> and <c>waitFor</c> match it.</summary>
+/// <summary>
+/// The text a control shows, as the tree reports it and <c>[name='…']</c> and <c>waitFor</c> match it. A headered control
+/// (<see cref="MenuItem"/>, <see cref="TabItem"/>, <see cref="Expander"/>, <see cref="TreeViewItem"/>…) shows its header when
+/// that is a string, as a button shows its content, so the item has the text rather than only the presenter inside it (#175).
+/// </summary>
 internal static class NodeText
 {
     public static string? Of(Visual visual) => visual switch
     {
         TextBlock t => t.Text ?? t.Inlines?.Text,
         TextBox t => t.Text,
-        HeaderedItemsControl h => h.Header as string,
         HeaderedContentControl h => h.Header as string ?? h.Content as string,
+        HeaderedItemsControl h => h.Header as string,
+        // MenuItem's base, which isn't a HeaderedItemsControl (Avalonia's IHeadered, which both implement, is internal).
+        HeaderedSelectingItemsControl h => h.Header as string,
         ContentControl c => c.Content as string,
         ContentPresenter p => p.Content as string,
         _ => null,
