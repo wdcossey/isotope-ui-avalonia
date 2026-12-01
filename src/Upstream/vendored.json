@@ -1644,7 +1644,7 @@
         "focus-trap-tab-cycle-off",
         "namespace-isotope"
       ],
-      "sha256": "2289c2aaea3ecd975cabedf02d358e05b3d41c9597c17dfc461c3bd758d0a7a5"
+      "sha256": "070c90931300c2ca1a0fcc890a5cdf6c8fc26606d1d17208281a2a93d1684898"
     },
     {
       "path": "src/Reactor/Hooks/UseInfiniteResource.cs",

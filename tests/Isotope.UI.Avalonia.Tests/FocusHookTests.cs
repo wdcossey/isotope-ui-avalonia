@@ -57,7 +57,7 @@ public sealed class FocusHookTests : IDisposable
     // ── UseFocus ────────────────────────────────────────────────────────
 
     // Three text boxes registered in order a, b, c; the manager is captured for the test to drive.
-    private (TestHost Host, Window Window, FocusManager Fields) ShowForm(string? autoFocus = null, bool showB = true)
+    private (TestHost Host, Window Window, FocusManager Fields) ShowForm(string? autoFocus = null)
     {
         FocusManager? fields = null;
         var (host, window) = Show(() => Component(ctx =>
@@ -66,7 +66,7 @@ public sealed class FocusHookTests : IDisposable
             return VStack(
                 Button("before"),
                 TextBox("", placeholderText: "a").Focus(fields, "a", autoFocus: autoFocus == "a"),
-                showB ? TextBox("", placeholderText: "b").Focus(fields, "b", autoFocus: autoFocus == "b") : TextBlock("no b"),
+                TextBox("", placeholderText: "b").Focus(fields, "b", autoFocus: autoFocus == "b"),
                 TextBox("", placeholderText: "c").Focus(fields, "c", autoFocus: autoFocus == "c"));
         }));
         return (host, window, fields!);
@@ -329,14 +329,69 @@ public sealed class FocusHookTests : IDisposable
         setActive(true);
         Assert.True(trap.IsActive);
         Assert.Equal(KeyboardNavigationMode.Cycle, KeyboardNavigation.GetTabNavigation(panel));
+        // One the app sets while the trap holds the container takes effect when it lets go.
+        KeyboardNavigation.SetTabNavigation(panel, KeyboardNavigationMode.Continue);
+        Assert.Equal(KeyboardNavigationMode.Cycle, KeyboardNavigation.GetTabNavigation(panel));
         setActive(false);
 
-        Assert.Equal(KeyboardNavigationMode.Contained, KeyboardNavigation.GetTabNavigation(panel));
-        KeyboardNavigation.SetTabNavigation(panel, KeyboardNavigationMode.Continue);
+        Assert.Equal(KeyboardNavigationMode.Continue, KeyboardNavigation.GetTabNavigation(panel));
         Labelled(host, "in 3").Focus();
         Tab(window);
         Assert.Same(Labelled(host, "out 2"), Focused(window));
         Assert.True(Labelled(host, "out 1").Focus());
+    }
+
+    [AvaloniaFact]
+    public void An_inactive_trap_that_moves_to_another_container_leaves_the_active_ones_alone()
+    {
+        // The inactive handle detaches from the shared container when its .FocusTrap mounts elsewhere: that mustn't end the
+        // active trap's Tab cycling there.
+        Action<bool>? setMoved = null;
+        var (host, window) = Show(() => Component(ctx =>
+        {
+            var (moved, set) = ctx.UseState(false);
+            setMoved = set;
+            var active = ctx.UseFocusTrap(true);
+            var idle = ctx.UseFocusTrap(false);
+            var shared = VStack(Button("in 1"), Button("in 2")).FocusTrap(active);
+            return VStack(
+                moved ? shared : shared.FocusTrap(idle),
+                moved ? VStack(Button("elsewhere")).FocusTrap(idle) : TextBlock("not yet"));
+        }));
+        var panel = TrapPanel(host);
+
+        setMoved!(true);
+        host.Flush();
+
+        Assert.Same(panel, TrapPanel(host));
+        Assert.Equal(KeyboardNavigationMode.Cycle, KeyboardNavigation.GetTabNavigation(panel));
+        Labelled(host, "in 2").Focus();
+        Tab(window);
+        Assert.Same(Labelled(host, "in 1"), Focused(window));
+    }
+
+    [AvaloniaFact]
+    public void A_trap_whose_container_is_hidden_with_an_ancestor_holds_nothing()
+    {
+        // Upstream's gate against a hidden container wedging the keyboard, for a container hidden by an ancestor.
+        Action<bool>? setShown = null;
+        var (host, window) = Show(() => Component(ctx =>
+        {
+            var trap = ctx.UseFocusTrap(true);
+            var (shown, set) = ctx.UseState(true);
+            setShown = set;
+            return VStack(
+                Button("out 1"),
+                Border(VStack(Button("in 1"), Button("in 2")).FocusTrap(trap)).IsVisible(shown));
+        }));
+        Labelled(host, "in 2").Focus();
+
+        setShown!(false);
+        host.Flush();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(Labelled(host, "out 1").Focus());
+        Assert.Same(Labelled(host, "out 1"), Focused(window));
     }
 
     [AvaloniaFact]

@@ -47,13 +47,13 @@ public sealed class FocusTrapHandle
     private void Attach()
     {
         if (_container is null) return;
-        _container.LosingFocus += OnLosingFocus; FocusTrapTabCycle.Begin(_container);
+        _container.LosingFocus += OnLosingFocus; FocusTrapTabCycle.Begin(_container, this);
     }
 
     private void Detach()
     {
         if (_container is null) return;
-        _container.LosingFocus -= OnLosingFocus; FocusTrapTabCycle.End(_container);
+        _container.LosingFocus -= OnLosingFocus; FocusTrapTabCycle.End(_container, this);
     }
 
     // <snippet:focus-trap>
@@ -69,7 +69,7 @@ public sealed class FocusTrapHandle
         if (_container is FrameworkElement fe)
         {
             if (!fe.IsLoaded) return;
-            if (!fe.IsVisible) return;
+            if (!fe.IsEffectivelyVisible) return;
         }
         if (!_container.IsHitTestVisible) return;
         // </snippet:focus-trap>

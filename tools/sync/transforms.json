@@ -686,8 +686,8 @@
     {
       "id": "focus-trap-visibility",
       "find": "\\b(\\w+)\\.Visibility != Visibility\\.Visible\\b",
-      "replace": "!$1.IsVisible",
-      "why": "WinUI's Visibility is Avalonia's IsVisible (#230).",
+      "replace": "!$1.IsEffectivelyVisible",
+      "why": "WinUI's Visibility is Avalonia's IsVisible (#230); the trap asks IsEffectivelyVisible, so a container hidden with an ancestor doesn't hold the focus either (upstream's gate is against a hidden container wedging the keyboard).",
       "files": [
         "src/Reactor/Hooks/UseFocusTrap.cs"
       ]
@@ -713,7 +713,7 @@
     {
       "id": "focus-trap-tab-cycle-on",
       "find": "(_container\\.LosingFocus \\+= OnLosingFocus;)",
-      "replace": "$1 FocusTrapTabCycle.Begin(_container);",
+      "replace": "$1 FocusTrapTabCycle.Begin(_container, this);",
       "why": "Upstream's docs say Tab and Shift+Tab cycle inside an active trap, but its handler only cancels the move out, so the focus stops at the first or last control. Ours cycles (#230): while the trap is attached, its container's KeyboardNavigation.TabNavigation is Cycle (Seam/FocusTrapTabCycle.cs), as Isotope's ContentDialog keeps Tab in its card.",
       "files": [
         "src/Reactor/Hooks/UseFocusTrap.cs"
@@ -722,8 +722,8 @@
     {
       "id": "focus-trap-tab-cycle-off",
       "find": "(_container\\.LosingFocus -= OnLosingFocus;)",
-      "replace": "$1 FocusTrapTabCycle.End(_container);",
-      "why": "The other half of focus-trap-tab-cycle-on (#230): when the trap detaches, its container's TabNavigation is put back as it was.",
+      "replace": "$1 FocusTrapTabCycle.End(_container, this);",
+      "why": "The other half of focus-trap-tab-cycle-on (#230): when the trap detaches, its container's TabNavigation is put back as it was. Each handle ends only its own Begin: SetContainer detaches an inactive handle too.",
       "files": [
         "src/Reactor/Hooks/UseFocusTrap.cs"
       ]
