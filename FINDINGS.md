@@ -323,6 +323,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Mouse hold:** Avalonia reads `IsHoldWithMouseEnabled` on the pressed control only (it isn't inherited), so the
   element sets it on the pressed control for that press and gives it back after.
 - **Not here:** drag and drop (#188).
+- **Choices confirmed by the developer (2026-12-01), all as built:** `OnPinch` keeps Reactor's shape (noted in
+  CLAUDE.md as the naming rule's exception); `withInertia` and a pinch's or rotation's `onCancelled` are accepted and
+  ignored, not reported; a pan never begins before Avalonia's tap distance, even with `minimumDistance: 0`; pans work
+  with the mouse as well as touch and pen; the mouse hold sets Avalonia's property on the pressed control for one
+  press and gives it back.
 - **Samples baseline** (`measure-samples.mjs --jobs 2`, re-measured after #174 merged): ISOMIG013 245 → 240, all
   diagnostics 883 → 878, compile errors 2,735 → 2,739 (more WinUI-only calls show once the chains resolve, as #173
   expects); files that build unchanged (122).
