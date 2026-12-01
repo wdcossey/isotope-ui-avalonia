@@ -94,7 +94,7 @@ public class GuideExampleTests
         var rows = host.All<TextBlock>();
         Assert.Equal(["AAA 1 USD", "BBB 2 USD"], host.Texts());
 
-        quotes = [new("AAA", 1m), new("BBB", 3m)]; // equal records keep their cells
+        quotes = [new("AAA", 1m), new("BBB", 3m)]; // one quote changes: its row shows it, in the same control
         host.Render();
         Assert.Equal(["AAA 1 USD", "BBB 3 USD"], host.Texts());
         Assert.Equal(rows, host.All<TextBlock>());

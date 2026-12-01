@@ -10,8 +10,9 @@ namespace Isotope.UI.Avalonia.Tests;
 /// <summary>
 /// UseMemoCells, UseMemoCellsByKey and UseMemoCellsByIndex (#233) on Avalonia panels, headless: the hooks are upstream's,
 /// vendored (their own tests are upstream's UseMemoCellsTests); these check what reaches the controls. A reused cell keeps
-/// its control and only changed cells are built and applied; keyed cells move their controls; the changed indices
-/// UseMemoCellsByIndex is given are the ones the panel updates; a class component gets the hooks on <c>this</c>.
+/// its control and only changed cells are built; keyed cells move their controls; the cells at the changed indices
+/// UseMemoCellsByIndex is given are built and shown (which cells the panel visits is pinned by upstream's
+/// ChildReconcilerStructuralSkipTests); a class component gets the hooks on <c>this</c>.
 /// </summary>
 public class MemoCellsTests
 {
@@ -75,7 +76,7 @@ public class MemoCellsTests
     }
 
     [AvaloniaFact]
-    public void UseMemoCellsByIndex_builds_and_applies_only_the_changed_cells_and_the_others_keep_their_controls()
+    public void UseMemoCellsByIndex_builds_only_the_changed_cells_and_the_panel_shows_them()
     {
         int[] prices = [10, 20, 30, 40, 50];
         int[] changed = [];
