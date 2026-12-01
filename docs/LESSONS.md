@@ -364,6 +364,13 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   filesystem of a few GiB, the devtools build ran out of space after the library, migration and MCP suites (#199):
   clone to a disk-backed folder for a full run (2026-12-01).
 
+- **A break script never restores a folder over uncommitted work.** In #200 one restored `src/` over review fixes not
+  yet committed; they were re-applied by hand. Commit first, then break (2026-12-01).
+- **`measure-samples.mjs --out` holds every sample's build output** (gigabytes): put it on a disk-backed folder, not a
+  small in-memory temp folder (2026-12-01).
+- **Avalonia throws on a resource of the wrong type.** A control that reads a double where its theme has a `Thickness`
+  throws `InvalidCastException`, synchronously from the write to `Resources` (#200, 2026-12-01).
+
 ## Working with the developer
 
 - **Push back with evidence** before building, then follow the answer.
