@@ -314,7 +314,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `tools/migration/reactor-api.mjs`, checked against upstream by its node tests; the analyzer doesn't read them).
   Listed today, 17: 3 types (`ProgressBarElement`, `ListBoxElement`, `ScrollViewerElement`), 4 factories
   (`ProgressBar`, `ProgressIndeterminate`, `ListBox`, `ScrollViewer`), 8 modifiers (`IsVisible`, the two alignments,
-  `Header`, `HelpText`, `OnHolding`, `OnPointerCaptureLost`, `OnDoubleTapped`) and the two app bar buttons' `Icon`; so
+  `Header`, `HelpText`, `OnHolding`, `OnPointerCaptureLost`, `OnDoubleTapped`) and the two command bar buttons' `Icon`
+  (members are keyed by Isotope's record, where Reactor's records merge); so
   spike K's "14 that don't map back" undercounted, as it compared the table's entries only. Not covered: record members
   and parameters that keep Reactor's name (no table here lists Reactor's), and member entries that are all shape
   changes (a hand fix either way). Checked: a second Reactor name on a parameter, a listed name gone to one, a shape

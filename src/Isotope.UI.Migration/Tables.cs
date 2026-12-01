@@ -342,7 +342,8 @@ internal sealed class ReactorModifierTable
 
 /// <summary>
 /// Reactor's hooks and public types (<c>Tables/reactor-api.json</c>, #191, #194), from upstream's source, with a note for
-/// some of those Isotope lacks. The analyzer reports an unbound call of one of these hooks (ISOMIG013) and an unbound name of
+/// some of those Isotope lacks. The file also lists Reactor's factories, which only the library's RenameTableTests reads
+/// (#215), so they aren't parsed here. The analyzer reports an unbound call of one of these hooks (ISOMIG013) and an unbound name of
 /// one of these types that Isotope has no type of (ISOMIG018); the MCP's lookup answers them.
 /// </summary>
 internal sealed class ReactorApiTable

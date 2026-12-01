@@ -88,9 +88,12 @@ test("the factories are the public static methods of a top-level class named Fac
         public static class Nested { public static Element NestedFactory() => default!; }
         public static Element Twice(int a) => default!;
         public static Element Twice(string b) => default!;
+        #region More
+        static public Element AfterRegion() => default!;
+        #endregion
     }
     public static class Other { public static Element NotFactories() => default!; }`;
-  assert.deepEqual(parseFactories(source).sort(), ['Generic', 'ItemsRepeater', 'TextBlock', 'Twice']);
+  assert.deepEqual(parseFactories(source).sort(), ['AfterRegion', 'Generic', 'ItemsRepeater', 'TextBlock', 'Twice']);
 });
 
 test('a partial type is public when one of its parts is', () => {

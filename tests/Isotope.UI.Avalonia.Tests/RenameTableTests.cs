@@ -189,7 +189,8 @@ public class RenameTableTests
     /// <summary>
     /// The Isotope names that more than one Reactor name maps to, each with why: a reverse migration (Isotope to Reactor;
     /// spike K, #163) can't rename these back by name alone, and has to report them or tell the cases apart. Keyed
-    /// "section: name" (a member as "members: Record.Member", by Reactor's record name).
+    /// "section: name" (a member as "members: Record.Member", by Isotope's record name: Reactor's records that became one
+    /// share their members' names).
     /// </summary>
     private static readonly Dictionary<string, string> KnownManyToOne = new()
     {
@@ -208,8 +209,8 @@ public class RenameTableTests
         ["modifiers: OnHolding"] = "Reactor's OnHolding (WinUI's event) and OnLongPress (a gesture, a hand fix; #172)",
         ["modifiers: OnPointerCaptureLost"] = "Reactor's OnPointerCaptureLost and OnPointerCanceled (Avalonia has no cancel; #172)",
         ["modifiers: OnDoubleTapped"] = "Reactor's OnDoubleTapped and OnDoubleTap, its no-argument shorthand (#172)",
-        ["members: AppBarButtonData.Icon"] = "Reactor's IconElement (renamed), and its Icon, a symbol name retyped to IconData (#147)",
-        ["members: AppBarToggleButtonData.Icon"] = "Reactor's IconElement (renamed), and its Icon, a symbol name retyped to IconData (#147)",
+        ["members: CommandBarButtonData.Icon"] = "Reactor's IconElement (renamed), and its Icon, a symbol name retyped to IconData (#147)",
+        ["members: CommandBarToggleButtonData.Icon"] = "Reactor's IconElement (renamed), and its Icon, a symbol name retyped to IconData (#147)",
     };
 
     [Fact]
@@ -238,15 +239,17 @@ public class RenameTableTests
         var names = new List<(string Key, string Reactor, bool Shape)>();
         foreach (var (section, entries) in new[] { ("types", table.Types), ("factories", table.Factories), ("modifiers", table.Modifiers) })
         {
-            foreach (var e in entries.Where(e => e.Avalonia is not null && e.Status != "proposed"))
+            var inCode = entries.Where(e => e.Status != "proposed").ToList();
+            foreach (var e in inCode.Where(e => e.Avalonia is not null))
                 names.Add((section + ": " + e.Avalonia, e.Reactor, false));
-            var listed = entries.Select(e => e.Reactor).ToHashSet();
+            // A proposed rename's Reactor name is still in the code under its own name, so it counts as kept.
+            var listed = inCode.Select(e => e.Reactor).ToHashSet();
             foreach (var same in reactorNames[section].Where(n => !listed.Contains(n)))
                 names.Add((section + ": " + same, same, false));
         }
         foreach (var m in table.Members.Where(m => m.Reactor is not null))
             foreach (var avalonia in m.Avalonia)
-                names.Add(("members: " + m.Record + "." + avalonia, m.Reactor!, m.Kind == "shape"));
+                names.Add(("members: " + table.IsotopeName(m.Record) + "." + avalonia, m.Reactor!, m.Kind == "shape"));
         foreach (var p in table.Parameters.Where(p => p.Avalonia is not null))
             names.Add(("parameters: " + p.Factory + "." + p.Avalonia, p.Reactor, false));
 

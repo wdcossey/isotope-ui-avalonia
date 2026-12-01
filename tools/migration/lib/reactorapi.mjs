@@ -114,7 +114,9 @@ export function parseFactories(text) {
         if (depth === 0) {
           // A method declaration ends at its body or its expression body: public static <type> Name<...>(...). Its name
           // is the last word before the parameters once the type arguments are gone (ItemsRepeaterElement<T> ItemsRepeater<T>(...)).
-          const head = /^\s*(?:\[[^\]]*\]\s*)*public\s+static\s+(?!class\b|partial\b)([^(]*)\(/.exec(statement)?.[1];
+          // Preprocessor lines (#region, #if) before it aren't part of it; the modifiers come in either order.
+          const declaration = statement.replace(/^[ \t]*#.*$/gm, '');
+          const head = /^\s*(?:\[[^\]]*\]\s*)*(?:public\s+static|static\s+public)\s+(?!class\b|partial\b)([^(]*)\(/.exec(declaration)?.[1];
           let plain = head ?? '';
           for (let before = ''; before !== plain;) { before = plain; plain = plain.replace(/<[^<>]*>/g, ''); }
           const name = /\b([A-Z]\w*)\s*$/.exec(plain)?.[1];
