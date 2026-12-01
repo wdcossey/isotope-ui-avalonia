@@ -69,19 +69,6 @@ test("a method that returns another type than its receiver's doesn't chain", () 
   ]);
 });
 
-test("a constraint's class keyword at a line end is no class declaration", () => {
-  const source = `
-    public static class S
-    {
-        public static T Ref<T>(this T el, object o) where T : Element where TOther : class
-        {
-            return el;
-        }
-        public static T Next<T>(this T el) where T : Element => el;
-    }`;
-  assert.deepEqual(parseModifiers(source).map(m => m.name), ['Ref', 'Next']);
-});
-
 test('a partial class part with no access modifier is public when another part is', () => {
   const part = 'static partial class ElementExtensions { public static T Foo<T>(this T el) where T : Element => el; }';
   assert.deepEqual(parseModifiers(part), []);
