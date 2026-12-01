@@ -177,12 +177,20 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Right taps:** Avalonia 12.1.6's recognizer measures a second click inside the double-click time against the first
   press, so a fast second right-click on a control the first click replaced raises nothing (a headless test shows
   Avalonia's raw `RightTapped` once for two clicks). `OnRightTapped` recognises each right-button press and release on
-  its own, so it fires on every click, as WinUI's does. `OnTapped`/`OnDoubleTapped` keep Avalonia's behaviour (the same
-  gap for left clicks; documented).
+  its own, so it fires on every click, as WinUI's does. Since #181 (the developer's choice), `OnTapped` and
+  `OnDoubleTapped` close the same gap: each mouse click is decided against its own press. A click is a double tap when
+  the element saw the pair's first left press inside the double-click time (and then no tap); otherwise it is a tap.
+  So a double-click is a tap and a double tap, as in WinUI and Avalonia, and a fast second click on a control the first
+  click replaced is a tap on the new control's element, where Avalonia's own events raise nothing. Where Avalonia
+  raises its own event for a click, that routed event is the one handlers get, so a control inside that handles it
+  still stops the element; where it raises nothing, the click's own event goes out from the press's or release's
+  `RouteFinished`, innermost element first. Touch and pen keep Avalonia's events; a mouse hold ends in `OnHolding`.
 - **Holding:** touch and pen only by default, as WinUI's and Reactor's `OnLongPress`. Headless, a DispatcherTimer
   fires only inside `Dispatcher.UIThread.MainLoop(token)`, not `RunJobs()` (LESSONS).
-- **Event semantics are Avalonia's CLR events** (bubbling, handled events not seen): `OnTextInput` on a TextBox never
-  fires (the TextBox handles it), and `OnKeyDown` on a TextBox gets letters and Enter but not the arrows.
+- **Event semantics are Avalonia's CLR events** (bubbling, handled events not seen), except `OnTextInput`, which also
+  gets text its own control handled, itself or a text box in its template (#181): it fires on a TextBox or a numeric
+  box, as WinUI's `CharacterReceived` does, while the elements around still get only unhandled text. `OnKeyDown` on a
+  TextBox gets letters and Enter but not the arrows.
 - **Migration:** `OnLongPress`, `OnCharacterReceived`, `OnPointerCanceled` and `OnDoubleTap` are ISOMIG007 hand fixes
   (a new `shape` flag in `renames.json`: reported with a note, never renamed); key preview and access-key display are
   removed entries (ISOMIG010). The MCP's `map_reactor_name` answers them. Samples baseline (`measure-samples.mjs
@@ -190,6 +198,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   2,735 both (#173's chain undercount still hides most calls).
 - **Tests:** library 1,632 → 1,655 on each framework (13 skipped), migration 97 → 104, MCP 77 → 80; 28 deliberate
   breaks each turned their test red. Left for later: drag and drop, pan/pinch/rotate, key preview (#180).
+- **#181:** library tests 1,655 → 1,671 on each framework; 19 deliberate breaks of the final code each turned their
+  test red; samples baseline unchanged.
 
 ## A Reactor sample migrated end to end: minesweeper (issue #177, 2026-11-30)
 
