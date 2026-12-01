@@ -19,16 +19,16 @@ your Isotope packages.
 
 ## Install
 
+The tool isn't on nuget.org yet. Pack it from the repository (`node tools/packaging/pack.mjs` packs into
+`bin/packages`), then:
+
 ```sh
-dotnet tool install --global Isotope.UI.Mcp --prerelease
+dotnet tool install --global Isotope.UI.Mcp --version <version> --add-source bin/packages
 ```
 
-From a local build of the repository instead (`node tools/packaging/pack.mjs` packs into `bin/packages`):
-`dotnet tool install --global Isotope.UI.Mcp --version <version> --add-source bin/packages`.
-
 The tool needs the .NET 10 runtime or later. To keep it with a repository instead, use a local tool:
-`dotnet new tool-manifest` (once), then `dotnet tool install Isotope.UI.Mcp --prerelease`. It then runs as
-`dotnet tool run isotope-mcp`.
+`dotnet new tool-manifest` (once), then `dotnet tool install Isotope.UI.Mcp --version <version> --add-source
+<the Isotope checkout>/bin/packages`. It then runs as `dotnet tool run isotope-mcp`.
 
 ## Configure an MCP client
 
@@ -64,7 +64,8 @@ because stdout carries the protocol.
 The package is an MCP server package (package type `McpServer`, with `.mcp/server.json`), the form the
 `dotnet new mcpserver` template packs.
 
-> **Preview.** An independent project, not affiliated with or endorsed by Microsoft or the Avalonia project.
+> **Preview, not on nuget.org yet:** the alpha publishes the library, the desktop startup and the devtools. An
+> independent project, not affiliated with or endorsed by Microsoft or the Avalonia project.
 
 ## Licence
 

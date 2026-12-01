@@ -145,6 +145,20 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Release configuration for the alpha (issue #240, 2026-12-01)
+
+- **Versions:** untagged builds are `0.1.0-alpha.0.<height>` (MinVer's default pre-release identifiers, in
+  `src/Directory.Build.props`), ordered below `0.1.0-alpha.1`; after a `v0.1.0-alpha.1` tag, `0.1.0-alpha.1.<height>`.
+- **Published:** release.yml publishes the library, the desktop startup and the devtools (one list, `PUBLISHED_PACKAGES`,
+  checked against `tools/packaging/lib/checks.mjs` by `tools/packaging/test/release.test.mjs`); the migration analyzer
+  and the MCP server still build, pack and smoke-test in CI and the release run, unpublished. Triggers, permissions and
+  secrets unchanged.
+- **Notes:** `CHANGELOG.md` (Keep a Changelog, `0.1.0-alpha.1 (not released yet)`) and `docs/known-issues.md`;
+  `docs/releasing.md` gains a step to bring both up to date through a PR before the tag. Publishing stays the
+  developer's.
+- **Tests:** packaging tests 28 → 32 (each new one red under a deliberate break); the five packages pack with warnings
+  as errors. Samples unchanged (no library code).
+
 ## UseMemoCells, UseMemoCellsByKey and UseMemoCellsByIndex (issue #233, 2026-12-01)
 
 - **Result:** upstream's `Hooks/UseMemoCells.cs` compiles on Avalonia as tier 2. The "theme layer" it waited for was

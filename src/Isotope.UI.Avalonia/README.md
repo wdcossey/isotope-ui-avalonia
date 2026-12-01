@@ -3,8 +3,8 @@
 React-style function components and hooks for **Avalonia 12**, built on the engine of
 [microsoft/microsoft-ui-reactor](https://github.com/microsoft/microsoft-ui-reactor) (MIT), with an Avalonia-native API.
 
-> **Preview.** The API may still change. An independent project, not affiliated with or endorsed by Microsoft or the
-> Avalonia project.
+> **Alpha.** The API may still change; the repository's `CHANGELOG.md` and `docs/known-issues.md` say what works and
+> what doesn't. An independent project, not affiliated with or endorsed by Microsoft or the Avalonia project.
 
 **Your UI is a function of state.** No XAML, no data binding, no view models. You write C# functions that return a
 description of the UI; hooks hold the state, and Isotope keeps the controls in step.

@@ -6,7 +6,7 @@ import { deflateRawSync } from 'node:zlib';
 import { FRAMEWORKS, PACKAGES, checkPackages, embeddedPdb, findLocalPaths, parseNuspec, pdbDocuments } from '../lib/checks.mjs';
 import { readZip } from '../lib/zip.mjs';
 
-const VERSION = '0.1.0-preview.1';
+const VERSION = '0.1.0-alpha.1';
 const COMMIT = 'a'.repeat(40);
 const URL = 'https://github.com/example-org/example-repo';
 const LOCAL = '/work/checkout/isotope';
@@ -196,7 +196,7 @@ test('the desktop package must depend on the library at its own version, with ev
 });
 
 test('versions must agree, and match --expect-version', () => {
-  has(problems({ nuspecOver: { 'Isotope.UI.Migration': { version: '0.1.0-preview.2' } } }), /different versions/);
+  has(problems({ nuspecOver: { 'Isotope.UI.Migration': { version: '0.1.0-alpha.2' } } }), /different versions/);
   has(checkPackages({ ...fixture(), expectVersion: '0.2.0' }), /expected version 0\.2\.0/);
 });
 

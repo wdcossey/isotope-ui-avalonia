@@ -19,11 +19,14 @@ const lib = (...names) => FRAMEWORKS.flatMap((f) => names.map((n) => 'lib/' + f 
  * in files). pdbs: PDBs shipped in the package itself, next to their DLLs. Every PDB carries SourceLink at the package's
  * commit. dependsOn: the Isotope packages it depends on, at its own version and with every asset (the library's
  * generator included, for an app that references only the desktop package). tool: a dotnet tool's command and entry
- * point; a tool carries its dependencies itself, so it has none, and it carries no native library.
+ * point; a tool carries its dependencies itself, so it has none, and it carries no native library. publish: whether a
+ * release pushes it to nuget.org (#240: the library, the desktop startup and the devtools; the migration analyzer and the
+ * MCP tool are packed and checked with them, and stay unpublished). .github/workflows/release.yml names the same set.
  */
 export const PACKAGES = [
   {
     id: 'Isotope.UI.Avalonia',
+    publish: true,
     project: 'src/Isotope.UI.Avalonia/Isotope.UI.Avalonia.csproj',
     // The source-map generator (#155) beside the buildTransitive targets that add it in Debug, not in analyzers/ (which
     // loads into every build).
@@ -34,6 +37,7 @@ export const PACKAGES = [
   },
   {
     id: 'Isotope.UI.Avalonia.Desktop',
+    publish: true,
     project: 'src/Isotope.UI.Avalonia.Desktop/Isotope.UI.Avalonia.Desktop.csproj',
     files: lib('Isotope.UI.Avalonia.Desktop.dll', 'Isotope.UI.Avalonia.Desktop.xml'),
     symbols: lib('Isotope.UI.Avalonia.Desktop.pdb'),
@@ -41,6 +45,7 @@ export const PACKAGES = [
   },
   {
     id: 'Isotope.UI.Migration',
+    publish: false,
     project: 'src/Isotope.UI.Migration/Isotope.UI.Migration.csproj',
     files: ['analyzers/dotnet/cs/Isotope.UI.Migration.dll'],
     symbols: null,
@@ -49,6 +54,7 @@ export const PACKAGES = [
   },
   {
     id: 'Isotope.UI.Mcp',
+    publish: false,
     project: 'src/Isotope.UI.Mcp/Isotope.UI.Mcp.csproj',
     // The tool and what it reads: the library's and the desktop startup's DLLs and XML docs, and the migration.
     files: ['.mcp/server.json', 'THIRD-PARTY-NOTICES.md', 'tools/net10.0/any/Isotope.UI.Mcp.dll', 'tools/net10.0/any/DotnetToolSettings.xml', 'tools/net10.0/any/Isotope.UI.Avalonia.dll', 'tools/net10.0/any/Isotope.UI.Avalonia.xml',
@@ -69,12 +75,16 @@ export const PACKAGES = [
     // Live devtools over a running app (#63): a library an app references, with the headless platform and the MCP SDK
     // as NuGet dependencies.
     id: 'Isotope.UI.Devtools',
+    publish: true,
     project: 'src/Isotope.UI.Devtools/Isotope.UI.Devtools.csproj',
     files: lib('Isotope.UI.Devtools.dll', 'Isotope.UI.Devtools.xml'),
     symbols: lib('Isotope.UI.Devtools.pdb'),
     dependsOn: ['Isotope.UI.Avalonia'],
   },
 ];
+
+/** The packages a release publishes (#240), in pack order. */
+export const PUBLISHED = PACKAGES.filter((s) => s.publish).map((s) => s.id);
 
 const unescapeXml = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w:]+)="([^"]*)"/g)].map((m) => [m[1], unescapeXml(m[2])]));
