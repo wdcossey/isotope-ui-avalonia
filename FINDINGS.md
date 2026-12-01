@@ -340,6 +340,19 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   15 member drops), and `ContextScope.PassTheme`, which starts at `ElementTheme.Default` (upstream's default) now that
   our alias makes the type Avalonia's `ThemeVariant` class.
 - Not done (CI and `Directory.Build.props` are the developer's): `TreatWarningsAsErrors` for our own projects.
+## Warnings fail CI (issue #213, 2026-12-01)
+
+- **What:** CI's library job (every project of ours, Debug: the sample app, and through the test projects the library,
+  desktop, devtools, generators, migration tool and MCP server) and the pack step of `tools/packaging/pack.mjs` (the
+  five packages, Release; so a release too) treat warnings as errors. NuGet's audit of dependencies (NU1900 to NU1904)
+  stays a warning, as in the package smoke test, so a newly published advisory can't fail CI with no change here.
+  Spikes, the vendored Yoga tests and the samples migration (upstream's code, migrated) are left as they were.
+- **Fixed first** (measured: each of the five projects built `--no-incremental`, and each package packed in Release,
+  warnings listed): four warnings, one migration-tool CS8604 (in the netstandard2.0 analyzer `string.IsNullOrEmpty`
+  carries no null annotation) and three in the tests (two xUnit2017, one xUnit1051).
+- **Checked:** with the setting, all five build with 0 warnings and the five packages pack; putting back one of the
+  test warnings fails the test build (`error xUnit2017`), and putting back the CS8604 fails the pack.
+
 ## Devtools: menu items' text (issue #175, 2026-12-01)
 
 - `MenuItem` derives from `HeaderedSelectingItemsControl`, not `HeaderedItemsControl`, so the devtools' tree gave it no

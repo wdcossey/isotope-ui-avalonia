@@ -76,7 +76,11 @@ const others = existing.filter((n) => !ours(n));
 if (others.length) fail(opts.out + ' holds files other than these packages (' + others[0] + '); give an empty or new --out');
 for (const name of existing) rmSync(path.join(opts.out, name));
 for (const spec of PACKAGES) {
-  const r = run('dotnet', ['pack', spec.project, '-c', 'Release', '-o', opts.out, '-nologo', '-v:q', '-p:ContinuousIntegrationBuild=true']);
+  // A build or pack warning fails the pack (#213), in CI and for a release, except NuGet's audit of dependencies (as in
+  // the package smoke test and CI's library job). Set as environment variables, so a project's own
+  // $(WarningsNotAsErrors) still adds to them.
+  const r = run('dotnet', ['pack', spec.project, '-c', 'Release', '-o', opts.out, '-nologo', '-v:q', '-p:ContinuousIntegrationBuild=true'],
+    { env: { TreatWarningsAsErrors: 'true', WarningsNotAsErrors: 'NU1900;NU1901;NU1902;NU1903;NU1904' } });
   timings.push(['pack ' + spec.id, r.ms]);
   if (r.status !== 0) fail('dotnet pack ' + spec.project + ' failed (exit ' + r.status + ')');
 }

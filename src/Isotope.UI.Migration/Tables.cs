@@ -294,8 +294,8 @@ internal sealed class SymbolTable
         {
             var glyph = RenameTable.Str(e, "glyph") ?? "";
             if (glyph.Length != 4 || !glyph.All(Uri.IsHexDigit)) throw new FormatException("winui-symbols.json: a glyph is four hex digits.");
-            var name = RenameTable.Str(e, "name");
-            if (string.IsNullOrEmpty(name) || !name!.All(char.IsLetterOrDigit)) throw new FormatException("winui-symbols.json: a name is a symbol's name.");
+            var name = RenameTable.Str(e, "name") ?? "";
+            if (name.Length == 0 || !name.All(char.IsLetterOrDigit)) throw new FormatException("winui-symbols.json: a name is a symbol's name.");
             if (t.ByName.ContainsKey(name)) throw new FormatException("winui-symbols.json: " + name + " is listed twice (names are matched without regard to case).");
             var symbol = new Symbol
             {

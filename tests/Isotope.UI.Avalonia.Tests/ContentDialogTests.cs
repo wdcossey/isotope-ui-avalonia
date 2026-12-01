@@ -1011,8 +1011,8 @@ public sealed class ContentDialogTests : IDisposable
         var (host, window, page) = Mount(new Page { Shape = d => d with { SecondaryButtonText = "Keep", DefaultButton = ContentDialogButton.Secondary } });
         Open(host, page);
         var dialog = Only(window);
-        Assert.True(dialog.SecondaryButton.Classes.Contains("accent"));
-        Assert.False(dialog.PrimaryButton.Classes.Contains("accent"));
+        Assert.Contains("accent", dialog.SecondaryButton.Classes);
+        Assert.DoesNotContain("accent", dialog.PrimaryButton.Classes);
     }
 
     [AvaloniaFact]
