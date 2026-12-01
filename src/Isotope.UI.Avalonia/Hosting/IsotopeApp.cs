@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Runtime.ExceptionServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -58,7 +59,8 @@ public static class IsotopeApp
         set => Volatile.Write(ref s_defaultRenderErrorHandler, value);
     }
 
-    private static Window[] s_windows = [];
+    // Each list is read-only, so a caller can't change what later reads see; a change replaces it.
+    private static ReadOnlyCollection<Window> s_windows = ReadOnlyCollection<Window>.Empty;
 
     /// <summary>
     /// The windows this class opened (<see cref="OpenWindow"/>, and so every <c>Run</c>) that haven't closed, in the order
@@ -67,8 +69,9 @@ public static class IsotopeApp
     /// closes afterwards changes the next read, not this one.
     /// </summary>
     /// <remarks>
-    /// A window joins the list when it is created, before <see cref="OpenWindow"/>'s <c>configure</c> runs, and leaves
-    /// it when it closes, before its host is disposed. A window the app builds itself, even with an
+    /// As upstream's, a window joins the list once <see cref="OpenWindow"/>'s <c>configure</c> has run, before its root
+    /// mounts, and leaves it when it closes, before its host is disposed; a failed open leaves it unlisted. A window the
+    /// app builds itself, even with an
     /// <see cref="IsotopeHostControl"/> in it, isn't listed: Avalonia's lifetime lists every window
     /// (<see cref="IClassicDesktopStyleApplicationLifetime.Windows"/>).
     /// </remarks>
@@ -84,13 +87,14 @@ public static class IsotopeApp
     public static Window? PrimaryWindow => Volatile.Read(ref s_windows) is [var first, ..] ? first : null;
 
     // Copy-on-write add and remove, on the UI thread; reads can come from any thread.
-    private static void RegisterWindow(Window window) => Volatile.Write(ref s_windows, [.. Volatile.Read(ref s_windows), window]);
+    private static void RegisterWindow(Window window)
+        => Volatile.Write(ref s_windows, Array.AsReadOnly<Window>([.. Volatile.Read(ref s_windows), window]));
 
     private static void UnregisterWindow(Window window)
     {
         var current = Volatile.Read(ref s_windows);
-        if (Array.IndexOf(current, window) < 0) return;
-        Volatile.Write(ref s_windows, Array.FindAll(current, w => !ReferenceEquals(w, window)));
+        if (!current.Contains(window)) return;
+        Volatile.Write(ref s_windows, Array.AsReadOnly(current.Where(w => !ReferenceEquals(w, window)).ToArray()));
     }
 
     /// <summary>
@@ -127,22 +131,23 @@ public static class IsotopeApp
             UnregisterWindow(window);
             host.Dispose();
         };
-        // As upstream's: listed from creation, so configure sees it; a failed open closes it, which unlists it.
-        RegisterWindow(window);
         try
         {
-            // As upstream's OpenWindowCore: configure gets the host of a created window, before the root mounts.
+            // As upstream's OpenWindowCore: configure gets the host of a created window, before the root mounts, and the
+            // window is listed once it has run.
             configure?.Invoke(host);
             if (closed) throw new InvalidOperationException("configure closed the window before its root mounted.");
+            RegisterWindow(window);
             host.Mount(rootRender);
             window.Show();
         }
         catch
         {
-            // Closing disposes the host and unlists the window (the Closed handler); a window configure closed is closed
-            // already. Unlisted here too, so a failed open never stays in Windows.
-            if (!closed) window.Close();
+            // As upstream's failed open: unlisted, closed and its host disposed. Closing disposes the host (the Closed
+            // handler); a window configure closed is closed already, and one whose Closing was cancelled is disposed here.
             UnregisterWindow(window);
+            if (!closed) window.Close();
+            if (!closed) host.Dispose();
             throw;
         }
         return window;

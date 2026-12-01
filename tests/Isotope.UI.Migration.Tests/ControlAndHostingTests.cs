@@ -146,8 +146,8 @@ public class ControlAndHostingTests
         Assert.Contains(Migrate.Analyze(Usings + "ReactorApp.Run((app) => { });"), d => d.Id == "ISOMIG015");
         Assert.DoesNotContain(Migrate.Analyze(Usings + "ReactorApp.Run(app => { }, 1);"), d => d.Id == "ISOMIG015");
         Assert.Equal([
-            "ISOMIG015: ReactorApp.Run(startup) (several windows): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop); Isotope has one window per app for now",
-            "ISOMIG015: ReactorApp.OpenWindow (another window): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop); Isotope has one window per app for now",
+            "ISOMIG015: ReactorApp.Run(startup) (several windows): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop); Run opens the first window, and IsotopeApp.OpenWindow(title, root) the others",
+            "ISOMIG015: ReactorApp.OpenWindow (another window): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop); another window opens with IsotopeApp.OpenWindow(title, root), which has no WindowSpec yet",
             "ISOMIG015: WinUI Application 'App' with OnLaunched: an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop)",
             "ISOMIG015: Application.Start (WinUI startup): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop)",
         ], startup);
@@ -155,8 +155,8 @@ public class ControlAndHostingTests
         // missing OpenWindow is the startup's report, not a member Isotope lacks.
         var after = Migrate.Analyze(Migrate.Fix(reactor)).Where(d => d.Id is "ISOMIG013" or "ISOMIG015").Describe();
         Assert.Equal([
-            "ISOMIG015: IsotopeApp.Run(startup) (several windows): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop); Isotope has one window per app for now",
-            "ISOMIG015: IsotopeApp.OpenWindow (another window): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop); Isotope has one window per app for now",
+            "ISOMIG015: IsotopeApp.Run(startup) (several windows): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop); Run opens the first window, and IsotopeApp.OpenWindow(title, root) the others",
+            "ISOMIG015: IsotopeApp.OpenWindow (another window): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop); another window opens with IsotopeApp.OpenWindow(title, root), which has no WindowSpec yet",
             "ISOMIG015: WinUI Application 'App' with OnLaunched: an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop)",
             "ISOMIG015: Application.Start (WinUI startup): an Isotope app starts with IsotopeApp.Run<TRoot>(title, width, height) (Isotope.UI.Avalonia.Desktop)",
         ], after);
