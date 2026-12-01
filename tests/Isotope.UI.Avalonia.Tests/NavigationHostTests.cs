@@ -685,7 +685,9 @@ public sealed class NavigationHostTests : IDisposable
         host.Flush();
         useB = true;
         host.Render();
+        // A, cached, and B, the old stack's page that was shown, both go: neither is the new stack's.
         Assert.Contains("unmount A", log);
+        Assert.Contains("unmount B", log);
     }
 
     [AvaloniaFact]
@@ -711,6 +713,151 @@ public sealed class NavigationHostTests : IDisposable
         host.Flush();
         Assert.Equal(["B"], Texts(host));
         Assert.Equal(["C navigatingTo Push", "B navigatedTo Push"], log.TakeLast(2));
+    }
+
+    [AvaloniaFact]
+    public void A_page_left_during_a_resource_refresh_renders_through_when_it_comes_back()
+    {
+        NavigationHandle<R>? nav = null;
+        int memoRenders = 0;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            nav = ctx.UseNavigation<R>(new A());
+            return NavigationHost(nav, route => route switch
+            {
+                A => Component(c => Memo(_ =>
+                {
+                    memoRenders++;
+                    return TextBlock("A");
+                })),
+                _ => TextBlock("B"),
+            }) with { Transition = NavigationTransition.None, CacheMode = NavigationCacheMode.Enabled };
+        }));
+        // The refresh pass is the one that leaves A: it never renders A.
+        host.Reconciler.RequestResourceRefresh();
+        nav!.Navigate(new B());
+        host.Reconciler.BeginResourceRefreshPass();
+        host.Flush();
+        host.Reconciler.EndResourceRefreshPass(reconciled: true);
+        Assert.Equal(1, memoRenders);
+        nav.GoBack();
+        host.Flush();
+        Assert.Equal(2, memoRenders);
+    }
+
+    [AvaloniaFact]
+    public void The_lifecycle_reaches_components_in_a_handlers_slots()
+    {
+        NavigationHandle<R>? nav = null;
+        var log = new List<string>();
+        var host = new TestHost(() => Component(ctx =>
+        {
+            nav = ctx.UseNavigation<R>(new A());
+            return NavigationHost(nav, route => route switch
+            {
+                // The guard is in a split view's pane, a named slot of its handler.
+                A => SplitView(pane: Component(c => Tracked(c, "pane", log, blockLeave: () => true)), content: TextBlock("A")),
+                _ => TextBlock("B"),
+            }) with { Transition = NavigationTransition.None };
+        }));
+        Assert.False(nav!.Navigate(new B()));
+        Assert.Equal(["pane navigatingFrom Push"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_page_replaced_during_its_transition_gets_the_onNavigatedTo()
+    {
+        NavigationHandle<R>? nav = null;
+        var log = new List<string>();
+        var held = new HeldTransition();
+        bool loaded = false;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            nav = ctx.UseNavigation<R>(new A());
+            return NavigationHost(nav, route => route switch
+            {
+                A => Component(c => Tracked(c, "A", log)),
+                // A loading view, then the page: another element type for the same route.
+                _ => loaded ? Component(c => Tracked(c, "B", log)) : TextBlock("loading"),
+            }) with { PageTransition = held };
+        }));
+        _windows.Add(Show(host));
+        nav!.Navigate(new B());
+        host.Flush();
+        loaded = true;
+        host.Render();
+        held.End();
+        Assert.Equal(["B"], Texts(host));
+        Assert.Contains("B navigatedTo Push", log);
+    }
+
+    [AvaloniaFact]
+    public void A_cached_page_whose_route_maps_to_nothing_now_is_unmounted()
+    {
+        NavigationHandle<R>? nav = null;
+        var log = new List<string>();
+        bool gone = false;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            nav = ctx.UseNavigation<R>(new A());
+            return NavigationHost(nav, route => route switch
+            {
+                A => gone ? Empty() : Component(c => Page(c, "A", log)),
+                _ => TextBlock("B"),
+            }) with { Transition = NavigationTransition.None, CacheMode = NavigationCacheMode.Enabled };
+        }));
+        nav!.Navigate(new B());
+        host.Flush();
+        gone = true;
+        nav.GoBack();
+        host.Flush();
+        Assert.Empty(Texts(host));
+        Assert.Contains("unmount A", log);
+    }
+
+    [AvaloniaFact]
+    public void A_navigation_the_stacks_own_guard_cancelled_leaves_nothing_for_the_next()
+    {
+        var log = new List<string>();
+        var stack = new NavigationStack<R>(new A()) { Guard = e => e.Cancel() };
+        var nav = new NavigationHandle<R>(stack);
+        var host = new TestHost(() => NavigationHost(nav, route => route switch
+        {
+            A => Component(c => Tracked(c, "A", log)),
+            _ => Component(c => Tracked(c, "C", log)),
+        }) with { Transition = NavigationTransition.None });
+        Assert.False(nav.Navigate(new B())); // A allows it; the stack's guard doesn't
+        host.Render();
+        // A restored state runs no guards: its navigation is a Reset with no page told it left.
+        nav.SetState(new NavigationState<R>([], new C(), []));
+        host.Render();
+        Assert.Equal(["C"], Texts(host));
+        Assert.DoesNotContain("A navigatedFrom Push", log);
+    }
+
+    [AvaloniaFact]
+    public void A_smaller_cache_size_evicts_at_once()
+    {
+        NavigationHandle<R>? nav = null;
+        var log = new List<string>();
+        int size = 5;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            nav = ctx.UseNavigation<R>(new C(0));
+            return NavigationHost(nav, route => Component(c => Page(c, "C" + ((C)route).N, log))) with
+            {
+                Transition = NavigationTransition.None, CacheMode = NavigationCacheMode.Enabled, CacheSize = size,
+            };
+        }));
+        for (int i = 1; i <= 3; i++)
+        {
+            nav!.Navigate(new C(i));
+            host.Flush();
+        }
+        Assert.DoesNotContain(log, l => l.StartsWith("unmount", StringComparison.Ordinal));
+        size = 1;
+        host.Render();
+        Assert.Equal(["unmount C0", "unmount C1"], log.Where(l => l.StartsWith("unmount", StringComparison.Ordinal)));
     }
 
     private static void Click(TestHost host, string label)

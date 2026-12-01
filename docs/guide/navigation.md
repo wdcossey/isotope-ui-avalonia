@@ -88,8 +88,12 @@ updates the page shown in place.
 A cached page is still mounted: its effects keep running. These empty the cache and unmount the pages in it:
 
 - setting `CacheMode` back to `Disabled`;
-- giving the host another navigation handle;
+- giving the host another navigation handle (the page shown goes too, even when the new stack's route equals its
+  route);
 - unmounting the host.
+
+A smaller `CacheSize` lets the least recently used pages go at once. A changed `CacheMode` applies to the pages
+cached from then on.
 
 A render that changes the host's `CacheMode`, `CacheSize` or `Transition` and navigates applies them to that
 navigation.
@@ -166,8 +170,9 @@ it plays, and the page leaving takes no input. Avalonia's page transitions play 
 - **A host lets go of only its own delegates.** When a host is unmounted or given another handle, it clears its own
   lifecycle guard, and leaves the stack's change notification and guard to the component that owns the stack.
   Reactor's clears them all, including those of a new host over the same stack.
-- **A host given another handle drops the old stack's cached pages.** Reactor's keeps them, and could show one for an
-  equal route of the new stack.
+- **A host given another handle drops the old stack's pages,** cached or shown. Reactor's keeps them, and could show
+  one for an equal route of the new stack.
+- **A smaller `CacheSize` evicts at once.** Reactor's evicts at the next page it caches.
 - **When `onNavigatingTo` cancels,** Reactor's host tries the cancelled route again on every render, and a page that
   came from the cache leaves it. Isotope's waits for the next navigation and puts the page back in the cache.
 - **The system back button** (`UseSystemBackButton`) and `NavigationView`'s `WithNavigation` aren't on Avalonia.

@@ -24,7 +24,9 @@ namespace Isotope.UI.Core;
 // - a host that lets go of a handle (unmounted, or given another) clears only its own lifecycle guard, not the stack's
 //   other delegates, which belong to the component that owns the stack (and a new host over the same stack has
 //   already set its guard: the reconciler mounts a replacement before it unmounts the old control);
-// - a host given another handle drops the old stack's cached pages and pending navigation.
+// - a host given another handle drops the old stack's pages (cached and shown) and its pending navigation;
+// - a smaller CacheSize evicts at once;
+// - the lifecycle walk also reaches what a control's handler hosts (named slots, items) and element tooltips.
 public sealed partial class Reconciler
 {
     /// <summary>A mounted navigation host: its route, its pages, its cache and the transition playing.</summary>
@@ -48,7 +50,15 @@ public sealed partial class Reconciler
         public Action? RouteChangedHandler { get; set; }
         /// <summary>The lifecycle guard this host gave the handle.</summary>
         public Action<NavigatingFromContext>? LifecycleGuard { get; set; }
-        /// <summary>The resource-refresh count when each cached page was cached (by its control).</summary>
+        /// <summary>The route the pending navigation goes to: a route change to another one isn't that navigation.</summary>
+        public object? PendingTarget { get; set; }
+        /// <summary>True when the next update changes the route whatever it is (the host was given another handle).</summary>
+        public bool ForceRouteChange { get; set; }
+        /// <summary>Counts the handles the host has followed: a page shown under an earlier one isn't cached.</summary>
+        public long HandleGeneration { get; set; }
+        /// <summary>The <see cref="HandleGeneration"/> the page shown was shown under.</summary>
+        public long CurrentPageGeneration { get; set; }
+        /// <summary>The resource-refresh count when each cached page was last rendered (by its control).</summary>
         public Dictionary<UIElement, long> CachedAtRefresh { get; } = new(ReferenceEqualityComparer.Instance);
         /// <summary>Navigation mode recorded by the lifecycle guard before the stack changed.</summary>
         public NavigationMode? PendingNavigationMode { get; set; }
@@ -139,6 +149,9 @@ public sealed partial class Reconciler
             node.PendingNavigationMode = null;
             node.PendingPreviousRoute = null;
             node.Cache?.Clear();
+            node.HandleGeneration++;
+            // Its current route is a navigation, even when it equals the old stack's: the old stack's page goes.
+            node.ForceRouteChange = true;
             AttachNavigationHandle(node, handle);
         }
 
@@ -156,12 +169,19 @@ public sealed partial class Reconciler
             else if (newEl.CacheMode != NavigationCacheMode.Disabled && node.Cache is null)
                 node.Cache = NewNavigationCache(node, newEl.CacheSize);
         }
-        if (node.Cache is not null)
+        if (node.Cache is not null && node.Cache.MaxSize != newEl.CacheSize)
+        {
+            // A smaller cache lets its least recently used pages go now, not at the next page cached. (A changed
+            // CacheMode applies to the pages cached from then on, as upstream's.)
             node.Cache.MaxSize = newEl.CacheSize;
+            while (node.Cache.Count > node.Cache.MaxSize && node.Cache.Evict()) { }
+        }
 
         var currentRoute = handle.CurrentRoute;
         bool rejected = node.RejectedAt == node.Navigations;
-        if (rejected || (Equals(currentRoute, node.LastRenderedRoute) && node.CurrentChildElement is not null))
+        bool force = node.ForceRouteChange;
+        node.ForceRouteChange = false;
+        if (!force && (rejected || (Equals(currentRoute, node.LastRenderedRoute) && node.CurrentChildElement is not null)))
             UpdateCurrentPage(node, panel, rejected ? node.LastRenderedRoute : currentRoute, requestRerender);
         else
             ChangeRoute(node, panel, handle, currentRoute, requestRerender);
@@ -204,6 +224,14 @@ public sealed partial class Reconciler
         void onRouteChanged()
         {
             node.Navigations++;
+            // What the guard recorded belongs to this change only if it went where that navigation was going: a guard
+            // after it (the stack's own) can still have cancelled it, and a change that runs no guards (a restored
+            // state) records nothing.
+            if (node.PendingNavigationMode is not null && !Equals(node.PendingTarget, node.Handle.CurrentRoute))
+            {
+                node.PendingNavigationMode = null;
+                node.PendingPreviousRoute = null;
+            }
             node.RequestRerender?.Invoke();
         }
         handle.RouteChanged += onRouteChanged;
@@ -220,6 +248,7 @@ public sealed partial class Reconciler
             {
                 node.PendingNavigationMode = ctx.Mode;
                 node.PendingPreviousRoute = ctx.Route;
+                node.PendingTarget = ctx.TargetRoute;
             }
         };
         handle.LifecycleGuard = guard;
@@ -305,6 +334,10 @@ public sealed partial class Reconciler
         var oldChildElement = node.CurrentChildElement;
         var oldPage = node.CurrentPage;
         var previousRoute = node.LastRenderedRoute;
+        // The old page is cached only if it is the current stack's, and with the refresh count it was last rendered at
+        // (a refresh pass running now hasn't rendered it).
+        bool oldPageCacheable = node.CurrentPageGeneration == node.HandleGeneration;
+        long oldPageRenderedAt = _resourceRefreshActive ? ResourceRefreshPasses - 1 : ResourceRefreshPasses;
         // The old page's callbacks, collected before it is detached or unmounted.
         var oldHooks = pendingMode is not null ? CollectLifecycleHooks(oldChildControl) : null;
         var transition = transitionOverride ?? node.HostTransition;
@@ -328,7 +361,13 @@ public sealed partial class Reconciler
             if (refresh) _resourceRefreshActive = true;
             try
             {
-                if (cached.LastElement is { } lastElement
+                if (newChildElement is EmptyElement)
+                {
+                    // The route maps to nothing now: no page.
+                    UnmountChild(newChildControl);
+                    newChildControl = null;
+                }
+                else if (cached.LastElement is { } lastElement
                     && UpdateChildTracked(lastElement, newChildElement, newChildControl, requestRerender, out bool unmountedByUpdate) is { } swapped)
                 {
                     if (!unmountedByUpdate) UnmountChild(newChildControl);
@@ -339,7 +378,7 @@ public sealed partial class Reconciler
             {
                 if (refresh) _resourceRefreshActive = false;
             }
-            cached.MountedControl = newChildControl;
+            cached.MountedControl = newChildControl!;
             cached.LastElement = newChildElement;
         }
         else
@@ -351,10 +390,11 @@ public sealed partial class Reconciler
         // The destination's guard: a cancel keeps the page shown.
         if (!InvokeNavigatingTo(newChildControl, currentRoute, pendingPreviousRoute, mode))
         {
-            if (wasCacheHit)
+            if (wasCacheHit && newChildControl is not null)
             {
+                // Rendered just now, in this pass.
+                node.CachedAtRefresh[newChildControl] = ResourceRefreshPasses;
                 node.Cache!.Add(currentRoute, cached);
-                node.CachedAtRefresh[cached.MountedControl] = ResourceRefreshPasses;
             }
             else if (newChildControl is not null)
                 UnmountChild(newChildControl);
@@ -368,6 +408,7 @@ public sealed partial class Reconciler
         node.CurrentChildElement = newChildElement;
         node.CurrentChildControl = newChildControl;
         node.LastRenderedRoute = currentRoute;
+        node.CurrentPageGeneration = node.HandleGeneration;
         var newPage = newChildControl is null ? null : AddPage(panel, newChildControl);
         node.CurrentPage = newPage;
 
@@ -375,9 +416,10 @@ public sealed partial class Reconciler
         {
             // An unmounted host's cleanup has torn its pages down.
             if (node.Disposed) return;
-            FinishOldPage(node, panel, oldPage, oldChildControl, oldChildElement, previousRoute);
-            // Every page left gets its onNavigatedFrom; only the latest destination its onNavigatedTo.
-            InvokePostNavigationLifecycle(wasInterrupted ? null : newChildControl, oldHooks, currentRoute, pendingPreviousRoute, mode);
+            FinishOldPage(node, panel, oldPage, oldChildControl, oldChildElement, previousRoute, oldPageCacheable, oldPageRenderedAt);
+            // Every page left gets its onNavigatedFrom; only the latest destination its onNavigatedTo, on the control it
+            // has now (a render during the transition may have replaced it).
+            InvokePostNavigationLifecycle(wasInterrupted ? null : node.CurrentChildControl, oldHooks, currentRoute, pendingPreviousRoute, mode);
         }
 
         // A host outside a window has nothing to show: its pages swap at once.
@@ -401,8 +443,8 @@ public sealed partial class Reconciler
             Complete(wasInterrupted);
         }, () =>
         {
-            if (!node.Disposed && ReferenceEquals(node.CurrentChildControl, newChildControl))
-                InvokePostNavigationLifecycle(newChildControl, null, currentRoute, pendingPreviousRoute, mode);
+            if (!node.Disposed && Equals(node.LastRenderedRoute, currentRoute))
+                InvokePostNavigationLifecycle(node.CurrentChildControl, null, currentRoute, pendingPreviousRoute, mode);
         });
         node.ActiveTransition = run;
         Task playing;
@@ -432,7 +474,7 @@ public sealed partial class Reconciler
 
     // The page a navigation left: out of the panel, then cached (when the host caches) or unmounted.
     private void FinishOldPage(NavigationHostNode node, NavigationHostPanel panel, NavigationHostPage? oldPage, UIElement? oldControl,
-        Element? oldElement, object? oldRoute)
+        Element? oldElement, object? oldRoute, bool cacheable, long renderedAtRefresh)
     {
         if (oldPage is not null)
         {
@@ -440,9 +482,9 @@ public sealed partial class Reconciler
             oldPage.Child = null;
         }
         if (oldControl is null || ReferenceEquals(oldControl, node.CurrentChildControl)) return;
-        if (node.Cache is not null && oldRoute is not null)
+        if (node.Cache is not null && oldRoute is not null && cacheable && oldElement is not EmptyElement)
         {
-            node.CachedAtRefresh[oldControl] = ResourceRefreshPasses;
+            node.CachedAtRefresh[oldControl] = renderedAtRefresh;
             node.Cache.Add(oldRoute, new CachedPage
             {
                 MountedControl = oldControl,
@@ -551,12 +593,28 @@ public sealed partial class Reconciler
 
     /// <summary>
     /// The controls the reconciler mounted directly under <paramref name="control"/>, in order, until
-    /// <paramref name="visit"/> returns false: a panel's children, a decorator's child, a content control's content, the
-    /// controls in a text block's inlines, a list box's and a lazy stack's mounted items, an open dialog's body.
+    /// <paramref name="visit"/> returns false: its element tooltip, an open dialog's body, the children its handler hosts
+    /// (named slots, items), a panel's children, a decorator's child, a content control's content, the controls in a text
+    /// block's inlines, a list box's and a lazy stack's mounted items.
     /// </summary>
     internal void ForEachReactorChildControl(UIElement control, Func<UIElement, bool> visit)
     {
-        if (OwnedDialogBodyOf(control) is { } body && !visit(body)) return;
+        if (OwnedToolTipOf(control) is { } tip && !visit(tip)) return; // #29
+        if (OwnedDialogBodyOf(control) is { } body && !visit(body)) return; // #144
+        // The children a control's handler hosts: a named slot (a split view's pane), an items host's items (a tab
+        // control's tabs), a single content set through the handler. Others are the generic walk's below.
+        if (GetMountedElement(control) is { } element && TryGetV1Handler(element.GetType(), out var entry)
+            && entry is IV1ChildEnumerator children)
+        {
+            var hosted = new List<UIElement>();
+            children.VisitLiveChildren(control, hosted.Add);
+            if (hosted.Count > 0)
+            {
+                foreach (var child in hosted)
+                    if (!visit(child)) return;
+                return;
+            }
+        }
         switch (control)
         {
             case Avalonia.Controls.Panel panel:
