@@ -107,7 +107,8 @@ public sealed class FlyoutTests : IDisposable
     public void IsOpen_is_one_shot_it_opens_on_a_rising_edge_and_false_does_not_close_it()
     {
         var open = false;
-        var host = new TestHost(() => Flyout(Button("Options"), TextBlock("menu")) with { IsOpen = open });
+        var n = 0; // a new content each render, so no render is skipped
+        var host = new TestHost(() => Flyout(Button("Options"), TextBlock("menu " + n++)) with { IsOpen = open });
         var button = Assert.IsType<AvButton>(host.Root.Child);
         var flyout = FlyoutOf(button);
         Show(host);
@@ -122,6 +123,7 @@ public sealed class FlyoutTests : IDisposable
         host.Render(); // IsOpen is still true: no edge, so it stays closed
         Dispatcher.UIThread.RunJobs();
         Assert.False(flyout.IsOpen);
+        Assert.Equal("menu 2", Assert.IsType<TextBlock>(flyout.Content).Text);
 
         flyout.ShowAt(button);
         open = false;
@@ -181,22 +183,51 @@ public sealed class FlyoutTests : IDisposable
         var button = Assert.IsType<AvButton>(host.Root.Child);
         var flyout = FlyoutOf(button);
         var panel = Assert.IsType<StackPanel>(flyout.Content);
+        Show(host);
+        bump!(); // the component inside re-renders itself before the flyout has ever opened (the content has no parent)
+        host.Flush();
+        Assert.Equal("inner 1", Texts(panel)[1]);
+
         Click(host, button);
         Assert.True(flyout.IsOpen);
         var labelText = Assert.IsType<TextBlock>(panel.Children[0]);
-
-        bump!(); // the component inside re-renders itself while the flyout is open
+        bump!(); // and while it is open
         host.Flush();
-        Assert.Equal("inner 1", Texts(panel)[1]);
+        Assert.Equal("inner 2", Texts(panel)[1]);
 
         label = "b"; // the parent re-renders the content
         host.Render();
         Assert.True(flyout.IsOpen);
         Assert.Same(panel, flyout.Content);
         Assert.Same(labelText, panel.Children[0]);
-        Assert.Equal(["label b", "inner 1"], Texts(panel)); // the component kept its state
+        Assert.Equal(["label b", "inner 2"], Texts(panel)); // the component kept its state
         Assert.Equal(["mount inner"], log);
         Assert.True(IsShown(labelText));
+    }
+
+    [AvaloniaFact]
+    public void A_component_in_the_content_of_an_unchanged_flyout_re_renders_itself_before_it_opens_and_while_it_is_open()
+    {
+        // The same element each render: the child diff skips it unless the dirty path goes from the content to its target.
+        var log = new List<string>();
+        Action? bump = null;
+        var same = Flyout(Button("Options"), Counter(log, "inner", b => bump = b));
+        var host = new TestHost(() => VStack(same));
+        var button = host.All<AvButton>().Single();
+        var flyout = FlyoutOf(button);
+        var text = Assert.IsType<TextBlock>(Assert.IsType<Border>(flyout.Content).Child);
+        Show(host);
+
+        bump!(); // never opened: the content has no parent at all
+        host.Flush();
+        Assert.Equal("inner 1", text.Text);
+
+        Click(host, button);
+        Assert.True(flyout.IsOpen);
+        bump!();
+        host.Flush();
+        Assert.Equal("inner 2", text.Text);
+        Assert.Equal(["mount inner"], log);
     }
 
     [AvaloniaFact]
