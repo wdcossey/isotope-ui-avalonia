@@ -145,6 +145,20 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## TextBox selection (issue #195, 2026-12-01)
+
+- **What:** `TextBoxElement.SelectionStart` and `SelectionEnd` (`int?`, Avalonia's names; Reactor's `SelectionLength`
+  has a `shape` entry, so the migration reports it for a hand fix rather than renaming a length to an end) and
+  `OnSelectionChanged(selectedText, start, length)`, kept as Reactor's: Avalonia's TextBox has no SelectionChanged
+  event, and two callbacks (`OnSelectionStartChanged`, `OnSelectionEndChanged`) would each fire per gesture with an
+  in-between state, while a migrated handler computing with the length keeps its meaning.
+- **Behaviour:** the selection is written after the text, only when it differs from the last render's and the box
+  doesn't already hold it; one posted report per change; Isotope's own write isn't reported, while changes the app
+  didn't ask for are (a shorter text moving the caret; Avalonia clearing the selection on lost focus, which WinUI
+  doesn't: `.Set(tb => tb.ClearSelectionOnLostFocus = false)` keeps it, documented and tested).
+- **Tests:** library 1,795 → 1,809 on each framework (14 new); 16 deliberate breaks each turned a test red.
+- **Samples baseline:** SAMPLES195
+
 ## Common members (issue #223, 2026-12-01)
 
 - **`Header` on Slider and ComboBox:** Avalonia's core controls have none, so the control's template is wrapped
