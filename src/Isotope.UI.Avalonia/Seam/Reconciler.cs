@@ -239,8 +239,12 @@ public sealed partial class Reconciler
     /// <summary>Flyout decorators are tier 3: none.</summary>
     internal static bool IsFlyoutDecorator(Element element) => false;
 
-    /// <summary>Pan, pinch, rotate, long-press and drag modifiers are tier 3: none (the input-event modifiers, #172, aren't slots).</summary>
-    internal static bool HasGestureOrDragSlots(ElementModifiers? m) => false;
+    /// <summary>
+    /// Whether a modifier set has a pan, pinch or rotate gesture (#180; drag and drop aren't on Avalonia yet). Their configs
+    /// compare by reference, so a render with new ones is updated, not skipped; a skip keeps the same ones, which the
+    /// control's recognizers already call.
+    /// </summary>
+    internal static bool HasGestureOrDragSlots(ElementModifiers? m) => m is not null && (m.Pan is not null || m.Pinch is not null || m.Rotate is not null);
 
     /// <summary>Whether a skipped child's keyframe animations were rebuilt (upstream, #1710). Keyframes are tier 3: never.</summary>
     internal static bool KeyframesRebuiltOnSkip(Element oldEl, Element newEl) => false;

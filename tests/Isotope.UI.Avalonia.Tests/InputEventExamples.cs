@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Input;
 using Avalonia.Media;
 using Isotope.UI;
@@ -44,6 +45,25 @@ internal static class InputEventExamples
                 setDraft("");
                 e.Handled = true;
             });
+    }
+    #endregion
+
+    #region gestures
+    public static Element DraggableCard(RenderContext ctx)
+    {
+        var (rest, setRest) = ctx.UseState(new Point(0, 0)); // where the last pan left the card
+        var (drag, setDrag) = ctx.UseState(new Point(0, 0)); // the pan in progress
+        return Border(TextBlock("Drag me"))
+            .Size(120, 80)
+            .Background(Brushes.SteelBlue)
+            .Margin(rest.X + drag.X, rest.Y + drag.Y, 0, 0)
+            .OnPan(
+                onChanged: g => setDrag(g.Translation),
+                onEnded: g =>
+                {
+                    setRest(new Point(rest.X + g.Translation.X, rest.Y + g.Translation.Y));
+                    setDrag(new Point(0, 0));
+                });
     }
     #endregion
 }

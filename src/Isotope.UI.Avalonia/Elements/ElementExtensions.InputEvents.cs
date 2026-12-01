@@ -7,8 +7,8 @@ namespace Isotope.UI;
 // Our own version (tier 3) of upstream's declarative event handlers (#172; src/Reactor/Elements/ElementExtensions.cs,
 // .OnPointerPressed and the rest), named after Avalonia's events (CLAUDE.md: On plus the event) and taking Avalonia's event
 // args, with upstream's shape: an Action of the sender and the args. Reactor's OnLongPress, OnCharacterReceived,
-// OnPointerCanceled and OnDoubleTap have no modifier of that name, and its OnPreviewKeyDown, OnPreviewKeyUp and
-// OnAccessKeyDisplayRequested none yet: tools/naming/renames.json says what to use.
+// OnPointerCanceled and OnDoubleTap have no modifier of that name, and its OnAccessKeyDisplayRequested none:
+// tools/naming/renames.json says what to use. Key preview and the gestures are in ElementExtensions.Gestures.cs (#180).
 
 public static partial class ElementExtensions
 {

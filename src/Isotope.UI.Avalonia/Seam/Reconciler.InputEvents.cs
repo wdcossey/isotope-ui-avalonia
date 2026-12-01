@@ -52,7 +52,7 @@ public sealed partial class Reconciler
 /// A control's input-event subscriptions (#172): one trampoline per event with a handler, which calls the latest render's
 /// handler (upstream's ModifierEventHandlerState).
 /// </summary>
-internal sealed class InputEventHandlers(Control target)
+internal sealed partial class InputEventHandlers(Control target)
 {
     /// <summary>The control the events are subscribed on.</summary>
     internal Control Target { get; } = target;
@@ -112,34 +112,39 @@ internal sealed class InputEventHandlers(Control target)
         any |= Bind(ref _gotFocus, InputElement.GotFocusEvent, m?.OnGotFocus);
         any |= Bind(ref _lostFocus, InputElement.LostFocusEvent, m?.OnLostFocus);
         any |= Bind(ref _sizeChanged, Control.SizeChangedEvent, m?.OnSizeChanged);
+        // #180: key preview, the gestures and the mouse hold (Reconciler.Gestures.cs).
+        any |= Bind(ref _previewKeyDown, InputElement.KeyDownEvent, m?.OnPreviewKeyDown, routes: RoutingStrategies.Tunnel);
+        any |= Bind(ref _previewKeyUp, InputElement.KeyUpEvent, m?.OnPreviewKeyUp, routes: RoutingStrategies.Tunnel);
+        any |= ApplyGestures(m);
         HasSubscriptions = any;
     }
 
     private bool Bind<TArgs>(ref Slot<TArgs>? slot, RoutedEvent<TArgs> routedEvent, Action<object, TArgs>? handler,
-        bool handledEventsToo = false) where TArgs : RoutedEventArgs
+        bool handledEventsToo = false, RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble)
+        where TArgs : RoutedEventArgs
     {
         if (handler is null)
         {
             slot?.Unsubscribe();
             return false;
         }
-        (slot ??= new Slot<TArgs>(this, routedEvent, handledEventsToo)).Set(handler);
+        (slot ??= new Slot<TArgs>(this, routedEvent, handledEventsToo, routes)).Set(handler);
         return true;
     }
 
     /// <summary>Subscribes <paramref name="handler"/> to <paramref name="routedEvent"/> on the control.</summary>
-    private void Subscribe<TArgs>(RoutedEvent<TArgs> routedEvent, EventHandler<TArgs> handler, bool handledEventsToo = false)
-        where TArgs : RoutedEventArgs
+    private void Subscribe<TArgs>(RoutedEvent<TArgs> routedEvent, EventHandler<TArgs> handler, bool handledEventsToo = false,
+        RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble) where TArgs : RoutedEventArgs
     {
-        // As a CLR event's += does (Direct | Bubble), unless asked for handled events too.
-        Target.AddHandler(routedEvent, handler, RoutingStrategies.Direct | RoutingStrategies.Bubble, handledEventsToo);
+        // As a CLR event's += does (Direct | Bubble), unless asked for handled events too or another phase (key preview).
+        Target.AddHandler(routedEvent, handler, routes, handledEventsToo);
         SubscribeCount++;
         ReactorEventSource.Log.EventTrampolineAttached(routedEvent.Name, Target.GetType().Name);
     }
 
     /// <summary>One event's trampoline and the latest handler it calls.</summary>
-    private sealed class Slot<TArgs>(InputEventHandlers owner, RoutedEvent<TArgs> routedEvent, bool handledEventsToo)
-        where TArgs : RoutedEventArgs
+    private sealed class Slot<TArgs>(InputEventHandlers owner, RoutedEvent<TArgs> routedEvent, bool handledEventsToo,
+        RoutingStrategies routes) where TArgs : RoutedEventArgs
     {
         private Action<object, TArgs>? _current;
         private EventHandler<TArgs>? _trampoline;
@@ -156,7 +161,7 @@ internal sealed class InputEventHandlers(Control target)
                 ReactorEventSource.Log.EventTrampolineDispatch(routedEvent.Name);
                 _current?.Invoke(owner.Sender, e);
             };
-            owner.Subscribe(routedEvent, _trampoline, handledEventsToo);
+            owner.Subscribe(routedEvent, _trampoline, handledEventsToo, routes);
         }
 
         private bool IsOwnControl(object? source)
