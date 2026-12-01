@@ -1,0 +1,50 @@
+# Changelog
+
+The notable changes to the published packages, `Isotope.UI.Avalonia`, `Isotope.UI.Avalonia.Desktop` and
+`Isotope.UI.Devtools`. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html): until 1.0, any release may change the API. What doesn't work
+yet is in [the known issues](docs/known-issues.md).
+
+## 0.1.0-alpha.1 (not released yet)
+
+The first alpha: a usable core for new apps, written as C# function components with React-style hooks on Avalonia 12,
+with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` and `net11.0`.
+
+### Added
+
+- **Components:** function and class components, keyed lists (a reorder moves controls instead of rebuilding them) and
+  error boundaries, on Reactor's engine (vendored unchanged or through deterministic transforms, so its semantics track
+  upstream's).
+- **Hooks:** `UseState`, `UseReducer`, `UseEffect`, `UseMemo`, `UseCallback`, `UseRef` and `UseContext`; async data
+  (`UseResource`, `UseMutation`, `UseInfiniteResource`); element refs and mount callbacks (`.Ref`, `UseElementRef`,
+  `.OnMount`, `.OnUnmount`, `FocusManager.Focus`); focus by name and focus traps (`UseFocus`, `UseFocusTrap`); and cells
+  of a long list built again only for the items that changed (`UseMemoCells`, `UseMemoCellsByKey`,
+  `UseMemoCellsByIndex`).
+- **Platform hooks**, with Reactor's names: theme and colour scheme, high contrast, displays and DPI, and windows
+  (`UseOpenWindow`, `UseWindowDragMove`, `UseWindowAspectRatio`, `UseIsCovered`). Reactor's theme tokens (`Theme.*`)
+  and named text styles, a subtree in another theme (`.RequestedThemeVariant(...)`) and per-control resource overrides
+  (`.Resources(...)`).
+- **57 controls**, with Avalonia's names: text, selectable and rich text, images and icons; shapes (rectangle, ellipse,
+  line, path); buttons (toggle, repeat, hyperlink, drop-down and split buttons); check box, radio button, toggle switch;
+  text box (with its selection, and as a password box), numeric up-down, auto-complete box, combo box, list box, lazy
+  stacks and a virtual list, slider, progress; date and time pickers, a calendar and a calendar date picker, a pips
+  pager; tabs, menus, context menus, tooltips, flyouts and popups; a dialog (`ContentDialog`); split view, expander,
+  border, scroll viewer, separator, tree view, viewbox; and stack, grid, uniform grid, wrap, canvas, relative and
+  flexbox (`FlexPanel`, over Reactor's port of Yoga) layouts.
+- **Commands:** a command bar and its flyout, Reactor's preset commands (`StandardCommand.Copy`, `Save`…) with the
+  platform's shortcuts, and shortcuts scoped to a part of the UI (`CommandHost`).
+- **Animation:** `.Opacity`, `.Scale`, `.Rotation` and `.Translation`, and a transition for each
+  (`.OpacityTransition()`…) that animates a change from one render to the next.
+- **Navigation:** `NavigationHost` renders a `UseNavigation` stack's current route, with a page cache, transitions and
+  lifecycle callbacks.
+- **Controls from other libraries:** an Avalonia control library declares element records for its own controls, and
+  the generator in the library's package writes their descriptors.
+- **Desktop startup** (`Isotope.UI.Avalonia.Desktop`): `IsotopeApp.Run(...)` opens a component in a window.
+- **Devtools** (`Isotope.UI.Devtools`): with `builder.UseDevtools()` and `--isotope-devtools`, the app runs headless
+  as an MCP server over its own stdio, so a coding agent can read the element tree, take screenshots, read component
+  state, and click, type and press keys.
+- **Packages:** SourceLink and symbol packages. In a Debug build, the devtools can say which file and line created
+  each element.
+
+The Reactor → Isotope migration analyzer (`Isotope.UI.Migration`) and the MCP server for coding agents
+(`Isotope.UI.Mcp`) are in the repository and build from it, but aren't published with this alpha.

@@ -34,10 +34,11 @@
          reaches a DLL or PDB) is set by tools/packaging/pack.mjs, not here: the test suites keep their local paths. -->
     <Deterministic>true</Deterministic>
 
-    <!-- Versions from git tags (MinVer): a tag v0.1.0-preview.1 gives 0.1.0-preview.1; a commit after it gives
-         0.1.0-preview.1.<height>; before the first tag, 0.1.0-preview.0.<height>. -->
+    <!-- Versions from git tags (MinVer): a tag v0.1.0-alpha.1 gives 0.1.0-alpha.1; a commit after it gives
+         0.1.0-alpha.1.<height>; before the first tag, 0.1.0-alpha.0.<height>, which NuGet orders below 0.1.0-alpha.1
+         (#240; tools/packaging/test checks it). -->
     <MinVerTagPrefix>v</MinVerTagPrefix>
-    <MinVerDefaultPreReleaseIdentifiers>preview.0</MinVerDefaultPreReleaseIdentifiers>
+    <MinVerDefaultPreReleaseIdentifiers>alpha.0</MinVerDefaultPreReleaseIdentifiers>
     <MinVerMinimumMajorMinor>0.1</MinVerMinimumMajorMinor>
   </PropertyGroup>
 

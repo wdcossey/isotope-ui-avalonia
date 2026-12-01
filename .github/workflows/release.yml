@@ -1,12 +1,13 @@
 name: release
 
-# Publishes the five packages to nuget.org (the library, the desktop startup, the migration analyzer, the MCP tool, #68, and the devtools, #63) when a v* tag is pushed (#52), with NuGet trusted publishing: GitHub's OIDC
-# token is exchanged for a short-lived nuget.org key, so no API key is stored anywhere. Publishing is the developer's
+# Publishes three packages to nuget.org when a v* tag is pushed (#52): the library, the desktop startup and the devtools
+# (#63). The migration analyzer and the MCP tool (#68) are packed and checked with them, and stay unpublished (#240,
+# docs/roadmap.md). NuGet trusted publishing: GitHub's OIDC token is exchanged for a short-lived nuget.org key, so no API key is stored anywhere. Publishing is the developer's
 # call (CLAUDE.md, ask first): only pushing a tag starts this workflow. docs/releasing.md has the one-time setup on
 # nuget.org and how to cut a release.
 #   pack     (contents: read; builds and runs this repo's code) checks the tag is a version on main, packs with the
 #            version MinVer reads from the tag, checks the packages, runs the consumer smoke test against them, and
-#            hands them on as an artifact. The same script as ci's packages job.
+#            hands the published ones on as an artifact. The same script as ci's packages job.
 #   publish  (id-token: write only; runs none of this repo's code, has no checkout) pushes those packages and their
 #            symbols to nuget.org. It runs in the "nuget" environment, which the trusted publishing policy can require
 #            and which can hold a required reviewer.
@@ -16,6 +17,11 @@ on:
       - 'v*'
 
 permissions: {}
+
+env:
+  # The packages a release publishes, each with its symbols (#240). tools/packaging/lib/checks.mjs marks the same set
+  # (publish: true), and its tests fail if the two differ.
+  PUBLISHED_PACKAGES: Isotope.UI.Avalonia Isotope.UI.Avalonia.Desktop Isotope.UI.Devtools
 
 concurrency:
   group: release-${{ github.ref }}
@@ -70,10 +76,25 @@ jobs:
         shell: bash
         run: node tools/packaging/pack.mjs --out "$RUNNER_TEMP/packages" --expect-version "${{ steps.tag.outputs.version }}"
 
+      - name: Keep the published packages only
+        shell: bash
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/publish"
+          for id in $PUBLISHED_PACKAGES; do
+            for ext in nupkg snupkg; do
+              f="$RUNNER_TEMP/packages/$id.$VERSION.$ext"
+              [ -f "$f" ] || { echo "missing $id.$VERSION.$ext"; exit 1; }
+              cp "$f" "$RUNNER_TEMP/publish/"
+            done
+          done
+          ls -l "$RUNNER_TEMP/publish"
+
       - uses: actions/upload-artifact@v7
         with:
           name: packages
-          path: ${{ runner.temp }}/packages/
+          path: ${{ runner.temp }}/publish/
           if-no-files-found: error
           retention-days: 30
 
@@ -104,10 +125,17 @@ jobs:
           VERSION: ${{ needs.pack.outputs.version }}
         run: |
           [ -n "$NUGET_USER" ] || { echo "the NUGET_USER secret is not set (docs/releasing.md)"; exit 1; }
+          # Exactly the published packages, each with its symbols, and nothing else.
           shopt -s nullglob
           packages=()
-          for p in packages/*."$VERSION".nupkg; do packages+=("$p"); done
-          [ "${#packages[@]}" -eq 5 ] || { echo "expected 5 packages of version $VERSION, found ${#packages[@]}"; exit 1; }
+          for id in $PUBLISHED_PACKAGES; do
+            [ -f "packages/$id.$VERSION.nupkg" ] && [ -f "packages/$id.$VERSION.snupkg" ] ||
+              { echo "missing $id.$VERSION.nupkg or its .snupkg"; exit 1; }
+            packages+=("packages/$id.$VERSION.nupkg")
+          done
+          all=(packages/*.nupkg packages/*.snupkg)
+          [ "${#all[@]}" -eq $((2 * ${#packages[@]})) ] ||
+            { echo "expected only ${#packages[@]} packages and their symbols, found: ${all[*]}"; exit 1; }
 
           # GitHub's OIDC token for nuget.org, then nuget.org's short-lived key for it (what NuGet's login action does).
           # Each response is read whole first, so a refusal's message is printed (a refusal carries no secret).

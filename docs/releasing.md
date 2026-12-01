@@ -5,12 +5,18 @@ nothing is published except by pushing a `v*` tag, and agents never push tags.
 
 ## The packages
 
+Five packages are packed and checked on every push. **A release publishes three of them:** the library, the desktop
+startup and the devtools (#240). The migration analyzer and the MCP tool are packed, checked and smoke-tested with
+them, in CI and in the release run, but stay unpublished until after the alpha (docs/roadmap.md). The published set is
+`publish: true` in `tools/packaging/lib/checks.mjs` and `PUBLISHED_PACKAGES` in `.github/workflows/release.yml`; the
+packaging tests fail if the two differ, so publishing another package means changing both.
+
 | Package | What | Holds |
 |---|---|---|
 | `Isotope.UI.Avalonia` | The library | `lib/net9.0`, `lib/net10.0` and `lib/net11.0` (DLL and XML docs each), and the wrappers generator in `analyzers/dotnet/cs`, so a consumer's own `[GenerateIsotopeDescriptor]` records get descriptors as the library's do |
 | `Isotope.UI.Avalonia.Desktop` | The one-line desktop startup | `lib/net9.0`, `lib/net10.0` and `lib/net11.0`; depends on the library at the same version, declaring every asset (`include="All"`, the generator included) |
-| `Isotope.UI.Migration` | The Reactor → Isotope migration analyzer and code fixes | `analyzers/dotnet/cs` only; a development dependency with no dependencies |
-| `Isotope.UI.Mcp` | The MCP server for coding agents (#60), a `dotnet tool` with the command `isotope-mcp`, and an MCP server package (`McpServer`, #68) | `tools/net10.0/any`: the tool and everything it runs, the library's and desktop startup's DLLs and XML docs (which it reads) and the migration among them; no dependencies, no native libraries and no desktop backends (it never runs Avalonia). `.mcp/server.json`, written at pack time: its name (`io.github.<owner>/<repo>`) and repository from the git remote, as SourceLink's, and the package's version. `THIRD-PARTY-NOTICES.md`: every third-party assembly it carries, by package, with the licence texts |
+| `Isotope.UI.Migration` (not published) | The Reactor → Isotope migration analyzer and code fixes | `analyzers/dotnet/cs` only; a development dependency with no dependencies |
+| `Isotope.UI.Mcp` (not published) | The MCP server for coding agents (#60), a `dotnet tool` with the command `isotope-mcp`, and an MCP server package (`McpServer`, #68) | `tools/net10.0/any`: the tool and everything it runs, the library's and desktop startup's DLLs and XML docs (which it reads) and the migration among them; no dependencies, no native libraries and no desktop backends (it never runs Avalonia). `.mcp/server.json`, written at pack time: its name (`io.github.<owner>/<repo>`) and repository from the git remote, as SourceLink's, and the package's version. `THIRD-PARTY-NOTICES.md`: every third-party assembly it carries, by package, with the licence texts |
 | `Isotope.UI.Devtools` | Live devtools over a running app (#63): `builder.UseDevtools()` and `--isotope-devtools` | `lib/net9.0`, `lib/net10.0` and `lib/net11.0`; depends on the library at the same version (every asset), on Avalonia's headless platform and Skia, and on the MCP SDK's core |
 
 Each also carries its README (next to its project file), this repository's `LICENSE`, and upstream's licence and
@@ -26,10 +32,14 @@ commit come from git when the package is built (SourceLink), so no file names th
 
 From git tags, by [MinVer](https://github.com/adamralph/minver) (a NuGet build package), with the tag prefix `v`:
 
-- on a tag `v0.1.0-preview.1`: `0.1.0-preview.1`;
-- on the commits after it: `0.1.0-preview.1.<height>` (the number of commits since the tag);
-- before the first tag: `0.1.0-preview.0.<height>`.
+- on a tag `v0.1.0-alpha.1`: `0.1.0-alpha.1`;
+- on the commits after it: `0.1.0-alpha.1.<height>` (the number of commits since the tag), which NuGet orders between
+  `0.1.0-alpha.1` and `0.1.0-alpha.2`;
+- before the first tag: `0.1.0-alpha.0.<height>` (`MinVerDefaultPreReleaseIdentifiers` in `src/Directory.Build.props`),
+  which NuGet orders below `0.1.0-alpha.1`, so a local build never looks newer than the first release. Before #240 it
+  was `0.1.0-preview.0.<height>`, which orders above every alpha.
 
+The releases are `0.1.0-alpha.1`, `0.1.0-alpha.2`… until the API settles; `-preview` comes later (docs/roadmap.md).
 Only tagged versions are published. CI packs the in-between versions to check them, and throws them away.
 
 ## Building the packages locally
@@ -38,7 +48,7 @@ Only tagged versions are published. CI packs the in-between versions to check th
 node tools/packaging/pack.mjs                 # packs into bin/packages, checks, runs the smoke test (each framework: needs the .NET 9 and 10 runtimes)
 node tools/packaging/pack.mjs --no-smoke      # packs and checks only
 node tools/packaging/pack.mjs --warnings-as-errors  # as CI: a build or pack warning fails it (a release leaves it off)
-node tools/packaging/pack.mjs --out <empty dir> --expect-version 0.1.0-preview.1
+node tools/packaging/pack.mjs --out <empty dir> --expect-version 0.1.0-alpha.1
 node --test tools/packaging/test/*.test.mjs   # the checks' own tests (no dotnet needed)
 ```
 
@@ -96,35 +106,41 @@ secrets or variables without the developer).
 
 ## Cutting a release
 
-1. Pick the version, e.g. `0.1.0-preview.1`. Every preview so far is `0.1.0-preview.<n>`. One `v*` tag per commit:
+1. Pick the version, e.g. `0.1.0-alpha.1`. Every release so far is `0.1.0-alpha.<n>`. One `v*` tag per commit:
    MinVer takes a commit's highest tag, so the workflow refuses a commit with two.
-2. Check `main` is green, including the `packages` jobs, and on the commit to release run
+2. **The notes, through a PR before the tag**, so the tagged commit holds them: in `CHANGELOG.md`, the version's
+   section gets what landed since it was written and the date in place of "(not released yet)" (the first alpha's
+   section is written; a later release starts a new section at the top), and `docs/known-issues.md` follows the open
+   issues: drop what was fixed, add what was found.
+3. Check `main` is green, including the `packages` jobs, and on the commit to release run
    `node tools/packaging/pack.mjs` locally.
-3. Tag that commit of `main` and push the tag:
+4. Tag that commit of `main` and push the tag:
 
    ```sh
    git fetch origin
-   git tag -a v0.1.0-preview.1 origin/main -m "0.1.0-preview.1"
-   git push origin v0.1.0-preview.1
+   git tag -a v0.1.0-alpha.1 origin/main -m "0.1.0-alpha.1"
+   git push origin v0.1.0-alpha.1
    ```
 
-4. The `release` workflow runs:
+5. The `release` workflow runs:
    - `pack and check` fails unless the tag is `v<major>.<minor>.<patch>[-<pre-release>]`, the only `v*` tag of a
-     commit of `main`, and unless MinVer's version equals the tag's. It packs, checks, runs the smoke test, and uploads the packages
-     (kept 30 days as the run's `packages` artifact).
+     commit of `main`, and unless MinVer's version equals the tag's. It packs the five packages, checks them, runs the
+     smoke test, and uploads the three it publishes with their symbols (kept 30 days as the run's `packages` artifact).
    - `publish to nuget.org` (after your approval, if the environment requires it) exchanges the run's OIDC token for a
-     key and pushes the five packages, each with its symbols. A re-run skips what is already there.
-5. nuget.org validates and indexes the packages, which takes a few minutes. Check each package page: version, README,
+     key and pushes the three packages, each with its symbols; it refuses an artifact holding any other package. A
+     re-run skips what is already there.
+6. nuget.org validates and indexes the packages, which takes a few minutes. Check each package page: version, README,
    licence, the source repository link, and the symbols.
-6. **First release only:** add a NuGet version badge to the top of the root `README.md`, next to the CI badges, e.g.
+7. **First release only:** add a NuGet version badge to the top of the root `README.md`, next to the CI badges, e.g.
    `[![NuGet](https://img.shields.io/nuget/vpre/Isotope.UI.Avalonia)](https://www.nuget.org/packages/Isotope.UI.Avalonia)`
-   (`vpre` while every release is a preview). Rewrite the README's status note ("Nothing is released and no packages
-   are published yet…") to name the first preview, and drop "(nothing is published yet)" from its `pack.mjs` line. The
-   CI badges use paths relative to the repo (`../../actions/…`), which GitHub resolves on `main`, so the README names no
-   account. There is no release badge: no GitHub Release is created for a tag (see below), so it would show none.
+   (`vpre` while every release is a pre-release). Rewrite the README's status note ("Nothing is released and no packages
+   are published yet…") to name the first alpha and link `CHANGELOG.md` and `docs/known-issues.md`, and make its MCP
+   server section's "(nothing is published yet)" say the MCP server isn't published. The CI badges use paths relative
+   to the repo (`../../actions/…`), which GitHub resolves on `main`, so the README names no account. There is no
+   release badge: no GitHub Release is created for a tag (see below), so it would show none.
 
-**If it fails before publishing,** delete the tag (`git push origin :refs/tags/v0.1.0-preview.1` and
-`git tag -d v0.1.0-preview.1`), fix `main`, and tag again. **Once published,** a version can't be replaced: unlist it
+**If it fails before publishing,** delete the tag (`git push origin :refs/tags/v0.1.0-alpha.1` and
+`git tag -d v0.1.0-alpha.1`), fix `main`, and tag again. **Once published,** a version can't be replaced: unlist it
 on nuget.org if it must not be used, and release the next one.
 
 ## Not done yet
