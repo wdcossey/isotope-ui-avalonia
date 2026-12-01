@@ -13,7 +13,7 @@ adds is in [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Not in the alpha
 
-- Collections: Carousel (FlipView), RefreshContainer, GridView, ItemsView and ItemsRepeater (#229).
+- ItemsRepeater (Avalonia's is a separate package, not added; GridView mounts every item, no virtualized grid) (#229).
 - Hooks: `UseReducedMotion`, `UseHighContrastScheme` and `UseAnnounce` (#231).
 - Reactor's `.WithFlyout(...)` modifier (#250).
 - Forms and validation (#201); localization (`UseIntl`, `LocaleProvider`); PropertyGrid; masked text; the tray icon.

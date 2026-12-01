@@ -158,6 +158,14 @@ public static partial class ElementExtensions
     public static SplitViewElement Set(this SplitViewElement el, Action<global::Avalonia.Controls.SplitView> configure) =>
         el with { Setters = [.. el.Setters, configure] };
 
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Carousel"/> after every mount and update.</summary>
+    public static T Set<T>(this T el, Action<global::Avalonia.Controls.Carousel> configure) where T : CarouselElement =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.RefreshContainer"/> after every mount and update.</summary>
+    public static RefreshContainerElement Set(this RefreshContainerElement el, Action<global::Avalonia.Controls.RefreshContainer> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
     /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.TabControl"/> after every mount and update.</summary>
     public static TabControlElement Set(this TabControlElement el, Action<global::Avalonia.Controls.TabControl> configure) =>
         el with { Setters = [.. el.Setters, configure] };

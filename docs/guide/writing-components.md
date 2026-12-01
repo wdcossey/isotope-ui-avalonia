@@ -62,7 +62,10 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `ToggleSwitch(isChecked, onIsCheckedChanged, onContent, offContent, content)` | `ToggleSwitchElement` | `ToggleSwitch` |
 | `RadioButton(content, isChecked, onIsCheckedChanged, groupName)` | `RadioButtonElement` | `RadioButton` |
 | `ComboBox(items, selectedIndex, onSelectedIndexChanged)` | `ComboBoxElement` | `ComboBox` (`.Header(...)`, see below) |
-| `ListBox(items, selectedIndex, onSelectedIndexChanged)` (strings), `ListBox(selectedIndex, onSelectedIndexChanged, items...)` (elements), `ListBox(items, keySelector, itemTemplate)` (data) | `ListBoxElement`, `ListBoxElement<T>` | `ListBox` (Reactor's `ListView` too; see list boxes below) |
+| `ListBox(items, selectedIndex, onSelectedIndexChanged)` (strings), `ListBox(selectedIndex, onSelectedIndexChanged, items...)` (elements), `ListBox(items, keySelector, itemTemplate)` (data) | `ListBoxElement`, `ListBoxElement<T>` | `ListBox` (Reactor's `ListView` and `ItemsView` too; see list boxes below) |
+| `GridView(selectedIndex, onSelectedIndexChanged, items...)`, `GridView(items, keySelector, itemTemplate)` | `ListBoxElement`, `ListBoxElement<T>` | `ListBox` with a `WrapPanel` as its `ItemsPanel` (see below) |
+| `Carousel(selectedIndex, onSelectedIndexChanged, items...)`, `Carousel(items, keySelector, itemTemplate)` | `CarouselElement`, `CarouselElement<T>` | `Carousel` (Reactor's `FlipView`) |
+| `RefreshContainer(content, onRefreshRequested)` | `RefreshContainerElement` | `RefreshContainer` |
 | `LazyVStack(items, keySelector, itemTemplate)`, `LazyHStack(...)`, `VirtualList(itemCount, renderItem, ...)` | `LazyVStackElement<T>`, `LazyHStackElement<T>`, `VirtualListElement` | `ItemsControl` over a `VirtualizingStackPanel`, in a `ScrollViewer` (see long lists below) |
 | `DatePicker(selectedDate, onSelectedDateChanged)` | `DatePickerElement` | `DatePicker` |
 | `TimePicker(selectedTime, onSelectedTimeChanged)` | `TimePickerElement` | `TimePicker` |
@@ -120,7 +123,7 @@ namespace: see [Writing controls for Isotope](writing-controls.md).
 
 Children may be `null`, so `show ? TextBlock("Saved") : null` is a child that comes and goes. Its unkeyed siblings
 keep their controls when it does. An input control (`TextBox`, `AutoCompleteBox`, `Slider`, `NumericUpDown`, `CheckBox`, `ToggleSwitch`,
-`ToggleSplitButton`, `RadioButton`, `ComboBox`, `ListBox`, `TabControl`, `Expander`, `DatePicker`, `TimePicker`, `CalendarDatePicker`,
+`ToggleSplitButton`, `RadioButton`, `ComboBox`, `ListBox`, `Carousel`, `TabControl`, `Expander`, `DatePicker`, `TimePicker`, `CalendarDatePicker`,
 `Calendar`, `PipsPager`) given no value owns its own; given the state's value
 and a change callback, it is controlled by it: what the user changes reaches the callback, and what the state writes
 doesn't come back through it. `ToggleButton`'s `isChecked`, a toggle menu item's and `SplitView`'s `IsPaneOpen` are
@@ -159,7 +162,7 @@ Inside a `Grid`, `.Grid(row: 1, column: 0, columnSpan: 2)` sets a child's cell. 
 `Grid`, `Border` or `ScrollViewer` names the factory, so Avalonia's attached-property calls need the type in full
 (`Avalonia.Controls.Grid.GetRow(...)`) or an alias. The same goes for `Menu`, `MenuItem`, `SplitView`, `Separator`, `Viewbox`, `TreeView`,
 `TreeViewItem`, `TabControl`, `TabItem`, `NumericUpDown`, `AutoCompleteBox`, `ProgressBar`, `DropDownButton`, `SplitButton`,
-`ToggleSplitButton`, `Calendar`, `CalendarDatePicker`, `PipsPager`, `Canvas`, `RelativePanel` and `UniformGrid` (with
+`ToggleSplitButton`, `Calendar`, `CalendarDatePicker`, `PipsPager`, `Carousel`, `RefreshContainer`, `Canvas`, `RelativePanel` and `UniformGrid` (with
 `Avalonia.Controls.Primitives` imported), and,
 with `Avalonia.Controls.Shapes` imported, `Rectangle`, `Ellipse` and `Line`. A type still names
 Avalonia's control: `new TabControl()`, `typeof(ProgressBar)` and a variable's type are unaffected.
@@ -432,6 +435,47 @@ in its place, and once mounted its errors go to the nearest boundary.
 > `ItemContainerStyle` or `IncrementalLoadingTrigger`. Upstream's `ListView` mounts the items in view too, but
 > rebuilds them when the items array changes and when they are recycled; here an item keeps its state for as long as
 > it is in the list.
+
+Avalonia has no GridView: a grid of items is a list box whose items panel is a `WrapPanel`. `GridView(...)` is Reactor's
+factory for one, with the list box's overloads (elements, a controlled selection, or data items with a key selector and
+an item template); it builds a `ListBoxElement`, so the list box's members, modifiers and callbacks apply, and its
+items run across and wrap onto the next row. A `WrapPanel` doesn't virtualize, so every item is mounted when the grid is
+first shown. Any list box takes another panel with `.ItemsPanel(template)`, compared by reference: keep the template in a
+static field. `Carousel(...)` shows one item at a time, Avalonia's `Carousel` (Reactor's `FlipView`), with the same
+overloads and a controlled `SelectedIndex`; every page is mounted with the carousel and reconciled by key, so a page
+keeps its state when it moves, and the page shown stays shown (its new index is reported). A carousel always shows a
+page: a negative index leaves it to the control, and when the shown page leaves, the one now at its index is shown. Avalonia's carousel has no previous and next buttons: put buttons beside it, or turn on
+swipes with `.IsSwipeEnabled()` (`.PageTransition(...)` and `.ViewportFraction(...)` are Avalonia's too).
+`RefreshContainer(content, onRefreshRequested)` calls back when the user pulls a scrolling control in it past its
+edge (with touch or a pen, or the mouse after `.IsMouseEnabled()`); the indicator ends when the callback returns.
+
+<!-- snippet: carousel-grid-refresh -->
+```csharp
+public sealed record Photo(string Id, string Title);
+
+public static Element Gallery(RenderContext ctx, IReadOnlyList<Photo> photos, Action reload)
+{
+    var (page, setPage) = ctx.UseState(0);
+    return VStack(8,
+        // One photo at a time, with buttons that move the controlled page (Avalonia's carousel has none).
+        Carousel(photos, p => p.Id, (p, i) => TextBlock(p.Title)) with { SelectedIndex = page, OnSelectedIndexChanged = setPage },
+        HStack(
+            Button("Previous", () => setPage(Math.Max(page - 1, 0))),
+            Button("Next", () => setPage(Math.Max(Math.Min(page + 1, photos.Count - 1), 0)))),
+        // Every photo as a tile, wrapping onto rows, in a list the user pulls down to reload.
+        RefreshContainer(
+            GridView(photos, p => p.Id, (p, i) => TextBlock(p.Title).Width(120)) with { SelectedIndex = page, OnSelectedIndexChanged = setPage },
+            reload));
+}
+```
+
+> **Coming from Reactor?** `GridView` keeps its name and builds a `ListBoxElement` (`GridView<T>` a `ListBoxElement<T>`):
+> its `viewBuilder` is `itemTemplate`, and it has no `Header`, `ItemContainerStyle` or `IncrementalLoadingTrigger`, as
+> a list box hasn't. `FlipView` is `Carousel`, and `ItemsView` is `ListBox(items, keySelector, itemTemplate)`: its
+> `OnItemInvoked` is `OnItemClick`, its item template returns the item's element with no `ItemContainer` around it,
+> and a grid or flow `LayoutKind` is a `GridView`. `RefreshContainer` keeps its name; its `PullDirection` is Avalonia's
+> `PullDirection`. `ItemsRepeater` isn't in Isotope yet (Avalonia's is a separate package): use `LazyVStack` or
+> `LazyHStack` for a stack, `GridView` for a grid.
 
 For long lists, the lazy stacks build and mount only the items Avalonia shows. `LazyVStack(items, keySelector,
 itemTemplate)` and `LazyHStack(...)` take data items, as a typed list box does, and `VirtualList(itemCount, renderItem)`

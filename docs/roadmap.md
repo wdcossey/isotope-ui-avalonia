@@ -42,7 +42,7 @@ samples", 2026-12-01).
 - #226 DropDownButton, SplitButton, ToggleSplitButton (done; any flyout as the drop-down, #256, done)
 - #227 Canvas, UniformGrid, RelativePanel, Line, Path (done; the factory stays `Path2D`)
 - #228 PasswordBox, Calendar (CalendarView, CalendarDatePicker), PipsPager (done; `PasswordBox(...)` is a TextBox with its `PasswordChar`)
-- #229 Carousel (FlipView), RefreshContainer, GridView/ItemsView/ItemsRepeater
+- #229 Carousel (FlipView), RefreshContainer, GridView/ItemsView/ItemsRepeater (done; `GridView(...)` is a ListBox over a WrapPanel, `ItemsView` a ListBox; ItemsRepeater waits on the separate package)
 
 ### C. Commands
 

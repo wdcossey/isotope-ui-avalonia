@@ -132,6 +132,7 @@ public partial record ComboBoxElement(
 [WrapManual("SelectedIndex")]
 [WrapManual("OnItemClick")]
 [WrapManual("MountAllItems")]
+[WrapManual("ItemsPanel")]
 public partial record ListBoxElement(object[] Items) : Element
 {
     public Optional<int> SelectedIndex { get; init; } = default;
@@ -162,6 +163,14 @@ public partial record ListBoxElement(object[] Items) : Element
 
     /// <summary>Single (the default), multiple, toggle or always-selected selection; Avalonia's flags.</summary>
     public SelectionMode? SelectionMode { get; init; }
+
+    /// <summary>
+    /// The panel that lays the items out, as Avalonia's <c>ItemsPanel</c>; null (the default) keeps Avalonia's, a
+    /// <c>VirtualizingStackPanel</c>. <c>GridView(...)</c> sets a <c>WrapPanel</c> (#229). The template is compared by
+    /// reference: keep one in a static field, since a new one each render builds a new panel and shows every item again.
+    /// A panel that doesn't virtualize realises every item's container, which mounts every element item.
+    /// </summary>
+    public ITemplate<Panel?>? ItemsPanel { get; init; }
 
     internal Action<ListBox>[] Setters { get; init; } = [];
 
@@ -251,6 +260,11 @@ public partial record ListBoxElement(object[] Items) : Element
         // upstream's items host, elements mounted as their containers are realised (#102), both edited through
         // ListBoxItemsCollection: a keyed move is one Move and keeps its selection.
         d.Children = ListBoxItemsHost.Instance;
+        // #229: the items panel (GridView's WrapPanel), by reference; null gives Avalonia's back.
+        d = d.OneWay<ITemplate<Panel?>?>(
+            get: static e => e.ItemsPanel is { } panel ? Optional<ITemplate<Panel?>?>.Of(panel) : Optional<ITemplate<Panel?>?>.Unset,
+            set: static (c, v) => c.ItemsPanel = v!,
+            dp:  ItemsControl.ItemsPanelProperty);
         // A keyed move keeps its items selected at new indexes (ListBoxItemsCollection): once the items are in place, the
         // new element's callbacks hear them, before the controlled index is written.
         return d.Imperative(
