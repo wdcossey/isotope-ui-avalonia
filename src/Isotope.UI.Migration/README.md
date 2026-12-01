@@ -23,7 +23,8 @@ The analyzer binds to Isotope's types, so it runs once the project references Is
 this page) has the full guide, `docs/guide/migrating-from-reactor.md`.
 
 > **Not published yet:** the alpha publishes the library, the desktop startup and the devtools; pack this one from the
-> repository (`node tools/packaging/pack.mjs`). An independent project, not affiliated with or endorsed by Microsoft or the Avalonia project.
+> repository (`node tools/packaging/pack.mjs`). An independent project, not affiliated with or endorsed by Microsoft or
+> the Avalonia project.
 
 ## Licence
 
