@@ -18,10 +18,14 @@ coordinator merges (§5).
 ## Rules, because others work at the same time
 
 - **Stage your issue's files by name.** Never `git add -A` or `git add .`.
-- **Push once, when you hand back** (the developer, 2026-12-01). Every push runs the full CI on both systems, and the
-  samples check fails by design until the coordinator writes CI's numbers into the baseline, so pushes while you work
-  only add failed runs and notifications. Commit as often as you like; push the branch and open the draft PR at the
-  end. If you need CI's opinion earlier (a Windows-only behaviour), push once for it and say so in your report.
+- **Push when you hand back, not while you work** (the developer, 2026-12-01). Every push runs the full CI on both
+  systems and notifies the developer. Commit as often as you like; push the branch and open the draft PR at the end.
+  If you need CI earlier (a Windows-only behaviour), push for it once, without opening the PR yet, and say so in your
+  report.
+- **The samples check** (`samples migration`) fails when your branch changes a count of the migration on upstream's
+  samples (a new control, factory, member or rename moves them). Don't update the baseline: the coordinator writes
+  CI's numbers (this replaces the migration guide's `--write-baseline` step for agent branches). Name the counts that
+  moved in your report, and say why each moved: a count that got worse for no reason you can give is a regression.
 - **Shared files:** `CLAUDE.md`, `README.md`, `docs/PROCESS.md`, `docs/agent-brief.md`, `docs/LESSONS.md`, `FINDINGS.md`, `UPSTREAM.lock`, `global.json`, `.gitignore`, `.gitattributes`, `Directory.*.props`, CI workflows.
   - Change them only if your issue can't be done without it, and say so.
   - A change you'd merely like goes under **Proposed for shared files** in your report, with the exact text.
@@ -72,7 +76,7 @@ branch; never use a range ending in `HEAD` from a worktree. Record each pass's l
 ## Report back
 
 Your report is your reply. Don't write report files, because agents can be blocked from writing them. Keep it short:
-- the branch and head commit;
+- the branch, head commit and draft PR number;
 - the test count, and the tests proven to fail;
 - the review passes (level, tokens, found, fixed, waived);
 - **For you to decide**;
