@@ -145,6 +145,36 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Basic animation (issue #235, 2026-12-01)
+
+- **What:** spike L's design (`docs/spikes/L-animation.md`, section 5). `.Scale(uniform)` / `.Scale(x, y)`,
+  `.Rotation(degrees)`, `.Translation(x, y)`, `.RenderTransformOrigin(RelativePoint)`, and `.OpacityTransition`,
+  `.ScaleTransition`, `.RotationTransition`, `.TranslationTransition` (`TimeSpan? duration, Easing? easing`; Reactor's
+  300 ms and `SplineEasing(0.8, 0, 0.2, 1)`). The pivot is the centre (decided). A `ScaleTransform`, `RotateTransform`
+  and `TranslateTransform` in one `TransformGroup`, set once as `RenderTransform`; `ElementModifiers.Transitions`
+  (`VisualTransitions`) compares by value (`TransitionTiming`: spline and spring easings by their values, Avalonia's
+  parameterless ones by type, others by reference). Guide: `docs/guide/animation.md`.
+- **Beyond the spike:** while the transforms are set, the theme's `RenderTransform` transition is left out of the
+  control's `Transitions`. It animates `TransformOperations` only, so on the button family it held an identity transform
+  in the group's place for 75 ms. A `Transitions` written with `.Set(...)` is kept under Isotope's. The theme's
+  collection is read again only on attach, because taking Isotope's off an attached control drops the opacity
+  transition, and Avalonia ends the animation of a transition that leaves the collection. A local `RenderTransform` (a
+  Path's, or an action's) comes back when the transform modifiers go.
+- **Left as built** (listed for the developer): a transform transition declared with no value still takes over
+  `RenderTransform` (a button's pressed shrink goes while it is set), as the spike says; a theme changed while the
+  control stays attached isn't re-read; a `.Set(...)` writing `Transitions` each render can end a running opacity fade
+  (the guide says to set it once in `.OnMount(...)`).
+- **Headless tests:** a transition asks for its next frame through a dispatcher timer, and `RunJobs()` on an empty
+  queue fires no due timer, so a lone transform transition stood still. The tests post an empty job before each pump.
+  They check progress against the range of time measured around the frames, never a fixed sleep.
+- **Migration (frozen):** rename-table entries only. `TransformOrigin` → `RenderTransformOrigin` is a hand fix
+  (ISOMIG007); the other seven keep their names with notes. `.Translation(x, y, z)` and the `Vector3` overloads now
+  get a compiler error, not a migration note, until the analyzer is unfrozen.
+- **Tests:** library 2,017 → 2,038 on each framework (1,989 → 2,010 on the PR's base) (17 `AnimationTests`, 3 `AnimationModifierTests`,
+  the guide's page). 23 deliberate breaks each turned a test red. The new tests passed 45 of 45 runs before the review
+  fixes (15 per framework, 5 of them with every core busy) and 15 of 15 after.
+- **Samples baseline:** SAMPLES267
+
 ## Password box, calendars and pips pager (issue #228, 2026-12-01)
 
 - **What:** `PasswordBox(text, onTextChanged, placeholderText)` keeps Reactor's name over Avalonia's TextBox with its
