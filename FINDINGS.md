@@ -145,6 +145,27 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## CommandHost: shortcuts scoped to a subtree (issue #205, 2026-12-01)
+
+- **What:** Reactor's `CommandHost(commands, child)`, with its name and shape (`CommandHostElement(Command[] Commands,
+  Element Child)`), as our own code (tier 3: upstream's host is a WinUI Grid with WinUI `KeyboardAccelerators`). The
+  host is an Avalonia `Decorator` with a generated descriptor; `renames.json` keeps the record, factory and `Commands`.
+- **How:** the commands go through `AcceleratorScope` (#254, #255), not Avalonia key bindings. When a key reaches the
+  TopLevel unhandled (or the dialog's key handler or shadow binding), the hosts around the focus, found by walking the
+  visual tree up from it (upstream's check), go first, nearest first; then the live controls' shortcuts in the order
+  they went live (#196). This answers #265's "two shortcuts on one gesture" note for hosts. As upstream's, the first
+  host command on the key takes it even when it can't run (disabled, still running, no action); `ExecuteAsync` runs
+  too. #265's rules hold: a focused text box keeps its keys and characters, and while a dialog is open only a host
+  inside it runs. A disabled or hidden host needs no check: Avalonia moves the focus out (tested).
+- **Left as is** (listed for the developer): a host goes before the focused button's own shortcut on the same key
+  (WinUI's order wasn't checked); a flyout's content isn't inside the host that opened it (visual tree, as upstream's);
+  the dialog's key-binding path doesn't apply the typed-character rule (pre-existing, now for hosts too).
+- **Tests:** library 2,069 → 2,086 on each framework (14 `CommandHostTests`, 2 `ContentDialogTests`, 1 guide example),
+  real headless keys; 22 deliberate breaks, each new test turned red by at least one.
+- **Samples baseline** (CI's samples job): ISOMIG012 34 → 27, ISOMIG010 78 → 81 (three `.Backdrop` calls the missing
+  CommandHost hid, 20 → 23), all diagnostics 882 → 878, files that build 138 → 139, compile errors after the fixes
+  2,586 → 2,582.
+
 ## Unobserved faulted tasks from tests that throw out of the dispatcher (issue #273, 2026-12-01)
 
 - **Cause:** in Avalonia 12, when a posted job throws, `DispatcherOperation.InvokeCore` creates the operation's task in

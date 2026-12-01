@@ -94,6 +94,8 @@ public sealed class ContentDialogTests : IDisposable
         public Element Body = TextBlock("Are you sure?");
         // More of the page, after the dialog.
         public Element? Extra;
+        // What the page is put in (a command host, #205).
+        public Func<Element, Element> Around = e => e;
 
         public Element Render(RenderContext ctx)
         {
@@ -109,9 +111,9 @@ public sealed class ContentDialogTests : IDisposable
                 },
                 OnOpened = () => Log.Add("opened"),
             });
-            return Extra is null
+            return Around(Extra is null
                 ? VStack(Button("Open", () => setOpen(true)), TextBlock(open ? "open" : "closed"), dialog)
-                : VStack(Button("Open", () => setOpen(true)), TextBlock(open ? "open" : "closed"), dialog, Extra);
+                : VStack(Button("Open", () => setOpen(true)), TextBlock(open ? "open" : "closed"), dialog, Extra));
         }
     }
 
@@ -492,6 +494,63 @@ public sealed class ContentDialogTests : IDisposable
         Press(window, PhysicalKey.S, RawInputModifiers.Control);
         Settle(host);
         Assert.Equal(["dialog save"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_command_host_around_the_page_and_its_dialog_doesn_t_run_its_shortcut_while_the_dialog_is_open()
+    {
+        // #205: the dialog's card is on the overlay layer, not inside the host that declares it, so the focus in the
+        // dialog isn't inside the host, and the page's shortcuts don't run behind the dialog.
+        var log = new List<string>();
+        var (host, window, page) = Mount(new Page
+        {
+            Body = TextBox("", _ => { }),
+            Around = e => CommandHost([new Command { Label = "Save", Execute = () => log.Add("save"), Accelerator = new(Key.S, KeyModifiers.Control) }], e),
+        });
+        Labelled(window, "Open").Focus();
+        Press(window, PhysicalKey.S, RawInputModifiers.Control);
+        Settle(host);
+        Assert.Equal(["save"], log);
+
+        Open(host, page);
+        Assert.True(Focused(window) is TextBox box && Only(window).Card.IsVisualAncestorOf(box));
+        Press(window, PhysicalKey.S, RawInputModifiers.Control);
+        Settle(host);
+        Assert.Equal(["save"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_command_host_inside_the_dialog_runs_its_shortcut_over_the_page_s_and_the_dialog_s_own_keys()
+    {
+        // #205: a host in the dialog's body runs its shortcut while the focus is inside it, before a button's in the
+        // dialog on the same key, and a host's Esc goes before the dialog's close, as a shortcut inside the dialog does.
+        var log = new List<string>();
+        var (host, window, page) = Mount(new Page
+        {
+            Body = VStack(
+                CommandHost(
+                    [
+                        new Command { Label = "Save", Execute = () => log.Add("hosted save"), Accelerator = new(Key.S, KeyModifiers.Control) },
+                        new Command { Label = "Cancel edit", Execute = () => log.Add("hosted escape"), Accelerator = new(Key.Escape, KeyModifiers.None) },
+                    ],
+                    TextBox("", _ => { })),
+                Button(new Command { Label = "Save", Execute = () => log.Add("dialog save"), Accelerator = new(Key.S, KeyModifiers.Control) })),
+            Extra = Button(new Command { Label = "Page save", Execute = () => log.Add("page save"), Accelerator = new(Key.S, KeyModifiers.Control) }),
+        });
+        Open(host, page);
+        var dialog = Only(window);
+        Assert.True(Focused(window) is TextBox box && dialog.Card.IsVisualAncestorOf(box));
+
+        Press(window, PhysicalKey.S, RawInputModifiers.Control);
+        Press(window, PhysicalKey.Escape);
+        Settle(host);
+        Assert.Equal(["hosted save", "hosted escape"], log);
+        Assert.Single(Dialogs(window));
+
+        Labelled(dialog.Card, "Save").Focus();
+        Press(window, PhysicalKey.S, RawInputModifiers.Control);
+        Settle(host);
+        Assert.Equal(["hosted save", "hosted escape", "dialog save"], log);
     }
 
     [AvaloniaFact]
