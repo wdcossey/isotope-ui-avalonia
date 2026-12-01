@@ -1,0 +1,20 @@
+<Solution>
+  <Project Path="Isotope.UI.Avalonia/Isotope.UI.Avalonia.csproj" />
+  <Project Path="Isotope.UI.Avalonia.Desktop/Isotope.UI.Avalonia.Desktop.csproj" />
+  <Project Path="Isotope.UI.Avalonia.Generators/Isotope.UI.Avalonia.Generators.csproj" />
+  <Project Path="Isotope.UI.Avalonia.SourceMap.Generator/Isotope.UI.Avalonia.SourceMap.Generator.csproj" />
+  <Project Path="Isotope.UI.Devtools/Isotope.UI.Devtools.csproj" />
+  <Project Path="Isotope.UI.Mcp/Isotope.UI.Mcp.csproj" />
+  <Project Path="Isotope.UI.Migration/Isotope.UI.Migration.csproj" />
+  <Folder Name="/samples/">
+    <Project Path="../samples/Isotope.UI.Samples/Isotope.UI.Samples.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="../tests/Isotope.UI.Avalonia.TestRecords/Isotope.UI.Avalonia.TestRecords.csproj" />
+    <Project Path="../tests/Isotope.UI.Avalonia.Tests/Isotope.UI.Avalonia.Tests.csproj" />
+    <Project Path="../tests/Isotope.UI.Devtools.TestApp/Isotope.UI.Devtools.TestApp.csproj" />
+    <Project Path="../tests/Isotope.UI.Devtools.Tests/Isotope.UI.Devtools.Tests.csproj" />
+    <Project Path="../tests/Isotope.UI.Mcp.Tests/Isotope.UI.Mcp.Tests.csproj" />
+    <Project Path="../tests/Isotope.UI.Migration.Tests/Isotope.UI.Migration.Tests.csproj" />
+  </Folder>
+</Solution>
