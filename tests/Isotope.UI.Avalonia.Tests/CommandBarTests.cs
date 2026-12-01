@@ -199,14 +199,14 @@ public sealed class CommandBarTests : IDisposable
             Description = on ? "Save the file" : null,
         }]));
         var save = Assert.IsType<AvCommandBarButton>(Bar(host).PrimaryCommands[0]);
-        Assert.Equal(new KeyGesture(Key.S, KeyModifiers.Control), save.HotKey);
+        Assert.Equal(new KeyGesture(Key.S, KeyModifiers.Control), AcceleratorScope.Get(save));
         Assert.Equal("S", AutomationProperties.GetAccessKey(save));
         Assert.Equal("Save the file", AvToolTip.GetTip(save));
         Assert.Equal("Save the file", AutomationProperties.GetHelpText(save));
 
         on = false;
         host.Render();
-        Assert.Null(save.HotKey);
+        Assert.Null(AcceleratorScope.Get(save));
         Assert.Null(AutomationProperties.GetAccessKey(save));
         Assert.Null(AvToolTip.GetTip(save));
         Assert.Null(AutomationProperties.GetHelpText(save));

@@ -223,7 +223,7 @@ public sealed class CommandTests : IDisposable
         Assert.True(button.IsEffectivelyEnabled);
         Assert.Null(AvToolTip.GetTip(button));
         Assert.Null(AutomationProperties.GetHelpText(button));
-        Assert.Null(button.HotKey);
+        Assert.Null(AcceleratorScope.Get(button));
     }
 
     [AvaloniaFact]
@@ -235,7 +235,7 @@ public sealed class CommandTests : IDisposable
             Label = "Save", Execute = () => log.Add("save"), Description = "Save the file", Accelerator = new(Key.S, KeyModifiers.Control),
         }));
         var button = host.All<Button>()[0];
-        Assert.Equal(new KeyGesture(Key.S, KeyModifiers.Control), button.HotKey);
+        Assert.Equal(new KeyGesture(Key.S, KeyModifiers.Control), AcceleratorScope.Get(button));
         Assert.Equal("Save the file", AvToolTip.GetTip(button));
         Assert.Equal("Save the file", AutomationProperties.GetHelpText(button));
 
@@ -390,7 +390,7 @@ public sealed class CommandTests : IDisposable
         })));
         var save = (AvMenuItem)((AvMenuItem)host.All<AvMenu>()[0].Items[0]!).Items[0]!;
         var gesture = new KeyGesture(Key.S, KeyModifiers.Control);
-        Assert.Equal((gesture, gesture), (save.InputGesture, save.HotKey));
+        Assert.Equal((gesture, gesture), (save.InputGesture, AcceleratorScope.Get(save)));
         Assert.Equal("Save the file", AvToolTip.GetTip(save));
         Assert.Equal("Save the file", AutomationProperties.GetHelpText(save));
 
@@ -400,7 +400,7 @@ public sealed class CommandTests : IDisposable
         shortcut = false;
         host.Render();
         Assert.Same(save, ((AvMenuItem)host.All<AvMenu>()[0].Items[0]!).Items[0]);
-        Assert.Equal((null, null), (save.InputGesture, save.HotKey));
+        Assert.Equal((null, null), (save.InputGesture, AcceleratorScope.Get(save)));
         Assert.Null(AvToolTip.GetTip(save));
         Press(host, PhysicalKey.S, RawInputModifiers.Control);
         Assert.Equal(["save"], log);

@@ -218,6 +218,13 @@ public sealed class OffThreadElementTests
             if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(Isotope.UI.Input.ElementRef<>))
                 return typeof(Isotope.UI.Input.TypedElementRef).GetMethod(nameof(Isotope.UI.Input.TypedElementRef.Create))!
                     .MakeGenericMethod(t.GetGenericArguments()).Invoke(null, null);
+            // A navigation handle (#189) has no public constructor: one over a stack of a made-up route.
+            if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(Isotope.UI.Navigation.NavigationHandle<>))
+            {
+                var route = t.GetGenericArguments()[0];
+                var stack = Activator.CreateInstance(typeof(Isotope.UI.Navigation.NavigationStack<>).MakeGenericType(route), Make(route, depth + 1));
+                return Activator.CreateInstance(t, BindingFlags.NonPublic | BindingFlags.Instance, null, [stack], null);
+            }
             if (typeof(Delegate).IsAssignableFrom(t))
             {
                 var invoke = t.GetMethod("Invoke")!;
