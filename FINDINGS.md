@@ -160,7 +160,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **`.SubtleButton()`:** WinUI's subtle brushes set on the button as theme tokens (`ButtonLookBrushes`, which
   `AccentButtonLook` now shares); the look named last wins. TextBox gains `.TextWrapping()` and `.AcceptsReturn()`.
 - **Tests:** library 1,782 → 1,795 on each framework (13 new); 23 deliberate breaks each turned a test red.
-- **Samples baseline:** SAMPLES223
+- **Samples baseline** (CI's samples job, after #224): files that build after the fixes 126 → 129, compile errors
+  2,699 → 2,651, all diagnostics 1,018 → 966 (ISOMIG013 196 → 155; ISOMIG005 118 → 107, WinUI's `ScrollMode` now
+  renamed).
 
 ## App and host API (issue #224, 2026-12-01)
 
