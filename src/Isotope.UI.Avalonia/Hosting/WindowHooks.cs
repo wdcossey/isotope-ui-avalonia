@@ -70,7 +70,8 @@ internal sealed class DragMoveCell
 /// A window's aspect-ratio locks (<c>UseWindowAspectRatio</c>): a stack, whose last entry is the one that applies, as
 /// upstream's <c>RegisterAspectRatioOverride</c>; removing an entry restores the one before it. Avalonia has no hook into
 /// an interactive resize, so the lock keeps the window's client area at the ratio by resizing the window: when the
-/// ratio that applies changes, and after each resize the user makes (keeping the dimension the user changed more).
+/// ratio that applies changes, when the window opens or returns to a normal state, and after each resize the user makes
+/// (keeping the dimension the user changed more).
 /// </summary>
 internal sealed class AspectRatioLock
 {
@@ -107,6 +108,7 @@ internal sealed class AspectRatioLock
         {
             _window.Resized += OnResized;
             _window.Opened += OnOpened;
+            _window.PropertyChanged += OnPropertyChanged;
             _last = _window.ClientSize;
         }
         _entries.Add(entry);
@@ -121,6 +123,7 @@ internal sealed class AspectRatioLock
         {
             _window.Resized -= OnResized;
             _window.Opened -= OnOpened;
+            _window.PropertyChanged -= OnPropertyChanged;
         }
         else if (Ratio != before) Conform(keepWidth: true);
     }
@@ -128,15 +131,29 @@ internal sealed class AspectRatioLock
     // A window that wasn't shown when the lock applied (a host moved into it before it opened) takes the ratio as it opens.
     private void OnOpened(object? sender, EventArgs e) => Conform(keepWidth: true);
 
+    // A window the lock left alone (maximized, minimized, full screen, sized to its content) takes the ratio when it is
+    // back to a normal state sized by hand.
+    private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if ((e.Property == Window.WindowStateProperty || e.Property == Window.SizeToContentProperty) && Ratio is not null)
+            ScheduleConform(keepWidth: true);
+    }
+
     private void OnResized(object? sender, WindowResizedEventArgs e)
     {
         var last = _last;
         _last = e.ClientSize;
         if (e.Reason != WindowResizeReason.User || Ratio is null) return;
         // Keep the dimension the user changed more (in proportion): a side drags one, a corner both.
-        _keepWidth = last.Width <= 0 || last.Height <= 0
-            || Math.Abs(e.ClientSize.Width - last.Width) / last.Width >= Math.Abs(e.ClientSize.Height - last.Height) / last.Height;
-        // After the resize has been handled (Avalonia raises Resized before it lays the window out).
+        ScheduleConform(keepWidth: last.Width <= 0 || last.Height <= 0
+            || Math.Abs(e.ClientSize.Width - last.Width) / last.Width >= Math.Abs(e.ClientSize.Height - last.Height) / last.Height);
+    }
+
+    // Conforms once the change has been handled (Avalonia raises Resized before it lays the window out, and a restored
+    // window takes its size after its state); several changes before then conform once, as the last asked.
+    private void ScheduleConform(bool keepWidth)
+    {
+        _keepWidth = keepWidth;
         if (_conformPending) return;
         _conformPending = true;
         Dispatcher.UIThread.Post(() =>

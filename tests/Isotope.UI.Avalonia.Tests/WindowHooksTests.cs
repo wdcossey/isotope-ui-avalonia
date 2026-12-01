@@ -201,6 +201,39 @@ public sealed class WindowHooksTests : IDisposable
         Assert.Equal(("Doc 1", 400d), (window.Title, window.Width));
     }
 
+    [AvaloniaFact]
+    public void UseOpenWindow_applies_a_new_title_without_undoing_the_users_resize()
+    {
+        Action<int>? setCount = null;
+        Window? seen = null;
+        Show(ctx =>
+        {
+            var (count, set) = ctx.UseState(0);
+            setCount = set;
+            seen = ctx.UseOpenWindow("log", $"Log ({count})", _ => TextBlock("log"), width: 400, height: 300);
+            return TextBlock(count.ToString());
+        });
+        var window = seen!;
+        window.Width = 900;
+        window.Height = 700;
+        setCount!(1);
+        Pump();
+        Assert.Equal(("Log (1)", 900d, 700d), (window.Title, window.Width, window.Height));
+    }
+
+    [AvaloniaFact]
+    public void UseOpenWindow_lets_a_throwing_component_factory_throw_to_the_render()
+    {
+        var before = IsotopeApp.Windows;
+        IsotopeApp.UIDispatcher = DispatcherQueue.ForUIThread;
+        var ctx = new RenderContext();
+        ctx.BeginRender(() => { });
+        var error = Assert.Throws<InvalidOperationException>(
+            () => ctx.UseOpenWindow("broken", "Broken", () => throw new InvalidOperationException("the app's bug")));
+        Assert.Equal("the app's bug", error.Message);
+        Assert.Empty(Opened(before));
+    }
+
     private sealed class SettingsRoot : Component
     {
         public override Element Render()
@@ -236,7 +269,7 @@ public sealed class WindowHooksTests : IDisposable
         var first = ctx.SnapshotHooks().Select(s => s.Hook).ToArray();
         ctx.BeginRender(() => { });
         Assert.Null(ctx.UseOpenWindow("other", "K", () => new SettingsRoot()));
-        Assert.Equal(["useRef", "useRef", "useEffect"], first);
+        Assert.Equal(["useRef", "useEffect", "useEffect"], first);
         Assert.Equal(first, ctx.SnapshotHooks().Select(s => s.Hook).ToArray());
         Assert.Empty(Opened(before));
     }
@@ -398,6 +431,17 @@ public sealed class WindowHooksTests : IDisposable
         window.WindowState = WindowState.Maximized;
         Show(ctx => { ctx.UseWindowAspectRatio(2.0); return TextBlock("x"); }, window);
         Assert.NotEqual(2.0, window.ClientSize.Width / window.ClientSize.Height, 3);
+    }
+
+    [AvaloniaFact]
+    public void UseWindowAspectRatio_sizes_a_window_it_left_alone_when_the_window_is_back_to_normal()
+    {
+        var window = NewWindow(400, 300);
+        window.WindowState = WindowState.Maximized;
+        Show(ctx => { ctx.UseWindowAspectRatio(2.0); return TextBlock("x"); }, window);
+        window.WindowState = WindowState.Normal;
+        Pump();
+        Assert.Equal(new Size(400, 200), window.ClientSize);
     }
 
     // ── UseIsCovered ──

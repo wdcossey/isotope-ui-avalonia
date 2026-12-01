@@ -26,7 +26,7 @@ public sealed partial class RenderContext
     /// window; <paramref name="rootRender"/> is read only when the window opens.</para>
     /// <para>Returns <c>null</c> when it can't open one: before the UI thread's queue is known (no host and no
     /// <c>IsotopeApp.Run</c> yet), under an application lifetime that isn't a desktop one (mobile, the browser), or when
-    /// the platform can't open a window.</para>
+    /// the platform can't open a window (then it isn't asked again until the key changes).</para>
     /// </remarks>
     /// <param name="key">The window's identity: renders with the same key share the window.</param>
     /// <param name="title">The window's title.</param>
@@ -66,55 +66,77 @@ public sealed partial class RenderContext
         return _ => element;
     }
 
-    // Upstream's UseOpenWindow: two refs (the window and its key) and an effect, in that order on every render.
+    // Upstream's UseOpenWindow, with one ref (the window, its key, and whether opening it failed) and two effects (the
+    // title, the size), in that order on every render.
     private Window? UseOpenWindowCore(WindowKey key, string title, double? width, double? height,
         Func<Func<RenderContext, Element>> root)
     {
-        var handle = UseRef<Window?>(null);
-        var lastKey = UseRef<WindowKey?>(null);
-        if (handle.Current is { } prior && lastKey.Current is { } priorKey && priorKey.Equals(key))
+        var cell = UseRef<OpenWindowCell?>(null);
+        var state = cell.Current ??= new OpenWindowCell();
+        if (state.Key is not { } priorKey || !priorKey.Equals(key))
+        {
+            // A new key (or the first render): the previous window stays open, and a failed open may be tried again.
+            state.Window = null;
+            state.OpenFailed = false;
+        }
+        else if (state.Window is { } prior && !IsotopeApp.Windows.Contains(prior))
         {
             // A window closed since the last render is dropped, so it opens again below.
-            if (!IsotopeApp.Windows.Contains(prior)) handle.Current = null;
+            state.Window = null;
         }
-        else
+        state.Key = key;
+        if (state.Window is null)
         {
-            // A new key (or the first render): the previous window stays open.
-            handle.Current = null;
+            state.Window = IsotopeApp.FindWindow(key);
+            // A platform that couldn't open one isn't asked again for this key (each render would build and drop a window).
+            if (state.Window is null && !state.OpenFailed)
+                state.Window = OpenKeyedWindow(key, title, width, height, root, out state.OpenFailed);
         }
-        handle.Current ??= IsotopeApp.FindWindow(key) ?? OpenKeyedWindow(key, title, width, height, root);
-        lastKey.Current = key;
 
-        var window = handle.Current;
-        // A title or size that changed since the last render goes to the window (and those of this render to a window
-        // found by its key).
+        var window = state.Window;
+        // A title or a size that changed since the last render goes to the window (and those of this render to a window
+        // found by its key), each on its own: a new title doesn't undo the user's resize.
+        UseEffect(() =>
+        {
+            if (window is not null && IsotopeApp.Windows.Contains(window)) window.Title = title;
+        }, window, title);
         UseEffect(() =>
         {
             if (window is null || !IsotopeApp.Windows.Contains(window)) return;
-            window.Title = title;
             if (width is { } w) window.Width = w;
             if (height is { } h) window.Height = h;
-        }, window, title, (width, height));
+        }, window, width, height);
         return window;
     }
 
-    private static Window? OpenKeyedWindow(WindowKey key, string title, double? width, double? height,
-        Func<Func<RenderContext, Element>> root)
+    private sealed class OpenWindowCell
     {
+        public Window? Window;
+        public WindowKey? Key;
+        public bool OpenFailed;
+    }
+
+    private static Window? OpenKeyedWindow(WindowKey key, string title, double? width, double? height,
+        Func<Func<RenderContext, Element>> root, out bool failed)
+    {
+        failed = false;
         // As upstream's: no window before the UI thread's queue is known (unit tests).
         if (IsotopeApp.UIDispatcher is null) return null;
         // Desktop lifetimes only: on mobile and in the browser there is one view and no other window.
         if (PlatformView.App?.ApplicationLifetime is { } lifetime and not IClassicDesktopStyleApplicationLifetime) return null;
+        // The app's own code (a component factory) runs outside the catch: its exceptions are the render's.
+        var render = root();
         try
         {
-            return IsotopeApp.OpenWindow(title, root(), width, height, key: key);
+            return IsotopeApp.OpenWindow(title, render, width, height, key: key);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // As upstream's: a platform that can't open a window doesn't crash the render. What can throw here is the
-            // platform's (Avalonia throws a plain Exception when there is no windowing platform); the new window's root
-            // renders later, from the queue, so its render errors go to its own host, not here.
+            // As upstream's: a platform that can't open a window doesn't crash the render. Only the platform's code runs
+            // here (Avalonia throws a plain Exception when it has no windowing platform); the new window's root renders
+            // later, from the queue, so its render errors go to its own host.
             DiagnosticLog.SwallowedError(LogCategory.Hosting, "UseOpenWindow", ex);
+            failed = true;
             return null;
         }
     }
@@ -123,8 +145,8 @@ public sealed partial class RenderContext
     /// Returns a callback (the same one on every render) that starts moving the window with the mouse, as its title bar
     /// does: call it from a pointer-pressed handler (<c>.OnPointerPressed(...)</c>) while the left button is down. It
     /// starts Avalonia's <see cref="Window.BeginMoveDrag"/> with that press, so the platform's own move loop runs (with
-    /// its snapping). Called at any other time (no press being handled, another button, or outside a window) it does
-    /// nothing.
+    /// its snapping). Called at any other time (no press being handled, another button, a press in a popup such as a
+    /// flyout, or outside a window) it does nothing.
     /// </summary>
     public Action UseWindowDragMove()
     {
@@ -144,7 +166,8 @@ public sealed partial class RenderContext
     /// mounted; <c>null</c> lifts the lock while this hook is the last. As upstream's, the last hook mounted (or whose
     /// ratio changed last) wins, and unmounting restores the one before it. The window is resized to the ratio when the
     /// lock applies (keeping its width) and after each resize the user makes (keeping the dimension the user changed),
-    /// while it is neither maximized, minimized nor full screen and isn't sized to its content. Its <c>MinWidth</c>,
+    /// while it is neither maximized, minimized nor full screen and isn't sized to its content (it takes the ratio when it
+    /// is back to a normal state sized by hand). Its <c>MinWidth</c>,
     /// <c>MaxHeight</c>… win over the ratio. No-op outside a window.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="widthOverHeight"/> isn't finite and greater than 0.</exception>

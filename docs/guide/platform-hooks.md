@@ -94,14 +94,16 @@ that one is used. As Reactor's:
 - the window **stays open when the component unmounts**; close it in an effect's cleanup for the other behaviour;
 - a window the user closed **opens again at the component's next render**;
 - a new key opens (or finds) another window and leaves the first one open;
-- a title or size that changes between renders is applied to the window; `root` is read only when the window opens.
+- a title or size that changes between renders is applied to the window (each on its own, so a new title doesn't undo
+  the user's resize); `root` is read only when the window opens.
 
 `root` is a render function, or a factory of a `Component` (`() => new SettingsPage()`). The window's root is a host
 of its own: it doesn't see the caller's state, so share state through a store both read (for example
 `UseExternalStore`).
 
 It returns `null`, and opens nothing, before the UI thread's queue is known (a test with no host), under an application
-lifetime that isn't a desktop one (mobile, the browser), and when the platform can't open a window.
+lifetime that isn't a desktop one (mobile, the browser), and when the platform can't open a window (then it doesn't
+ask again until the key changes).
 
 <!-- snippet: platform-open-window -->
 ```csharp
@@ -120,12 +122,13 @@ public static Element Inspector(RenderContext ctx)
 - **`UseWindowDragMove()`** returns a callback to call from a pointer-pressed handler (`.OnPointerPressed(...)`) while
   the left button is down: it hands that press to Avalonia's `Window.BeginMoveDrag`, so the platform's own move loop runs,
   as it does for the title bar (with its snapping). Called at any other time (no press being handled, another button,
-  or outside a window) it does nothing. A `Button`'s click comes on release, too late: use a press.
+  a press in a popup such as a flyout, or outside a window) it does nothing. A `Button`'s click comes on release, too late: use a press.
 - **`UseWindowAspectRatio(widthOverHeight)`** keeps the window's client area at the ratio while the component is mounted:
   it resizes the window when the lock applies (keeping its width) and after each resize the user makes (keeping the
   dimension the user changed more). Several hooks on one window stack: the last mounted (or whose ratio changed last)
   wins, and unmounting restores the one before; `null` lifts the lock while it is the last. A maximized, minimized or
-  full-screen window, and one sized to its content, are left alone; `MinWidth`, `MaxHeight`… win over the ratio. A
+  full-screen window, and one sized to its content, are left alone until it is back to a normal state sized by hand;
+  `MinWidth`, `MaxHeight`… win over the ratio. A
   ratio that isn't finite and greater than 0 throws `ArgumentOutOfRangeException`.
 - **`UseIsCovered()`** is `true` while the window certainly shows nothing: minimized, or hidden. Avalonia reports no
   z-order or occlusion, so a window behind other windows reads as not covered: like Reactor's, a hint for pausing work
