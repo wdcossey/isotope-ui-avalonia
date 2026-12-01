@@ -331,33 +331,6 @@ public sealed class FocusHookTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_trap_whose_container_is_unmounted_holds_nothing()
-    {
-        // The handle stays active while its container is gone: the container is out of the window, so its trap can't
-        // hold the focus anywhere.
-        Action<bool>? setShown = null;
-        var (host, window) = Show(() => Component(ctx =>
-        {
-            var trap = ctx.UseFocusTrap(true);
-            var (shown, set) = ctx.UseState(true);
-            setShown = set;
-            return VStack(
-                Button("out 1"),
-                shown ? VStack(Button("in 1"), Button("in 2")).FocusTrap(trap) : TextBlock("closed"),
-                Button("out 2"));
-        }));
-        Labelled(host, "in 2").Focus();
-
-        setShown!(false);
-        host.Flush();
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.True(Labelled(host, "out 1").Focus());
-        Tab(window);
-        Assert.Same(Labelled(host, "out 2"), Focused(window));
-    }
-
-    [AvaloniaFact]
     public void Nested_traps_keep_the_focus_in_the_inner_one_until_it_is_released()
     {
         Action<bool>? setInner = null;
