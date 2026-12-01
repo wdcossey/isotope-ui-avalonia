@@ -1,19 +1,35 @@
 using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 
 namespace Isotope.UI.Core;
 
 /// <summary>
-/// A keyboard accelerator that fires only while its control is on screen (#196), as WinUI's do: a command's shortcut on
-/// a button, a menu item's or a command bar button's. The shortcut is Avalonia's <c>HotKey</c>, but Avalonia registers
-/// a hot key window-wide, through the logical tree: a button in a tab that isn't selected (in the tab's logical content,
-/// out of the visual tree) or inside a hidden panel still takes the key, and the first registered wins. So the
-/// shortcut asked for is kept here, and written as the control's <c>HotKey</c> only while the control is in a visual
-/// tree and effectively visible: it is set again when the control comes back (a tab selected again, a panel shown).
-/// Avalonia already skips a disabled control.
+/// The keyboard accelerators Isotope writes: a command's shortcut on a button, a menu item's or a command bar button's.
+/// They follow WinUI's rules, which upstream's accelerators get from WinUI:
+/// <list type="bullet">
+/// <item>Only while the control is on screen (#196): in a visual tree and effectively visible. Avalonia registers a
+/// <c>HotKey</c> window-wide, through the logical tree, so a button in a tab that isn't selected or inside a hidden
+/// panel took the key, and the first registered won.</item>
+/// <item>After the focused control (#254): the key goes to the focused control first and bubbles up as Avalonia's
+/// <c>KeyDown</c>; an accelerator runs only when it reaches the <see cref="TopLevel"/> unhandled, as WinUI runs an
+/// accelerator outside the key's route ("Input event priority" and "Resolving accelerators" in WinUI's keyboard
+/// accelerator docs). So a focused text box keeps the keys it uses (Copy, Paste, Undo, Select all, Delete...) and a
+/// key it doesn't use still reaches the accelerator. Avalonia's hot keys are key bindings, which run before the
+/// focused control sees the key: they aren't used.</item>
+/// <item>Through the control (#255): as WinUI, the control's automation pattern is invoked, Invoke first, then
+/// Toggle: a button's click, so a toggle button toggles, a split button runs its primary part and a menu item is
+/// chosen. Avalonia's hot key ran an <see cref="ICommandSource"/>'s command without its click.</item>
+/// </list>
+/// The first live, enabled control on the key's <see cref="TopLevel"/> whose shortcut matches runs, in the order the
+/// shortcuts went live. A dialog stops the keys that reach it (<see cref="ContentDialogSurface"/>), after running the
+/// shortcuts inside it (<see cref="TryRun"/>).
 /// </summary>
 internal static class AcceleratorScope
 {
@@ -26,7 +42,7 @@ internal static class AcceleratorScope
     private static readonly AttachedProperty<Watcher?> WatcherProperty =
         AvaloniaProperty.RegisterAttached<ScopeOwner, Control, Watcher?>("IsotopeAcceleratorWatcher");
 
-    /// <summary>The shortcut a control carries (null: none), written as its HotKey while it is live.</summary>
+    /// <summary>The shortcut a control carries (null: none), which fires while it is live.</summary>
     internal static void Set(Control control, KeyGesture? gesture)
     {
         if (gesture is null) control.ClearValue(GestureProperty);
@@ -64,26 +80,81 @@ internal static class AcceleratorScope
     // changes instead of a handler per visual and watcher. UI thread only.
     private static readonly Dictionary<Visual, HashSet<Watcher>> Watching = [];
 
-    static AcceleratorScope() =>
+    // The controls whose shortcut is live, in the order they went live. A control that leaves the tree is dropped, so
+    // nothing is kept alive here. UI thread only.
+    private static readonly List<Control> Live = [];
+
+    static AcceleratorScope()
+    {
         Visual.IsVisibleProperty.Changed.AddClassHandler<Visual>((v, _) =>
         {
             if (Watching.TryGetValue(v, out var watchers))
                 foreach (var w in watchers.ToArray()) w.Update();
         });
+        // A key that reached the top unhandled: no control on its way used it.
+        InputElement.KeyDownEvent.AddClassHandler<TopLevel>(OnUnhandledKeyDown, RoutingStrategies.Bubble);
+    }
+
+    private static void OnUnhandledKeyDown(TopLevel top, KeyEventArgs e) => TryRun(top, e, within: null);
+
+    /// <summary>
+    /// Runs the first live, enabled shortcut on <paramref name="top"/> that matches an unhandled key, among the controls
+    /// inside <paramref name="within"/> when it is given (a dialog's), and marks the key handled if one ran.
+    /// </summary>
+    internal static bool TryRun(TopLevel top, KeyEventArgs e, Visual? within)
+    {
+        if (e.Handled || Live.Count == 0) return false;
+        foreach (var control in Live.ToArray())
+        {
+            if (control.GetValue(GestureProperty) is not { } gesture || !gesture.Matches(e)) continue;
+            if (!ReferenceEquals(TopLevelOf(control), top) || !control.IsEffectivelyEnabled || !IsLive(control)) continue;
+            if (within is not null && !within.IsVisualAncestorOf(Anchor(control))) continue;
+            if (Invoke(control))
+            {
+                e.Handled = true;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // The top level a control's shortcut belongs to: its own (an open context menu's item is in its popup's), or its
+    // anchor's (a closed submenu's item is in no visual tree).
+    private static TopLevel? TopLevelOf(Control control) => TopLevel.GetTopLevel(control) ?? TopLevel.GetTopLevel(Anchor(control));
+
+    /// <summary>
+    /// Invokes a control as WinUI's accelerator does, through its automation pattern: Invoke (a button's click, a split
+    /// button's primary part, a menu item chosen), else Toggle (a toggle button's click, which toggles it and runs its
+    /// command). False when the control has neither or can't run.
+    /// </summary>
+    internal static bool Invoke(Control control)
+    {
+        var peer = ControlAutomationPeer.CreatePeerForElement(control);
+        try
+        {
+            if (peer.GetProvider<IInvokeProvider>() is { } invoke) invoke.Invoke();
+            else if (peer.GetProvider<IToggleProvider>() is { } toggle) toggle.Toggle();
+            else return false;
+        }
+        // Its command can't run (a menu item's peer checks): the key goes on, as it did past Avalonia's hot key.
+        catch (ElementNotEnabledException) { return false; }
+        return true;
+    }
 
     /// <summary>
     /// Follows one control: its anchor's attachment to the visual tree, and the visibility of the anchor and each visual
     /// ancestor (Avalonia raises no change of effective visibility), followed again whenever the anchor is attached or the
-    /// control's logical parent changes (a menu item reaching its bar, or removed from it). It writes the control's
-    /// HotKey only while that is what it wrote last, or empty, so a HotKey set otherwise (a <c>.Set</c>) is left alone.
+    /// control's logical parent changes (a menu item reaching its bar, or removed from it). While the shortcut is live the
+    /// control is in <see cref="Live"/>, and its automation accelerator key names the shortcut (as Avalonia's button peer
+    /// named its <c>HotKey</c>), written only while that is what it wrote last, or empty, so a key set otherwise is left
+    /// alone.
     /// </summary>
     private sealed class Watcher
     {
         private readonly Control _control;
         private readonly List<Visual> _watched = [];
         private Control? _anchor;
-        private KeyGesture? _written;
-        private bool _writing;
+        private string? _writtenKey;
         // Whether the anchor is in a visual tree: false from its detach event on, when Avalonia may still walk a
         // closing window's tree up to the window.
         private bool _anchorAttached;
@@ -98,8 +169,6 @@ internal static class AcceleratorScope
             control.PropertyChanged += (_, e) =>
             {
                 if (e.Property == StyledElement.ParentProperty) Rebind();
-                // A HotKey cleared or set by other code: write the shortcut again where that leaves room for it.
-                else if (e.Property == HotKeyManager.HotKeyProperty && !_writing) Update();
             };
             Rebind();
         }
@@ -158,22 +227,25 @@ internal static class AcceleratorScope
             }
             var wanted = _control.GetValue(GestureProperty);
             var target = wanted is not null && _anchorAttached && IsLive(_control) ? wanted : null;
-            var current = HotKeyManager.GetHotKey(_control);
-            // Only a HotKey this watcher wrote, or none, is replaced or cleared.
-            if ((current is null || Equals(current, _written)) && !Equals(current, target))
-            {
-                _writing = true;
-                try
-                {
-                    if (target is null) _control.ClearValue(HotKeyManager.HotKeyProperty);
-                    else HotKeyManager.SetHotKey(_control, target);
-                }
-                finally { _writing = false; }
-            }
-            _written = target;
+            var index = Live.IndexOf(_control);
+            if (target is null && index >= 0) Live.RemoveAt(index);
+            else if (target is not null && index < 0) Live.Add(_control);
+            WriteAcceleratorKey(target?.ToString());
             // Nothing to follow without a shortcut; a shortcut given again to an attached control follows it again.
             if (wanted is null) Unwatch();
             else if (_watched.Count == 0) Watch();
+        }
+
+        // Only a key this watcher wrote, or none, is replaced or cleared.
+        private void WriteAcceleratorKey(string? key)
+        {
+            var current = AutomationProperties.GetAcceleratorKey(_control);
+            if ((current is null || current == _writtenKey) && current != key)
+            {
+                if (key is null) _control.ClearValue(AutomationProperties.AcceleratorKeyProperty);
+                else AutomationProperties.SetAcceleratorKey(_control, key);
+            }
+            _writtenKey = key;
         }
     }
 }

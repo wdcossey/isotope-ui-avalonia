@@ -212,9 +212,11 @@ Linux, Cmd on macOS, where Redo is Shift+Cmd+Z instead of Ctrl+Y. Delete is the 
 platform (Fn+Delete on a Mac laptop), and Share and the media commands have no shortcut. The icon is the glyph WinUI
 draws for the command's symbol, `FontIcon("\uE74E")` for Save, in the Segoe icon fonts that only Windows has (see WinUI
 symbols, below): elsewhere the font is missing, so an app that runs there gives its own, `with { Icon = PathIcon(...) }`.
-As every shortcut in Isotope, a preset's is an Avalonia hot key, which runs before the focused control sees the key: a
-Copy, Paste, Undo, Select all or Delete on screen takes those keys from a text box that has the focus (WinUI lets the
-text box have them first). Leave the shortcut off where the window has text boxes, `with { Accelerator = null }`.
+Shortcuts work as WinUI's. A shortcut runs only while its control is on screen, and only when the focused control
+doesn't use the key: a focused text box (an auto-complete box's or a numeric up-down's too) keeps Copy, Paste, Undo,
+Select all and Delete, and the preset runs from anywhere else. A key the text box doesn't use, Ctrl+S, still reaches
+it. A shortcut clicks its control, so a toggle button's toggles it, and an explicit callback takes it over the command,
+as it takes a click. Inside a dialog, only the dialog's own shortcuts run.
 
 <!-- snippet: standard-command -->
 ```csharp

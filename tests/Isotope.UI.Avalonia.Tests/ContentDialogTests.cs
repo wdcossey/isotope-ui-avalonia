@@ -92,24 +92,26 @@ public sealed class ContentDialogTests : IDisposable
         public Action<bool>? SetOpen;
         public Func<ContentDialogElement, ContentDialogElement> Shape = d => d;
         public Element Body = TextBlock("Are you sure?");
+        // More of the page, after the dialog.
+        public Element? Extra;
 
         public Element Render(RenderContext ctx)
         {
             var (open, setOpen) = ctx.UseState(false);
             SetOpen = setOpen;
-            return VStack(
-                Button("Open", () => setOpen(true)),
-                TextBlock(open ? "open" : "closed"),
-                Shape(ContentDialog("Delete the file?", Body, "Delete") with
+            var dialog = Shape(ContentDialog("Delete the file?", Body, "Delete") with
+            {
+                IsOpen = open,
+                OnClosed = r =>
                 {
-                    IsOpen = open,
-                    OnClosed = r =>
-                    {
-                        Log.Add("closed " + r);
-                        setOpen(false);
-                    },
-                    OnOpened = () => Log.Add("opened"),
-                }));
+                    Log.Add("closed " + r);
+                    setOpen(false);
+                },
+                OnOpened = () => Log.Add("opened"),
+            });
+            return Extra is null
+                ? VStack(Button("Open", () => setOpen(true)), TextBlock(open ? "open" : "closed"), dialog)
+                : VStack(Button("Open", () => setOpen(true)), TextBlock(open ? "open" : "closed"), dialog, Extra);
         }
     }
 
@@ -425,6 +427,30 @@ public sealed class ContentDialogTests : IDisposable
         public event EventHandler? CanExecuteChanged { add { } remove { } }
         public bool CanExecute(object? parameter) => true;
         public void Execute(object? parameter) => run();
+    }
+
+    [AvaloniaFact]
+    public void While_the_focus_is_in_the_dialog_only_its_own_shortcuts_run()
+    {
+        // Isotope's shortcuts aren't the window's key bindings (#254): the dialog runs its own and stops the page's.
+        var log = new List<string>();
+        Command Shortcut(string name, Key key) => new() { Label = name, Execute = () => log.Add(name), Accelerator = new(key, KeyModifiers.Control) };
+        var (host, window, page) = Mount(new Page
+        {
+            Body = VStack(TextBox("", _ => { }), Button(Shortcut("refresh", Key.R))),
+            Extra = Button(Shortcut("save", Key.S)),
+        });
+        Press(window, PhysicalKey.S, RawInputModifiers.Control);
+        Settle(host);
+        Assert.Equal(["save"], log);
+
+        Open(host, page);
+        var dialog = Only(window);
+        Assert.True(Focused(window) is TextBox box && dialog.Card.IsVisualAncestorOf(box));
+        Press(window, PhysicalKey.S, RawInputModifiers.Control);
+        Press(window, PhysicalKey.R, RawInputModifiers.Control);
+        Settle(host);
+        Assert.Equal(["save", "refresh"], log);
     }
 
     [AvaloniaFact]

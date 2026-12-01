@@ -16,9 +16,9 @@ namespace Isotope.UI.Core;
 /// <remarks>
 /// As upstream's: an explicit callback (<c>OnClick</c>, a toggle callback) wins over the command's action; the
 /// command's <see cref="Command.Description"/> is the tooltip and help text, and its
-/// <see cref="Command.Accelerator"/> the keyboard shortcut (Avalonia's <c>HotKey</c>, written only while the button is on
-/// screen, <see cref="AcceleratorScope"/>); the metadata is written when it
-/// changes, never for a change of the delegates alone. Unlike upstream's: the access key isn't written (Avalonia's come
+/// <see cref="Command.Accelerator"/> the keyboard shortcut (<see cref="AcceleratorScope"/>: live only while the button is
+/// on screen, run when the focused control doesn't use the key, and clicking the button, so a toggle toggles); the
+/// metadata is written when it changes, never for a change of the delegates alone. Unlike upstream's: the access key isn't written (Avalonia's come
 /// from an underscore in the content); the tooltip is written with the tooltip modifier, as one value whose modifier
 /// wins (<c>Reconciler.ApplyModifiers</c>), so either can come and go; and only what the command wrote is cleared when
 /// it goes.
