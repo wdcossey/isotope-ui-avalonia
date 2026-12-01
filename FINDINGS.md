@@ -185,6 +185,27 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Tests:** migration 104 → 111, MCP 80 → 81, migration node tests 51 → 53; each new test shown to fail with its
   behaviour broken.
 
+## A reverse migration, Isotope to Reactor (issue #163, 2026-12-01)
+
+- **Recommendation: not now.** If it is wanted, build the name-only half first: a separate analyzer over the same tables
+  that renames back by binding where one Reactor name answers, and reports the rest. Report:
+  `docs/spikes/K-reverse-migration.md`; measured with the program in `spikes/K-reverse-migration/` (untested spike
+  code; its README gives the command behind each number).
+- **Names:** 133 of the 147 applied renames in `renames.json` map back to one Reactor name. The 14 that don't are
+  many-to-one names (`ProgressBar`, `ListBoxElement`, `IsVisible`…), rewrites with extra code (`ScrollView`'s `with`,
+  `IsActive`'s default argument) and 4 input modifiers whose handler changed. Also no reverse: 30 shape-changed members
+  and 21 removed names. Isotope adds 7 factories, 8 modifiers, 12 types and 17 record members that Reactor lacks.
+- **Round trip of upstream's samples** (`measure-samples.mjs --out`, then a token diff against the originals): the
+  forward migration made 1,160 substitutions: 438 reverse by name alone, 381 need binding, 341 came from several Reactor
+  names. It also inserted 2,467 tokens (mostly `ScrollView`'s `with`) and changed 2,530 usings. A name-only reverse by
+  syntax made 14 to 39 more of the 260 changed files identical to the original, and broke code where one name has two
+  meanings (`HorizontalAlignment` 143 wrong, `Key` 98 wrong): a reverse needs binding.
+- **Values:** 81 Avalonia types in Isotope's API; 34 map back to one WinUI type, 5 to several, 42 aren't in the table.
+- **Isotope's own code** (sample app, tests, devtools test app): 95% of 5,774 factory, modifier and type uses are
+  Reactor's names too or reverse one-to-one.
+- **Checking it:** a reverse tool's output builds only on Windows (`UseWinUI`). **Estimate** (not measured): about a
+  third more work on each migration change; the name-only half, a few days.
+
 ## Gestures and key preview (issue #180, 2026-12-01)
 
 - **What:** `OnPan`, `OnPinch`, `OnRotate` with Reactor's shapes and types (`Isotope.UI.Input`, with Avalonia's
