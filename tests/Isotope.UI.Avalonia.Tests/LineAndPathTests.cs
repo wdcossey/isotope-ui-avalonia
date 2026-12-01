@@ -114,7 +114,7 @@ public sealed class LineAndPathTests
         var bad = new TestHost(() => Path2D("M 0 0 Q"));
         Assert.Null(Assert.IsType<AvPath>(bad.Root.Child).Data);
 
-        // Avalonia's parser reads NaN, where WinUI's rejects it, and NaN bounds would fail the path's measure.
+        // A coordinate that isn't finite (chart data with NaN in it, upstream's usual case) is rejected too.
         markup = "M 0 0 L NaN 10";
         host.Render();
         Assert.Same(data, path.Data);

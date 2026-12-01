@@ -225,30 +225,25 @@ public partial record PathElement() : Element
     }
 
     // Avalonia's PathGeometry.Parse, so the fill rule can be written onto the result (Geometry.Parse gives a
-    // StreamGeometry, which has none to write). Any error of the parser's is a rejection (it throws several kinds), and so
-    // is markup with a coordinate that isn't finite, which Avalonia's parser reads where WinUI's rejects it: its bounds
-    // would fail the path's measure. That is the usual cause upstream names, chart data with NaN in it.
+    // StreamGeometry, which has none to write). Any error of the parser's is a rejection: it throws several kinds. It
+    // rejects a coordinate that isn't finite (NaN, Infinity), as WinUI's does: the usual cause upstream names, chart data
+    // with NaN in it (measured: InvalidDataException for NaN, Infinity and 1e400).
     private static PathGeometry? Parse(string? markup)
     {
         if (string.IsNullOrWhiteSpace(markup)) return null;
-        Exception? error = null;
         try
         {
-            var geometry = PathGeometry.Parse(markup);
-            var b = geometry.Bounds;
-            if (double.IsFinite(b.X) && double.IsFinite(b.Y) && double.IsFinite(b.Width) && double.IsFinite(b.Height))
-                return geometry;
+            return PathGeometry.Parse(markup);
         }
         catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
         {
-            error = ex;
+            // The markup itself is app data, so it stays out of the message.
+            if (DiagnosticLog.IsWarningEnabled)
+                DiagnosticLog.Warning(LogCategory.Reactor, "Path",
+                    $"Path markup was rejected by Avalonia's parser ({ex.GetType().Name}); the path draws its Data instead, or nothing. "
+                    + "Non-finite coordinates (NaN, Infinity) are the usual cause: filter them out.");
+            return null;
         }
-        // The markup itself is app data, so it stays out of the message.
-        if (DiagnosticLog.IsWarningEnabled)
-            DiagnosticLog.Warning(LogCategory.Reactor, "Path",
-                $"Path markup was rejected ({error?.GetType().Name ?? "a coordinate isn't finite"}); the path draws its Data instead, or nothing. "
-                + "Non-finite coordinates (NaN, Infinity) are the usual cause: filter them out.");
-        return null;
     }
 
     // The copy of a PathGeometry Data drawn with another fill rule, one for each rule, kept as long as the Data: a copy
