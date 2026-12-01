@@ -80,7 +80,8 @@ public static class IsotopeApp
     /// <summary>
     /// The first of <see cref="Windows"/>: the first window this class opened, and once it closes the next one still
     /// open, as upstream's <c>ReactorApp.PrimaryWindow</c>; <c>null</c> when none is open. In an app started with
-    /// <c>Run</c>, the window <c>Run</c> opens (the lifetime's main window, whose closing ends the app). It is Avalonia's
+    /// <c>Run</c>, the window <c>Run</c> opens (the lifetime's main window, whose closing ends the app), unless that
+    /// window's <c>configure</c> opens another first: a window is listed once its <c>configure</c> has run. It is Avalonia's
     /// <see cref="Window"/>: upstream's <c>PrimaryWindow.NativeWindow</c> and <c>PrimaryWindow.Host.Window</c> are the
     /// window itself, and its <see cref="ContentControl.Content"/> is its host.
     /// </summary>
@@ -143,11 +144,15 @@ public static class IsotopeApp
         }
         catch
         {
-            // As upstream's failed open: unlisted, closed and its host disposed. Closing disposes the host (the Closed
-            // handler); a window configure closed is closed already, and one whose Closing was cancelled is disposed here.
+            // As upstream's failed open: unlisted, closed and its host disposed, and the open's own exception is the one
+            // that propagates (a failure of the teardown is dropped, as upstream's). Closing disposes the host (the Closed
+            // handler); a window configure closed is closed already, and one whose close a Closing handler cancelled or
+            // failed has its host disposed here (the window stays, unshown and unlisted).
             UnregisterWindow(window);
-            if (!closed) window.Close();
-            if (!closed) host.Dispose();
+            try { if (!closed) window.Close(); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { }
+            try { if (!closed) host.Dispose(); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { }
             throw;
         }
         return window;

@@ -495,7 +495,7 @@ public sealed class AppStartupTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_failed_open_whose_close_is_cancelled_still_disposes_its_host()
+    public void A_failed_open_whose_close_is_cancelled_or_fails_still_disposes_its_host()
     {
         CloseListedWindows();
         Window? window = null;
@@ -512,6 +512,21 @@ public sealed class AppStartupTests : IDisposable
         Assert.Throws<ObjectDisposedException>(() => configured.Mount(_ => TextBlock("x")));
         Assert.Empty(IsotopeApp.Windows);
         window!.Closing -= cancel;
+        window.Close();
+
+        // A Closing handler that throws: the open's own exception propagates, and the host is still disposed.
+        EventHandler<WindowClosingEventArgs> fail = (_, _) => throw new InvalidOperationException("closing failed");
+        var ex = Assert.Throws<InvalidOperationException>(() => IsotopeApp.OpenWindow("Fails", Examples.Counter, configure: host =>
+        {
+            configured = host;
+            window = (Window)host.Parent!;
+            window.Closing += fail;
+            throw new InvalidOperationException("configure failed");
+        }));
+        Assert.Equal("configure failed", ex.Message);
+        Assert.Throws<ObjectDisposedException>(() => configured.Mount(_ => TextBlock("x")));
+        Assert.Empty(IsotopeApp.Windows);
+        window.Closing -= fail;
         window.Close();
     }
 
