@@ -9,7 +9,7 @@
 React-style function components and hooks for **Avalonia 12**, built on the engine of
 [microsoft/microsoft-ui-reactor](https://github.com/microsoft/microsoft-ui-reactor) (MIT), with an Avalonia-native API.
 
-> **Status: early development.** Nothing is released and no packages are published yet, and the API may still change.
+> **Status: early development.** Nothing is released and no packages are published yet, and the API may still change. The plan to the first alpha package is in [docs/roadmap.md](docs/roadmap.md).
 > An independent project, not affiliated with or endorsed by Microsoft or the Avalonia project.
 
 ## What it is
