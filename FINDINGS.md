@@ -145,6 +145,25 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Common members (issue #223, 2026-12-01)
+
+- **`Header` on Slider and ComboBox:** Avalonia's core controls have none, so the control's template is wrapped
+  (`ControlHeader`): the theme's template under a header TextBlock, set at animation priority so the theme's template
+  stays readable and is wrapped again when it changes (a vertical slider, a class, a template from `.Set`). The control
+  stays the element's control; the header has WinUI's margins and colours, isn't hit-testable, and labels the control
+  for assistive technology unless the app set a label.
+- **`StepFrequency`:** Avalonia's snapping to ticks plus `SmallChange`; default 0 (moves freely, as Avalonia's; Reactor's
+  default is 1, so a migrated slider moves freely until given `.StepFrequency(1)`). Ticks set too win over the step.
+- **`HorizontalScrollMode`/`VerticalScrollMode`:** Isotope's `ScrollMode` (Avalonia has none; the migration maps WinUI's
+  to it); `Disabled` is that axis's `ScrollBarVisibility.Disabled`, so the content fits the view on that axis, where
+  WinUI's only blocks the user's scrolling.
+- **`.SubtleButton()`:** WinUI's subtle brushes set on the button as theme tokens (`ButtonLookBrushes`, which
+  `AccentButtonLook` now shares); the look named last wins. TextBox gains `.TextWrapping()` and `.AcceptsReturn()`.
+- **Tests:** library 1,782 → 1,795 on each framework (13 new); 23 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #224): files that build after the fixes 126 → 129, compile errors
+  2,699 → 2,651, all diagnostics 1,018 → 966 (ISOMIG013 196 → 155; ISOMIG005 118 → 107, WinUI's `ScrollMode` now
+  renamed).
+
 ## App and host API (issue #224, 2026-12-01)
 
 - **What:** `IsotopeApp.Windows` (the windows `IsotopeApp` opened that are still open, in order; a read-only
