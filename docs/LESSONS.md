@@ -381,6 +381,10 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   records, not what the box holds. And it clears its selection on lost focus (`ClearSelectionOnLostFocus`), unlike
   WinUI (#195, 2026-12-01).
 
+- **A test that renders an identical element twice proves nothing about the second render:** the reconciler skips it
+  (`ShallowEquals`, `ModifiersEqual`). Make each render differ (a counter in a text), and prove the test fails with the
+  behaviour broken (#225, 2026-12-01).
+
 ## Working with the developer
 
 - **Push back with evidence** before building, then follow the answer.

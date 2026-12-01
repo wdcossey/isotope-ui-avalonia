@@ -593,7 +593,7 @@ public sealed partial class Reconciler
 
     /// <summary>
     /// The controls the reconciler mounted directly under <paramref name="control"/>, in order, until
-    /// <paramref name="visit"/> returns false: its element tooltip, an open dialog's body, the children its handler hosts
+    /// <paramref name="visit"/> returns false: its element tooltip, an open dialog's body, its flyouts' content, the children its handler hosts
     /// (named slots, items), a panel's children, a decorator's child, a content control's content, the controls in a text
     /// block's inlines, a list box's and a lazy stack's mounted items.
     /// </summary>
@@ -601,6 +601,8 @@ public sealed partial class Reconciler
     {
         if (OwnedToolTipOf(control) is { } tip && !visit(tip)) return; // #29
         if (OwnedDialogBodyOf(control) is { } body && !visit(body)) return; // #144
+        foreach (var content in OwnedFlyoutContentsOf(control)) // #225
+            if (!visit(content)) return;
         // The children a control's handler hosts: a named slot (a split view's pane), an items host's items (a tab
         // control's tabs), a single content set through the handler. Others are the generic walk's below.
         if (GetMountedElement(control) is { } element && TryGetV1Handler(element.GetType(), out var entry)
@@ -626,6 +628,9 @@ public sealed partial class Reconciler
                 return;
             case ContentControl { Content: Control content }:
                 visit(content);
+                return;
+            case Avalonia.Controls.Primitives.Popup { Child: { } popupChild }: // #225
+                visit(popupChild);
                 return;
             case TextBlock text:
                 var go = true;

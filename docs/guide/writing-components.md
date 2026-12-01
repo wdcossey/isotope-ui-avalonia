@@ -76,6 +76,9 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `MenuBar(Menu(header, items...), ...)` | `MenuElement` | `Menu` (items: `MenuItem(header, onClick)` or `MenuItem(command)`, `ToggleMenuItem`, `RadioMenuItem`, `MenuSubItem`, `MenuSeparator()`) |
 | `CommandBar(primaryCommands, secondaryCommands)` | `CommandBarElement` | `CommandBar` (items: `CommandBarButton(label, onClick, icon)` or `CommandBarButton(command)`, `CommandBarToggleButton`, `CommandBarSeparator()`; see command bars below) |
 | `ContentDialog(title, content, primaryButtonText)` | `ContentDialogElement` | none: Isotope's own dialog, drawn inside the window over the page (see dialogs below) |
+| `Flyout(target, content)`, `MenuFlyout(target, items...)` | `FlyoutElement`, `MenuFlyoutElement` | `Flyout`, `MenuFlyout` on the target's control (a button's `Flyout`, else its attached flyout; see flyouts below) |
+| `ContentFlyout(content, placement)` | `ContentFlyoutElement` | `Flyout`, for `.ContextFlyout(...)` (see flyouts below) |
+| `Popup(child, isOpen, onClosed)` | `PopupElement` | `Popup` (see popups below) |
 | `Separator()` | `SeparatorElement` | `Separator` (Avalonia-only, so Avalonia's name) |
 | `Grid(columnDefinitions, rowDefinitions, ...)` | `GridElement` | `Grid` (tracks are `GridSize.Auto`, `GridSize.Star(weight)`, `GridSize.Px(size)`) |
 | `WrapPanel(...)` | `WrapPanelElement` | `WrapPanel` (Avalonia-only, so Avalonia's name) |
@@ -152,8 +155,8 @@ Modifiers and keys chain onto any element: `.Margin(...)` (uniform, horizontal a
 `.IsEnabled(...)`, `.Background(...)` (a brush or a colour string), `.AutomationName(...)` (and the accessibility
 modifiers below), `.ToolTip(text)` (or
 `.ToolTip(text, placement)`), `.WithToolTip(element)` (any element as the tooltip; a component inside keeps its
-state), `.ContextFlyout(MenuItems(...))` (a context menu, as an Avalonia `MenuFlyout`) and
-`.WithKey(...)`. Inside
+state), `.ContextFlyout(MenuItems(...))` (a context menu, as an Avalonia `MenuFlyout`; `.ContextFlyout(ContentFlyout(...))`
+for elements) and `.WithKey(...)`. Inside
 a `Flex` container, `.Flex(grow: 1, ...)` sets a child's flex data. Container settings that have no factory parameter
 are set with `with`: `FlexRow(...) with { ColumnGap = 8 }`.
 
@@ -630,6 +633,96 @@ public static Element EditButton(Action<string> edit) =>
 > `CommandBarFlyout` type is Avalonia's `Flyout` here (its `Content` is the `CommandBar`), so a `.Set(...)` that used the
 > flyout's own `PrimaryCommands` reaches them through the bar. Reactor's `FlyoutPlacementMode.Auto` is no placement
 > (null).
+
+A flyout pops content up from a target: `Flyout(target, content)` is an Avalonia `Flyout`, and
+`MenuFlyout(target, items...)` an Avalonia `MenuFlyout` of menu items (the same `MenuItem(...)`, `ToggleMenuItem`,
+`MenuSeparator()`… as a menu bar's). As with the command bar flyout, the target is mounted as itself, a button target
+opens the flyout when it is clicked (it is the button's `Flyout`), any other target only through `IsOpen` (a menu flyout
+has none: put it on a button, or use `.ContextFlyout(MenuItems(...))` for a right-click), and `IsOpen` is one-shot. The
+user closes the flyout with a click outside or Escape; `OnOpened` and `OnClosed` (or `.Opened(...)` and `.Closed(...)`)
+are raised just after (posted, so a render that opened it has finished) through the current render's element, and
+`OnClosed` is the place to set the state that opened it back to false. The content is
+mounted with the flyout and reconciled in place on every render, open or closed, so it shows the current state while
+it is open and a component inside keeps its own. `Placement` takes Avalonia's `PlacementMode` and `ShowMode` its
+`FlyoutShowMode` (null keeps Avalonia's defaults), and `.Set(f => ...)` runs on the `Flyout` or `MenuFlyout`:
+
+<!-- snippet: flyout -->
+```csharp
+public static Element FilterButton(RenderContext ctx)
+{
+    var (onlyUnread, setOnlyUnread) = ctx.UseState(false);
+    return Flyout(
+        Button(onlyUnread ? "Filter: unread" : "Filter"),
+        VStack(8,
+            TextBlock("Show"),
+            CheckBox(onlyUnread, setOnlyUnread, "Only unread")))
+        with { Placement = PlacementMode.Bottom };
+}
+```
+
+<!-- snippet: menu-flyout -->
+```csharp
+public static Element SortButton(Action<string> sort) =>
+    MenuFlyout(Button("Sort"),
+        MenuItem("By name", () => sort("name")),
+        MenuItem("By date", () => sort("date")),
+        MenuSeparator(),
+        ToggleMenuItem("Descending"));
+```
+
+`ContentFlyout(content, placement)` describes a flyout of elements without a target, for a flyout slot:
+`.ContextFlyout(ContentFlyout(...))` opens it on a right-click or the menu key, as `.ContextFlyout(MenuItems(...))` opens
+a menu (any other element there is a flyout's content too, as in Reactor). A control can have both a flyout and a context flyout, and each is taken off, with its content unmounted, when
+its element goes or the control is unmounted:
+
+<!-- snippet: content-flyout -->
+```csharp
+public static Element Row(string name, Action<string> rename) =>
+    TextBlock(name).ContextFlyout(ContentFlyout(
+        Component(ctx =>
+        {
+            var (text, setText) = ctx.UseState(name);
+            return HStack(8, TextBox(text, setText), Button("Rename", () => rename(text)));
+        })));
+```
+
+> **Coming from Reactor?** `Flyout`, `MenuFlyout` and `ContentFlyout` keep their names; `Flyout`'s `FlyoutContent` is
+> `Content`, as Avalonia's `Flyout` has it, and the migration renames it. `ShowMode` takes Avalonia's `FlyoutShowMode`,
+> which has no `Auto` (null). `AreOpenCloseAnimationsEnabled` isn't here, and `OverlayInputPassThroughElement` is set on
+> the Avalonia flyout with `.Set(...)`, as a control (an element ref's). Reactor's `.WithFlyout(...)` modifier isn't here
+> yet: wrap the target in `Flyout(...)` or `MenuFlyout(...)`. As in Reactor, a menu flyout on a target that isn't a
+> button is its attached flyout, which nothing opens, and `OnClosed` isn't raised when the flyout goes because its
+> element or its target was unmounted. Avalonia's `ToggleButton`, `RepeatButton` and `HyperlinkButton` are buttons, so
+> a click on one opens its flyout too (WinUI's aren't, so Reactor gave them an attached flyout).
+
+A popup shows content above the page at its own place in the tree: `Popup(child, isOpen, onClosed)` is an Avalonia
+`Popup`, which takes no room (a stack's spacing still counts it), with its child's top left corner where the popup is
+laid out, moved by `.Offset(horizontal, vertical)`, as WinUI's. `IsOpen` is written when it changes, as an input's value
+is, and `.IsLightDismissEnabled()` lets a click outside close it. Its closing raises `OnClosed` (and `.Closed(...)`),
+posted as a flyout's is: set the state back to false there, or the popup stays closed while the state stays true. Its child is reconciled in place on
+every render, open or closed. `.Set(p => ...)` runs on the `Popup` after the element's own writes, so it can place it
+elsewhere (Avalonia's `Placement` and `PlacementTarget`):
+
+<!-- snippet: popup -->
+```csharp
+public static Element SavedNotice(RenderContext ctx)
+{
+    var (open, setOpen) = ctx.UseState(false);
+    return VStack(
+        Button("Save", () => setOpen(true)),
+        Popup(
+            Border(TextBlock("Saved")).Padding(12).Background("#F0F0F0").CornerRadius(4),
+            open,
+            () => setOpen(false))
+            .IsLightDismissEnabled()
+            .Offset(0, 4));
+}
+```
+
+> **Coming from Reactor?** `Popup` keeps its name and members. Reactor's puts WinUI's popup in a `StackPanel`; Isotope
+> mounts the Avalonia `Popup` itself, so `.Set(...)`, a ref and the modifiers reach it. `IsOpen` is written only when it
+> changes: Reactor's writes it whenever the popup's own differs, so a popup the user dismissed opened again on the next
+> render while the state stayed true. For `.LightDismiss()`, obsolete in Reactor, use `.IsLightDismissEnabled()`.
 
 Input events chain onto any element too, named after Avalonia's events: `.OnPointerPressed(...)`,
 `.OnPointerReleased(...)`, `.OnPointerMoved(...)`, `.OnPointerEntered(...)`, `.OnPointerExited(...)`,
