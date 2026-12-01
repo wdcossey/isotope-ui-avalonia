@@ -50,6 +50,9 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `ToggleButton(content, isChecked, onIsCheckedChanged)`, `ThreeStateToggleButton(content, isChecked, onIsCheckedChanged)`, `ToggleButton(command, isChecked)` | `ToggleButtonElement` | `ToggleButton` |
 | `RepeatButton(content, onClick)`, `RepeatButton(command)` | `RepeatButtonElement` | `RepeatButton` |
 | `HyperlinkButton(content, navigateUri, onClick)`, `HyperlinkButton(command)` | `HyperlinkButtonElement` | `HyperlinkButton` |
+| `DropDownButton(content, flyout)` | `DropDownButtonElement` | `DropDownButton` (`flyout` is a menu, `MenuItems(...)`; see drop-down and split buttons below) |
+| `SplitButton(content, onClick, flyout)`, `SplitButton(command, flyout)` | `SplitButtonElement` | `SplitButton` |
+| `ToggleSplitButton(content, isChecked, onIsCheckedChanged, flyout)`, `ToggleSplitButton(command, isChecked, flyout)` | `ToggleSplitButtonElement` | `ToggleSplitButton` |
 | `TextBox(text, onTextChanged, placeholderText)` | `TextBoxElement` | `TextBox` |
 | `AutoCompleteBox(text, onTextChanged, onQuerySubmitted)` | `AutoCompleteBoxElement` | `AutoCompleteBox` (its `ItemsSource` shown as given; `FilterMode` lets Avalonia filter them) |
 | `Slider(value, minimum, maximum, onValueChanged)` | `SliderElement` | `Slider` (`.StepFrequency(...)` and `.Header(...)`, see below) |
@@ -107,7 +110,7 @@ namespace: see [Writing controls for Isotope](writing-controls.md).
 
 Children may be `null`, so `show ? TextBlock("Saved") : null` is a child that comes and goes. Its unkeyed siblings
 keep their controls when it does. An input control (`TextBox`, `AutoCompleteBox`, `Slider`, `NumericUpDown`, `CheckBox`, `ToggleSwitch`,
-`RadioButton`, `ComboBox`, `ListBox`, `TabControl`, `Expander`, `DatePicker`, `TimePicker`) given no value owns its own; given the state's value
+`ToggleSplitButton`, `RadioButton`, `ComboBox`, `ListBox`, `TabControl`, `Expander`, `DatePicker`, `TimePicker`) given no value owns its own; given the state's value
 and a change callback, it is controlled by it: what the user changes reaches the callback, and what the state writes
 doesn't come back through it. `ToggleButton`'s `isChecked`, a toggle menu item's and `SplitView`'s `IsPaneOpen` are
 written when they change, as in Reactor: a click toggles the control, and it keeps that state until the value changes.
@@ -136,14 +139,16 @@ public static Element Quote(RenderContext ctx)
 }
 ```
 
-A button (`Button`, `ToggleButton`, `RepeatButton`, `HyperlinkButton`) takes a string or any element as its content:
+A button (`Button`, `ToggleButton`, `RepeatButton`, `HyperlinkButton`, `DropDownButton`, `SplitButton`,
+`ToggleSplitButton`) takes a string or any element as its content:
 `Button(HStack(Image("save.png"), TextBlock("Save")), onSave)`. An element content, a tab's content and a split view's
 pane and content are reconciled in place, so a component inside keeps its state.
 
 Inside a `Grid`, `.Grid(row: 1, column: 0, columnSpan: 2)` sets a child's cell. With the factories imported, a bare
 `Grid`, `Border` or `ScrollViewer` names the factory, so Avalonia's attached-property calls need the type in full
 (`Avalonia.Controls.Grid.GetRow(...)`) or an alias. The same goes for `Menu`, `MenuItem`, `SplitView`, `Separator`, `Viewbox`, `TreeView`,
-`TreeViewItem`, `TabControl`, `TabItem`, `NumericUpDown`, `AutoCompleteBox` and `ProgressBar`, and, with
+`TreeViewItem`, `TabControl`, `TabItem`, `NumericUpDown`, `AutoCompleteBox`, `ProgressBar`, `DropDownButton`, `SplitButton` and
+`ToggleSplitButton`, and, with
 `Avalonia.Controls.Shapes` imported, `Rectangle` and `Ellipse`. A type still names
 Avalonia's control: `new TabControl()`, `typeof(ProgressBar)` and a variable's type are unaffected.
 
@@ -630,6 +635,35 @@ public static Element EditButton(Action<string> edit) =>
 > `CommandBarFlyout` type is Avalonia's `Flyout` here (its `Content` is the `CommandBar`), so a `.Set(...)` that used the
 > flyout's own `PrimaryCommands` reaches them through the bar. Reactor's `FlyoutPlacementMode.Auto` is no placement
 > (null).
+
+Three buttons open a menu. `DropDownButton(content, flyout)` opens it when clicked. `SplitButton(content, onClick,
+flyout)` has two parts: a click on the primary part calls `onClick` (Avalonia's `Click`), and its arrow opens the menu.
+`ToggleSplitButton(content, isChecked, onIsCheckedChanged, flyout)` is a split button whose primary part stays pressed:
+its `isChecked` is controlled, as a `ToggleSwitch`'s is (what the user toggles reaches the callback, and what the state
+writes doesn't come back through it), and left out, the control owns it. The menu is `MenuItems(...)`, as a context
+menu's, an Avalonia `MenuFlyout` in the button's `Flyout`, made once and updated in place, so an open menu follows the
+state and an item calls the current render's callback; `MenuItems(placement, ...)` sets where it opens. A split button
+takes a command too, `SplitButton(command, flyout)` or `.Command(command)`: the primary part runs it and is disabled
+while it can't run (a toggle split button runs it on each toggle), and the button's own callback, when set, wins.
+
+<!-- snippet: split-buttons -->
+```csharp
+public static Element MailToolbar(RenderContext ctx, Action<string> run)
+{
+    var (bold, setBold) = ctx.UseState(false);
+    return HStack(
+        DropDownButton("Sort", MenuItems(
+            MenuItem("By name", () => run("sort by name")),
+            MenuItem("By date", () => run("sort by date")))),
+        SplitButton("Send", () => run("send"), MenuItems(
+            MenuItem("Send later", () => run("send later")))),
+        ToggleSplitButton("Bold", bold, setBold, MenuItems(
+            MenuItem("Italic", () => run("italic")))));
+}
+```
+
+> **Coming from Reactor?** The three keep their names, and `Label` and `ContentElement` are one `Content`, as on the other
+> buttons. The drop-down is a menu, `MenuItems(...)`, for now: a `ContentFlyout(...)` of elements isn't taken yet.
 
 Input events chain onto any element too, named after Avalonia's events: `.OnPointerPressed(...)`,
 `.OnPointerReleased(...)`, `.OnPointerMoved(...)`, `.OnPointerEntered(...)`, `.OnPointerExited(...)`,
