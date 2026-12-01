@@ -79,7 +79,10 @@ must hold on any machine; machine-specific notes go in a git-ignored `CLAUDE.loc
   `Isotope.Wrappers`), while **Isotope's own generator diagnostics number from `ISOTOPEGEN1001`** (a new one takes the
   next free number from 1001 up; below 1000 is upstream's).
   Factory names follow Avalonia's where they differ from Reactor's (#46; see below), and members on the seam keep
-  upstream's names.
+  upstream's names. **One exception to Avalonia's names and shapes for modifiers: `OnPinch`** (#180, confirmed
+  2026-12-01). It keeps Reactor's gesture shape (Reactor's phases and gesture types, with Avalonia's `Point`) rather
+  than Avalonia's `Pinch` event, so it matches `OnPan` and `OnRotate` (no Avalonia event by those names) and the three
+  keep Reactor's names and parameters.
 - **Controls behave as upstream's:** a controlled value equal to the last render's isn't re-applied; `ISOTOPEGEN1001`
   (a record member with no Avalonia counterpart) is a build error; no control pooling until #14 measures it.
 - **Element factories and modifiers** are our own tier 3 version of upstream's `Dsl.cs`/`ElementExtensions.cs` (#17),
