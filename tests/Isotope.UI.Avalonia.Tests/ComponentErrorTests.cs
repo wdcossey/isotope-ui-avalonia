@@ -238,8 +238,7 @@ public sealed class ComponentErrorTests : IDisposable
         Assert.Equal(1, calls); // the host doesn't ask again
         Assert.Equal(1, sibling.Value); // the tree is released
 
-        // As HostTests' Propagate test: surface the faulted dispatcher task now, while this collection runs alone.
-        for (int i = 0; i < 3; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); }
+        UnobservedTasks.Surface(); // the faulted dispatcher task, before another test counts it (#273)
     }
 
     [AvaloniaFact]
@@ -290,7 +289,7 @@ public sealed class ComponentErrorTests : IDisposable
 
         Assert.Equal([RenderErrorSource.ComponentRender, RenderErrorSource.RootRender], sources);
         Assert.Equal(["handled"], Texts(host));
-        for (int i = 0; i < 3; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); }
+        UnobservedTasks.Surface(); // the faulted dispatcher task (#273)
     }
 
     [AvaloniaFact]
@@ -312,7 +311,7 @@ public sealed class ComponentErrorTests : IDisposable
 
         Assert.Equal("after the dispose", ex.Message);
         Assert.True(host.IsIdle);
-        for (int i = 0; i < 3; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); }
+        UnobservedTasks.Surface(); // the faulted dispatcher task (#273)
     }
 
     [AvaloniaFact]
