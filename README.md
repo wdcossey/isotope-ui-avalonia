@@ -69,7 +69,9 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   app runs headless and is an MCP server over its own stdio. An agent reads its element tree with bounds, takes
   screenshots, reads component state, and clicks, types and presses keys through Avalonia's own input
   ([guide](docs/guide/devtools.md)).
-- **Tests:** 1,691 headless library tests, 634 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
+- **Navigation:** `NavigationHost` renders a `UseNavigation` stack's current route, with a page cache, transitions and
+  lifecycle callbacks ([guide](docs/guide/navigation.md)).
+- **Tests:** 1,722 headless library tests, 634 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
 
 Not there yet: more controls (grid views, flip views…), tracked from what the migration tool finds missing in
 upstream's samples (#35); animation; and published packages (they build and are checked on every push;
@@ -132,7 +134,7 @@ Upstream gets several commits a day. The approach, measured in four spikes (see 
 | `tests/Isotope.UI.Migration.Tests/` | Tests of the migration's rules, compiled against the library |
 | `tests/Isotope.UI.Mcp.Tests/` | Tests of each MCP tool in process, and of the built tool over stdio with the SDK's client |
 | `tests/Isotope.UI.Devtools.Tests/`, `tests/Isotope.UI.Devtools.TestApp/` | Tests of each devtools tool in a headless window, and a test app started with the flag and driven over stdio |
-| `docs/guide/` | Writing components, writing controls, platform hooks, theme tokens, text styles, error boundaries, migrating from Reactor, devtools for agents: all from tested code |
+| `docs/guide/` | Writing components, writing controls, platform hooks, theme tokens, text styles, error boundaries, navigation, migrating from Reactor, devtools for agents: all from tested code |
 | `FINDINGS.md`, `docs/spikes/`, `spikes/` | Research notes and the spikes behind the design |
 | `docs/sync/` | Sync reports (what changed upstream, and the tier 3 PRs to port) |
 | `tools/sync/` | Vendor and regenerate (`node tools/sync/sync.mjs --help`), and the weekly sync job's glue |
@@ -150,7 +152,7 @@ Besides the .NET SDK and git: Node.js 20 or later for `tools/`.
 git clone https://github.com/microsoft/microsoft-ui-reactor upstream
 git -C upstream checkout "$(sed -n 's/^baseline=\([0-9a-f]*\).*/\1/p' UPSTREAM.lock)"
 
-dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (1691 tests on each of net9.0, net10.0, net11.0; no upstream/)
+dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (1722 tests on each of net9.0, net10.0, net11.0; no upstream/)
 dotnet test tests/Isotope.UI.Migration.Tests             # the migration analyzer (118 tests)
 dotnet test tests/Isotope.UI.Mcp.Tests                   # the MCP server (100 tests)
 dotnet test tests/Isotope.UI.Devtools.Tests              # the devtools (35 tests on each of net9.0, net10.0, net11.0)

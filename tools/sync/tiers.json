@@ -687,6 +687,16 @@
       "note": "the library (#1) links it; transform winui-usings"
     },
     {
+      "path": "src/Reactor/Core/Navigation/NavigationCache.cs",
+      "tier": 2,
+      "note": "NavigationHost (#189): the LRU page cache, compiled as upstream wrote it; transform winui-usings (UIElement is Avalonia's Control). The host that uses it is tier 3 (Seam/Reconciler.Navigation.cs)"
+    },
+    {
+      "path": "src/Reactor/Core/Navigation/TransitionEngine.cs",
+      "tier": 3,
+      "note": "NavigationHost (#189): WinUI composition animations; ours plays Avalonia page transitions (CrossFade, PageSlide) in Seam/NavigationHost.cs"
+    },
+    {
       "path": "src/Reactor/Core/Diagnostics/LogCategory.cs",
       "tier": 1,
       "note": "the library (#1) links it; no listed rules (only the namespace rename)"

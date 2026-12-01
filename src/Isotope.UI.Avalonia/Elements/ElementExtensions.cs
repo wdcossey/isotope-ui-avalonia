@@ -15,6 +15,21 @@ public static partial class ElementExtensions
     public static T WithKey<T>(this T el, string key) where T : Element =>
         ReferenceEquals(el.Key, key) ? el : el with { Key = key };
 
+    /// <summary>
+    /// This element keyed by <paramref name="item"/>'s <see cref="IIsotopeKeyed.Key"/>: the same as
+    /// <c>el.WithKey(item.Key)</c>, without hoisting the item to read its key (upstream's overload).
+    /// </summary>
+    /// <remarks>
+    /// Typical use: <c>VStack([.. todos.Select(todo =&gt; TextBlock(todo.Title).WithKey(todo))])</c>. The item's type is
+    /// its own type parameter, so the element's type still flows through the chain.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
+    public static T WithKey<T, TKey>(this T el, TKey item) where T : Element where TKey : IIsotopeKeyed
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return el.WithKey(item.Key);
+    }
+
     /// <summary>The same margin on every side.</summary>
     public static T Margin<T>(this T el, double uniform) where T : Element => el.Margin(new Thickness(uniform));
 
