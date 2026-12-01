@@ -73,21 +73,29 @@ public static partial class ElementExtensions
         el.WithModifiers(m => m with { OnPointerWheelChanged = handler });
 
     /// <summary>
-    /// Calls <paramref name="handler"/> on Avalonia's <c>Tapped</c>: a press and release of the left button (or a touch),
-    /// without moving, on the control or inside it. The second click of a double-click raises
-    /// <see cref="OnDoubleTapped{T}"/> instead, as in WinUI. The latest render's handler is the one called. Unlike Reactor's,
-    /// it doesn't make the control a tab stop: use a button, or add a key handler, when the tap is a command.
-    /// <para>As Avalonia's event: a second click inside the double-click time is measured against the first, so when the
-    /// first click replaced the control under the pointer (a re-render into another kind of element), the second raises
-    /// neither this nor <see cref="OnDoubleTapped{T}"/>. <see cref="OnRightTapped{T}"/> doesn't have that gap.</para>
+    /// Calls <paramref name="handler"/> on a left click on the control or inside it (a press and release without moving),
+    /// and on a touch or pen tap (Avalonia's <c>Tapped</c>). The second click of a double-click is an
+    /// <see cref="OnDoubleTapped{T}"/> instead, as in WinUI and Avalonia: a double-click is a tap and a double tap. The
+    /// latest render's handler is the one called. Unlike Reactor's, it doesn't make the control a tab stop: use a button,
+    /// or add a key handler, when the tap is a command.
+    /// <para>This differs from Avalonia's raw <c>Tapped</c> event, which measures a second click inside the double-click
+    /// time against the first: when the first click replaced the control under the pointer (a re-render into another kind
+    /// of element), Avalonia raises nothing for the second. Here each click is measured against its own press: an element
+    /// that saw the first press gets a double tap, and the replacing control's own element, which didn't, gets a tap. Where Avalonia raises its own <c>Tapped</c> for a click, that routed event is the
+    /// one the handler gets, so a control inside that handles it stops the handler, and a handler that sets
+    /// <c>e.Handled</c> stops the elements and controls around it; where Avalonia raises nothing, the click's own tap goes
+    /// to the elements, the innermost first, and a handled one stops those around it. A mouse press held until it holds
+    /// (where the control allows a mouse hold) ends in <see cref="OnHolding{T}"/>, not a tap.</para>
     /// </summary>
     /// <example><c>Border(TextBlock(label)).OnTapped((_, e) => select(e.KeyModifiers.HasFlag(KeyModifiers.Shift)))</c></example>
     public static T OnTapped<T>(this T el, Action<object, TappedEventArgs> handler) where T : Element =>
         el.WithModifiers(m => m with { OnTapped = handler });
 
     /// <summary>
-    /// Calls <paramref name="handler"/> on Avalonia's <c>DoubleTapped</c>: the second left-button press of a double-click on
-    /// the control or inside it. The latest render's handler is the one called.
+    /// Calls <paramref name="handler"/> on the second left-button press of a double-click on the control or inside it, and
+    /// on a touch or pen double tap (Avalonia's <c>DoubleTapped</c>). The latest render's handler is the one called.
+    /// Unlike Avalonia's raw <c>DoubleTapped</c>, it is raised when the first click replaced the control under the pointer
+    /// too (see <see cref="OnTapped{T}"/>), as long as both clicks are inside the element.
     /// </summary>
     public static T OnDoubleTapped<T>(this T el, Action<object, TappedEventArgs> handler) where T : Element =>
         el.WithModifiers(m => m with { OnDoubleTapped = handler });
@@ -138,8 +146,11 @@ public static partial class ElementExtensions
     /// <summary>
     /// Calls <paramref name="handler"/> on Avalonia's <c>TextInput</c>, when the keyboard types text while the control or one
     /// inside it has focus (<c>e.Text</c>, a string, where Reactor's <c>OnCharacterReceived</c> gave one character). The
-    /// latest render's handler is the one called. A text box takes its text input itself, so on a text box this isn't
-    /// called: use its <c>onTextChanged</c>.
+    /// latest render's handler is the one called. Unlike Avalonia's <c>TextInput</c> event, it is called for text the
+    /// element's own control handled too (itself, or a text box in its template, as a numeric box's), so it is called on a
+    /// text box, which takes its own text input, as WinUI's
+    /// <c>CharacterReceived</c> is (<c>e.Handled</c> is then true). The elements around get only text no control took,
+    /// as with Avalonia's event, so typing in a text box doesn't reach a page's <c>OnTextInput</c> shortcuts.
     /// </summary>
     public static T OnTextInput<T>(this T el, Action<object, TextInputEventArgs> handler) where T : Element =>
         el.WithModifiers(m => m with { OnTextInput = handler });
