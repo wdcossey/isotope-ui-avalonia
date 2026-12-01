@@ -191,16 +191,20 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   Reactor's core), migrated by the guide's steps outside the repo (as minesweeper was, #177), then run headless through
   the devtools.
 - **The fixes:** three `dotnet format analyzers` passes for each, the third changing nothing; they rewrote +14 to +27
-  lines a file (single-file samples of 249 to 437 lines).
+  lines a file (single-file samples of 249 to 437 lines). Line counts are `git diff --shortstat` between the steps,
+  each sample being a throwaway git repo (original, after the fixes, after the hand fixes); the counts left are
+  `tools/migration/MigrationReport`'s.
 - **Left after the fixes** (migration diagnostics / compile errors): TodoApp 7/6, CommandingDemo 13/26, StylingGallery
   20/19, validation-showcase 22/51, wordpuzzle 3/2.
 - **By hand:** four samples built in Debug and Release with no errors or warnings of their own after +11 to +60 lines
   each (including a 4-line devtools start-up), and ran headless: adding, toggling and filtering todos; the command
-  toolbar, menu and parameterized commands; five styling tabs; the word puzzle's tiles and timer.
+  toolbar, menu and parameterized commands; StylingGallery's five tabs, two of them without what Isotope lacks (the
+  RequestedTheme tab shows no dark areas; the resource overrides applied through a local stand-in that writes
+  Avalonia's `Control.Resources`, except `ThemeRef` values); the word puzzle's tiles and timer.
 - **validation-showcase wasn't ported:** it needs Reactor's forms and validation framework (`Validate`, `FormField`,
   `ValidationContext`, masks), which Isotope doesn't have (#201).
-- **What most hand fixes were:** in every sample, TitleBar's subtitle moved into the window title with `UseWindow()` and
-  an effect, and `Backdrop` dropped. Then Reactor APIs Isotope lacks: `StandardCommand` (#193), `CommandHost`, TextBox
+- **What most hand fixes were:** in each of the four ported samples, TitleBar's subtitle moved into the window title with `UseWindow()` and
+  an effect, and `Backdrop` dropped. Then Reactor APIs Isotope lacks: `StandardCommand` (#193), `CommandHost` (#205), TextBox
   selection (#195), `.RequestedTheme` (#199), `.Resources` (#200), `UseReducedMotion` (#191), `WithKey(item)` (#192).
 - **What the tools missed:** Reactor types and hooks Isotope lacks get only compile errors (#191, #194); `IsClosable`
   and TextBox's `header:` get no note (#197, #202). The MCP answered `CommandHost`, `WrapGrid`, `Resources` and
