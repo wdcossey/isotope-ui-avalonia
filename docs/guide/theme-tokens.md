@@ -3,7 +3,8 @@
 Reactor's `Theme` tokens, on Avalonia: semantic brushes such as `Theme.PrimaryText`, `Theme.CardBackground` and
 `Theme.Accent`, with Reactor's names. They follow the light and dark themes and high contrast, without a re-render.
 
-Every code block on this page is a region of the test project, run by `ThemeTokenTests` in a headless window.
+Every code block on this page is a region of the test project, run by `ThemeTokenTests` or `ResourceOverrideTests` in
+a headless window.
 
 ## Using them
 
@@ -79,6 +80,49 @@ built-in tokens, as a `ThemeRef` does. `Double`, `Thickness` and `Get<T>` read o
 type, and throws `KeyNotFoundException` for a missing key (`Get<T>` returns its default instead). Unlike a bound
 token, a value read this way doesn't follow a theme change on its own.
 
+## Per-control resource overrides
+
+`.Resources(r => r.Set(key, value))` puts values in the control's own resources, where its theme looks first. The
+Fluent theme styles each state of a control from such keys, so a button gets brand colours for its pointer-over and
+pressed states too, with no new template. Set on a panel, the values reach every control inside it:
+
+<!-- snippet: theme-resources -->
+```csharp
+public static Element BrandButtons(RenderContext ctx) =>
+    VStack(8,
+        // A brand-coloured button: its theme uses the values in every state it styles.
+        Button("Submit", () => { }).Resources(r => r
+            .Set("ButtonBackground", "#0078D4")
+            .Set("ButtonBackgroundPointerOver", "#106EBE")
+            .Set("ButtonBackgroundPressed", "#005A9E")
+            .Set("ButtonForeground", "#FFFFFF")),
+        // Set on a panel, the values reach the buttons inside it. A token follows the theme.
+        HStack(8,
+                Button("Accent", () => { }),
+                Button("Thick border", () => { }))
+            .Resources(r => r
+                .Set("ButtonBackground", Theme.Accent)
+                .Set("ButtonForeground", Theme.Ref("TextOnAccentFillColorPrimaryBrush"))
+                .Set("ButtonBorderThemeThickness", 3.0)));
+```
+
+- **Values:** a colour string (parsed with Avalonia's `Brush.Parse`) or an `IBrush`, a token, a number, a
+  `CornerRadius`, a `Thickness`, a `FontWeight`, a `FontFamily`, a `bool`, a `GridLength`, or `SetColor(key, color)`
+  for a resource that is a colour. A number under a key whose theme value is a thickness or a corner radius is that
+  value on every side or corner (`ButtonBorderThemeThickness`, `ControlCornerRadius`), and a colour string under a
+  key whose theme value is a colour is that colour (`SystemAccentColor`): Avalonia doesn't convert them, and a control
+  given a resource of the wrong type throws.
+- **A token** is resolved as a bound token is, from the resources outside the control and then the built-in values,
+  for the control's theme variant and contrast preference. It is resolved again when they change, with no re-render. A
+  key given a token and a literal takes the token's brush, and the literal while the token resolves to nothing.
+- **Every render** writes the values, so a value from state follows it, and a key the render no longer sets is removed.
+  Only keys the overrides wrote are removed, and only while they still hold the value written: a resource your own code
+  set stays. Calling `.Resources` again on the same element replaces its overrides.
+- **The keys are Avalonia's theme's.** Avalonia's Fluent theme names the controls' resources as WinUI does for the keys
+  upstream's samples set (`ButtonBackground`, `ButtonBackgroundPointerOver`, `ButtonBorderBrush`, `ButtonForeground`…,
+  `ButtonBorderThemeThickness`, `ControlCornerRadius`, `TextControlForeground`), so Reactor code keeps its keys. For
+  another control, look up its keys in Avalonia's Fluent theme: a key the theme doesn't use is stored and changes nothing.
+
 ## Coming from Reactor
 
 - **The values.** WinUI resolves the keys from its own theme resources; here they come from the app's Avalonia
@@ -92,6 +136,9 @@ token, a value read this way doesn't follow a theme change on its own.
   `WithBorder` (a border width) is mounted inside a `Border` that takes its token
   ([Writing components](writing-components.md)); `BorderBrush` alone, with no width, draws nothing.
   A property a control doesn't have, or whose type isn't a brush, is skipped, as is `Foreground` on a `Border`.
-- **Not ported yet:** per-control resource overrides (`.Resources(r => r.Set(key, themeRef))`). The type ramp is the
-  named text styles (`Title`, `Body`, `Caption`…, [text styles](text-styles.md)). Upstream's `Theme` has no spacing or
-  corner-radius tokens: its corner radii are `ThemeResource.CornerRadius(...)`, above.
+- **Resource overrides** (`.Resources(...)`, above) are written into Avalonia's `Resources` as upstream's are into
+  WinUI's, with Avalonia's value types. Here a token in them is resolved again by the control itself when its theme or
+  the contrast preference changes, as a bound token is; a number or colour string is converted to the theme's type for
+  its key; and an invalid colour string throws `FormatException`, where upstream's stores a grey brush.
+- The type ramp is the named text styles (`Title`, `Body`, `Caption`…, [text styles](text-styles.md)). Upstream's
+  `Theme` has no spacing or corner-radius tokens: its corner radii are `ThemeResource.CornerRadius(...)`, above.
