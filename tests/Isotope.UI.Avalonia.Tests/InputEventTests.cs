@@ -217,9 +217,11 @@ public sealed class InputEventTests : IDisposable
         // A click on the element long ago, then a click just outside it and a fast one just inside: Avalonia counts the last
         // as a second click (its click count is by place), but its first press wasn't on the element (#181 review).
         var log = new List<string>();
+        var lastClickCount = 0;
         var host = new TestHost(() => Target(Border(TextBlock("x")))
             .OnTapped((_, _) => log.Add("tap"))
-            .OnDoubleTapped((_, _) => log.Add("double")));
+            .OnDoubleTapped((_, _) => log.Add("double"))
+            .OnPointerPressed((_, e) => lastClickCount = e.ClickCount));
         var window = Show(host);
 
         window.MouseDown(On, MouseButton.Left);
@@ -227,11 +229,12 @@ public sealed class InputEventTests : IDisposable
         WaitPastDoubleClick(host.Root.Child!);
         window.MouseDown(new Point(111, 60), MouseButton.Left);
         window.MouseUp(new Point(111, 60), MouseButton.Left);
-        window.MouseDown(new Point(108, 60), MouseButton.Left);
-        window.MouseUp(new Point(108, 60), MouseButton.Left);
+        window.MouseDown(new Point(109.5, 60), MouseButton.Left);
+        window.MouseUp(new Point(109.5, 60), MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(["tap", "tap"], log);
+        Assert.Equal(2, lastClickCount); // Avalonia counted it as a second click: this test covers that case
     }
 
     [AvaloniaFact]
