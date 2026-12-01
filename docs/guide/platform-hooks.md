@@ -86,7 +86,9 @@ What differs from upstream's hooks:
 - **The host's window, also in an `IsotopeHostControl`.** Upstream's window hooks return their fallbacks in an
   `IsotopeHostControl` (it has no `IsotopeWindow`); here they read the window the host control is in.
 - **The theme is the host's, not only the app's.** Upstream's `UseColorScheme` reads the application's theme and misses
-  a window's own; here a window's `RequestedThemeVariant` counts too.
+  a window's own; here a window's `RequestedThemeVariant` counts too. A subtree's own variant
+  (`.RequestedThemeVariant(...)`, [theme tokens](theme-tokens.md#a-subtree-in-another-theme)) doesn't, as upstream's
+  `.RequestedTheme(...)` doesn't.
 - **Outside a window**, `UseDpi` returns 96 (upstream: the system DPI) and `UseDisplays` is empty (upstream lists the
   displays without a window): Avalonia reaches screens and scaling through a top level.
 - **`UseBreakpoint`** re-renders only when the width crosses the breakpoint (upstream: on every resize), and is

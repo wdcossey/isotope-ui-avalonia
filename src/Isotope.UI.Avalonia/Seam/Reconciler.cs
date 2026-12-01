@@ -754,6 +754,8 @@ public sealed partial class Reconciler
 
     private static void ApplyModifiers(UIElement control, Element? oldEl, ElementModifiers? oldM, Element newEl, ElementModifiers? newM)
     {
+        // #199: the subtree's theme variant first, so the tokens below resolve for it from the start.
+        ApplyRequestedThemeVariant(control, oldM, newM);
         // #41: the element's theme tokens (Reconciler.Theme.cs), below the modifiers' own brushes.
         ApplyThemeBindings(control, newEl.ThemeBindings);
         // Background has two sources on a Border element, its own and the modifier: written as one value, the

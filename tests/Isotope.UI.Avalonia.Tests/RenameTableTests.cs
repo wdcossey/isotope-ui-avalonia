@@ -335,8 +335,9 @@ public class RenameTableTests
     public void Applied_modifier_renames_are_properties_or_events_of_their_controls()
     {
         // A renamed modifier takes the name of the Avalonia property it writes: on its target's control, on every
-        // control (HorizontalAlignment, ContextFlyout), or an attached property of AutomationProperties (HelpText, #115);
-        // or On plus the Avalonia event it handles (OnHolding for Holding, #172).
+        // control (HorizontalAlignment, ContextFlyout), an attached property of AutomationProperties (HelpText, #115), or an
+        // Avalonia property registered on every control without a CLR property there (RequestedThemeVariant, which a
+        // ThemeVariantScope exposes, #199); or On plus the Avalonia event it handles (OnHolding for Holding, #172).
         var table = RenameTable.Load();
         var problems = new List<string>();
         foreach (var m in table.Modifiers.Where(m => m.Status == "applied" && m.Avalonia is not null))
@@ -349,12 +350,23 @@ public class RenameTableTests
             var control = m.Target is { } t ? Control(table.Records[t]) : typeof(global::Avalonia.Controls.Control);
             if (control.GetProperty(m.Avalonia!, BindingFlags.Public | BindingFlags.Instance) is null
                 && typeof(global::Avalonia.Automation.AutomationProperties).GetField(m.Avalonia + "Property", BindingFlags.Public | BindingFlags.Static) is null
+                && !IsRegisteredOn(control, m.Avalonia!)
                 && !(m.Avalonia!.StartsWith("On", StringComparison.Ordinal)
                     && control.GetEvent(m.Avalonia[2..], BindingFlags.Public | BindingFlags.Instance) is not null))
                 problems.Add($"modifiers: {m.Reactor} -> {m.Avalonia}, which is not a property of {control.FullName}, or On plus one of its events");
         }
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
+
+    // An Avalonia property of that name, declared by any of Avalonia's types (ThemeVariantScope.RequestedThemeVariantProperty)
+    // and registered on the control. Reading the declaring field runs the class constructor that registers it.
+    private static bool IsRegisteredOn(Type control, string name) =>
+        new[] { typeof(global::Avalonia.AvaloniaObject).Assembly, typeof(global::Avalonia.Controls.Control).Assembly }
+            .SelectMany(a => a.GetExportedTypes())
+            .Where(t => !t.ContainsGenericParameters)
+            .Select(t => t.GetField(name + "Property", BindingFlags.Public | BindingFlags.Static)?.GetValue(null))
+            .OfType<global::Avalonia.AvaloniaProperty>()
+            .Any(p => p.Name == name && global::Avalonia.AvaloniaPropertyRegistry.Instance.IsRegistered(control, p));
 
     private static string ShortName(string fullName) => fullName[(fullName.LastIndexOf('.') + 1)..];
 
