@@ -44,11 +44,10 @@ internal static class ReactorNames
         if (tables.WinUI.ByFullName.TryGetValue(n, out var winuiType)) hits.Add(WinUI(winuiType));
         else if (!n.Contains('.') && tables.WinUI.ByName.TryGetValue(n, out var byName)) hits.AddRange(byName.Select(WinUI));
         // A bare WinUI member Avalonia has under another name or not at all (#174: OriginalSource, PointerCanceled,
-        // KeyStatus): each type's that lists it with a note of its own, or an event args' or pointer's; not the keys'
-        // (VirtualKey.Control, .Menu and .Shift have notes since #217, but a bare Control or Menu asks about the control,
-        // not the key: VirtualKey.Control answers that).
+        // KeyStatus): each type's that lists it with a note of its own, or an event args' or pointer's. Not a bare Control
+        // or Menu for VirtualKey's (noted since #217): those ask about the control; VirtualKey.Control answers the key.
         if (!n.Contains('.'))
-            foreach (var t in tables.WinUI.Types.Where(t => t.Name is not ("VirtualKey" or "VirtualKeyModifiers")
+            foreach (var t in tables.WinUI.Types.Where(t => !(t.Name == "VirtualKey" && n is "Control" or "Menu")
                 && t.Members.TryGetValue(n, out var mapped) && mapped != n
                 && (t.MemberNotes.ContainsKey(n) || t.Name.EndsWith("EventArgs", StringComparison.Ordinal) || t.Name == "Pointer")))
                 hits.Add(WinUIMember(t, n));

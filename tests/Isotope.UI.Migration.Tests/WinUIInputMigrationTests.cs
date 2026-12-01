@@ -36,6 +36,10 @@ public class WinUIInputMigrationTests
         Assert.Contains(described, d => d.StartsWith("ISOMIG005: 'Microsoft.UI.Input.InputKeyboardSource' has no Avalonia counterpart: Avalonia has no query of the keyboard's state", StringComparison.Ordinal)
             && d.Contains("e.KeyModifiers.HasFlag(KeyModifiers.Shift)", StringComparison.Ordinal));
         Assert.Equal(2, described.Count(d => d.StartsWith("ISOMIG005: 'Windows.UI.Core.CoreVirtualKeyStates' has no Avalonia counterpart: Avalonia has no query", StringComparison.Ordinal)));
+        // The key it asks about is reported too (#217), and its note says what a "held" check reads.
+        Assert.Contains(described, d => d.StartsWith("ISOMIG005: 'VirtualKey.Shift' has no Avalonia counterpart", StringComparison.Ordinal)
+            && d.Contains("for whether Shift is held (as GetKeyStateForCurrentThread asked), read e.KeyModifiers.HasFlag(KeyModifiers.Shift)", StringComparison.Ordinal));
+        Assert.Equal(4, described.Count(d => d.StartsWith("ISOMIG005", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -51,17 +55,25 @@ public class WinUIInputMigrationTests
                 static bool Control(VirtualKey k) => k == VirtualKey.Control;
                 static bool Alt(VirtualKey k) => k == VirtualKey.Menu;
                 static bool Right(VirtualKey k) => k == VirtualKey.RightShift || k == VirtualKey.LeftControl;
+                static bool Full(Windows.System.VirtualKey k) => k == Windows.System.VirtualKey.Shift;
             }
             """;
         var described = Analyze(reactor);
         foreach (var (winui, left, right, modifier) in new[] { ("Shift", "LeftShift", "RightShift", "Shift"), ("Control", "LeftCtrl", "RightCtrl", "Control"), ("Menu", "LeftAlt", "RightAlt", "Alt") })
             Assert.Contains(described, d => d.StartsWith($"ISOMIG005: 'VirtualKey.{winui}' has no Avalonia counterpart: WinUI's VirtualKey.{winui} is either", StringComparison.Ordinal)
-                && d.Contains($"e.Key is Key.{left} or Key.{right}", StringComparison.Ordinal)
+                && d.Contains($"For the key pressed, test e.Key is Key.{left} or Key.{right}", StringComparison.Ordinal)
+                && d.Contains($"for whether {modifier} is held", StringComparison.Ordinal)
                 && d.Contains($"e.KeyModifiers.HasFlag(KeyModifiers.{modifier})", StringComparison.Ordinal));
+        // Shift by its full name too (minesweeper's form): once for Shift, once for Windows.System.VirtualKey.Shift.
+        Assert.Equal(2, described.Count(d => d.Contains("VirtualKey.Shift' has no Avalonia counterpart", StringComparison.Ordinal)));
         var fixedText = Migrate.Fix(reactor);
         Assert.Contains("k == Key.RightShift || k == Key.LeftCtrl", fixedText);
         Assert.DoesNotContain("Key.LeftShift", fixedText);
         Assert.DoesNotContain("Key.LeftAlt", fixedText);
+        // The three are left for the hand fix the report asks for (only LeftControl became LeftCtrl).
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Count(fixedText, @"\bKey\.LeftCtrl\b"));
+        foreach (var key in new[] { "Shift;", "Control;", "Menu;" })
+            Assert.Contains("." + key, fixedText);
     }
 
     [Fact]

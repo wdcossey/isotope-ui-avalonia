@@ -112,6 +112,8 @@ public class ReactorNameTests
         Assert.DoesNotContain("VirtualKey.Menu", IsotopeTools.MapReactorName("Menu"));
         // Asked by its type, it answers, with the note (#217).
         Assert.Contains("e.Key is Key.LeftCtrl or Key.RightCtrl", IsotopeTools.MapReactorName("VirtualKey.Control"));
+        // A bare Shift isn't a control's name, so it answers with the key's note.
+        Assert.Contains("e.Key is Key.LeftShift or Key.RightShift", IsotopeTools.MapReactorName("Shift"));
     }
 
     [Fact]

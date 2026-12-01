@@ -351,10 +351,12 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 
 - WinUI's `VirtualKey.Shift`, `Control` and `Menu` mean either side; the WinUI table renamed them to Avalonia's
   `LeftShift`, `LeftCtrl` and `LeftAlt`, so a migrated `e.Key == Key.LeftShift` silently missed the right-hand key
-  (found by the minesweeper re-run). Now each is reported (ISOMIG005) with what to write: `e.Key is Key.LeftShift or
-  Key.RightShift`, or `e.KeyModifiers.HasFlag(KeyModifiers.Shift)`. The sided keys keep their exact renames.
-- `map_reactor_name` answers `VirtualKey.Control` with the note; a bare `Control` or `Menu` still doesn't answer with
-  the key (it asks about the control).
+  (found by the minesweeper re-run). Now each is reported (ISOMIG005) with what to write: for the key pressed,
+  `e.Key is Key.LeftShift or Key.RightShift`; for whether Shift is held (minesweeper's `GetKeyStateForCurrentThread`),
+  `e.KeyModifiers.HasFlag(KeyModifiers.Shift)`, which is also true with another key pressed, so it is no stand-in for
+  the first. The sided keys keep their exact renames.
+- `map_reactor_name` answers `VirtualKey.Control` and a bare `Shift` with the note; a bare `Control` or `Menu` still
+  doesn't answer with the key (it asks about the control).
 - **Tests:** migration 128 → 129 (fails with the old table); the MCP test gains two asserts.
 - **Samples baseline:** SAMPLES217
 
