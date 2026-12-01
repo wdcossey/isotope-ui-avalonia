@@ -389,6 +389,57 @@ public sealed class AnimationTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_transform_on_a_shown_button_takes_effect_on_the_next_frame_and_its_theme_transition_comes_back_after()
+    {
+        var scaled = false;
+        var host = Show(() => scaled ? Button("theme", () => { }).Scale(2) : Button("theme", () => { }));
+        var button = host.All<Button>().Single();
+        string Names() => string.Join(", ", button.Transitions?.Select(t => (t as TransitionBase)?.Property?.Name) ?? []);
+        Assert.Equal("RenderTransform", Names());
+
+        // The theme's RenderTransform transition animates TransformOperations only: it would hold an identity transform
+        // in the group's place for its 75 ms. It is left out while the group is the button's transform.
+        scaled = true;
+        host.Render();
+        Pump();
+        Assert.IsType<TransformGroup>(button.RenderTransform);
+        Assert.Equal(2, ScaleOf(button).ScaleX);
+        Assert.Equal("", Names());
+
+        scaled = false;
+        host.Render();
+        Pump();
+        Assert.IsNotType<TransformGroup>(button.RenderTransform);
+        Assert.Equal("RenderTransform", Names());
+    }
+
+    [AvaloniaFact]
+    public void A_transitions_collection_set_by_the_element_stays_under_the_opacity_transition()
+    {
+        var mine = new Transitions { new DoubleTransition { Property = Layoutable.WidthProperty, Duration = D } };
+        var declared = true;
+        var faded = false;
+        var host = Show(() =>
+        {
+            var box = Border(null).Set(b => b.Transitions = mine).Width(40).Height(40).Opacity(faded ? 0 : 1).AutomationName("box");
+            return declared ? Linear(box, opacity: true) : box;
+        });
+        var box = Named(host, "box");
+        string Names() => string.Join(", ", box.Transitions!.Select(t => ((TransitionBase)t).Property!.Name));
+        // Mounted, then attached (the merge runs again then), then rendered again (the action writes its own again).
+        Assert.Equal("Width, Opacity", Names());
+        faded = true;
+        host.Render();
+        Assert.Equal("Width, Opacity", Names());
+        var mid = Track.Start().At(D.TotalMilliseconds / 2);
+        AssertOnTrack("opacity", 1, 0, box.Opacity, mid);
+
+        declared = false;
+        host.Render();
+        Assert.Same(mine, box.Transitions);
+    }
+
+    [AvaloniaFact]
     public void A_paths_own_transform_comes_back_when_the_transform_modifiers_go()
     {
         var own = new ScaleTransform(2, 2);

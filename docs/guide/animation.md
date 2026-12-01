@@ -44,7 +44,8 @@ public static Element Reveal(RenderContext ctx)
   again leaves a running animation alone (equal easings, by their values, count as the same).
 - **A transition changed or taken off mid-flight ends the running animation at its target.**
 - **Taking a modifier off** puts that channel back to its identity (opacity 1, scale 1, no turn, no offset), animated if
-  its transition is still declared; with every transform modifier off, the control's `RenderTransform` is cleared.
+  its transition is still declared; with every transform modifier and transform transition off, the control's
+  `RenderTransform` is cleared.
 
 The scale, rotation and translation change how the control is drawn and where it takes input, not its layout: the
 controls around it don't move.
@@ -87,9 +88,11 @@ public static Element Needle(double degrees) =>
 
 ## What the modifiers take over
 
-- **The control's `RenderTransform`,** while any transform modifier or transition is set. The Fluent theme gives the
-  button family (Button, HyperlinkButton, RepeatButton, ToggleButton, DropDownButton) a `RenderTransform` of its own,
-  the slight shrink while pressed: a transform modifier replaces it on that control. On a Path, the transform modifiers
-  replace the path's own `RenderTransform` while they are set, and it comes back when they go.
-- **The control's `Transitions`,** while `.OpacityTransition()` is set: they are the theme's (a Button's own, for its
-  press) and the opacity's. A `Transitions` written with `.Set(...)` beside it is replaced; use one or the other.
+- **The control's `RenderTransform`,** while any transform modifier or transform transition is set. The Fluent theme
+  gives the button family (Button, HyperlinkButton, RepeatButton, ToggleButton, DropDownButton) a `RenderTransform` of
+  its own, the slight shrink while pressed, and a transition for it: a transform modifier replaces both on that
+  control, and they come back when the modifiers go. On a Path, the transform modifiers replace the path's own
+  `RenderTransform` while they are set, and it comes back when they go.
+- **The control's `Transitions`,** while `.OpacityTransition()` is set: they are the control's own (its theme's, or
+  those a `.Set(...)` writes) and the opacity's. A `.Set(...)` that writes `Transitions` runs on every render, before
+  the modifiers, so it can end a running opacity animation: set them once, in `.OnMount(...)`, instead.

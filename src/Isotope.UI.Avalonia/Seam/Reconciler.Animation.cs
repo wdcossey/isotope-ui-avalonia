@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Media;
+using Avalonia.Diagnostics;
 using Avalonia.VisualTree;
 
 namespace Isotope.UI.Core;
@@ -51,7 +52,8 @@ public sealed partial class Reconciler
     /// transitions run while the control is detached and would animate the mount from the identity (the control's own
     /// transitions are off until it is attached, so either order mounts the opacity without animating);</item>
     /// <item>the opacity transition joins the transitions the control's theme gives it (a Button's on its RenderTransform)
-    /// rather than replacing them, built again when the control is attached, which is when the theme's arrive.</item>
+    /// rather than replacing them, built again when the control is attached, which is when the theme's arrive; while the
+    /// transforms are the control's RenderTransform, the theme's RenderTransform transition is left out.</item>
     /// </list>
     /// A channel whose modifier is taken off goes back to its identity (animated if its transition is still declared);
     /// with every transform modifier and transition off, the RenderTransform is cleared and the transforms dropped.
@@ -66,6 +68,16 @@ public sealed partial class Reconciler
         }
         var state = GetOrCreateReactorState(control);
         bool attached = control.IsAttachedToVisualTree();
+        // The element's .Set(...) wrote its own Transitions over Isotope's this render (its actions run before the
+        // modifiers): merged again on top of them, before any value is written.
+        if (state.WrittenTransitions is { } written
+            && !ReferenceEquals(control.GetBaseValue(Animatable.TransitionsProperty).GetValueOrDefault(), written))
+            MergeTransitions(control, state);
+        // A second mount pass on the same detached control (a handler's remount, then its wrapper's modifiers, against
+        // none): its transforms' transitions, from the first pass, would animate the values written now. They are
+        // taken off here, and WriteTransitions builds every declared one again after the values.
+        if (!attached && oldM is null && state.Transforms is { } mounted)
+            mounted.Scale.Transitions = mounted.Rotate.Transitions = mounted.Translate.Transitions = null;
         if (attached) WriteTransitions(control, state, oldM, newM);
         WriteValues(control, state, oldM, newM);
         if (!attached) WriteTransitions(control, state, oldM, newM);
@@ -78,6 +90,8 @@ public sealed partial class Reconciler
                 if (newEl is PathElement { RenderTransform: { } own }) control.RenderTransform = own;
                 else control.ClearValue(Visual.RenderTransformProperty);
             }
+            // After the clear, so the theme's RenderTransform transition, back now, doesn't animate it.
+            MergeTransitions(control, state);
         }
     }
 
@@ -119,10 +133,16 @@ public sealed partial class Reconciler
     }
 
     // The group is set once, and again only if something else replaced it as the control's RenderTransform (a Path's own
-    // transform written by its element, #227): while a transform modifier is set, it is the control's transform.
+    // transform written by its element, #227): while a transform modifier is set, it is the control's transform. The
+    // control's Transitions lose the theme's RenderTransform transition first (MergeTransitions).
     private static VisualChannels EnsureChannels(UIElement control, ReactorState state)
     {
-        var channels = state.Transforms ??= new VisualChannels();
+        if (state.Transforms is null)
+        {
+            state.Transforms = new VisualChannels();
+            MergeTransitions(control, state);
+        }
+        var channels = state.Transforms;
         if (!ReferenceEquals(control.GetBaseValue(Visual.RenderTransformProperty).GetValueOrDefault(), channels.Group))
             control.RenderTransform = channels.Group;
         return channels;
@@ -145,31 +165,70 @@ public sealed partial class Reconciler
         state.OpacityTransition = timing is { } t
             ? new DoubleTransition { Property = Visual.OpacityProperty, Duration = t.Duration, Easing = EasingOf(t) }
             : null;
-        MergeOpacityTransition(control, state.OpacityTransition);
-        // The theme's styles reach the control when it is attached: merged again then, with the same transition object,
-        // so the change neither restarts nor cuts it.
-        if (!state.OpacityTransitionHooked && timing is not null)
+        MergeTransitions(control, state);
+    }
+
+    private static void OnAttachedMergeTransitions(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (sender is UIElement control && control.GetValue(ReactorAttached.StateProperty) is { } state)
+            MergeTransitions(control, state);
+    }
+
+    /// <summary>
+    /// The control's Transitions: those it has without Isotope's (its theme's, or the element's own from a
+    /// <c>.Set(...)</c>), and the declared opacity transition, in a new collection, since the theme's is shared between
+    /// controls. While the transform group is the control's RenderTransform, a RenderTransform transition under it is left
+    /// out: the Fluent button family has one, and it would hold the group's place with an identity transform while it ran
+    /// (it animates TransformOperations only). With neither to add or leave out, the control keeps its own.
+    /// </summary>
+    /// <remarks>
+    /// The theme's styles reach the control when it is attached, so this runs again then, with the same transition object,
+    /// so the change neither restarts nor cuts it. A theme changed while the control stays attached isn't read again.
+    /// </remarks>
+    private static void MergeTransitions(UIElement control, ReactorState state)
+    {
+        if (!state.TransitionsHooked && (state.Transforms is not null || state.OpacityTransition is not null))
         {
-            state.OpacityTransitionHooked = true;
-            control.AttachedToVisualTree += OnAttachedMergeOpacityTransition;
+            state.TransitionsHooked = true;
+            control.AttachedToVisualTree += OnAttachedMergeTransitions;
         }
-    }
-
-    private static void OnAttachedMergeOpacityTransition(object? sender, VisualTreeAttachmentEventArgs e)
-    {
-        if (sender is UIElement control && control.GetValue(ReactorAttached.StateProperty) is { OpacityTransition: { } transition })
-            MergeOpacityTransition(control, transition);
-    }
-
-    // The control's Transitions: the theme's (its style value, read with the local value cleared) and the declared one, in
-    // a new collection, since the theme's is shared between controls. Without a declared one, the theme's alone.
-    private static void MergeOpacityTransition(UIElement control, DoubleTransition? transition)
-    {
-        control.ClearValue(Animatable.TransitionsProperty);
-        if (transition is null) return;
+        var current = control.GetBaseValue(Animatable.TransitionsProperty).GetValueOrDefault();
+        bool ours = state.WrittenTransitions is { } written && ReferenceEquals(current, written);
+        Transitions? under;
+        if (ours)
+        {
+            // Under Isotope's own: the element's own collection, if it set one, or else the theme's.
+            if (state.LocalTransitions is { } local) under = local;
+            else
+            {
+                control.ClearValue(Animatable.TransitionsProperty);
+                under = control.Transitions;
+            }
+        }
+        else
+        {
+            // Not Isotope's: the element's own (a .Set's local value, which a later render may write again) or the theme's.
+            state.LocalTransitions = current is not null
+                && control.GetDiagnostic(Animatable.TransitionsProperty).Priority == Avalonia.Data.BindingPriority.LocalValue
+                ? current : null;
+            under = current;
+        }
+        state.WrittenTransitions = null;
+        bool dropTransform = state.Transforms is not null && under is not null && under.Any(IsRenderTransformTransition);
+        if (state.OpacityTransition is null && !dropTransform)
+        {
+            if (ours && state.LocalTransitions is { } restore) control.Transitions = restore;
+            return;
+        }
         var list = new Transitions();
-        if (control.Transitions is { } theme) list.AddRange(theme);
-        list.Add(transition);
+        if (under is not null)
+            foreach (var transition in under)
+                if (!(dropTransform && IsRenderTransformTransition(transition))) list.Add(transition);
+        if (state.OpacityTransition is { } opacity) list.Add(opacity);
         control.Transitions = list;
+        state.WrittenTransitions = list;
     }
+
+    private static bool IsRenderTransformTransition(ITransition transition)
+        => transition is TransitionBase { Property: { } property } && property == Visual.RenderTransformProperty;
 }

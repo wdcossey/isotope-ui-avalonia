@@ -408,8 +408,14 @@ public sealed partial class Reconciler
         /// <summary>The element's declared opacity transition (#235), merged with the theme's on each attach.</summary>
         internal Avalonia.Animation.DoubleTransition? OpacityTransition;
 
-        /// <summary>Whether the control's attach event merges <see cref="OpacityTransition"/> again.</summary>
-        internal bool OpacityTransitionHooked;
+        /// <summary>The Transitions collection Isotope last wrote on the control (#235), while it holds one.</summary>
+        internal Avalonia.Animation.Transitions? WrittenTransitions;
+
+        /// <summary>The element's own Transitions (a <c>.Set(...)</c>'s local value) under <see cref="WrittenTransitions"/> (#235).</summary>
+        internal Avalonia.Animation.Transitions? LocalTransitions;
+
+        /// <summary>Whether the control's attach event merges its Transitions again (#235).</summary>
+        internal bool TransitionsHooked;
     }
 
     internal sealed class ReactorAttached : AvaloniaObject
