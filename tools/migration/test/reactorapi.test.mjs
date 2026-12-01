@@ -43,6 +43,7 @@ test("the hooks are RenderContext's public Use* methods, Component's public or p
     {
         public (T Value, Action<T> Set) UseState<T>(T initial) => default;
         public bool UseIsDarkTheme() => UseColorScheme() == ColorScheme.Dark;
+        public bool UseWrapper() => UseCalledOnly();
         public ColorScheme UseColorScheme()
         {
             var x = UseNotDeclared();
@@ -63,7 +64,7 @@ test("the hooks are RenderContext's public Use* methods, Component's public or p
         public static bool UseOther(this Window w) => false;
     }
     public sealed class Service { public void UseSomething() { } }`;
-  assert.deepEqual(parseHooks(source).sort(), ['UseAttributed', 'UseColorScheme', 'UseDevtools', 'UseIsDarkTheme', 'UseReducedMotion', 'UseState']);
+  assert.deepEqual(parseHooks(source).sort(), ['UseAttributed', 'UseColorScheme', 'UseDevtools', 'UseIsDarkTheme', 'UseReducedMotion', 'UseState', 'UseWrapper']);
 });
 
 test('a partial type is public when one of its parts is', () => {

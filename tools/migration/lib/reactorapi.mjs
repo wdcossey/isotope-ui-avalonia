@@ -97,10 +97,8 @@ export function readReactorApi(folder) {
   const files = fs.readdirSync(folder, { recursive: true }).filter(f => f.endsWith('.cs'))
     .filter(f => !f.split(path.sep).some(part => part === 'obj' || part === 'bin')).sort()
     .map(f => fs.readFileSync(path.join(folder, f), 'utf8'));
-  const declared = files.flatMap(text => parseTypes(text).filter(t => t.topLevel));
-  // A partial part with no access modifier is public when another part is.
-  const publicNames = new Set(declared.filter(t => t.isPublic).map(t => t.name));
-  const types = new Set(declared.filter(t => publicNames.has(t.name)).map(t => t.name));
+  // A partial type is public when one of its parts says so (a part with no access modifier takes it from the others).
+  const types = new Set(files.flatMap(text => parseTypes(text).filter(t => t.topLevel && t.isPublic)).map(t => t.name));
   const hooks = new Set(files.flatMap(parseHooks));
   return { hooks: [...hooks].sort(ordinal), types: [...types].sort(ordinal) };
 }
