@@ -643,7 +643,7 @@ public static Element Composer(RenderContext ctx, Action<string> send)
 > (`Key.Enter`, `Key.D1`), and a tap's `e.KeyModifiers` takes the place of WinUI's key-state query. `OnLongPress` is
 > `.OnHolding` (its `e.HoldingState` is `Started` when Reactor's gesture began), `OnCharacterReceived` is `.OnTextInput`
 > (`e.Text` is a string), `OnPointerCanceled` is `.OnPointerCaptureLost`, and `OnDoubleTap` is `.OnDoubleTapped`: the
-> migration reports each for a hand fix (ISOMIG007). Drag and drop aren't in Isotope yet.
+> migration reports each for a hand fix (ISOMIG007).
 
 Gestures and key preview keep Reactor's names, since Avalonia has no events by them (#180): `.OnPan(...)`,
 `.OnPinch(...)` and `.OnRotate(...)` take Reactor's handlers, of a `PanGesture`, `PinchGesture` or `RotateGesture`
@@ -672,6 +672,34 @@ public static Element DraggableCard(RenderContext ctx)
                 setRest(new Point(rest.X + g.Translation.X, rest.Y + g.Translation.Y));
                 setDrag(new Point(0, 0));
             });
+}
+```
+
+Drag and drop keep Reactor's shapes over Avalonia's `DragDrop` (#188, `using Isotope.UI.Input;`). `.OnDragStart(() => payload)`
+makes an element a drag source: a press moved past the tap distance starts a drag carrying the payload, and `onEnd` gets
+the operation the target took. `.OnDrop<TElement, TPayload>(payload => ...)` makes one a target for payloads of that type,
+and `.OnDrop(args => ...)`, `.OnDragEnter`, `.OnDragOver` and `.OnDragLeave` (Avalonia's event names) get a
+`DragTargetArgs`, with the data, the position and the operation, which a handler may change or refuse. The operation is
+the best both sides allow: move, then copy, then link. Within the app the target gets the source's own `DragData`;
+another app gets its text.
+
+<!-- snippet: drag-drop -->
+```csharp
+public static Element Board(RenderContext ctx)
+{
+    var (todo, setTodo) = ctx.UseState<string[]>(["Write", "Test"]);
+    var (done, setDone) = ctx.UseState<string[]>([]);
+    return HStack(16,
+        VStack(todo.Select(task => (Element)Border(TextBlock(task)).Padding(8).Background(Brushes.LightGray)
+                .OnDragStart(() => task, DragOperations.Move))
+            .ToArray()).Width(120),
+        VStack(done.Select(task => (Element)TextBlock(task)).ToArray()).Width(120).Height(200)
+            .Background(Brushes.Transparent)
+            .OnDrop<StackPanelElement, string>(task =>
+            {
+                setTodo(todo.Where(t => t != task).ToArray());
+                setDone([.. done, task]);
+            }));
 }
 ```
 

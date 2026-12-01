@@ -212,6 +212,12 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 - **Avalonia reports a second mouse button's press or release, while one is held, as a pointer move,** not a press or
   release. (2026-12-01)
 - **`PointerCaptureLost` is direct-routed:** an element doesn't hear that a control inside it lost capture. (2026-12-01)
+- **Headless drag targets need DragEnter before DragOver or Drop:** Avalonia's drag device tracks the target from
+  Enter. (2026-12-01)
+- **`DragDrop.AllowDrop` is inherited,** and an element that allows drops answers the source's allowed effects unless
+  something refuses: a target writes None for drags it doesn't want. (2026-12-01)
+- **Avalonia raises DragLeave then DragEnter when a drag moves between controls inside an element:** decide a leave
+  after the dispatcher turn. (2026-12-01)
 
 ## Git, GitHub and merging
 

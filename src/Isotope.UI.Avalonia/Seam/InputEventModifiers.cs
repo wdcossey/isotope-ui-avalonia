@@ -125,8 +125,20 @@ public partial record ElementModifiers
     /// </summary>
     public bool? IsHoldWithMouseEnabled { get; init; }
 
-    /// <summary>Whether any input-event handler is set, or a gesture, or a mouse hold.</summary>
-    internal bool HasInputEventHandlers =>
+    private readonly ByReference<Isotope.UI.Input.DragSourceConfig> _dragSource;
+    private readonly ByReference<Isotope.UI.Input.DropTargetConfig> _dropTarget;
+
+    /// <summary>The element's drag source (<c>.OnDragStart(...)</c>, #188); compared by reference, as a handler is.</summary>
+    public Isotope.UI.Input.DragSourceConfig? DragSource { get => _dragSource.Value; init => _dragSource = new(value); }
+
+    /// <summary>
+    /// The element's drop target (<c>.OnDrop(...)</c>, <c>.OnDragEnter(...)</c>, …, #188); compared by reference, as a
+    /// handler is.
+    /// </summary>
+    public Isotope.UI.Input.DropTargetConfig? DropTarget { get => _dropTarget.Value; init => _dropTarget = new(value); }
+
+    /// <summary>Whether any input-event handler is set, or a gesture, a mouse hold, a drag source or a drop target.</summary>
+    internal bool HasInputEventHandlers => DragSource is not null || DropTarget is not null ||
         HasPointerEventHandlers || OnKeyDown is not null || OnKeyUp is not null || OnTextInput is not null
         || OnGotFocus is not null || OnLostFocus is not null || OnSizeChanged is not null
         || OnPreviewKeyDown is not null || OnPreviewKeyUp is not null

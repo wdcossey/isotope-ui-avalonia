@@ -185,6 +185,41 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Tests:** migration 104 → 111, MCP 80 → 81, migration node tests 51 → 53; each new test shown to fail with its
   behaviour broken.
 
+## Migration: Reactor's hooks and types Isotope lacks (issues #191, #194, #197, #202, 2026-12-01)
+
+- **The gap** (found by the samples run, #203): a Reactor hook or type Isotope lacks got only a compile error.
+- **A Reactor API table**, `src/Isotope.UI.Migration/Tables/reactor-api.json` (52 hooks, 536 public types, written from
+  upstream's source by `node tools/migration/reactor-api.mjs`, `--check` compares; notes kept by hand, a test requiring
+  one for each of the 18 hooks Isotope lacks). The analyzer reports an unbound Reactor hook in a component as ISOMIG013
+  with what to use (`UseReducedMotion`, `UseIntl`…), and an unbound Reactor type that neither Isotope nor Avalonia has
+  as a new **ISOMIG018** (plain, generic, qualified and attribute names; `StandardCommand`'s note points at #193).
+- **Also:** `new SymbolIconData("X")` given as IconData becomes a `FontIcon` glyph, as `SymbolIcon("X")` does;
+  `TabItemData.IsClosable` and TextBox's `header` parameter are removed entries with notes (ISOMIG010). The MCP's
+  `map_reactor_name` answers all of these.
+- **Measured** (`measure-samples.mjs --check`, then `--write-baseline`): diagnostics left 873 → 1,060 (ISOMIG018 175 over
+  46 types; ISOMIG010 60 → 77; ISOMIG013 240 → 235), compile errors −1; names that were only compile errors are now
+  reported, so the counts rise by design.
+- **Tests:** migration 118 → 128, MCP 100 → 112, migration node tests 53 → 58; each proven to fail with its behaviour
+  broken.
+
+## Drag and drop (issue #188, 2026-12-01)
+
+- **What:** `OnDragStart`/`DraggableWhen` (Reactor's names: Avalonia has no drag-start event) and
+  `OnDrop`/`OnDragEnter`/`OnDragOver`/`OnDragLeave` (Avalonia's event names), with Reactor's `DragData`,
+  `DragOperations` and `DragTargetArgs` (`Seam/DragDrop.cs`, `Seam/Reconciler.DragDrop.cs`), over Avalonia's `DragDrop`.
+- **How:** a press moved past the tap distance calls `DoDragDropAsync` with an `IDataTransfer`: the `DragData` in
+  process, and its text for other apps, read lazily. The innermost element that can take a drag gets the drop, with
+  the operation the deciding element chose on Over, negotiated as upstream does (move, then copy, then link). A press a
+  control inside the element handled (a slider's) starts no drag. `onEnd` is the starting render's.
+- **Leave:** Enter and Leave fire only for the element as a whole: Avalonia raises Leave then Enter when a drag moves
+  between controls inside an element, so a Leave is decided after the dispatcher turn.
+- **Headless:** the headless platform has no drag source (`DoDragDropAsync` returns `None` at once), so source tests
+  use an internal seam; targets get raw drag events, Enter first. A real-window check is #209.
+- **Not yet:** URIs, HTML, RTF, files, bitmaps and async providers in `DragData`.
+- **Samples baseline:** compile errors after the fixes 2,733 → 2,727 (the gestures demo's `OnDragStart`/`OnDrop` now resolve;
+  CI's samples job).
+- **Tests:** library +23 per framework (1,751 after merging main); 35 deliberate breaks each turned their test red.
+
 ## Accelerators only while on screen (issue #196, 2026-12-01)
 
 - **The bug** (found running the migrated CommandingDemo headless, #203): Avalonia 12 registers a `HotKey` with the

@@ -82,7 +82,10 @@ What it reports, with no fix:
   names already, so they stay; their handlers get Avalonia's event args, so a handler that reads a WinUI-only member of
   the args is a compile error to fix by hand. `OnPreviewKeyDown`, `OnPreviewKeyUp`, `OnPan`, `OnPinch` and `OnRotate`
   stay too (#180): they keep Reactor's names and shapes, with Avalonia's key args and Reactor's gesture types; `OnAccessKeyDisplayRequested` has no modifier,
-  and is reported with what to use. Drag and drop (`OnDragStart`, `OnDrop`, …) aren't in Isotope yet.
+  and is reported with what to use. Drag and drop (`OnDragStart`, `DraggableWhen`, `OnDrop`, `OnDragEnter`,
+  `OnDragOver`, `OnDragLeave`, #188) stay too, with Reactor's `DragData`, `DragOperations` and `DragTargetArgs` (its
+  `Modifiers` are Avalonia's `KeyModifiers`, and it has no `UIOverride`); `DragData` has typed payloads, text and custom
+  formats, not yet URIs, HTML, RTF, files, bitmaps or async providers.
 - WinUI startup (an `Application` with `OnLaunched`, `ReactorApp.OpenWindow`, `WindowSpec`).
 - WinUI names Avalonia has no counterpart for, with what to use (#174): the keyboard's state
   (`InputKeyboardSource.GetKeyStateForCurrentThread(...)`, `CoreVirtualKeyStates`: read `e.KeyModifiers` in the
@@ -199,7 +202,7 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | | Before the fixes | After |
 |---|---|---|
 | Files that build | 51 of 358 | 124 of 358 |
-| Compile errors | 13,699 | 2,732 |
+| Compile errors | 13,699 | 2,726 |
 | Projects that build | 1 of 36 | 3 of 36 |
 | Files that built before the fixes and not after | | 0 |
 | Failed `dotnet format` runs | | 0 |
