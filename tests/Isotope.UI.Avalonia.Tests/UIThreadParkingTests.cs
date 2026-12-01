@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Isotope.UI.Core;
 using Isotope.UI.Hooks;
 using Xunit;
@@ -12,10 +13,11 @@ namespace Isotope.UI.Avalonia.Tests;
 public class UIThreadParkingTests
 {
     [Fact]
-    public void A_plain_test_that_makes_a_control_has_no_UI_thread_queue()
+    public void A_plain_test_that_makes_a_control_has_no_UI_thread_queue_and_the_UI_thread_is_parked()
     {
         _ = new Border();
         Assert.Null(DispatcherQueue.GetForCurrentThread());
+        Assert.Equal(ParkUIThreadAttribute.ThreadName, Dispatcher.UIThread.Thread.Name);
     }
 
     [Fact]
