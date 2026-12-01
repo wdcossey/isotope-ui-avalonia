@@ -124,7 +124,8 @@ public sealed class ResourceOverrideTests : IDisposable
                 .Set("MyFlag", true)
                 .SetColor("MyColor", Colors.Orange)
                 .Set("SystemAccentColor", "#FF8000")
-                .Set("ButtonPadding", 0)),
+                .Set("ButtonPadding", 0)
+                .Set("SystemAccentColorDark1", new ImmutableSolidColorBrush(Colors.Red, 0.5))),
             Button("Token", () => { }).Resources(r => r.Set("SystemAccentColor", Theme.Ref("SystemAccentColorLight1")))),
             ThemeVariant.Light);
         var buttons = m.All<Button>();
@@ -142,20 +143,35 @@ public sealed class ResourceOverrideTests : IDisposable
         // A colour string, or a token, under a key whose theme value is a colour is that colour, not a brush.
         Assert.Equal(Color.Parse("#FF8000"), buttons[1].Resources["SystemAccentColor"]);
         Assert.Equal(FluentColor(m.Window, "SystemAccentColorLight1", ThemeVariant.Light), buttons[2].Resources["SystemAccentColor"]);
+        // A brush's opacity is the colour's alpha.
+        Assert.Equal(Color.FromArgb(128, 255, 0, 0), buttons[1].Resources["SystemAccentColorDark1"]);
     }
 
     [AvaloniaFact]
-    public void A_number_is_converted_for_a_key_only_an_ancestor_defines_once_the_control_is_in_the_tree()
+    public void A_number_is_converted_for_the_resources_an_ancestor_defines_once_the_control_is_in_the_tree()
     {
-        var m = Mount(_ => VStack(Button("Go", () => { }).Resources(r => r.Set("MyThickness", 8.0).Set("MyRadius", 2.0))),
-            ThemeVariant.Light, h =>
-            {
-                h.Resources["MyThickness"] = new Thickness(4);
-                h.Resources["MyRadius"] = new CornerRadius(1);
-            });
-        var button = m.First<Button>();
-        Assert.Equal(new Thickness(8), button.Resources["MyThickness"]);
-        Assert.Equal(new CornerRadius(2), button.Resources["MyRadius"]);    }
+        // MyPadding: the application's is a number, the host's a thickness, which is what the control sees.
+        var app = Application.Current!;
+        app.Resources["MyPadding"] = 1.0;
+        try
+        {
+            var m = Mount(_ => VStack(Button("Go", () => { })
+                    .Resources(r => r.Set("MyThickness", 8.0).Set("MyRadius", 2.0).Set("MyPadding", 5.0))),
+                ThemeVariant.Light, h =>
+                {
+                    h.Resources["MyThickness"] = new Thickness(4);
+                    h.Resources["MyRadius"] = new CornerRadius(1);
+                    h.Resources["MyPadding"] = new Thickness(1);
+                });
+            var button = m.First<Button>();
+            Assert.Equal(new Thickness(8), button.Resources["MyThickness"]);
+            Assert.Equal(new CornerRadius(2), button.Resources["MyRadius"]);
+            Assert.Equal(new Thickness(5), button.Resources["MyPadding"]);
+        }
+        finally
+        {
+            app.Resources.Remove("MyPadding");
+        }    }
 
     [AvaloniaFact]
     public void Values_set_on_a_panel_reach_the_controls_inside_it()
@@ -232,6 +248,37 @@ public sealed class ResourceOverrideTests : IDisposable
         setStep(2);
         Pump();
         Assert.Same(theirs, button.Resources["ButtonBackground"]);
+    }
+
+    [AvaloniaFact]
+    public void Other_codes_value_stays_until_the_next_render_even_when_a_token_is_resolved_again()
+    {
+        Action<int>? setCount = null;
+        var m = Mount(ctx =>
+        {
+            var (count, set) = ctx.UseState(0);
+            setCount = set;
+            return Button($"Go {count}", () => { }).Resources(r => r
+                .Set("ButtonBackground", "#0078D4").Set("ButtonForeground", Theme.Accent));
+        }, ThemeVariant.Light);
+        var button = m.First<Button>();
+        var theirs = new ImmutableSolidColorBrush(Colors.Purple);
+        button.Resources["ButtonBackground"] = theirs;
+        // The change of resources makes the token resolve again, which leaves the key other code set.
+        m.Window.RequestedThemeVariant = ThemeVariant.Dark;
+        Pump();
+        Assert.Same(theirs, button.Resources["ButtonBackground"]);
+
+        setCount!(1);
+        Pump();
+        Assert.Equal(Hex(0xFF0078D4), ColorOf(button.Resources["ButtonBackground"]));
+    }
+
+    [Fact]
+    public void A_default_token_is_refused_where_it_is_set()
+    {
+        ThemeRef none = default;
+        Assert.Throws<ArgumentException>(() => TextBlock("a").Resources(r => r.Set("X", none)));
     }
 
     [AvaloniaFact]

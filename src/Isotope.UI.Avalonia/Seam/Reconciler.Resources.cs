@@ -48,9 +48,14 @@ public sealed partial class Reconciler
         private ResourceOverrides? _overrides;
         private bool _hooked;
         private bool _writing;
-        // Whether a value waits for the control's attach to the logical tree (TryCoerce), and whether that is watched.
+        // Whether a value waits for the control's attach to the logical tree (TryCoerce), whether a value may need converting
+        // for the resources the control sees there, and whether that attach is watched.
         private bool _deferred;
+        private bool _convertible;
         private bool _watchingAttach;
+        // Whether this write is a render's, which writes every value; a write an event starts leaves a key other code
+        // changed since.
+        private bool _render;
         private IColorValuesSource? _colorValues;
 
         public IReadOnlyCollection<string> Keys => _written.Keys;
@@ -58,16 +63,20 @@ public sealed partial class Reconciler
         public void Apply(ResourceOverrides? overrides)
         {
             _overrides = overrides;
-            Write();
+            Write(render: true);
             if (overrides is { ThemeRefs.Count: > 0 }) Hook();
             else Unhook();
         }
 
-        private void Write()
+        private void Write() => Write(render: false);
+
+        private void Write(bool render)
         {
             if (_writing) return;
             _writing = true;
+            _render = render;
             _deferred = false;
+            _convertible = false;
             try
             {
                 var overrides = _overrides;
@@ -88,13 +97,14 @@ public sealed partial class Reconciler
             finally
             {
                 _writing = false;
-                WatchAttach(_deferred);
+                WatchAttach(_deferred || _convertible);
             }
         }
 
         // A value in the theme's type for its key; one that waits for the control to be in the tree is left for then.
         private void PutValue(string key, object value)
         {
+            if (value is double or ISolidColorBrush) _convertible = true;
             if (TryCoerce(key, value, out var coerced)) Put(key, coerced);
             else _deferred = true;
         }
@@ -102,8 +112,8 @@ public sealed partial class Reconciler
         private void Put(string key, object value)
         {
             var resources = control.Resources;
-            if (_written.ContainsKey(key) && resources.TryGetValue(key, out var current)
-                && ResourceOverrides.LiteralEquals(current, value))
+            if (_written.TryGetValue(key, out var ours) && resources.TryGetValue(key, out var current)
+                && (ResourceOverrides.LiteralEquals(current, value) || (!_render && !ReferenceEquals(current, ours))))
                 return;
             if (!_written.ContainsKey(key) && resources.TryGetValue(key, out var before)) _original[key] = before;
             resources[key] = value;
@@ -137,7 +147,7 @@ public sealed partial class Reconciler
         //   the tree sees no theme);
         // - before the control is in the logical tree, where only the application's resources are found, a value whose
         //   key they don't hold isn't written: false, and the control's attach writes it, converted for the resources
-        //   it then sees (a window's, an ancestor's).
+        //   it then sees (a window's, an ancestor's); the attach converts every other value again for them too.
         private bool TryCoerce(string key, object value, out object coerced)
         {
             coerced = value;
@@ -153,12 +163,16 @@ public sealed partial class Reconciler
             {
                 (double number, Thickness) => new Thickness(number),
                 (double number, CornerRadius) => new CornerRadius(number),
-                (ISolidColorBrush brush, Color) when brush.Opacity == 1 => brush.Color,
+                (ISolidColorBrush brush, Color) => WithOpacity(brush.Color, brush.Opacity),
                 _ => value,
             };
             _coerced[key] = (value, coerced);
             return true;
         }
+
+        // A brush's opacity is its colour's alpha in the colour it stands for.
+        private static Color WithOpacity(Color color, double opacity) => opacity >= 1 ? color
+            : Color.FromArgb((byte)Math.Round(color.A * Math.Max(0, opacity)), color.R, color.G, color.B);
 
         private void WatchAttach(bool on)
         {
@@ -168,7 +182,13 @@ public sealed partial class Reconciler
             else control.AttachedToLogicalTree -= OnAttachedToLogicalTree;
         }
 
-        private void OnAttachedToLogicalTree(object? sender, LogicalTreeAttachmentEventArgs e) => Write();
+        // In the tree, the resources outside the control are its ancestors', not only the application's it was converted for
+        // at mount: each value is converted again for them.
+        private void OnAttachedToLogicalTree(object? sender, LogicalTreeAttachmentEventArgs e)
+        {
+            _coerced.Clear();
+            Write();
+        }
 
         // The control's own events, which it alone holds; the platform's colour values only while the control is in a
         // visual tree, so an unmounted control isn't kept alive by them (as a theme binding does, Reconciler.Theme.cs).

@@ -113,6 +113,7 @@ public sealed class ResourceBuilder
     public ResourceBuilder Set(string key, ThemeRef themeRef)
     {
         ArgumentNullException.ThrowIfNull(key);
+        if (themeRef.ResourceKey is null) throw new ArgumentException("A ThemeRef needs a resource key (Theme.Ref(key)), not default.", nameof(themeRef));
         _themeRefs[key] = themeRef;
         return this;
     }
