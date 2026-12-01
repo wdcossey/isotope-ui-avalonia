@@ -207,7 +207,7 @@ internal static class ReactorNames
         // One of Reactor's hooks or types that Isotope has nothing by that name for (#191, #194, from the migration's Reactor
         // API table): a hook alone or on RenderContext or Component; a type alone, after a namespace, or with a member of it.
         var last = trimmed.Split('.')[^1];
-        // Reactor's namespace, rewritten (Microsoft.UI.Reactor.Core.StandardCommand), doesn't answer the name.
+        // Reactor's namespace, rewritten (Microsoft.UI.Reactor.Core.SymbolIconData), doesn't answer the name.
         var unanswered = hits.All(h => h.StartsWith("Namespace:", StringComparison.Ordinal));
         if (unanswered && found.Count == 0 && modifierOwner is null or "RenderContext" or "Component" && tables.ReactorApi.Hooks.Contains(last))
             hits.Add($"Hook: `{last}` is Reactor's hook, and Isotope doesn't have it{Tail(tables.ReactorApi.HookNote(last))} "

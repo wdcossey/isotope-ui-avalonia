@@ -193,10 +193,36 @@ public static Element Uploader(RenderContext ctx, Func<Task> upload)
 A menu item's `KeyboardAccelerators` and `Description` are its shortcut and tooltip:
 `MenuItem("Save", save) with { KeyboardAccelerators = [new(Key.S, KeyModifiers.Control)] }`.
 
+`StandardCommand` makes the common commands with their label, icon and shortcut: `Cut`, `Copy`, `Paste`, `Undo`,
+`Redo`, `Delete`, `SelectAll`, `Save`, `Open`, `Close`, `Share`, `Play`, `Pause`, `Stop`, `Forward` and `Backward`, each
+from an `Action` or a `Func<Task>`, with `canExecute`. Change any member with `with`. The shortcuts use the platform's
+command modifier, as Avalonia's own text box shortcuts do (its `PlatformHotkeyConfiguration`): Ctrl on Windows and
+Linux, Cmd on macOS, where Redo is Shift+Cmd+Z instead of Ctrl+Y. Delete is the Delete key alone, and Share and the
+media commands have no shortcut. The icon is the glyph WinUI draws for the command's symbol, `FontIcon("")` for
+Save, in the Segoe icon fonts that only Windows has (see WinUI symbols, below): elsewhere the font is missing, so an app
+that runs there gives its own, `with { Icon = PathIcon(...) }`.
+
+<!-- snippet: standard-command -->
+```csharp
+public static Element Editor(RenderContext ctx, Action save)
+{
+    var (text, setText) = ctx.UseState("Hello");
+    var (copied, setCopied) = ctx.UseState("");
+    // Ctrl+C and Ctrl+V on Windows and Linux, Cmd+C and Cmd+V on macOS.
+    var copy = StandardCommand.Copy(() => setCopied(text));
+    var paste = StandardCommand.Paste(() => setText(text + copied), canExecute: copied.Length > 0);
+    return VStack(
+        MenuBar(Menu("Edit", MenuItem(copy), MenuItem(paste))),
+        CommandBar([CommandBarButton(StandardCommand.Save(save) with { Label = "Save draft" })]),
+        TextBlock(text));
+}
+```
+
 > **Coming from Reactor?** `AutoCompleteBox` (Reactor's `AutoSuggestBox`) has no `Header` or `QueryIcon` here, a command's `AccessKey` is written only on a
 > command bar button, for assistive technology (Avalonia's access keys come from an underscore in the content), and menu items have no icons yet: a command's `Icon`
 > is drawn on a command bar button only, not on a menu item or a button. A click on a
-> suggestion doesn't submit the query.
+> suggestion doesn't submit the query. `StandardCommand` keeps its members; its shortcuts are Ctrl on Windows and Linux,
+> as Reactor's, and Cmd on macOS, and its icons are `FontIconData` glyphs (Isotope has no `SymbolIconData`).
 
 Text is styled with upstream's modifiers, which take Avalonia's value types: `.FontSize(20)`, `.Bold()`,
 `.SemiBold()`, `.FontWeight(FontWeight.Light)`, `.FontStyle(FontStyle.Italic)`, `.FontFamily("Consolas")`,

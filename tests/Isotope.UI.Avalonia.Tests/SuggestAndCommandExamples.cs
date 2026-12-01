@@ -39,6 +39,21 @@ internal static class SuggestAndCommandExamples
             TextBlock(send.IsExecuting ? "Uploading..." : "Ready"));
     }
     #endregion
+
+    #region standard-command
+    public static Element Editor(RenderContext ctx, Action save)
+    {
+        var (text, setText) = ctx.UseState("Hello");
+        var (copied, setCopied) = ctx.UseState("");
+        // Ctrl+C and Ctrl+V on Windows and Linux, Cmd+C and Cmd+V on macOS.
+        var copy = StandardCommand.Copy(() => setCopied(text));
+        var paste = StandardCommand.Paste(() => setText(text + copied), canExecute: copied.Length > 0);
+        return VStack(
+            MenuBar(Menu("Edit", MenuItem(copy), MenuItem(paste))),
+            CommandBar([CommandBarButton(StandardCommand.Save(save) with { Label = "Save draft" })]),
+            TextBlock(text));
+    }
+    #endregion
 }
 
 public sealed class SuggestAndCommandExampleTests : IDisposable
@@ -121,5 +136,29 @@ public sealed class SuggestAndCommandExampleTests : IDisposable
         }
         Assert.Equal("Ready", host.Texts()[^1]);
         Assert.True(button.IsEffectivelyEnabled);
+    }
+
+    [AvaloniaFact]
+    public void Editor_copies_and_pastes_with_its_shortcuts_and_saves_from_its_renamed_preset()
+    {
+        var saved = 0;
+        var host = new TestHost(() => Component(ctx => SuggestAndCommandExamples.Editor(ctx, () => saved++)));
+        var window = Show(host);
+        var edit = (global::Avalonia.Controls.MenuItem)host.All<global::Avalonia.Controls.Menu>()[0].Items[0]!;
+        var (copy, paste) = ((global::Avalonia.Controls.MenuItem)edit.Items[0]!, (global::Avalonia.Controls.MenuItem)edit.Items[1]!);
+        Assert.Equal(("Copy", new KeyGesture(Key.C, KeyModifiers.Control)), (copy.Header, copy.InputGesture));
+        Assert.Equal(("Paste", false), (paste.Header, paste.IsEnabled)); // nothing copied yet
+        var save = Assert.IsType<CommandBarButton>(host.All<CommandBar>()[0].PrimaryCommands[0]);
+        Assert.Equal("Save draft", save.Label);
+
+        window.KeyPressQwerty(PhysicalKey.C, RawInputModifiers.Control);
+        Settle(host);
+        Assert.True(paste.IsEnabled);
+        window.KeyPressQwerty(PhysicalKey.V, RawInputModifiers.Control);
+        Settle(host);
+        Assert.Equal("HelloHello", host.Texts()[^1]);
+        window.KeyPressQwerty(PhysicalKey.S, RawInputModifiers.Control);
+        Settle(host);
+        Assert.Equal(1, saved);
     }
 }
