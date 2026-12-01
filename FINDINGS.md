@@ -199,6 +199,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Headless:** the headless platform has no drag source (`DoDragDropAsync` returns `None` at once), so source tests
   use an internal seam; targets get raw drag events, Enter first. A real-window check is #209.
 - **Not yet:** URIs, HTML, RTF, files, bitmaps and async providers in `DragData`.
+- **Samples baseline:** compile errors after the fixes 2,733 → 2,727 (the gestures demo's `OnDragStart`/`OnDrop` now resolve;
+  CI's samples job).
 - **Tests:** library +23 per framework (1,751 after merging main); 35 deliberate breaks each turned their test red.
 
 ## Accelerators only while on screen (issue #196, 2026-12-01)
