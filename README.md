@@ -139,6 +139,7 @@ Upstream gets several commits a day. The approach, measured in four spikes (see 
 | `docs/sync/` | Sync reports (what changed upstream, and the tier 3 PRs to port) |
 | `tools/sync/` | Vendor and regenerate (`node tools/sync/sync.mjs --help`), and the weekly sync job's glue |
 | `tools/migration/` | Measures the migration on upstream's samples, and lists what is left in a project |
+| `tools/migrate-reactor/` | Migrates a Reactor project, or one of upstream's samples, on your own copy (`dotnet run`) |
 | `tools/packaging/`, `tests/Isotope.UI.PackageSmoke/` | Pack and check the NuGet packages, and a consumer app built against them alone ([releasing](docs/releasing.md)) |
 | `UPSTREAM.lock` | The upstream commit everything is built and compared against |
 | `upstream/` | Git-ignored cache of the upstream repo, needed only for `tools/sync` (see below) |
