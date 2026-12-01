@@ -270,7 +270,7 @@ public record MemoElement(Func<RenderContext, Element> RenderFunc, object?[]? De
 /// <summary>
 /// Modifiers applied to an element's control, with Avalonia value types: layout, text, tooltips, context menus,
 /// accessibility (#115), refs and lifecycle callbacks (#157), input events (#172), gestures (#180) and drag and drop (#188)
-/// so far; the rest of upstream's set (flyouts, animations, …) comes with the element vocabulary.
+/// so far; the rest of upstream's set (animations, …) comes with the element vocabulary.
 /// </summary>
 public partial record ElementModifiers
 {
@@ -305,14 +305,24 @@ public partial record ElementModifiers
     /// <summary>Which side of the control its tooltip opens on (Avalonia's <c>ToolTip.Placement</c>).</summary>
     public Avalonia.Controls.PlacementMode? ToolTipPlacement { get; init; }
 
-    /// <summary>The menu the control opens on a right-click or the menu key (Avalonia's <c>ContextFlyout</c>, #26).</summary>
-    public MenuFlyoutContentElement? ContextFlyout { get; init; }
+    /// <summary>
+    /// The flyout the control opens on a right-click or the menu key (Avalonia's <c>ContextFlyout</c>): a menu
+    /// (<see cref="MenuFlyoutContentElement"/>, #26) or a flyout of elements (<see cref="ContentFlyoutElement"/>, #225); any
+    /// other element is a flyout's content, as upstream's.
+    /// </summary>
+    public Element? ContextFlyout { get; init; }
 
     /// <summary>
     /// The command bar flyout a <see cref="CommandBarFlyoutElement"/> around the element gives its control (#149): not a
     /// modifier of its own, but carried with them, so it is written, compared and taken off as they are.
     /// </summary>
     internal CommandBarFlyoutElement? CommandBarFlyout { get; init; }
+
+    /// <summary>
+    /// The flyout a <see cref="FlyoutElement"/> or <see cref="MenuFlyoutElement"/> around the element gives its control
+    /// (#225), carried with the modifiers as <see cref="CommandBarFlyout"/> is.
+    /// </summary>
+    internal Element? DecoratorFlyout { get; init; }
 
     /// <summary>These modifiers, with <paramref name="other"/>'s set values taking precedence.</summary>
     public ElementModifiers Merge(ElementModifiers other) => new()
@@ -332,6 +342,7 @@ public partial record ElementModifiers
         ToolTipPlacement = other.ToolTipPlacement ?? ToolTipPlacement,
         ContextFlyout = other.ContextFlyout ?? ContextFlyout,
         CommandBarFlyout = other.CommandBarFlyout ?? CommandBarFlyout,
+        DecoratorFlyout = other.DecoratorFlyout ?? DecoratorFlyout,
         Foreground = other.Foreground ?? Foreground,
         FontSize = other.FontSize ?? FontSize,
         FontWeight = other.FontWeight ?? FontWeight,
