@@ -129,7 +129,7 @@ public sealed class DragDropTests : IDisposable
         host.Render();
         window.DragDrop(On, RawDragEventType.DragOver, data, DragDropEffects.Copy);
         Assert.Equal(DragDropEffects.None, over());
-        window.DragDrop(On, RawDragEventType.DragLeave, data, DragDropEffects.Copy);
+        window.DragDrop(new Point(350, 280), RawDragEventType.DragLeave, data, DragDropEffects.Copy); // out of the element
 
         Assert.Equal(["enter Copy Copy", "over 50,50 True x1", "over 50,50 True x1", "leave"], log);
     }
@@ -182,6 +182,78 @@ public sealed class DragDropTests : IDisposable
         on = false;
         host.Render();
         Assert.False(borders[0].IsSet(DragDrop.AllowDropProperty));
+    }
+
+    [AvaloniaFact]
+    public void A_hover_only_element_inside_a_target_leaves_the_drop_to_it()
+    {
+        // A row that only highlights on hover, inside a list that takes the drop (#188 review).
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(Border(TextBlock("row")).Background(Brushes.Gray)
+                .OnDragEnter(_ => log.Add("row enter"))))
+            .OnDrop<BorderElement, string>(p => log.Add($"list {p}")));
+        var window = Show(host);
+        var drop = Effect(window, DragDrop.DropEvent);
+
+        DragTo(window, On, Typed("card"), DragDropEffects.Move);
+
+        Assert.Equal(["row enter", "list card"], log);
+        Assert.Equal(DragDropEffects.Move, drop());
+    }
+
+    [AvaloniaFact]
+    public void A_typed_target_inside_another_leaves_a_payload_of_another_type_to_it_and_one_nobody_takes_is_refused()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(Border(TextBlock("tag")).Background(Brushes.Gray)
+                .OnDrop<BorderElement, int>(n => log.Add($"tag {n}"))))
+            .OnDrop<BorderElement, string>(p => log.Add($"column {p}")));
+        var window = Show(host);
+        var over = Effect(window, DragDrop.DragOverEvent);
+        var drop = Effect(window, DragDrop.DropEvent);
+
+        DragTo(window, On, Typed("card"), DragDropEffects.Move);
+        Assert.Equal(["column card"], log);
+
+        DragTo(window, On, Typed(1.5), DragDropEffects.Move); // a double: nobody's
+        Assert.Equal(["column card"], log);
+        Assert.Equal(DragDropEffects.None, over());
+        Assert.Equal(DragDropEffects.None, drop());
+    }
+
+    [AvaloniaFact]
+    public void Crossing_from_one_control_inside_to_another_is_neither_leaving_nor_entering()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Target(HStack(
+                    Border(TextBlock("a")).Width(100).Background(Brushes.Gray),
+                    Border(TextBlock("b")).Width(100).Background(Brushes.White)))
+            .OnDragEnter(_ => log.Add("enter")).OnDragLeave(_ => log.Add("leave")).OnDrop(_ => log.Add("drop")));
+        var window = Show(host);
+        var data = Typed("x");
+
+        window.DragDrop(new Point(40, 60), RawDragEventType.DragEnter, data, DragDropEffects.Move);
+        window.DragDrop(new Point(40, 60), RawDragEventType.DragOver, data, DragDropEffects.Move);
+        window.DragDrop(new Point(160, 60), RawDragEventType.DragOver, data, DragDropEffects.Move); // onto "b"
+        window.DragDrop(new Point(350, 280), RawDragEventType.DragLeave, data, DragDropEffects.Move);
+
+        Assert.Equal(["enter", "leave"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_drop_takes_the_operation_its_over_chose()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(TextBlock("x")))
+            .OnDragOver(a => a.AcceptedOperation = DragOperations.Copy)
+            .OnDrop(a => log.Add($"drop {a.AcceptedOperation}")));
+        var window = Show(host);
+        var drop = Effect(window, DragDrop.DropEvent);
+
+        DragTo(window, On, Typed("x"), DragDropEffects.Copy | DragDropEffects.Move);
+
+        Assert.Equal(["drop Copy"], log);
+        Assert.Equal(DragDropEffects.Copy, drop());
     }
 
     // ── Sources ───────────────────────────────────────────────────────────
@@ -311,5 +383,86 @@ public sealed class DragDropTests : IDisposable
         host.Flush();
 
         Assert.Equal(["Test", "Write"], host.Texts());
+    }
+
+    [AvaloniaFact]
+    public void A_drag_ends_with_the_starting_render_s_onEnd_even_when_its_element_is_gone()
+    {
+        var ends = new List<string>();
+        var end = new TaskCompletionSource<DragDropEffects>();
+        FakeDrags(() => end.Task);
+        var shown = true;
+        var host = new TestHost(() => shown
+            ? Target(Border(TextBlock("card"))).OnDragStart(() => "c", onEnd: e => ends.Add($"first {e.CompletedOperation}"))
+            : Target(Border(TextBlock("other"))));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseMove(new Point(90, 60), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(new Point(90, 60), MouseButton.Left);
+        shown = false; // the drop re-rendered the source away before the drag returned
+        host.Render();
+        end.SetResult(DragDropEffects.Move);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["first Move"], ends);
+    }
+
+    [AvaloniaFact]
+    public void A_press_a_control_inside_handles_or_no_data_starts_no_drag()
+    {
+        var started = FakeDrags(() => Task.FromResult(DragDropEffects.None));
+        var host = new TestHost(() => HStack(
+            Target(Border(Button("b"))).Width(100).OnDragStart(() => "c"),
+            Border(TextBlock("nothing")).Width(100).Height(200).Background(Brushes.Transparent).OnDragStart(() => (DragData)null!)));
+        var window = Show(host);
+
+        var button = host.All<global::Avalonia.Controls.Button>().Single();
+        var onButton = button.TranslatePoint(new Point(4, 4), window)!.Value;
+        window.MouseDown(onButton, MouseButton.Left); // on the button, which handles its press
+        window.MouseMove(onButton + new Vector(30, 0), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(onButton + new Vector(30, 0), MouseButton.Left);
+        window.MouseDown(new Point(170, 60), MouseButton.Left); // no data: no drag, no crash
+        window.MouseMove(new Point(200, 60), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(new Point(200, 60), MouseButton.Left);
+
+        Assert.Empty(started);
+    }
+
+    [AvaloniaFact]
+    public void A_drag_s_text_is_read_only_when_a_target_asks_for_it()
+    {
+        var reads = 0;
+        var started = FakeDrags(() => Task.FromResult(DragDropEffects.None));
+        var host = new TestHost(() => Target(Border(TextBlock("x"))).OnDragStart(() => new DragData().WithText(() => { reads++; return "t"; })));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseMove(new Point(90, 60), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(new Point(90, 60), MouseButton.Left);
+        Assert.Equal(0, reads);
+
+        Assert.Equal("t", Assert.Single(started).Data.TryGetText());
+        Assert.Equal(1, reads);
+    }
+
+    [AvaloniaFact]
+    public void A_drag_the_platform_fails_ends_cancelled_and_the_error_goes_on()
+    {
+        var ends = new List<DragEndContext>();
+        InputEventHandlers.DoDragDrop = (_, _, _) => Task.FromException<DragDropEffects>(new InvalidOperationException("no grab"));
+        var host = new TestHost(() => Target(Border(TextBlock("x"))).OnDragStart(() => "c", onEnd: e => ends.Add(e)));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        var error = Record.Exception(() =>
+        {
+            window.MouseMove(new Point(90, 60), RawInputModifiers.LeftMouseButton);
+            Dispatcher.UIThread.RunJobs();
+        });
+        window.MouseUp(new Point(90, 60), MouseButton.Left);
+
+        Assert.Equal([new DragEndContext(DragOperations.None, true)], ends);
+        Assert.IsType<InvalidOperationException>(error);
     }
 }

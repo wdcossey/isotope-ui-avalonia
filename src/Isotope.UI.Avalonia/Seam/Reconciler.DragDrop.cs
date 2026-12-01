@@ -38,12 +38,18 @@ internal sealed partial class InputEventHandlers
         return m?.DragSource is not null || m?.DropTarget is not null;
     }
 
-    /// <summary>The transfer a drag carries: its <see cref="DragData"/> in process, and its text for other apps.</summary>
+    // The DragData of a transfer from another app, read once per drag.
+    private static readonly ConditionalWeakTable<IDataTransfer, DragData> s_fromOutside = new();
+
+    /// <summary>
+    /// The transfer a drag carries: its <see cref="DragData"/> in process, and its text for other apps, read from the data
+    /// only when one asks for it.
+    /// </summary>
     internal static IDataTransfer ToTransfer(DragData data)
     {
         var item = new DataTransferItem();
         item.Set(s_dragDataFormat, data);
-        if (data.TryGetText(out var text)) item.SetText(text);
+        if (data.HasFormat(DragData.TextFormatId)) item.Set(DataFormat.Text, () => data.TryGetText(out var text) ? text : null);
         var transfer = new DataTransfer();
         transfer.Add(item);
         return transfer;
@@ -53,9 +59,12 @@ internal sealed partial class InputEventHandlers
     internal static DragData FromTransfer(IDataTransfer transfer)
     {
         if (transfer.TryGetValue(s_dragDataFormat) is { } data) return data;
-        var fromOutside = new DragData();
-        if (transfer.TryGetText() is { } text) fromOutside.WithText(text);
-        return fromOutside;
+        return s_fromOutside.GetValue(transfer, static t =>
+        {
+            var fromOutside = new DragData();
+            if (t.TryGetText() is { } text) fromOutside.WithText(text);
+            return fromOutside;
+        });
     }
 
     /// <summary>
@@ -100,7 +109,10 @@ internal sealed partial class InputEventHandlers
 
         private void OnPressed(object? sender, PointerPressedEventArgs e)
         {
-            if (!e.GetCurrentPoint(owner.Target).Properties.IsLeftButtonPressed) return;
+            // A press a control inside handled (a button, a slider's thumb, a text box's selection) is that control's: it
+            // doesn't start a drag of the element.
+            _press = null;
+            if (e.Handled || !e.GetCurrentPoint(owner.Target).Properties.IsLeftButtonPressed) return;
             _press = e;
             _pressPoint = e.GetPosition(null);
         }
@@ -119,9 +131,10 @@ internal sealed partial class InputEventHandlers
             if (Math.Abs(moved.X) < tapSize.Width && Math.Abs(moved.Y) < tapSize.Height) return;
             _press = null;
             if (config.CanDrag is { } canDrag && !canDrag()) return;
-            var data = config.GetData();
+            // No data declines the drag, as upstream's.
+            if (config.GetData() is not { } data) return;
             e.Handled = true;
-            Start(press, data, config.AllowedOperations ?? DragOperations.All);
+            Start(press, data, config);
         }
 
         private void OnReleased(object? sender, PointerReleasedEventArgs e)
@@ -130,33 +143,50 @@ internal sealed partial class InputEventHandlers
         }
 
         // Async void, as an event handler is: OnEnd runs on the UI thread when the drag ends, and what it throws goes to
-        // the dispatcher.
-        private async void Start(PointerPressedEventArgs press, DragData data, DragOperations allowed)
+        // the dispatcher. The OnEnd is the starting render's: a drop can re-render the source before the drag returns (a
+        // platform's drag loop runs the dispatcher), and a reused control would have another item's by then.
+        private static async void Start(PointerPressedEventArgs press, DragData data, DragSourceConfig config)
         {
             ReactorEventSource.Log.EventTrampolineDispatch("DragStart");
-            var result = await DoDragDrop(press, ToTransfer(data), (DragDropEffects)allowed);
+            DragDropEffects result;
+            try
+            {
+                result = await DoDragDrop(press, ToTransfer(data), (DragDropEffects)(config.AllowedOperations ?? DragOperations.All));
+            }
+            catch
+            {
+                // The platform failed to drag: the source hears it was cancelled, then the error goes on.
+                config.OnEnd?.Invoke(new DragEndContext(DragOperations.None, WasCancelled: true));
+                throw;
+            }
             var completed = (DragOperations)result & DragOperations.All;
-            // The latest render's OnEnd: the drag may have outlived the render that started it.
-            _config?.OnEnd?.Invoke(new DragEndContext(completed, completed == DragOperations.None));
+            config.OnEnd?.Invoke(new DragEndContext(completed, completed == DragOperations.None));
         }
     }
 
     /// <summary>
-    /// <c>OnDrop</c>, <c>OnDragEnter</c>, <c>OnDragOver</c>, <c>OnDragLeave</c>: the element allows drops while it has a
-    /// target (unless it sets <c>DragDrop.AllowDrop</c> itself), and each of Avalonia's drag events is turned into a
-    /// <see cref="DragTargetArgs"/>. As upstream's: the accepted operation starts as the best one both sides allow, a
-    /// handler may change it, and Enter and Over with no handler negotiate it alone. A target that handled an event keeps it
-    /// from the targets around it (they would overwrite its accepted operation).
+    /// <c>OnDrop</c>, <c>OnDragEnter</c>, <c>OnDragOver</c>, <c>OnDragLeave</c>. The element allows drops while it has a
+    /// target (unless it sets <c>DragDrop.AllowDrop</c> itself). It can take a drag when it has a raw drop handler, or a
+    /// typed one whose payload the drag carries.
+    /// <list type="bullet">
+    /// <item>Enter and Leave are the element's own: crossing from one control inside it to another isn't leaving it.</item>
+    /// <item>Enter and Over call every element's handler on the way out. The innermost element that has a handler or
+    /// can take the drag decides the operation, as upstream negotiates it: the best both sides allow (move, copy,
+    /// link), then the handler's choice.</item>
+    /// <item>Drop goes to the innermost element that can take the drag, with the operation its Over left; an element
+    /// that can't leaves it to the elements around, and with none the drop is refused.</item>
+    /// </list>
     /// </summary>
     private sealed class DropTargetSlot(InputEventHandlers owner)
     {
-        // An event a target inside handled.
-        private static readonly ConditionalWeakTable<DragEventArgs, object> s_handled = new();
+        // A drag event whose operation an element inside already decided, and a drop an element inside took.
+        private static readonly ConditionalWeakTable<DragEventArgs, object> s_decided = new();
         private static readonly object s_marker = new();
 
         private DropTargetConfig? _config;
         private EventHandler<DragEventArgs>? _enter, _over, _leave, _drop;
-        private bool _allowDropSet;
+        private bool _allowDropSet, _inside;
+        private DragOperations? _overAccepted;
 
         public void Set(DropTargetConfig config)
         {
@@ -167,13 +197,11 @@ internal sealed partial class InputEventHandlers
                 DragDrop.SetAllowDrop(owner.Target, true);
                 _allowDropSet = true;
             }
-            _enter = (_, e) => OnEvent(e, c => c.OnDragEnter, negotiateAlone: true);
-            _over = (_, e) => OnEvent(e, c => c.OnDragOver, negotiateAlone: true);
-            _leave = (_, e) => OnEvent(e, c => c.OnDragLeave, negotiateAlone: false);
-            // A drop with no handler takes the operation Over accepted, as WinUI's does.
-            _drop = (_, e) => OnEvent(e, c => c.TypedDrop ?? c.OnDrop, negotiateAlone: true);
-            // Handled events too, as upstream's: a control inside that handles a drag event (a text box) doesn't keep the
-            // element from it.
+            _enter = OnEnter;
+            _over = OnOver;
+            _leave = OnLeave;
+            _drop = OnDrop;
+            // Handled events too, as upstream's: a control inside that handles a drag event doesn't keep it from the element.
             owner.Subscribe(DragDrop.DragEnterEvent, _enter, handledEventsToo: true);
             owner.Subscribe(DragDrop.DragOverEvent, _over, handledEventsToo: true);
             owner.Subscribe(DragDrop.DragLeaveEvent, _leave, handledEventsToo: true);
@@ -183,6 +211,8 @@ internal sealed partial class InputEventHandlers
         public void Unsubscribe()
         {
             _config = null;
+            _inside = false;
+            _overAccepted = null;
             if (_enter is null) return;
             if (_allowDropSet) owner.Target.ClearValue(DragDrop.AllowDropProperty);
             _allowDropSet = false;
@@ -193,29 +223,93 @@ internal sealed partial class InputEventHandlers
             _enter = _over = _leave = _drop = null;
         }
 
-        private void OnEvent(DragEventArgs e, Func<DropTargetConfig, Action<DragTargetArgs>?> handlerOf, bool negotiateAlone)
+        private static bool CanTake(DropTargetConfig config, DragData data) =>
+            config.OnDrop is not null || (config.TypedDrop is not null && config.TypedFormatId is { } format && data.HasFormat(format));
+
+        private DragTargetArgs Args(DragEventArgs e, DragData data, DragOperations allowed, DragOperations accepted) =>
+            new(data, e.GetPosition((Visual)owner.Sender), allowed, e.KeyModifiers, e) { AcceptedOperation = accepted };
+
+        // What the source allows: DragEffects as the event comes in (on the way out it is what the target accepts, and a
+        // target inside may already have written it), read by the first element that sees the event.
+        private static readonly ConditionalWeakTable<DragEventArgs, StrongBox<DragOperations>> s_allowed = new();
+
+        private static DragOperations Allowed(DragEventArgs e) =>
+            s_allowed.GetValue(e, static a => new StrongBox<DragOperations>((DragOperations)a.DragEffects & DragOperations.All)).Value!;
+
+        private void OnEnter(object? sender, DragEventArgs e)
         {
-            if (_config is not { } config || s_handled.TryGetValue(e, out _)) return;
-            // On the way in, DragEffects is what the source allows; on the way out, what the target accepts.
-            var allowed = (DragOperations)e.DragEffects & DragOperations.All;
-            var accepted = DragOperationNegotiation.Negotiate(allowed, config.AcceptedOperations);
-            if (handlerOf(config) is { } handler)
+            if (_inside) return; // from one control inside to another
+            _inside = true;
+            _overAccepted = null;
+            Decide(e, _config?.OnDragEnter);
+        }
+
+        private void OnOver(object? sender, DragEventArgs e) => Decide(e, _config?.OnDragOver);
+
+        private void Decide(DragEventArgs e, Action<DragTargetArgs>? handler)
+        {
+            if (_config is not { } config) return;
+            var data = FromTransfer(e.DataTransfer);
+            var canTake = CanTake(config, data);
+            var allowed = Allowed(e);
+            if (handler is null && !canTake)
             {
-                var args = new DragTargetArgs(FromTransfer(e.DataTransfer), e.GetPosition((Visual)owner.Sender), allowed, e.KeyModifiers, e)
-                {
-                    AcceptedOperation = accepted,
-                };
+                // Not for this element: refused unless an element around wants it (Avalonia would answer what the source
+                // allows, as the element allows drops).
+                if (!s_decided.TryGetValue(e, out _)) e.DragEffects = DragDropEffects.None;
+                return;
+            }
+            var accepted = DragOperationNegotiation.Negotiate(allowed, config.AcceptedOperations);
+            if (handler is not null)
+            {
+                var args = Args(e, data, allowed, accepted);
                 ReactorEventSource.Log.EventTrampolineDispatch(e.RoutedEvent?.Name ?? "Drag");
                 handler(args);
                 accepted = args.AcceptedOperation;
             }
-            else if (!negotiateAlone)
-            {
-                return;
-            }
+            // An element inside decided first: its operation stands, though this one's handler ran.
+            if (s_decided.TryGetValue(e, out _)) return;
+            _overAccepted = accepted;
             e.DragEffects = (DragDropEffects)accepted;
             e.Handled = true;
-            s_handled.AddOrUpdate(e, s_marker);
+            s_decided.AddOrUpdate(e, s_marker);
+        }
+
+        private void OnLeave(object? sender, DragEventArgs e)
+        {
+            // Still over the element: the drag went from one control inside it to another.
+            if (owner.Target.Bounds.Size is var size && new Rect(size).Contains(e.GetPosition(owner.Target))) return;
+            if (!_inside) return;
+            _inside = false;
+            _overAccepted = null;
+            if (_config?.OnDragLeave is not { } handler) return;
+            var data = FromTransfer(e.DataTransfer);
+            var allowed = Allowed(e);
+            ReactorEventSource.Log.EventTrampolineDispatch("DragLeave");
+            handler(Args(e, data, allowed, DragOperations.None));
+        }
+
+        private void OnDrop(object? sender, DragEventArgs e)
+        {
+            var overAccepted = _overAccepted;
+            _inside = false;
+            _overAccepted = null;
+            if (_config is not { } config || s_decided.TryGetValue(e, out _)) return;
+            var data = FromTransfer(e.DataTransfer);
+            var allowed = Allowed(e);
+            if (!CanTake(config, data))
+            {
+                // Not for this element: refused unless an element around takes it.
+                e.DragEffects = DragDropEffects.None;
+                return;
+            }
+            var accepted = overAccepted ?? DragOperationNegotiation.Negotiate(allowed, config.AcceptedOperations);
+            var args = Args(e, data, allowed, accepted);
+            ReactorEventSource.Log.EventTrampolineDispatch("Drop");
+            (config.TypedDrop ?? config.OnDrop)!(args);
+            e.DragEffects = (DragDropEffects)args.AcceptedOperation;
+            e.Handled = true;
+            s_decided.AddOrUpdate(e, s_marker);
         }
     }
 }

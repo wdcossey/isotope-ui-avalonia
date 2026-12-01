@@ -12,11 +12,13 @@ public static partial class ElementExtensions
 {
     /// <summary>
     /// Makes the element a drag source with a typed payload: a press (the mouse's main button, a touch, a pen) that moves
-    /// past Avalonia's tap distance starts a drag, <paramref name="getPayload"/> gives its payload, which a target's
+    /// past Avalonia's tap distance starts a drag (a press a control inside handles, a button's or a slider's, doesn't),
+    /// <paramref name="getPayload"/> gives its payload, which a target's
     /// <see cref="OnDrop{T, TPayload}(T, Action{TPayload}, DragOperations)"/> of the same type gets, and
-    /// <paramref name="onEnd"/> is called when the drag ends, with the operation the target took (none: cancelled).
+    /// <paramref name="onEnd"/> is called when the drag ends, with the operation the target took (none: cancelled); it is
+    /// the starting render's, as the drag may outlive it.
     /// <paramref name="allowedOperations"/> are the operations the drag allows (all by default). The latest render's
-    /// functions are the ones called.
+    /// <paramref name="getPayload"/> is the one called.
     /// <para>Reactor's name: Avalonia has no drag-start event; this starts Avalonia's <c>DragDrop.DoDragDropAsync</c>.</para>
     /// </summary>
     /// <example><c>Border(TextBlock(card.Title)).OnDragStart(() =&gt; card.Id, onEnd: e =&gt; { if (!e.WasCancelled) remove(card.Id); })</c></example>
@@ -61,9 +63,10 @@ public static partial class ElementExtensions
 
     /// <summary>
     /// Makes the element a drop target for a typed payload: <paramref name="onDrop"/> gets the payload of a drag whose data
-    /// has one of <typeparamref name="TPayload"/> (another drag drops with nothing called). The operation is the best one
-    /// the source allows and <paramref name="acceptedOps"/> accept: move, then copy, then link. The element allows drops
-    /// while it has a target (Avalonia's <c>DragDrop.AllowDrop</c>). The latest render's handler is the one called.
+    /// has one of <typeparamref name="TPayload"/>; another drag isn't for it (an element around may take it, or it is
+    /// refused). The operation is the best one the source allows and <paramref name="acceptedOps"/> accept: move, then
+    /// copy, then link. The element allows drops while it has a target (Avalonia's <c>DragDrop.AllowDrop</c>). The latest
+    /// render's handler is the one called.
     /// <para>Avalonia's <c>Drop</c> event, with Reactor's typed payload.</para>
     /// </summary>
     /// <example><c>Border(column).OnDrop&lt;BorderElement, string&gt;(id =&gt; moveCard(id, column))</c></example>
@@ -77,6 +80,7 @@ public static partial class ElementExtensions
                 {
                     if (args.Data.TryGetTypedPayload<TPayload>(out var payload)) onDrop(payload);
                 },
+                TypedFormatId = DragData.TypedFormatId<TPayload>(),
                 AcceptedOperations = acceptedOps,
             },
         });

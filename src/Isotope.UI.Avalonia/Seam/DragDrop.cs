@@ -64,7 +64,7 @@ public sealed class DragData
     /// <summary>Adds text.</summary>
     public DragData WithText(string text) => Set(TextFormatId, () => text);
 
-    /// <summary>Adds text, from a function called when a target reads it.</summary>
+    /// <summary>Adds text, from a function called when a target reads it (each time it does).</summary>
     public DragData WithText(Func<string> provider) => Set(TextFormatId, () => provider());
 
     /// <summary>The text, if the data has some.</summary>
@@ -133,7 +133,7 @@ public sealed class DragTargetArgs
 }
 
 /// <summary>The configuration of an element's drag source (<see cref="Core.ElementModifiers.DragSource"/>).</summary>
-/// <param name="GetData">Called when a drag starts, for its data.</param>
+/// <param name="GetData">Called when a drag starts, for its data; null declines the drag.</param>
 public sealed record DragSourceConfig(Func<DragData> GetData)
 {
     /// <summary>The operations the drag allows; null allows all.</summary>
@@ -154,6 +154,12 @@ public sealed record DropTargetConfig
 
     /// <summary>Called on a drop, for a typed payload (<c>.OnDrop&lt;T&gt;(payload =&gt; ...)</c>); it wins over <see cref="OnDrop"/>.</summary>
     public Action<DragTargetArgs>? TypedDrop { get; init; }
+
+    /// <summary>
+    /// The format of <see cref="TypedDrop"/>'s payload (<see cref="DragData.TypedFormatId{T}"/>): a drag without it isn't
+    /// for the typed drop.
+    /// </summary>
+    public string? TypedFormatId { get; init; }
 
     /// <summary>Called when a drag comes over the element.</summary>
     public Action<DragTargetArgs>? OnDragEnter { get; init; }
