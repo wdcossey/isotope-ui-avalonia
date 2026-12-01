@@ -145,6 +145,20 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## StandardCommand (issue #193, 2026-12-01)
+
+- **What:** upstream's `StandardCommand.cs` vendored as tier 2 (rules `standard-command-*`), its 32 presets with
+  upstream's labels and docs: WinUI's keys become Avalonia's; Ctrl becomes the platform's command modifier from
+  Avalonia's `PlatformHotkeyConfiguration` (Ctrl on Windows and Linux, Cmd on macOS; read on the UI thread only, else
+  Cmd on macOS and Ctrl elsewhere); Redo is Shift+Cmd+Z where the modifier is Cmd; each symbol icon becomes its Segoe
+  Fluent Icons glyph (`FontIconData`, a Windows font, as Isotope's other WinUI symbols).
+- **Found:** like every Isotope shortcut (an Avalonia hot key, run before the focused control's KeyDown), a preset
+  takes Copy, Paste, Undo, Select all and Delete from a focused text box (headless probe); WinUI lets the text box go
+  first. #254, in the alpha milestone; the guide says to use `with { Accelerator = null }` until then.
+- **Tests:** library 1,898 → 1,919 on each framework (21 new); 6 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #226): ISOMIG018 170 → 152 (StandardCommand no longer reported), all
+  diagnostics 930 → 912, compile errors after the fixes 2,617 → 2,599.
+
 ## Drop-down and split buttons (issue #226, 2026-12-01)
 
 - **What:** `DropDownButton(content, flyout)`, `SplitButton(content, onClick, flyout)` / `SplitButton(command, flyout)`

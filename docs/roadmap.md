@@ -46,7 +46,7 @@ samples", 2026-12-01).
 
 ### C. Commands
 
-- #193 StandardCommand, #205 CommandHost
+- #193 StandardCommand (done), #205 CommandHost
 
 ### D. Hooks
 

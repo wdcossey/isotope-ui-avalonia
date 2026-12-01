@@ -66,6 +66,8 @@ What it changes:
   are in the migration's own table (`src/Isotope.UI.Migration/Tables/winui-symbols.json`, from Microsoft's documentation
   of WinUI's `Symbol`). Only a string literal naming a known symbol is rewritten; any other value (a variable, an unknown
   name) is reported for a hand fix, `PathIcon(...)` or `FontIcon(...)`.
+- Reactor's `StandardCommand` keeps its name and members (#193); its shortcuts take the platform's command modifier
+  (Cmd on macOS) and its icons are `FontIcon` glyphs (see the guide's commands).
 - Reactor's `CommandBarFlyout` keeps its name and members (#149). WinUI's `CommandBarFlyout` type, in a `.Set(...)`, becomes
   Avalonia's `Flyout`, whose `Content` is the flyout's `CommandBar`.
 
@@ -74,7 +76,7 @@ What it reports, with no fix:
 - WinUI-only controls (`TitleBar`, `NavigationView`, `InfoBar`…), with an alternative.
 - Reactor controls Isotope doesn't have yet (`src/Isotope.UI.Migration/Tables/reactor-controls.json`).
 - Reactor's hooks and types Isotope doesn't have (#191, #194): an unbound `ctx.UseReducedMotion()`, or `UseIntl()` in a
-  class component (ISOMIG013), and an unbound `StandardCommand` or `InfoBarElement` (ISOMIG018), each with what to use
+  class component (ISOMIG013), and an unbound `SymbolIconData` or `InfoBarElement` (ISOMIG018), each with what to use
   instead where there is something. A name Isotope (or Avalonia) has a type of only misses a using, which the compiler
   says. The names come from upstream's source (`src/Isotope.UI.Migration/Tables/reactor-api.json`, written by
   `node tools/migration/reactor-api.mjs`; when an upstream sync changes them, the samples job's node tests fail until it
@@ -165,7 +167,7 @@ The analyzer binds to Isotope's types, so it runs in the project *after* its ref
 | ISOMIG015 | no | WinUI startup, or a Reactor startup Isotope doesn't have (several windows, `WindowSpec`) |
 | ISOMIG016 | no | A WinUI name the migration's table doesn't list: Avalonia may still have it |
 | ISOMIG017 | yes | A WinUI symbol is the glyph WinUI draws: a command bar item's icon given as a symbol name, `icon: "Add"`, is `icon: FontIcon("\uE710")`, and one that is a glyph already, `icon: "\uE710"`, is `FontIcon("\uE710")`; so is Reactor's `SymbolIcon("Add")` or `SymbolIcon("\uE710")`, and `SymbolIcon(Symbol.Add)`, which Reactor's factory doesn't take, and the record form `new SymbolIconData("Add")`, where the code gives them as `IconData` (a member, an argument, a typed variable or return) |
-| ISOMIG018 | no | A Reactor type Isotope doesn't have (`StandardCommand`, `InfoBarElement`), with what to use instead where there is something |
+| ISOMIG018 | no | A Reactor type Isotope doesn't have (`SymbolIconData`, `InfoBarElement`), with what to use instead where there is something |
 
 ## On upstream's samples
 
@@ -214,7 +216,7 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | | Before the fixes | After |
 |---|---|---|
 | Files that build | 51 of 358 | 137 of 358 |
-| Compile errors | 13,699 | 2,617 |
+| Compile errors | 13,699 | 2,599 |
 | Projects that build | 1 of 36 | 3 of 36 |
 | Files that built before the fixes and not after | | 0 |
 | Failed `dotnet format` runs | | 0 |
@@ -230,8 +232,8 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | ISOMIG013 | 142 |
 | ISOMIG015 | 13 |
 | ISOMIG016 | 38 |
-| ISOMIG018 | 170 |
-| All | 930 |
+| ISOMIG018 | 152 |
+| All | 912 |
 <!-- end samples-baseline -->
 
 - The files that build before the fixes use no Reactor or WinUI names (the chat sample's model, for one).

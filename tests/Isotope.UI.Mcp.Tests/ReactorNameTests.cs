@@ -88,8 +88,9 @@ public class ReactorNameTests
     [InlineData("UseReducedMotion", "Hook: `UseReducedMotion` is Reactor's hook, and Isotope doesn't have it: Avalonia 12 exposes no reduced-motion preference")]
     [InlineData("RenderContext.UseIntl", "Hook: `UseIntl` is Reactor's hook, and Isotope doesn't have it: upstream's IntlAccessor isn't in Isotope")]
     [InlineData("Component.UseTrayIcon", "Hook: `UseTrayIcon` is Reactor's hook, and Isotope doesn't have it: not in Isotope yet: Avalonia has TrayIcon")]
-    [InlineData("StandardCommand", "Type: `StandardCommand` is Reactor's type, and Isotope has none by that name: isn't in Isotope yet (#193)")]
-    [InlineData("StandardCommand.Copy", "Type: `StandardCommand` is Reactor's type, and Isotope has none by that name")]
+    // #193: Isotope has StandardCommand, with Reactor's name.
+    [InlineData("StandardCommand", "Same name: the rename table has no entry for `StandardCommand`, so Isotope keeps Reactor's name.")]
+    [InlineData("StandardCommand.Copy", "member `static Command StandardCommand.Copy(Action execute, bool canExecute = true)`")]
     [InlineData("Microsoft.UI.Reactor.Core.SymbolIconData", "Type: `SymbolIconData` is Reactor's type, and Isotope has none by that name: WinUI's symbols are glyphs")]
     [InlineData("FormatResult", "Type: `FormatResult` is Reactor's type, and Isotope has none by that name")]
     [InlineData("InfoBarElement", "Type: `InfoBarElement` is Reactor's type, and Isotope has none by that name. The migration reports each use (ISOMIG018).")]
