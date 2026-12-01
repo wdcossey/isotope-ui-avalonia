@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/ControlRegistry.cs, last changed upstream in 1f0784368e39; transforms: winui-usings, drop-ControlRegistry-RegisterDecorator, drop-ControlRegistry-RegisterDecoratorForDerivedTypes, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/ControlRegistry.cs, last changed upstream in 1f0784368e39; transforms: winui-usings, drop-ControlRegistry-RegisterDecorator, drop-ControlRegistry-RegisterDecoratorForDerivedTypes, drop-ControlRegistry-s_hasDecoratorRegistrations, ControlRegistry-HasDecoratorRegistrations-false, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -76,9 +76,9 @@ public static class ControlRegistry
     /// <see cref="ConcurrentDictionary{TKey,TValue}"/> lookup (and a handler-factory
     /// invocation on first touch) to every skip.</para>
     /// </summary>
-    internal static bool HasDecoratorRegistrations => s_hasDecoratorRegistrations;
+    internal static bool HasDecoratorRegistrations => false;
 
-    private static volatile bool s_hasDecoratorRegistrations;
+
 
     /// <summary>
     /// Bumped whenever a registration invalidates <see cref="s_sourceTargetResolvers"/>.

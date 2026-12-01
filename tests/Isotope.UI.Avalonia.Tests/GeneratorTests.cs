@@ -355,6 +355,9 @@ public class GeneratorTests
         Assert.Contains("'OnClosed'", unwired.GetMessage());
         Assert.Contains("[WrapEvent(\"Closed\")]", unwired.GetMessage());
         Assert.Contains("'Chip.Closed' passes EventArgs, not RoutedEventArgs", unwired.GetMessage());
+        // The format ends the advice's sentence (RS1032): one period, not the advice's and the format's.
+        Assert.EndsWith("wire it in Customize.", unwired.GetMessage());
+        Assert.DoesNotContain("..", unwired.GetMessage());
         Assert.Equal(source.Split('\n').ToList().FindIndex(l => l.Contains("OnClosed { get;")), unwired.Location.GetLineSpan().StartLinePosition.Line);
         Assert.DoesNotContain(diagnostics, d => d.Id is "ISOTOPEGEN1001" or "ISOTOPEGEN1003");
         Assert.NotNull(generated);
@@ -522,6 +525,7 @@ public class GeneratorTests
         Assert.Equal(2, reported.Count);
         Assert.Contains(reported, m => m.Contains("'OnInherited'") && m.Contains("the base record 'ProbeBaseElement'"));
         Assert.Contains(reported, m => m.Contains("'OnVanished'") && m.Contains("'Button' has no routed event"));
+        Assert.All(reported, m => Assert.True(m.EndsWith("wire it in Customize.", StringComparison.Ordinal) && !m.Contains("..", StringComparison.Ordinal), m));
         Assert.Empty(errors);
     }
 

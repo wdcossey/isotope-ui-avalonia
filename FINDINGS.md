@@ -164,6 +164,18 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Tests:** migration 104 → 111, MCP 80 → 81, migration node tests 51 → 53; each new test shown to fail with its
   behaviour broken.
 
+## No build warnings (issue #176, 2026-12-01)
+
+- A full build of the library, devtools and generators printed five warnings, which a project referencing Isotope's
+  projects also saw (found by the minesweeper walkthrough, #177). Now none: `dotnet build src/Isotope.UI.Devtools -f
+  <tfm> --no-incremental` gives 0 warnings on net9.0, net10.0 and net11.0.
+- **Ours:** RS1032 (ISOTOPEGEN1002's advice strings dropped their trailing period; the format adds one, tested) and
+  CS8601 (the headless platform's name is read only when the devtools flag is given, and throws if null).
+- **Vendored, all from our own rules, fixed by transform rules (not `NoWarn`):** two fields whose only users we drop
+  (`ControlDescriptor._referenceSlotCount`, `ControlRegistry.s_hasDecoratorRegistrations`, so the descriptor runtime has
+  15 member drops), and `ContextScope.PassTheme`, which starts at `ElementTheme.Default` (upstream's default) now that
+  our alias makes the type Avalonia's `ThemeVariant` class.
+- Not done (CI and `Directory.Build.props` are the developer's): `TreatWarningsAsErrors` for our own projects.
 ## Devtools: menu items' text (issue #175, 2026-12-01)
 
 - `MenuItem` derives from `HeaderedSelectingItemsControl`, not `HeaderedItemsControl`, so the devtools' tree gave it no
