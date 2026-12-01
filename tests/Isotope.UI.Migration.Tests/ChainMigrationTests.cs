@@ -58,13 +58,18 @@ public class ChainMigrationTests
     }
 
     [Fact]
-    public void The_walk_goes_past_Isotope_s_own_generic_modifiers_and_stops_where_Reactor_s_method_gives_another_record()
+    public void The_walk_goes_past_a_generic_method_that_binds_and_stops_where_Reactor_s_method_gives_another_record()
     {
-        // Margin<T> binds past Rotation with the error type as its T, so the chain is still unresolved after it.
+        // Tilt<T>, one generic method, binds past Rotation with the error type as its T, so the chain is still unresolved
+        // after it; Margin and Padding, Isotope's, don't bind there (several overloads), and nothing reports them.
         const string past = Usings + """
+            static class Mine
+            {
+                public static T Tilt<T>(this T el, double angle) where T : Element => el;
+            }
             static class C
             {
-                public static Element Cell() => Border(TextBlock("x")).Rotation(45).Margin(4).Scale(2).Padding(2).TabIndex(1);
+                public static Element Cell() => Border(TextBlock("x")).Rotation(45).Tilt(3).Scale(2).Margin(4).Padding(2).TabIndex(1);
             }
             """;
         Assert.Equal([Message("Rotation", byName: false), Message("Scale", byName: true), Message("TabIndex", byName: true)],
