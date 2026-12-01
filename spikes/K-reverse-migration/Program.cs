@@ -322,8 +322,7 @@ static void Reverse(Tables t, string orig, string migrated, HashSet<string> opti
     Console.WriteLine("substitutions left: " + string.Join(", ", left.OrderByDescending(k => k.Value).Take(45).Select(k => $"{k.Key} {k.Value}")));
 }
 
-// A build output folder's file (obj/, bin/), whatever the path separator.
-static bool Built(string f) => f.Replace('\\', '/').Contains("/obj/") || f.Replace('\\', '/').Contains("/bin/");
+static bool Built(string f) => Paths.Built(f);
 
 // A token diff (LCS on tokens, banded by common prefix/suffix), as (kind, old, new): '~' a 1:1 substitution in a run of
 // equal length, '-' deleted, '+' inserted.
@@ -382,7 +381,7 @@ sealed class Tables
         foreach (var f in Directory.EnumerateFiles(Path.Combine(repo, "upstream/src/Reactor"), "*.cs", SearchOption.AllDirectories)
             .Concat(Directory.EnumerateFiles(Path.Combine(repo, "upstream/src/Reactor.Wrappers.Abstractions"), "*.cs", SearchOption.AllDirectories)))
         {
-            if (Built(f)) continue;
+            if (Paths.Built(f)) continue;
             var root = CSharpSyntaxTree.ParseText(File.ReadAllText(f)).GetRoot();
             foreach (var type in root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>())
             {
@@ -467,4 +466,10 @@ sealed class IsotopeApi
             RecordMembers[t.Name.Split('`')[0]] = [.. props.Select(p => p.Name)];
         }
     }
+}
+
+static class Paths
+{
+    /// <summary>A build output folder's file (obj/, bin/), whatever the path separator.</summary>
+    public static bool Built(string f) => f.Replace('\\', '/').Contains("/obj/") || f.Replace('\\', '/').Contains("/bin/");
 }
