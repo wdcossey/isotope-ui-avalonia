@@ -165,7 +165,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   Clearing a CalendarDatePicker's FirstDayOfWeek gives Sunday, where a new picker has the culture's day.
 - **Tests:** library 1,989 → 2,017 on each framework (28 new), migration 130 → 131; 34 deliberate breaks, 31 turned a
   test red, 3 showed orderings that don't matter on Avalonia (simplified).
-- **Samples baseline:** SAMPLES266
+- **Samples baseline** (CI's samples job): ISOMIG012 45 → 34, ISOMIG007 20 → 22, ISOMIG010 77 → 78,
+  ISOMIG013 136 → 138 (members the missing controls hid), diagnostics left 905 → 899, files that build 137 → 138, compile errors
+  2,597 → 2,588.
 
 ## Shortcuts after the focused control, through the control (issues #254 and #255, 2026-12-01)
 
