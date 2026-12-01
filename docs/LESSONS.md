@@ -376,6 +376,11 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   changes to the base value (no PropertyChanged), so read `GetBaseValue` when something else says it changed (#223,
   2026-12-01).
 
+- **Avalonia's TextBox keeps the base value of a coerced selection:** a `SelectionStart`/`SelectionEnd` written past
+  the text's end is clamped and comes back when the text grows, so the order of writes changes which value an echo check
+  records, not what the box holds. And it clears its selection on lost focus (`ClearSelectionOnLostFocus`), unlike
+  WinUI (#195, 2026-12-01).
+
 ## Working with the developer
 
 - **Push back with evidence** before building, then follow the answer.

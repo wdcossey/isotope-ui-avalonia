@@ -112,6 +112,30 @@ and a change callback, it is controlled by it: what the user changes reaches the
 doesn't come back through it. `ToggleButton`'s `isChecked`, a toggle menu item's and `SplitView`'s `IsPaneOpen` are
 written when they change, as in Reactor: a click toggles the control, and it keeps that state until the value changes.
 
+A text box's selection works the same way. `SelectionStart` and `SelectionEnd` (Avalonia's names; Reactor's
+`SelectionLength` is `SelectionEnd = SelectionStart + length`) are written after the text, when they change: alone,
+either puts the caret there. To write the same selection again later, set them back to `null` once it has been
+applied. `OnSelectionChanged` gets Reactor's arguments, the selected text, its first index and its length, once for
+each change, and not for the selection the state writes. Other changes the app didn't ask for are reported too: a
+shorter text written moves the caret, and, unlike WinUI's, Avalonia's text box clears its selection when it loses
+focus (`.Set(tb => tb.ClearSelectionOnLostFocus = false)` keeps it).
+
+<!-- snippet: text-selection -->
+```csharp
+public static Element Quote(RenderContext ctx)
+{
+    var (text, setText) = ctx.UseState("The quick brown fox");
+    var (quoted, setQuoted) = ctx.UseState("");
+    return VStack(
+        new TextBoxElement(text, setText)
+        {
+            SelectionStart = 4, SelectionEnd = 9, // "quick", selected when the box appears
+            OnSelectionChanged = (selected, start, length) => setQuoted(selected),
+        }.Set(tb => tb.ClearSelectionOnLostFocus = false), // keep it when the user clicks elsewhere, as WinUI does
+        TextBlock(quoted.Length == 0 ? "Select some text" : "Quoted: " + quoted));
+}
+```
+
 A button (`Button`, `ToggleButton`, `RepeatButton`, `HyperlinkButton`) takes a string or any element as its content:
 `Button(HStack(Image("save.png"), TextBlock("Save")), onSave)`. An element content, a tab's content and a split view's
 pane and content are reconciled in place, so a component inside keeps its state.
