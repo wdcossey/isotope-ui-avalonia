@@ -36,7 +36,7 @@ public sealed partial class Reconciler
         // stays when the handler goes, as upstream's does.
         if (control is Avalonia.Controls.Shapes.Shape { Fill: null } shape
             && newM is { HasPointerEventHandlers: true } or { Pan: not null } or { Pinch: not null } or { Rotate: not null }
-                or { IsHoldWithMouseEnabled: true })
+                or { IsHoldWithMouseEnabled: true } or { DragSource: not null } or { DropTarget: not null })
             shape.Fill = Avalonia.Media.Brushes.Transparent;
     }
 

@@ -185,6 +185,24 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Tests:** migration 104 → 111, MCP 80 → 81, migration node tests 51 → 53; each new test shown to fail with its
   behaviour broken.
 
+## Drag and drop (issue #188, 2026-12-01)
+
+- **What:** `OnDragStart`/`DraggableWhen` (Reactor's names: Avalonia has no drag-start event) and
+  `OnDrop`/`OnDragEnter`/`OnDragOver`/`OnDragLeave` (Avalonia's event names), with Reactor's `DragData`,
+  `DragOperations` and `DragTargetArgs` (`Seam/DragDrop.cs`, `Seam/Reconciler.DragDrop.cs`), over Avalonia's `DragDrop`.
+- **How:** a press moved past the tap distance calls `DoDragDropAsync` with an `IDataTransfer`: the `DragData` in
+  process, and its text for other apps, read lazily. The innermost element that can take a drag gets the drop, with
+  the operation the deciding element chose on Over, negotiated as upstream does (move, then copy, then link). A press a
+  control inside the element handled (a slider's) starts no drag. `onEnd` is the starting render's.
+- **Leave:** Enter and Leave fire only for the element as a whole: Avalonia raises Leave then Enter when a drag moves
+  between controls inside an element, so a Leave is decided after the dispatcher turn.
+- **Headless:** the headless platform has no drag source (`DoDragDropAsync` returns `None` at once), so source tests
+  use an internal seam; targets get raw drag events, Enter first. A real-window check is #209.
+- **Not yet:** URIs, HTML, RTF, files, bitmaps and async providers in `DragData`.
+- **Samples baseline:** compile errors after the fixes 2,733 → 2,727 (the gestures demo's `OnDragStart`/`OnDrop` now resolve;
+  CI's samples job).
+- **Tests:** library +23 per framework (1,751 after merging main); 35 deliberate breaks each turned their test red.
+
 ## Accelerators only while on screen (issue #196, 2026-12-01)
 
 - **The bug** (found running the migrated CommandingDemo headless, #203): Avalonia 12 registers a `HotKey` with the

@@ -6,12 +6,13 @@ namespace Isotope.UI.Core;
 
 /// <summary>
 /// Upstream's gesture and drag dispatch (src/Reactor/Core/GestureDispatch.cs). The pan, pinch and rotate recognizers are
-/// ours (#180, Reconciler.Gestures.cs); drag and drop aren't on Avalonia yet, and a long press is <c>.OnHolding</c>.
+/// ours (#180, Reconciler.Gestures.cs), and so are drag and drop (#188, Reconciler.DragDrop.cs); a long press is
+/// <c>.OnHolding</c>.
 /// The input-event modifiers (<c>.OnTapped</c>, <c>.OnHolding</c>, …, #172) aren't slots of these.
 /// </summary>
 internal static class GestureDispatch
 {
-    /// <summary>Whether a modifier set has a pan, pinch or rotate slot (drag and drop aren't on Avalonia yet).</summary>
+    /// <summary>Whether a modifier set has a pan, pinch, rotate, drag or drop slot.</summary>
     internal static bool HasGestureOrDragSlots(ElementModifiers? m) => Reconciler.HasGestureOrDragSlots(m);
 }
 
