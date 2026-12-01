@@ -300,7 +300,7 @@ public sealed class AccessibilityHooksTests : IDisposable
         handle.Announce("Copied");
         Assert.Equal(3, changes.Count);
         // Read aloud, each is the message: only a zero-width space tells them apart.
-        Assert.All(changes, c => Assert.Equal("Copied", ((string)c.New!).Replace("​", "")));
+        Assert.All(changes, c => Assert.Equal("Copied", ((string)c.New!).Replace("\u200B", "")));
     }
 
     [AvaloniaFact]
@@ -368,6 +368,38 @@ public sealed class AccessibilityHooksTests : IDisposable
         Pump();
         handle.Announce("Too late");
         Assert.Equal("Now", region.Text);
+    }
+
+    [AvaloniaFact]
+    public void The_region_and_a_text_block_in_the_same_slot_are_never_one_control()
+    {
+        AnnounceHandle? handle = null;
+        Action<bool>? setBusy = null;
+        var m = Mount(ctx =>
+        {
+            var (busy, set) = ctx.UseState(false);
+            setBusy = set;
+            handle = ctx.UseAnnounce();
+            return VStack(busy ? handle.Region : TextBlock("Ready"));
+        });
+        var ready = (TextBlock)((StackPanel)m.Host.Child!).Children[0];
+
+        // The text block isn't turned into the region: the region mounts afresh, and announces.
+        setBusy!(true);
+        Pump();
+        var region = Region(m.Host);
+        Assert.NotSame(ready, region);
+        handle!.Announce("Working");
+        Assert.Equal("Working", region.Text);
+
+        // Nor the region into the text block: it shows, and an announcement doesn't write over it.
+        setBusy(false);
+        Pump();
+        var shown = (TextBlock)((StackPanel)m.Host.Child!).Children[0];
+        Assert.NotSame(region, shown);
+        Assert.Equal(1, shown.Opacity);
+        handle.Announce("Done");
+        Assert.Equal("Ready", shown.Text);
     }
 
     [AvaloniaFact]

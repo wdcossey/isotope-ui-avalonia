@@ -24,13 +24,14 @@ public sealed class AnnounceHandle
 
     /// <summary>
     /// The live region: a hidden, zero-size text block that screen readers read each announcement from. Include it
-    /// anywhere in the component's tree (it shows nothing). The same element on every render.
+    /// anywhere in the component's tree: it shows nothing and takes no room, though a stack's spacing counts it as a
+    /// child. The same element on every render.
     /// </summary>
     public Element Region { get; }
 
     internal AnnounceHandle()
     {
-        Region = Factories.TextBlock("")
+        Region = new AnnounceRegionElement()
             .OnMount(control =>
             {
                 var region = (TextBlock)control;
@@ -84,8 +85,15 @@ public sealed class AnnounceHandle
         region.Text = region.Text == message ? message + ZeroWidthSpace : message;
     }
 
-    private const string ZeroWidthSpace = "​";
+    private const string ZeroWidthSpace = "\u200B";
 }
+
+/// <summary>
+/// The live region's element: a text block of a type of its own (as upstream's <c>AnnounceRegionElement</c>), so the
+/// reconciler never turns another text block into the region in place, or the region into another one; it mounts as
+/// a <see cref="TextBlock"/>, as a record derived from a control's record does.
+/// </summary>
+internal sealed record AnnounceRegionElement() : TextBlockElement("");
 
 /// <summary>The <c>UseAnnounce</c> hook: screen reader announcements.</summary>
 public static class UseAnnounceExtensions

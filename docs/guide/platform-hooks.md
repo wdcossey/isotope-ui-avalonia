@@ -85,7 +85,8 @@ Avalonia 12 doesn't report either setting below, so Isotope reads the OS where i
 | macOS, Linux, mobile, browser | always `false`: not read yet | `"High Contrast Black"` or `"High Contrast White"`, from the platform's theme variant |
 
 Whether high contrast is on is Avalonia's `ContrastPreference` on every platform, as `UseHighContrast()` reads it.
-Outside a window, `UseReducedMotion()` is read on each render but not followed.
+Windows sends `WM_SETTINGCHANGE` to top-level windows only, so in a host embedded in another toolkit's window, and
+outside a window, the two are read on each render but a change isn't followed.
 
 ## Screen reader announcements
 
@@ -112,7 +113,7 @@ public static Element Inbox(RenderContext ctx)
 
 `UseAnnounce` is in the `Isotope.UI.Hooks` namespace. `Announce` may be called from any thread (off the UI thread it
 is posted there); calls before the region mounts, or after it unmounts, are ignored. The same message twice is
-announced twice.
+announced twice. The region takes no room, but a stack's spacing still counts it as a child.
 
 The region is a `TextBlock` whose `AutomationProperties.LiveSetting` is polite or assertive, and each announcement
 sets its text. What a screen reader does with that is the platform's, in Avalonia 12.1:
