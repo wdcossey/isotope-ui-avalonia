@@ -55,6 +55,8 @@
     <!-- ColorScheme, as UseColorScheme returns it (#21; the WinUI-only ColorSchemeContext is dropped). -->
     <Compile Include="$(UpstreamSrc)Core\ColorScheme.cs" Link="Upstream\Core\ColorScheme.cs" />
     <Compile Include="$(UpstreamSrc)Core\Navigation\NavigationTransition.cs" Link="Upstream\Core\Navigation\NavigationTransition.cs" />
+    <!-- NavigationHost's page cache (#189); the host itself is ours (Seam/NavigationHost.cs, Seam/Reconciler.Navigation.cs). -->
+    <Compile Include="$(UpstreamSrc)Core\Navigation\NavigationCache.cs" Link="Upstream\Core\Navigation\NavigationCache.cs" />
     <!-- Element refs (#157): UseElementRef<T> and UseElementFocus, over our ElementRef and FocusManager (Seam/ElementRefs.cs). -->
     <Compile Include="$(UpstreamSrc)Hooks\UseElementRef.cs" Link="Upstream\Hooks\UseElementRef.cs" />
     <Compile Include="$(UpstreamSrc)Hooks\UseElementFocus.cs" Link="Upstream\Hooks\UseElementFocus.cs" />
