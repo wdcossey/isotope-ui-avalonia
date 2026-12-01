@@ -197,10 +197,13 @@ A menu item's `KeyboardAccelerators` and `Description` are its shortcut and tool
 `Redo`, `Delete`, `SelectAll`, `Save`, `Open`, `Close`, `Share`, `Play`, `Pause`, `Stop`, `Forward` and `Backward`, each
 from an `Action` or a `Func<Task>`, with `canExecute`. Change any member with `with`. The shortcuts use the platform's
 command modifier, as Avalonia's own text box shortcuts do (its `PlatformHotkeyConfiguration`): Ctrl on Windows and
-Linux, Cmd on macOS, where Redo is Shift+Cmd+Z instead of Ctrl+Y. Delete is the Delete key alone, and Share and the
-media commands have no shortcut. The icon is the glyph WinUI draws for the command's symbol, `FontIcon("\uE74E")` for
-Save, in the Segoe icon fonts that only Windows has (see WinUI symbols, below): elsewhere the font is missing, so an app
-that runs there gives its own, `with { Icon = PathIcon(...) }`.
+Linux, Cmd on macOS, where Redo is Shift+Cmd+Z instead of Ctrl+Y. Delete is the forward Delete key alone on every
+platform (Fn+Delete on a Mac laptop), and Share and the media commands have no shortcut. The icon is the glyph WinUI
+draws for the command's symbol, `FontIcon("\uE74E")` for Save, in the Segoe icon fonts that only Windows has (see WinUI
+symbols, below): elsewhere the font is missing, so an app that runs there gives its own, `with { Icon = PathIcon(...) }`.
+As every shortcut in Isotope, a preset's is an Avalonia hot key, which runs before the focused control sees the key: a
+Copy, Paste, Undo, Select all or Delete on screen takes those keys from a text box that has the focus (WinUI lets the
+text box have them first). Leave the shortcut off where the window has text boxes, `with { Accelerator = null }`.
 
 <!-- snippet: standard-command -->
 ```csharp
