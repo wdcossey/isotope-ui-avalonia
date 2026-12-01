@@ -48,6 +48,13 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 
 - **Avalonia raises `TextBox.TextChanged` after the write, even outside a window.** A controlled write's echo arrives
   late, so each write needs its own suppression token, and headless tests pump the dispatcher. (2026-11-23)
+- **An Avalonia control can raise its change event posted, from its template, or again when the template is applied.**
+  An armed echo for one write and one event misses these: keep the value last written or reported and drop an event
+  that reads it back (CalendarDatePicker, #228). (2026-12-01)
+- **Headless transitions stall on an empty dispatcher queue.** Avalonia asks for a running transition's next frame
+  through a DispatcherTimer, and `Dispatcher.RunJobs()` fires due timers only after it runs a job: a test that sleeps
+  and pumps an empty queue sees the animation stand still. Post an empty job (`Dispatcher.UIThread.Post(() => { })`)
+  before `RunJobs()` (#235). (2026-12-01)
 - **Rules for newly vendored files must come before broader existing rules.** The "matches an unlisted file" guard sees
   the text as transformed so far, so a broader rule that runs first can consume what a new file-specific rule expects.
   (2026-11-23)
@@ -218,6 +225,9 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   something refuses: a target writes None for drags it doesn't want. (2026-12-01)
 - **Avalonia raises DragLeave then DragEnter when a drag moves between controls inside an element:** decide a leave
   after the dispatcher turn. (2026-12-01)
+- **`dotnet test` over several frameworks can print two summary lines run together on one line** (Windows, #268).
+  A count check that reads one `Total:` per line saw two frameworks on a green run: take every match with
+  `grep -o 'Total: *[0-9]*'`. (2026-12-01)
 
 ## Git, GitHub and merging
 

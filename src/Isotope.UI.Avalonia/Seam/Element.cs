@@ -125,7 +125,8 @@ public abstract record Element
                 && ReferenceEquals(x.Children, y.Children) && ReferenceEquals(x.Setters, y.Setters),
             (TextBoxElement x, TextBoxElement y) => x.Text.Equals(y.Text) && x.PlaceholderText == y.PlaceholderText
                 && x.IsReadOnly == y.IsReadOnly && x.AcceptsReturn == y.AcceptsReturn && x.TextWrapping == y.TextWrapping
-                && x.MaxLength == y.MaxLength && ReferenceEquals(x.Setters, y.Setters)
+                && x.MaxLength == y.MaxLength && x.PasswordChar == y.PasswordChar && x.RevealPassword == y.RevealPassword
+                && ReferenceEquals(x.Setters, y.Setters)
                 // #195: the selection, and the two callbacks, each subscribed when it first appears (as ComboBox's).
                 && x.SelectionStart == y.SelectionStart && x.SelectionEnd == y.SelectionEnd
                 && (x.OnTextChanged is null) == (y.OnTextChanged is null)
@@ -297,8 +298,9 @@ public record MemoElement(Func<RenderContext, Element> RenderFunc, object?[]? De
 
 /// <summary>
 /// Modifiers applied to an element's control, with Avalonia value types: layout, text, tooltips, context menus,
-/// accessibility (#115), refs and lifecycle callbacks (#157), input events (#172), gestures (#180) and drag and drop (#188)
-/// so far; the rest of upstream's set (animations, …) comes with the element vocabulary.
+/// accessibility (#115), refs and lifecycle callbacks (#157), input events (#172), gestures (#180), drag and drop (#188)
+/// and basic animation (#235: the render transform channels and their transitions) so far; the rest of upstream's set
+/// comes with the element vocabulary.
 /// </summary>
 public partial record ElementModifiers
 {
@@ -419,6 +421,12 @@ public partial record ElementModifiers
         DragSource = other.DragSource ?? DragSource,
         DropTarget = other.DropTarget ?? DropTarget,
         RequestedThemeVariant = other.RequestedThemeVariant ?? RequestedThemeVariant,
+        Scale = other.Scale ?? Scale,
+        Rotation = other.Rotation ?? Rotation,
+        Translation = other.Translation ?? Translation,
+        RenderTransformOrigin = other.RenderTransformOrigin ?? RenderTransformOrigin,
+        // Per channel: an outer .ScaleTransition() and an inner .OpacityTransition() both hold.
+        Transitions = VisualTransitions.Merge(Transitions, other.Transitions),
     };
 }
 

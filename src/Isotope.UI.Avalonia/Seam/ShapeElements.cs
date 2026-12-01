@@ -178,7 +178,7 @@ public partial record PathElement() : Element
 
     /// <summary>
     /// A transform of the drawn path, around its centre: Avalonia's <c>RenderTransformOrigin</c> is the middle of the
-    /// box, where WinUI's is its top left corner (set <c>RenderTransformOrigin</c> with <c>.Set</c> for that).
+    /// box, where WinUI's is its top left corner (<c>.RenderTransformOrigin(RelativePoint.TopLeft)</c> for that, #235).
     /// </summary>
     public ITransform? RenderTransform { get; init; }
 

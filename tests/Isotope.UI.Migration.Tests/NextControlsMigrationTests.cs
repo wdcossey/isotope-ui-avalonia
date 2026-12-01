@@ -68,6 +68,36 @@ public class NextControlsMigrationTests
     }
 
     [Fact]
+    public void A_PasswordBox_keeps_its_factory_and_CalendarView_becomes_a_Calendar()
+    {
+        // #228: a password box is a TextBox with its PasswordChar, built by Reactor's factory, so its type and parameters
+        // take the text box's names; CalendarView is Avalonia's Calendar; CalendarDatePicker and PipsPager are ported.
+        const string reactor = Usings + """
+            static class C
+            {
+                public static Element Login(string pw, Action<string> set) => PasswordBox(password: pw, onPasswordChanged: set);
+                public static PasswordBoxElement Typed() => PasswordBox();
+                public static CalendarViewElement Days() => CalendarView();
+                public static Element Picker(DateTime? d, Action<DateTime?> set) => CalendarDatePicker(date: d, onDateChanged: set).IsCalendarOpen(true);
+                public static Element Pager(int page, Action<int> set) => PipsPager(5, page, set).MaxVisiblePips(3);
+            }
+            """;
+        var before = Migrate.Analyze(reactor).Describe();
+        Assert.Contains("ISOMIG009: Factory 'CalendarView' is 'Calendar' in Isotope", before);
+        Assert.Contains("ISOMIG009: Type 'PasswordBoxElement' is 'TextBoxElement' in Isotope", before);
+        Assert.DoesNotContain(before, d => d.StartsWith("ISOMIG012", StringComparison.Ordinal));
+
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("Login(string pw, Action<string> set) => PasswordBox(text: pw, onTextChanged: set);", fixedText);
+        Assert.Contains("TextBoxElement Typed() => PasswordBox();", fixedText);
+        Assert.Contains("CalendarElement Days() => Calendar();", fixedText);
+        Assert.Contains("CalendarDatePicker(selectedDate: d, onSelectedDateChanged: set).IsDropDownOpen(true);", fixedText);
+        Assert.Contains("Pager(int page, Action<int> set) => PipsPager(5, page, set).MaxVisiblePips(3);", fixedText);
+        Assert.Empty(Migrate.Errors(fixedText));
+        Assert.Empty(Migrate.Analyze(fixedText));
+    }
+
+    [Fact]
     public void A_factory_entry_for_one_argument_count_leaves_other_counts_alone()
     {
         // An entry with "arguments" renames only calls with that many: here ProgressRing(1, 2) matches neither entry,

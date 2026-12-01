@@ -54,6 +54,7 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `SplitButton(content, onClick, flyout)`, `SplitButton(command, flyout)` | `SplitButtonElement` | `SplitButton` |
 | `ToggleSplitButton(content, isChecked, onIsCheckedChanged, flyout)`, `ToggleSplitButton(command, isChecked, flyout)` | `ToggleSplitButtonElement` | `ToggleSplitButton` |
 | `TextBox(text, onTextChanged, placeholderText)` | `TextBoxElement` | `TextBox` |
+| `PasswordBox(text, onTextChanged, placeholderText)` | `TextBoxElement` | `TextBox` with its `PasswordChar` (see below) |
 | `AutoCompleteBox(text, onTextChanged, onQuerySubmitted)` | `AutoCompleteBoxElement` | `AutoCompleteBox` (its `ItemsSource` shown as given; `FilterMode` lets Avalonia filter them) |
 | `Slider(value, minimum, maximum, onValueChanged)` | `SliderElement` | `Slider` (`.StepFrequency(...)` and `.Header(...)`, see below) |
 | `NumericUpDown(value, onValueChanged)` | `NumericUpDownElement` | `NumericUpDown` (Reactor's `double` values; `NaN` is an empty box) |
@@ -65,6 +66,9 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `LazyVStack(items, keySelector, itemTemplate)`, `LazyHStack(...)`, `VirtualList(itemCount, renderItem, ...)` | `LazyVStackElement<T>`, `LazyHStackElement<T>`, `VirtualListElement` | `ItemsControl` over a `VirtualizingStackPanel`, in a `ScrollViewer` (see long lists below) |
 | `DatePicker(selectedDate, onSelectedDateChanged)` | `DatePickerElement` | `DatePicker` |
 | `TimePicker(selectedTime, onSelectedTimeChanged)` | `TimePickerElement` | `TimePicker` |
+| `CalendarDatePicker(selectedDate, onSelectedDateChanged)` | `CalendarDatePickerElement` | `CalendarDatePicker` |
+| `Calendar(selectedDates, onSelectedDatesChanged)` | `CalendarElement` | `Calendar` (Reactor's `CalendarView`) |
+| `PipsPager(numberOfPages, selectedPageIndex, onSelectedPageIndexChanged)` | `PipsPagerElement` | `PipsPager` |
 | `ProgressBar(value)`, `ProgressIndeterminate()` | `ProgressBarElement` | `ProgressBar` |
 | `Image(source)` | `ImageElement` | `Image` (a file path, `file://` or `avares://` URI) |
 | `Icon(PathIcon(data))`, `Icon(FontIcon(glyph))`, `Icon(BitmapIcon(source))`, `Icon(ImageIcon(source))` | `IconElement` | `PathIcon`, a `TextBlock`, a bitmap icon or an `Image`, from the data (see icons below) |
@@ -115,7 +119,8 @@ namespace: see [Writing controls for Isotope](writing-controls.md).
 
 Children may be `null`, so `show ? TextBlock("Saved") : null` is a child that comes and goes. Its unkeyed siblings
 keep their controls when it does. An input control (`TextBox`, `AutoCompleteBox`, `Slider`, `NumericUpDown`, `CheckBox`, `ToggleSwitch`,
-`ToggleSplitButton`, `RadioButton`, `ComboBox`, `ListBox`, `TabControl`, `Expander`, `DatePicker`, `TimePicker`) given no value owns its own; given the state's value
+`ToggleSplitButton`, `RadioButton`, `ComboBox`, `ListBox`, `TabControl`, `Expander`, `DatePicker`, `TimePicker`, `CalendarDatePicker`,
+`Calendar`, `PipsPager`) given no value owns its own; given the state's value
 and a change callback, it is controlled by it: what the user changes reaches the callback, and what the state writes
 doesn't come back through it. `ToggleButton`'s `isChecked`, a toggle menu item's and `SplitView`'s `IsPaneOpen` are
 written when they change, as in Reactor: a click toggles the control, and it keeps that state until the value changes.
@@ -153,7 +158,8 @@ Inside a `Grid`, `.Grid(row: 1, column: 0, columnSpan: 2)` sets a child's cell. 
 `Grid`, `Border` or `ScrollViewer` names the factory, so Avalonia's attached-property calls need the type in full
 (`Avalonia.Controls.Grid.GetRow(...)`) or an alias. The same goes for `Menu`, `MenuItem`, `SplitView`, `Separator`, `Viewbox`, `TreeView`,
 `TreeViewItem`, `TabControl`, `TabItem`, `NumericUpDown`, `AutoCompleteBox`, `ProgressBar`, `DropDownButton`, `SplitButton`,
-`ToggleSplitButton`, `Canvas`, `RelativePanel` and `UniformGrid` (with `Avalonia.Controls.Primitives` imported), and,
+`ToggleSplitButton`, `Calendar`, `CalendarDatePicker`, `PipsPager`, `Canvas`, `RelativePanel` and `UniformGrid` (with
+`Avalonia.Controls.Primitives` imported), and,
 with `Avalonia.Controls.Shapes` imported, `Rectangle`, `Ellipse` and `Line`. A type still names
 Avalonia's control: `new TabControl()`, `typeof(ProgressBar)` and a variable's type are unaffected.
 
@@ -798,6 +804,43 @@ public static Element ZoomButton(RenderContext ctx, Action<int> zoom)
 
 > **Coming from Reactor?** The three keep their names, and `Label` and `ContentElement` are one `Content`, as on the other
 > buttons. `Flyout` takes the same elements as Reactor's.
+
+Avalonia has no PasswordBox: a password box is a `TextBox` with its `PasswordChar` set. `PasswordBox(text,
+onTextChanged, placeholderText)` is Reactor's factory for one, showing `●` for each character; it builds a
+`TextBoxElement`, so the text box's modifiers apply, `.PasswordChar('*')` changes the character (or makes any text box a
+password box), and `.RevealPassword()` shows the text. The Fluent theme's eye button that shows it while pressed is a
+style class: `.Set(tb => tb.Classes.Add("revealPasswordButton"))`. `CalendarDatePicker(selectedDate,
+onSelectedDateChanged)` is a date box with a drop-down calendar, and `Calendar(selectedDates, onSelectedDatesChanged)` a
+calendar (Reactor's `CalendarView`); both take Avalonia's `DateTime`, not Reactor's `DateTimeOffset`. A calendar's
+`.SelectionMode(...)` lets the user pick one date (the default), one range or several, and its callback gets the whole
+selection once after each change, a dragged range too. `PipsPager(numberOfPages, selectedPageIndex,
+onSelectedPageIndexChanged)` is a row of page pips, with Avalonia's previous and next buttons shown unless
+`.IsPreviousButtonVisible(false)` and `.IsNextButtonVisible(false)` hide them.
+
+<!-- snippet: password-calendar-pips -->
+```csharp
+public static Element Booking(RenderContext ctx)
+{
+    var (password, setPassword) = ctx.UseState("");
+    var (arrival, setArrival) = ctx.UseState<DateTime?>(null);
+    var (nights, setNights) = ctx.UseState<IReadOnlyList<DateTime>>([]);
+    var (page, setPage) = ctx.UseState(0);
+    return VStack(
+        PasswordBox(password, setPassword, placeholderText: "Password"),
+        CalendarDatePicker(arrival, setArrival).PlaceholderText("Arrival"),
+        Calendar(nights, setNights).SelectionMode(CalendarSelectionMode.SingleRange),
+        PipsPager(5, page, setPage));
+}
+```
+
+> **Coming from Reactor?** `PasswordBox` keeps its name and builds a `TextBoxElement`: its `password` and
+> `onPasswordChanged` are `text` and `onTextChanged`, and it has no eye button unless the `revealPasswordButton` class
+> is added (Reactor's default, `Peek`, had one). `CalendarView` is `Calendar`, and the calendars' `MinDate` and
+> `MaxDate` are `DisplayDateStart` and `DisplayDateEnd`, `DateFormat` is `CustomDateFormatString` (a .NET format
+> string), and `IsCalendarOpen` is `IsDropDownOpen`. A `CalendarDatePicker` doesn't highlight today unless
+> `.IsTodayHighlighted()` is set (Avalonia's default; Reactor's did). A pips pager's `PreviousButtonVisibility` and
+> `NextButtonVisibility` are Avalonia's booleans, and Avalonia shows both buttons where WinUI hid them. WinUI-only
+> members (`NumberOfWeeksInView`, `IsGroupLabelVisible`, `WrapMode`…) are reported by the migration.
 
 A flyout pops content up from a target: `Flyout(target, content)` is an Avalonia `Flyout`, and
 `MenuFlyout(target, items...)` an Avalonia `MenuFlyout` of menu items (the same `MenuItem(...)`, `ToggleMenuItem`,

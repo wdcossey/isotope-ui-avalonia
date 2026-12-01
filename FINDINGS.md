@@ -145,6 +145,61 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Basic animation (issue #235, 2026-12-01)
+
+- **What:** spike L's design (`docs/spikes/L-animation.md`, section 5). `.Scale(uniform)` / `.Scale(x, y)`,
+  `.Rotation(degrees)`, `.Translation(x, y)`, `.RenderTransformOrigin(RelativePoint)`, and `.OpacityTransition`,
+  `.ScaleTransition`, `.RotationTransition`, `.TranslationTransition` (`TimeSpan? duration, Easing? easing`; Reactor's
+  300 ms and `SplineEasing(0.8, 0, 0.2, 1)`). The pivot is the centre (decided). A `ScaleTransform`, `RotateTransform`
+  and `TranslateTransform` in one `TransformGroup`, set once as `RenderTransform`; `ElementModifiers.Transitions`
+  (`VisualTransitions`) compares by value (`TransitionTiming`: spline and spring easings by their values, Avalonia's
+  parameterless ones by type, others by reference). Guide: `docs/guide/animation.md`.
+- **Beyond the spike:** while the transforms are set, the theme's `RenderTransform` transition is left out of the
+  control's `Transitions`. It animates `TransformOperations` only, so on the button family it held an identity transform
+  in the group's place for 75 ms. A `Transitions` written with `.Set(...)` is kept under Isotope's. The theme's
+  collection is read again only on attach, because taking Isotope's off an attached control drops the opacity
+  transition, and Avalonia ends the animation of a transition that leaves the collection. A local `RenderTransform` (a
+  Path's, or an action's) comes back when the transform modifiers go.
+- **Left as built** (listed for the developer): a transform transition declared with no value still takes over
+  `RenderTransform` (a button's pressed shrink goes while it is set), as the spike says; a theme changed while the
+  control stays attached isn't re-read; a `.Set(...)` writing `Transitions` each render can end a running opacity fade
+  (the guide says to set it once in `.OnMount(...)`).
+- **Headless tests:** a transition asks for its next frame through a dispatcher timer, and `RunJobs()` on an empty
+  queue fires no due timer, so a lone transform transition stood still. The tests post an empty job before each pump.
+  They check progress against the range of time measured around the frames, never a fixed sleep.
+- **Migration (frozen):** rename-table entries only. `TransformOrigin` → `RenderTransformOrigin` is a hand fix
+  (ISOMIG007); the other seven keep their names with notes. `.Translation(x, y, z)` and the `Vector3` overloads now
+  get a compiler error, not a migration note, until the analyzer is unfrozen.
+- **Tests:** library 2,017 → 2,038 on each framework (1,989 → 2,010 on the PR's base) (17 `AnimationTests`, 3 `AnimationModifierTests`,
+  the guide's page). 23 deliberate breaks each turned a test red. The new tests passed 45 of 45 runs before the review
+  fixes (15 per framework, 5 of them with every core busy) and 15 of 15 after.
+- **Samples baseline** (CI's samples job, after #228): ISOMIG013 138 → 120, ISOMIG007 22 → 24 (`.TransformOrigin`
+  now a hand fix with its note), all diagnostics 899 → 883, compile errors after the fixes 2,588 → 2,586.
+
+## Password box, calendars and pips pager (issue #228, 2026-12-01)
+
+- **What:** `PasswordBox(text, onTextChanged, placeholderText)` keeps Reactor's name over Avalonia's TextBox with its
+  `PasswordChar` set (the developer's decision: a Reactor-named factory over the Avalonia control, preconfigured, as
+  VStack is); `TextBoxElement` gains `PasswordChar` and `RevealPassword`. Reactor's CalendarView is Avalonia's
+  `Calendar(selectedDates, onSelectedDatesChanged)`; `CalendarDatePicker(selectedDate, onSelectedDateChanged)` and
+  `PipsPager(numberOfPages, selectedPageIndex, onSelectedPageIndexChanged)` are Avalonia's (12.1.6 ships a PipsPager).
+  Avalonia's calendars take DateTime, not DateTimeOffset.
+- **Defaults kept from Avalonia** where Reactor's differ (the migration notes and the guide say so): a pips pager shows
+  its previous/next buttons, a picker doesn't highlight today, and `PasswordBox` has no reveal (eye) button unless the
+  Fluent theme's `revealPasswordButton` class is added (Reactor's default, Peek, had one).
+- **Found:** Avalonia's CalendarDatePicker raises SelectedDateChanged from its template's calendar: posted after a
+  write, inside it when the date is cleared, and again for the mount date when the template is applied. Upstream's
+  armed echo (one write, one event) can't follow that; the picker keeps the date last written or reported instead.
+  Avalonia's Calendar raises SelectedDatesChanged for each date, so one gesture is coalesced into one report; it moves
+  a display bound to take in a selected date, so the range is written after the dates. A PipsPager clamps its page
+  inside a NumberOfPages write and raises SelectedIndexChanged: a shrinking count goes after the element's page.
+  Clearing a CalendarDatePicker's FirstDayOfWeek gives Sunday, where a new picker has the culture's day.
+- **Tests:** library 1,989 → 2,017 on each framework (28 new), migration 130 → 131; 34 deliberate breaks, 31 turned a
+  test red, 3 showed orderings that don't matter on Avalonia (simplified).
+- **Samples baseline** (CI's samples job): ISOMIG012 45 → 34, ISOMIG007 20 → 22, ISOMIG010 77 → 78,
+  ISOMIG013 136 → 138 (members the missing controls hid), diagnostics left 905 → 899, files that build 137 → 138, compile errors
+  2,597 → 2,588.
+
 ## Shortcuts after the focused control, through the control (issues #254 and #255, 2026-12-01)
 
 - **The bugs** (headless probes, #193 and #226): Isotope's shortcuts were Avalonia hot keys, key bindings on the
