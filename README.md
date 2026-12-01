@@ -9,7 +9,7 @@
 React-style function components and hooks for **Avalonia 12**, built on the engine of
 [microsoft/microsoft-ui-reactor](https://github.com/microsoft/microsoft-ui-reactor) (MIT), with an Avalonia-native API.
 
-> **Status: early development.** Nothing is released and no packages are published yet, and the API may still change.
+> **Status: early development.** Nothing is released and no packages are published yet, and the API may still change. The plan to the first alpha package is in [docs/roadmap.md](docs/roadmap.md).
 > An independent project, not affiliated with or endorsed by Microsoft or the Avalonia project.
 
 ## What it is
@@ -46,7 +46,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   through deterministic transforms, so their semantics and fixes track upstream. Element refs and mount callbacks reach
   the real control when that is needed (`.Ref`, `UseElementRef`, `.OnMount`, `.OnUnmount`, `FocusManager.Focus`).
 - **Platform hooks**, with Reactor's names, written for Avalonia: theme and colour scheme, high contrast, windows,
-  displays and DPI ([guide](docs/guide/platform-hooks.md)), Reactor's theme tokens (`Theme.*`, [guide](docs/guide/theme-tokens.md)), and its named text styles (`Title`, `Body`,
+  displays and DPI ([guide](docs/guide/platform-hooks.md)), Reactor's theme tokens (`Theme.*`, [guide](docs/guide/theme-tokens.md)), a subtree in another theme (`.RequestedThemeVariant(ThemeVariant.Dark)`), and its named text styles (`Title`, `Body`,
   `Caption`…, [guide](docs/guide/text-styles.md)).
 - **42 controls:** text, selectable text and image, with rich text (runs, spans and elements in the text); icons (shapes, font glyphs, bitmaps and images); rectangle and ellipse shapes; button,
   toggle, repeat and hyperlink buttons; check box, radio button, toggle switch; text box, numeric up-down, auto-complete
@@ -71,7 +71,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   ([guide](docs/guide/devtools.md)).
 - **Navigation:** `NavigationHost` renders a `UseNavigation` stack's current route, with a page cache, transitions and
   lifecycle callbacks ([guide](docs/guide/navigation.md)).
-- **Tests:** 1,752 headless library tests, 634 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
+- **Tests:** 1,760 headless library tests, 634 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
 
 Not there yet: more controls (grid views, flip views…), tracked from what the migration tool finds missing in
 upstream's samples (#35); animation; and published packages (they build and are checked on every push;
@@ -152,8 +152,8 @@ Besides the .NET SDK and git: Node.js 20 or later for `tools/`.
 git clone https://github.com/microsoft/microsoft-ui-reactor upstream
 git -C upstream checkout "$(sed -n 's/^baseline=\([0-9a-f]*\).*/\1/p' UPSTREAM.lock)"
 
-dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (1752 tests on each of net9.0, net10.0, net11.0; no upstream/)
-dotnet test tests/Isotope.UI.Migration.Tests             # the migration analyzer (129 tests)
+dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (1760 tests on each of net9.0, net10.0, net11.0; no upstream/)
+dotnet test tests/Isotope.UI.Migration.Tests             # the migration analyzer (130 tests)
 dotnet test tests/Isotope.UI.Mcp.Tests                   # the MCP server (112 tests)
 dotnet test tests/Isotope.UI.Devtools.Tests              # the devtools (35 tests on each of net9.0, net10.0, net11.0)
 node tools/sync/sync.mjs --check --no-fetch              # vendored files match upstream + transforms

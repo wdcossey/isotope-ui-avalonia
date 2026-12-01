@@ -145,6 +145,42 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## A subtree in another theme (issue #199, 2026-12-01)
+
+- **What:** `.RequestedThemeVariant(ThemeVariant)`, Avalonia's name for Reactor's `.RequestedTheme(ElementTheme)` (the
+  migration renames it). `ThemeVariant.Default` inherits again; `null` takes the modifier off.
+- **How:** it writes Avalonia's `RequestedThemeVariant` on the element's own control. Avalonia registers that property
+  on every styled element (`ThemeVariantScope`, `TopLevel` and `Application` only add themselves as owners; read in
+  12.1.6), so the control is the scope of its subtree and no scope control is added: adding, switching or removing the
+  modifier remounts nothing and keeps the subtree's state (tested, with a TextBox and a component's state). The issue
+  proposed a `ThemeVariantScope` around the element; that would remount on every add or remove.
+- **Inside the subtree:** bound tokens (`.Background(Theme.CardBackground)`) and the Fluent theme's resources follow
+  the variant with no re-render, and so do a context menu and a tooltip opened from inside (headless). The theme hooks
+  (`UseColorScheme`, `UseIsDarkTheme`), `ThemeRef.Resolve` in a render and `ThemeResource` keep the host's theme, as
+  upstream's keep the app's.
+- **Tests:** library 1,752 → 1,760 on each framework, migration 129 → 130; 8 deliberate breaks each turned a test red.
+- **Samples baseline** (`measure-samples.mjs --check`): files that build after the fixes 124 → 125, compile errors
+  2,728 → 2,724, migration diagnostics left 1,057 → 1,051 (ISOMIG013 235 → 229).
+
+## What blocks upstream's samples, and the plan to the alpha (2026-12-01)
+
+- **The developer's plan:** finish the core before more migration work, and release `0.1.0-alpha.1`
+  (`docs/roadmap.md`, milestone `v0.1.0-alpha.1`). The migration side is frozen; its tables follow the library.
+- **Measured** (`node tools/migration/measure-samples.mjs --out <folder> --jobs 2` at `UPSTREAM.lock`'s commit, then
+  each project's migration diagnostics left, grouped by name): of the 1,057 left, about 555 name something Isotope
+  lacks: members and modifiers 235, Reactor types 170, removed names 77, Reactor controls 73. WinUI-only controls
+  (117) and Reactor.Advanced (197) no library work removes.
+- **Most samples blocked** (projects, then uses): the window backdrop (9 projects, 44 uses; WinUI-only, reported),
+  `CommandHost` (5, 7), `.Resources` on a button (4, 14), the host control's `Reconciler` (4, 8),
+  `IsotopeApp.PrimaryWindow` (4, 7), ScrollViewer's scroll modes (3, 5), `.RequestedTheme` (3, 5),
+  `UseReducedMotion` (3, 4), `StandardCommand` (3, 17), `SubtleButton` (2, 16), `Validate` (2, 17), `Header` on
+  ComboBox and Slider (2, 5 each), the transforms and transitions (`Scale`, `Translation`, `Transition`, 2 each), the
+  shapes' `Fill` and `Stroke` (2), `GridView` (2, 6), `PasswordBox` (2, 4), and FlipView, ItemsView, UniformGrid,
+  MenuFlyout, WrapGrid, DropDownButton, SplitButton and Hyperlink (2 each).
+- **Isotope's surface against Reactor's:** 94 factories; of Reactor's controls Isotope lacks, 29 have an Avalonia
+  counterpart and 31 are WinUI-only (`reactor-controls.json`); 18 of Reactor's 52 hooks are missing (`reactor-api.json`'s
+  notes); Reactor's `Animation/` folder (12 files) has no counterpart.
+
 ## WinUI names from the minesweeper port in the migration (issue #174, 2026-12-01)
 
 - **Table notes** (`Tables/winui-types.json`, where a member can now carry its own note): the keyboard's state

@@ -50,6 +50,39 @@ A bound token is resolved again when the control's theme variant changes, when t
 when the contrast preference changes. No component re-renders. A brush the element sets itself, such as
 `.Background(Brushes.Red)` or a border's `BorderBrush`, wins over a token, as a local value does in Avalonia.
 
+## A subtree in another theme
+
+`.RequestedThemeVariant(variant)` puts an element and everything inside it in a theme variant, whatever its window's or
+the app's: a dark sidebar beside light content, or a panel that follows a toggle. `ThemeVariant.Default` follows the
+parent's variant again.
+
+<!-- snippet: theme-variant-sidebar -->
+```csharp
+public static Element Sidebar(RenderContext ctx)
+{
+    var (dark, setDark) = ctx.UseState(true);
+    return HStack(
+        VStack(8,
+                TextBlock("Sidebar").Foreground(Theme.PrimaryText),
+                ToggleSwitch(dark, setDark))
+            .Background(Theme.SolidBackground)
+            // Dark whatever the app's theme; Default follows it again.
+            .RequestedThemeVariant(dark ? ThemeVariant.Dark : ThemeVariant.Default),
+        TextBlock("Content").Foreground(Theme.PrimaryText));
+}
+```
+
+- It is Avalonia's `RequestedThemeVariant` (`ThemeVariant` is in `Avalonia.Styling`), written on the element's own
+  control, which is then the scope of its subtree, as a `ThemeVariantScope` is: no control is added around it. The
+  element's own tokens (the sidebar's background above) take the variant too, as on WinUI.
+- Inside it, bound tokens, the Fluent theme's control looks and the resources the controls see follow the variant, with
+  no re-render. Switching the variant, or adding or taking off the modifier on a later render, updates the same
+  controls: nothing is mounted again, and their state stays.
+- The theme hooks don't see it: `UseColorScheme()` and `UseIsDarkTheme()` in a component inside report the host's
+  theme, as upstream's report the app's. So a token read in a render (`ThemeRef.Resolve(key, dark)`, below) is the
+  host's theme's, and a `ThemeResource` value ([below](#other-theme-resources)) the app's; inside a subtree with its
+  own variant, use a bound token.
+
 ## Reading a token in a render
 
 `ThemeRef.Resolve(key, isDark)` returns the brush (Avalonia's `IBrush`) from the application's resources and the
@@ -143,5 +176,7 @@ public static Element BrandButtons(RenderContext ctx) =>
   WinUI's, with Avalonia's value types. Here a token in them is resolved again by the control itself when its theme or
   the contrast preference changes, as a bound token is; a number or colour string is converted to the theme's type for
   its key; and an invalid colour string throws `FormatException`, where upstream's stores a grey brush.
+- **`.RequestedTheme(ElementTheme.Dark)`** is `.RequestedThemeVariant(ThemeVariant.Dark)`, which the migration
+  rewrites ([above](#a-subtree-in-another-theme)).
 - The type ramp is the named text styles (`Title`, `Body`, `Caption`…, [text styles](text-styles.md)). Upstream's
   `Theme` has no spacing or corner-radius tokens: its corner radii are `ThemeResource.CornerRadius(...)`, above.

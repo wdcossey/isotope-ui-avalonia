@@ -25,7 +25,9 @@ public sealed partial class RenderContext
     /// Returns <see cref="ColorScheme.Light"/> or <see cref="ColorScheme.Dark"/>: the theme variant of the host that
     /// renders this component (which inherits its window's and the app's <c>RequestedThemeVariant</c>), or the app's
     /// outside a host. Re-renders when it changes. Never <see cref="ColorScheme.HighContrast"/>; use
-    /// <see cref="UseHighContrast"/> for that.
+    /// <see cref="UseHighContrast"/> for that. A subtree's own variant (<c>.RequestedThemeVariant(...)</c>, #199) isn't
+    /// seen, as upstream's hook doesn't see <c>.RequestedTheme(...)</c>: inside one, use bound theme tokens
+    /// (<c>.Background(Theme.CardBackground)</c>), which follow it.
     /// </summary>
     public ColorScheme UseColorScheme() =>
         UsePlatformValue(PlatformReads.ColorScheme, PlatformReads.SubscribeTheme);

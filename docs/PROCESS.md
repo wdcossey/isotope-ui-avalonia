@@ -19,7 +19,8 @@ change reaches `main` through a pull request that passes CI (#7); the loop is ot
 | `hands-on` | needs the developer; the reason is in an issue comment |
 | `blocked` | waiting on another issue ("Blocked by #n" in the body) or an answer |
 
-The developer approves the triage. **Pick:** the highest-priority `self-drive` issue whose blockers are closed. Reference the
+The developer approves the triage. **Pick:** the highest-priority `self-drive` issue whose blockers are closed, from the
+current milestone first (`v0.1.0-alpha.1`, `docs/roadmap.md`; 2026-12-01). Reference the
 issue in the branch name (`feat/<n>-<slug>`) and in the merge commit (`Closes #n`, which closes it when `main` is pushed).
 Issue text follows the no-personal-data rule (CLAUDE.md).
 

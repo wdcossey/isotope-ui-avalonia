@@ -2,8 +2,8 @@
 
 An Avalonia 12 version of microsoft/microsoft-ui-reactor, with an Avalonia-native public API. **The premise, and the
 main draw:** UI as a function of state, written as C# function components with React-style hooks (`UseState`,
-`UseReducer`, `UseEffect`…), with no XAML, no bindings and no view models. Judge work by how well it serves that. Read in this order: `README.md`, `docs/PROCESS.md` (how work runs), `FINDINGS.md` (results
-and decisions), then the open GitHub Issues (`gh issue list`): they are the task list. This file holds the rules that
+`UseReducer`, `UseEffect`…), with no XAML, no bindings and no view models. Judge work by how well it serves that. Read in this order: `README.md`, `docs/roadmap.md` (the plan to the first alpha), `docs/PROCESS.md` (how work runs),
+`FINDINGS.md` (results and decisions), then the open GitHub Issues (`gh issue list`): they are the task list. This file holds the rules that
 must hold on any machine; machine-specific notes go in a git-ignored `CLAUDE.local.md`.
 
 ## Hard rules
@@ -42,6 +42,9 @@ must hold on any machine; machine-specific notes go in a git-ignored `CLAUDE.loc
 - **Upstream is read-only.** Never edit, commit or build inside `upstream/`. Read-only git, `git fetch`, and checking
   out the commit in `UPSTREAM.lock` (setup, or `tools/sync`) are the only writes allowed. Send
   nothing upstream: no issues, PRs or comments. Plans must not depend on upstream changing.
+- **No upstream app or sample comes into the repo,** migrated, patched or copied (the developer, 2026-12-01). Only the
+  vendored engine files, by `tools/sync`. A user migrates a sample on their own copy (the parked migrate-reactor tool,
+  #221/#222, does it for them once it lands).
 - **Vendored upstream files are never edited by hand.** Differences come only from transform rules applied by
   `tools/sync`, and CI regenerates them and fails on drift (on Ubuntu and Windows). If a file can't be expressed that way, it moves to tier 3.
 - **Ask first** for anything in `docs/PROCESS.md` §2. Examples: real windows or UI automation (screenshots are rendered
@@ -113,7 +116,8 @@ must hold on any machine; machine-specific notes go in a git-ignored `CLAUDE.loc
 
 ## How work runs (summary; details in docs/PROCESS.md)
 
-- **Pick** the highest-priority `self-drive` issue whose blockers are closed.
+- **Pick** the highest-priority `self-drive` issue whose blockers are closed, from the current milestone first
+  (`v0.1.0-alpha.1`, docs/roadmap.md; 2026-12-01).
 - **Branch** `<type>/<issue>-<slug>` (types: feat, fix, chore, docs, research, spike) and use a worktree for parallel work. Commit small, and stage files by name.
 - **Self-review** with the `code-review` skill. Always name the branch and the level:
   - behaviour changes get two passes: `high main...<branch> --max-findings all`, then `medium` (same form). A small
