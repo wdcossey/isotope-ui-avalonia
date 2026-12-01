@@ -52,8 +52,8 @@ public class ChainMigrationTests
             """;
         // NoSuchThing is nobody's modifier (it may be an app's method not written yet) and PaneTitle is Reactor's for a
         // NavigationView, not a Border: both the compiler's, once Rotation is fixed. Scale is the app's own (and Reactor's
-        // name): it binds, so the chain binds again from there, and TabIndex, Reactor's and nobody's here, is reported
-        // as a bound member.
+        // name): in scope, so it isn't reported, and the chain binds again past it (the compiler takes its return type),
+        // so TabIndex, Reactor's and nobody's here, is reported as a bound member. Tilt, the app's own too, binds.
         Assert.Equal([Message("Rotation", byName: false), Message("TabIndex", byName: false)], Migrate.Analyze(reactor).Describe());
     }
 
