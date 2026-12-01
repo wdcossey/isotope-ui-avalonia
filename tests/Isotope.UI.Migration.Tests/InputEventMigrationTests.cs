@@ -58,4 +58,21 @@ public class InputEventMigrationTests
         // Not renamed: the Isotope modifier's handler wouldn't take the Reactor one.
         Assert.Equal(reactor, Migrate.Fix(reactor));
     }
+
+    [Theory]
+    [InlineData(".OnPreviewKeyDown((_, _) => flag())", "OnPreviewKeyDown", "RoutingStrategies.Tunnel")]
+    [InlineData(".OnAccessKeyDisplayRequested((_, _) => flag())", "OnAccessKeyDisplayRequested", "Avalonia shows access keys itself")]
+    public void An_input_modifier_Isotope_has_none_of_says_what_to_use(string call, string name, string noteText)
+    {
+        var reactor = Usings + $$"""
+            static class C
+            {
+                public static Element Box(Action flag) => Border(TextBlock("x")){{call}};
+            }
+            """;
+        var diagnostics = Migrate.Analyze(reactor).Describe();
+        Assert.Contains(diagnostics, d => d.StartsWith($"ISOMIG010: Modifier '{name}' is gone in Isotope:", StringComparison.Ordinal)
+            && d.Contains(noteText, StringComparison.Ordinal));
+        Assert.DoesNotContain(diagnostics, d => d.StartsWith("ISOMIG013", StringComparison.Ordinal));
+    }
 }

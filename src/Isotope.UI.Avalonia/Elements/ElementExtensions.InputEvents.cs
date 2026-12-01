@@ -7,7 +7,8 @@ namespace Isotope.UI;
 // Our own version (tier 3) of upstream's declarative event handlers (#172; src/Reactor/Elements/ElementExtensions.cs,
 // .OnPointerPressed and the rest), named after Avalonia's events (CLAUDE.md: On plus the event) and taking Avalonia's event
 // args, with upstream's shape: an Action of the sender and the args. Reactor's OnLongPress, OnCharacterReceived,
-// OnPointerCanceled and OnDoubleTap have no modifier of that name: tools/naming/renames.json says what to use.
+// OnPointerCanceled and OnDoubleTap have no modifier of that name, and its OnPreviewKeyDown, OnPreviewKeyUp and
+// OnAccessKeyDisplayRequested none yet: tools/naming/renames.json says what to use.
 
 public static partial class ElementExtensions
 {
@@ -96,7 +97,9 @@ public static partial class ElementExtensions
     /// double-click time against the first: when the control under the pointer changed in between (the first click
     /// re-rendered it) or the pointer moved past the tap distance, Avalonia raises nothing for the second click. Here each
     /// click is measured against its own press, so a fast second right-click is reported too. A handler that sets
-    /// <c>e.Handled</c> stops the <c>OnRightTapped</c> handlers of the elements around it, as a routed event would.</para>
+    /// <c>e.Handled</c> stops the <c>OnRightTapped</c> handlers of the elements around it. For a right-click, only those:
+    /// a control inside that handles Avalonia's own <c>RightTapped</c> doesn't stop it, since Avalonia raises that after
+    /// the click's release has gone by. At the end of a touch or pen hold, which is Avalonia's routed event, it does.</para>
     /// </summary>
     /// <example><c>Border(cell).OnRightTapped((_, e) => { toggleFlag(); e.Handled = true; })</c></example>
     public static T OnRightTapped<T>(this T el, Action<object, TappedEventArgs> handler) where T : Element =>

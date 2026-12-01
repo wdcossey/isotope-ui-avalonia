@@ -548,7 +548,13 @@ public sealed partial class Reconciler
                         if (!ReferenceEquals(updated, target))
                         {
                             // Mount already put a panel that needs one in its chrome border.
-                            if (updated is not PanelChrome && NeedsPanelChrome(newInner, newModifiers)) updated = WrapInPanelChrome(updated);
+                            if (updated is not PanelChrome && NeedsPanelChrome(newInner, newModifiers))
+                            {
+                                // #172: Mount subscribed the element's own input handlers on the panel; the chrome takes
+                                // them below, so the panel's go, or each event would call a handler twice.
+                                ReleaseInputEventModifiers(updated);
+                                updated = WrapInPanelChrome(updated);
+                            }
                             // The adapter mounted the unwrapped element: give the new control the wrapper's modifiers too.
                             ApplyModifiers(updated, null, null, newInner, newModifiers);
                             ApplyRichToolTip(updated, null, newInner, null, newModifiers, requestRerender);

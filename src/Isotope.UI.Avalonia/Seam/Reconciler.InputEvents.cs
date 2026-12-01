@@ -162,7 +162,8 @@ internal sealed class InputEventHandlers(Control target)
     /// moved past the tap distance from the first press: it measures a second click against the first. So a right-button
     /// release is recognised here, against its own press; Avalonia's <c>RightTapped</c> is still taken for what isn't a
     /// right-button release (the end of a touch or pen hold). Elements nested in one another share one event per click: a
-    /// handler that marks it handled stops the handlers of the elements around it, as a routed event's would.
+    /// handler that marks it handled stops the OnRightTapped handlers of the elements around it. A control inside that
+    /// handles Avalonia's own RightTapped can't stop a right-click's: Avalonia raises that after the release's route.
     /// </summary>
     private sealed class RightTapSlot(InputEventHandlers owner)
     {

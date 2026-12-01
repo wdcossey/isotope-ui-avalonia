@@ -132,7 +132,10 @@ public partial record RatingBarElement(
 - **Members take the control's names** ([the naming rule](../../tools/naming/README.md)): a property keeps its name
   (`Maximum`, `Fill`), a callback is `On` plus the event (`OnCleared`), and a value's callback is `On` plus the property
   plus `Changed` (`OnValueChanged`). The generator maps members by these names, so nothing else needs saying. Put the
-  members most calls set in the record's parameters, and the rest in `init` properties.
+  members most calls set in the record's parameters, and the rest in `init` properties. Leave out the input events
+  every element has as a modifier (`OnPointerPressed`, `OnTapped`, `OnKeyDown`, `OnSizeChanged`…; the list is in the
+  guide to writing components): a member of that name would hide the modifier, and `.OnKeyDown((s, e) => ...)` would then
+  call the member.
 - **The record is named after its control:** `{Control}Element`.
 - **How members are written:**
   - A value-type member is written on mount and whenever it changes. Give it the control's default (`Maximum = 5`,

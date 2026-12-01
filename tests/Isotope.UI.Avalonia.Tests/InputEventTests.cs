@@ -189,6 +189,24 @@ public sealed class InputEventTests : IDisposable
         Assert.Same(Brushes.Transparent, host.All<global::Avalonia.Controls.Shapes.Ellipse>().Single().Fill);
     }
 
+    [AvaloniaFact]
+    public void A_panel_wrapped_in_chrome_after_an_update_mounted_it_afresh_calls_its_handler_once()
+    {
+        // The handler mounts a panel afresh when the slot holds a control of another type; a wrapper's padding then puts it
+        // in a chrome border, which takes the element's handlers: the panel mustn't keep its own subscription too.
+        var log = new List<string>();
+        var reconciler = new Reconciler();
+        Element Panel() => new ModifiedElement(VStack(TextBlock("x")).OnKeyDown((_, _) => log.Add("key")),
+            new ElementModifiers { Padding = new Thickness(4) });
+        var replaced = reconciler.UpdateChildTracked(Panel(), Panel(), new TextBlock(), () => { }, out _);
+
+        var chrome = Assert.IsAssignableFrom<AvBorder>(replaced);
+        var panel = Assert.IsType<AvStackPanel>(chrome.Child);
+        panel.Children[0].RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.A });
+
+        Assert.Equal(["key"], log);
+    }
+
     // ── One subscription, the latest handler ──────────────────────────────
 
     [AvaloniaFact]
