@@ -136,12 +136,11 @@ internal sealed class AspectRatioLock
     // A window that wasn't shown when the lock applied (a host moved into it before it opened) takes the ratio as it opens.
     private void OnOpened(object? sender, EventArgs e) => Conform(keepWidth: true);
 
-    // A window the lock left alone (hidden, maximized, minimized, full screen, sized to its content) takes the ratio when
-    // it is back to a normal state sized by hand, and shown.
+    // A window the lock left alone (maximized, minimized, full screen, sized to its content) takes the ratio when it is
+    // back to a normal state sized by hand. (A hidden one takes it when shown again: Show raises Opened each time.)
     private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if ((e.Property == Window.WindowStateProperty || e.Property == Window.SizeToContentProperty
-                || e.Property == Visual.IsVisibleProperty) && Ratio is not null)
+        if ((e.Property == Window.WindowStateProperty || e.Property == Window.SizeToContentProperty) && Ratio is not null)
             ScheduleConform(keepWidth: true);
     }
 
