@@ -17,10 +17,9 @@ public static partial class ElementExtensions
     /// It is Avalonia's <c>RequestedThemeVariant</c> (upstream's <c>RequestedTheme</c>), written on the element's own
     /// control, which is the scope of its subtree, as a <c>ThemeVariantScope</c> is.
     /// </summary>
-    /// <exception cref="ArgumentNullException"><paramref name="variant"/> is null: use <see cref="ThemeVariant.Default"/> to inherit.</exception>
-    public static T RequestedThemeVariant<T>(this T el, ThemeVariant variant) where T : Element
-    {
-        ArgumentNullException.ThrowIfNull(variant);
-        return el.WithModifiers(m => m with { RequestedThemeVariant = variant });
-    }
+    /// <param name="el">The element.</param>
+    /// <param name="variant">The variant; <see cref="ThemeVariant.Default"/> inherits the parent's. <c>null</c> takes the
+    /// modifier off, as if it weren't called: the element has no variant of its own (and a wrapper's modifier applies).</param>
+    public static T RequestedThemeVariant<T>(this T el, ThemeVariant? variant) where T : Element
+        => el.WithModifiers(m => m with { RequestedThemeVariant = variant });
 }

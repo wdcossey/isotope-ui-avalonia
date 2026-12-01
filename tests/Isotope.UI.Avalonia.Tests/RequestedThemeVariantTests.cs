@@ -242,12 +242,38 @@ public sealed class RequestedThemeVariantTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_null_variant_is_refused_and_an_outer_modifier_gives_way_to_the_elements_own()
+    public void A_null_variant_takes_the_modifier_off_and_an_outer_modifier_gives_way_to_the_elements_own()
     {
-        Assert.Throws<ArgumentNullException>(() => TextBlock("a").RequestedThemeVariant(null!));
+        Assert.Null(TextBlock("a").RequestedThemeVariant(ThemeVariant.Dark).RequestedThemeVariant(null).Modifiers!.RequestedThemeVariant);
         var outer = new ElementModifiers { RequestedThemeVariant = ThemeVariant.Dark };
         var inner = new ElementModifiers { RequestedThemeVariant = ThemeVariant.Light };
         Assert.Equal(ThemeVariant.Light, outer.Merge(inner).RequestedThemeVariant);
         Assert.Equal(ThemeVariant.Dark, outer.Merge(new ElementModifiers()).RequestedThemeVariant);
+    }
+
+    [AvaloniaFact]
+    public void A_context_menu_and_an_element_tooltip_opened_inside_take_the_variant()
+    {
+        // Their popups' content inherits through the control that opens them (headless, in the window's overlay layer).
+        var (_, host) = Mount(_ => VStack(
+                Button("b", () => { })
+                    .ContextFlyout(MenuItems(MenuItem("Copy")))
+                    .WithToolTip(TextBlock("tip").Foreground(Theme.PrimaryText)))
+            .RequestedThemeVariant(ThemeVariant.Dark), ThemeVariant.Light);
+        var button = All<Button>(host.Child).Single();
+        var flyout = Assert.IsType<MenuFlyout>(button.ContextFlyout);
+        flyout.ShowAt(button);
+        var tip = Assert.IsType<TextBlock>(ToolTip.GetTip(button));
+        ToolTip.SetIsOpen(button, true);
+        Pump();
+        var item = flyout.Items.OfType<MenuItem>().Single();
+        Assert.NotNull(TopLevel.GetTopLevel(item));
+        Assert.Equal(ThemeVariant.Dark, item.ActualThemeVariant);
+        Assert.NotNull(TopLevel.GetTopLevel(tip));
+        Assert.Equal(ThemeVariant.Dark, tip.ActualThemeVariant);
+        Assert.Equal(DarkText, ColorOf(tip.Foreground));
+        flyout.Hide();
+        ToolTip.SetIsOpen(button, false);
+        Pump();
     }
 }
