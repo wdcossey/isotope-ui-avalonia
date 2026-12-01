@@ -354,11 +354,11 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 
 - **A random value in a page can match a "no such text" check.** The checklist page's CSP nonce is base64, so about one
   run in 300 it held "//" and a letter, which the "no address" check read as a URL (#211). Strip random values before
-  such a check, and add a test with a fixed value that has the shape.
+  such a check, and add a test with a fixed value that has the shape (2026-12-01).
 - **A wait for something to happen needs a cap of seconds, not milliseconds.** Upstream's tests waited 200 ms for a
   thread-pool continuation; on a busy CI runner that sometimes wasn't enough (#211). The loop ends at the first sign,
   so a long cap costs nothing when it passes. A wait that checks something does *not* happen is the other way round:
-  a slow runner makes it pass, never fail.
+  a slow runner makes it pass, never fail (2026-12-01).
 
 ## Working with the developer
 
