@@ -145,6 +145,24 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Panels and shapes (issue #227, 2026-12-01)
+
+- **What:** `Canvas(...)` with `.Canvas(left, top)` (and Reactor's anchored forms, `.CenterAt(x, y)`), `UniformGrid(...)`
+  on Avalonia's control, `RelativePanel(...)` with `.RelativePanel(name, rightOf:, …)`, `Line` (Avalonia's
+  `StartPoint`/`EndPoint`; Reactor's positional `Line(x1, y1, x2, y2)` kept) and `Path2D` (Avalonia's `Path`, with
+  `Data` or path markup parsed by `PathGeometry.Parse` when it changes).
+- **`Path2D` keeps Reactor's name:** a `Path` factory makes `Path.Combine(...)` fail with CS0119 in every file that
+  imports the factories, since implicit usings import `System.IO` (10 of the repo's 138 such files use `Path.`).
+- **RelativePanel:** Avalonia's attached properties take the sibling control, not a name, so names are resolved among
+  the panel's children after every reconcile; a cycle throws, as WinUI's does. A fill rule is drawn through a copy of a
+  `Data` geometry (Avalonia's `PathGeometry.FillRule` doesn't redraw), never written onto the caller's. Avalonia's path
+  parser rejects NaN, Infinity and 1e400 (measured headless). Reactor's `WrapGrid` is reported as WinUI-only (use
+  WrapPanel); `InterspersedGrid` says how to build its Grid.
+- **Tests:** library 1,846 → 1,871 on each framework (25 new); 24 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #225): files that build after the fixes 131 → 134, compile errors
+  2,640 → 2,623, all diagnostics 955 → 936 (ISOMIG012 64 → 52, ISOMIG013 152 → 142; ISOMIG011 117 → 120, WrapGrid now
+  reported as WinUI-only).
+
 ## Flyouts and popups (issue #225, 2026-12-01)
 
 - **What:** `Flyout(target, content)` and `MenuFlyout(target, items...)` wrap their target as `CommandBarFlyout` does:
