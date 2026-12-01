@@ -29,8 +29,8 @@ with its own small rule set, and say in its output what it leaves.** [J] Reasons
   members Reactor lacks. Each is a hand fix the other way.
 - **A reverse needs binding, as the forward tool does.** A round trip of upstream's samples (358 files): the forward
   migration made 1,160 token substitutions; a reverse by name could recover 438 of them, binding another 381; 341 came
-  from several Reactor names. Done by syntax alone, a name-only reverse made 14 more files identical to the original
-  and broke others (`HorizontalAlignment`, the modifier and WinUI's enum, share a name).
+  from several Reactor names. Done by syntax alone, a name-only reverse made 14 to 39 more of the 260 differing files
+  identical to the original, and broke code as it went (`HorizontalAlignment`, the modifier and WinUI's enum, share a name).
 - **It can't be checked here.** Reactor's apps target `net10.0-windows10.0.22621.0` with `UseWinUI`: a reverse output
   only builds on Windows with the Windows App SDK. The forward tool is measured on Linux in CI (`samples` job); a
   reverse one would need a Windows job, or would ship unmeasured.
@@ -78,7 +78,8 @@ give one Reactor name, `Isotope.UI` written back as `Microsoft.UI.Reactor`, then
 | … and names Reactor also has, back to the renamed one (87 names) | 1,382 | 137 | 947 | 2,316 | 421 |
 | … and the WinUI table's one-to-one types too (148 names) | 4,960 | 125 | 957 | 2,315 | 420 |
 
-- **By syntax, a reverse gets back 14 to 39 of the 260 files the migration changed, and breaks code as it goes.**
+- **By syntax, a reverse gets back 14 to 39 of the 260 files that differ from the original apart from usings, and
+  breaks code as it goes.**
   Rewriting `HorizontalAlignment` back to `HAlign` also rewrote WinUI's enum in `.HAlign(HorizontalAlignment.Center)`
   (143 wrong); rewriting `Key` to `VirtualKey` hit `Key` properties (98 wrong). The same name means two things, and
   only binding tells them apart, as the forward tool does.
@@ -131,7 +132,7 @@ or modifier counted where it is called. Record members (initializers, `with`) ar
   | Factories | 93 | 72 | 10 | 4 | 7: `Bold`, `Italic`, `Underline`, `Span`, `LineBreak`, `Separator`, `WrapPanel` |
   | Modifiers | 102 | 81 | 5 | 8 | 8: `Italic`, `Underline`, `Strikethrough`, `LetterSpacing`, `BaselineAlignment`, `SelectionForegroundBrush`, `MountAllItems`, `WithModifiers` |
   | Types | 264 | 223 | 26 | 3 | 12: `AccentButtonLook`, `BoldElement`, `ItalicElement`, `UnderlineElement`, `SpanElement`, `SeparatorElement`, `WrapPanelElement`, `ContentDialogButton`, `ContentDialogResult`, `ItemsList`, `PanelChildren`, `WindowId` |
-  | Record members (of records Reactor has) | 290 | 216 | 30 | 0 | 25, of which 8 are false (below) |
+  | Record members (of records Reactor has) | 290 | 216 | 30 | 0 | 25, of which 8 are false (below); and 19 changed shape |
 
   - "Ambiguous": an Isotope name that two Reactor names became, or that is a rename target and a Reactor name too.
     Most of the latter are harmless the other way [J]: Reactor also has `HorizontalAlignment`, `VerticalAlignment`,
@@ -150,9 +151,10 @@ or modifier counted where it is called. Record members (initializers, `with`) ar
   types, 164 uses. 34 have one WinUI type in the table and reverse by it; 5 have several (`FontWeight`, `Control`,
   `TappedEventArgs`, `SelectionMode`, `ScrollBarVisibility`); 42 aren't in the table. Of those 42, 33 are controls and
   their enums, almost all the parameter of a `.Set(c => ...)` overload, most with a WinUI control of the same name
-  [J]; the rest are event args Isotope added by #172 (`PointerPressedEventArgs`, `PointerReleasedEventArgs`,
-  `PointerWheelEventArgs`, `PointerCaptureLostEventArgs`, which are all WinUI's `PointerRoutedEventArgs`) and text
-  values (`FontStretch`, `TextDecorationCollection`, `BaselineAlignment`). The commonest, `IBrush` (21 uses),
+  [J]; the other 9 are 6 event args (the 4 pointer args #172 added, `PointerPressedEventArgs`, `PointerReleasedEventArgs`,
+  `PointerWheelEventArgs` and `PointerCaptureLostEventArgs`, which are all WinUI's `PointerRoutedEventArgs`; and
+  `FocusChangedEventArgs`, `SizeChangedEventArgs`) and 3 text values (`FontStretch`, `TextDecorationCollection`,
+  `BaselineAlignment`). The 33 are 26 controls and 7 of their enums. The commonest, `IBrush` (21 uses),
   `FontFamily` (8) and `Thickness` (5), reverse by name; the value code inside a `.Set` lambda (Avalonia's own
   properties) doesn't, as WinUI's members differ there.
 - **The analyzer** (`MigrationAnalyzer.cs`, 1,447 lines): direction-specific [J]. Every rule starts from a name that
