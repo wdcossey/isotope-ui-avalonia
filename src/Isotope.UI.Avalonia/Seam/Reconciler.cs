@@ -1121,8 +1121,10 @@ public sealed partial class Reconciler
             }
         }
         UnmountOwnedToolTip(control);
-        CommandBarFlyoutSync.Release(this, control); // #149
+        // #256: the flyout slots first, so a button's own flyout is off before a command bar flyout around it empties the
+        // button's Flyout (which would otherwise put the own one back for the moment between).
         FlyoutSlots.ReleaseAll(this, control); // #225
+        CommandBarFlyoutSync.Release(this, control); // #149
         // #49: a panel's chrome border holds the element's modifiers only; the panel inside it is the handler's.
         if (control is PanelChrome { Child: { } panel })
         {

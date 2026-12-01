@@ -202,8 +202,8 @@ public abstract record Element
             (HyperlinkButtonElement x, HyperlinkButtonElement y) => SameTextContent(x.Content, y.Content) && x.NavigateUri == y.NavigateUri
                 && ReferenceEquals(x.Setters, y.Setters)
                 && CommandBindings.CommandsEqual(x.Command, y.Command) && (x.OnClick is null) == (y.OnClick is null),
-            // #226: as upstream's arms for the split buttons (it has none for DropDownButton, which always updates): the menu
-            // compares by reference, as upstream's flyout does, so a new menu element is synced.
+            // #226: as upstream's arms for the split buttons (it has none for DropDownButton, which always updates): the flyout
+            // (a menu, a ContentFlyout or any element, #256) compares by reference, as upstream's does, so a new one is synced.
             (SplitButtonElement x, SplitButtonElement y) => SameTextContent(x.Content, y.Content) && ReferenceEquals(x.Flyout, y.Flyout)
                 && ReferenceEquals(x.Setters, y.Setters)
                 && CommandBindings.CommandsEqual(x.Command, y.Command) && (x.OnClick is null) == (y.OnClick is null),

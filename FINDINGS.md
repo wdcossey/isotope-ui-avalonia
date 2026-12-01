@@ -206,6 +206,23 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Samples baseline** (CI's samples job, after #226): ISOMIG018 170 → 152 (StandardCommand no longer reported), all
   diagnostics 930 → 912, compile errors after the fixes 2,617 → 2,599.
 
+## Any flyout on the drop-down and split buttons (issue #256, 2026-12-01)
+
+- **What:** `DropDownButton`, `SplitButton` and `ToggleSplitButton` take any flyout element as upstream's do (`Flyout` is
+  `Element?` again): `MenuItems(...)`, `ContentFlyout(...)`, or any element as a flyout's content (a `Flyout(...)` or
+  `MenuFlyout(...)` element there is content mounted as itself, as in the context slot and upstream's
+  `CreateFlyoutFromElement`). The three `Flyout` shape entries left `renames.json`.
+- **How:** a third flyout slot, the button's own (`FlyoutSlots.Slot.Own`, its own attached property), written from the
+  descriptor, so a setter, a flyout element or a command bar flyout around the button writes after it and wins. #226's
+  rules hold: it takes another flyout's place only when it comes and that one isn't open (Avalonia hides an open flyout
+  when the slot changes), and goes back in as soon as the slot is emptied. Its content is in `OwnedFlyoutContentsOf`, so
+  the dirty path and the context check reach it; on unmount the flyout slots are released before a command bar flyout.
+  A switch between a menu and a flyout of elements makes a new flyout, so an open one closes (upstream's makes a new one
+  too).
+- **Tests:** library 1,952 → 1,960 on each framework (8 new); 9 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job): ISOMIG007 21 → 20 (FlyoutDemo's `SplitButton(..., ContentFlyout(...))` no
+  longer reported as changed shape), all diagnostics 906 → 905.
+
 ## Drop-down and split buttons (issue #226, 2026-12-01)
 
 - **What:** `DropDownButton(content, flyout)`, `SplitButton(content, onClick, flyout)` / `SplitButton(command, flyout)`
@@ -213,9 +230,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   Avalonia's `Click`, raised by the primary part only; `SplitButton.Command` is mapped as `Button.Command` (the whole
   button, arrow too, is disabled while it can't run, as Avalonia's is); `ToggleSplitButton.IsChecked` is controlled
   (`Optional<bool>`), echo-suppressed, as `ToggleSwitch`'s.
-- **The drop-down** is a menu for now (`MenuItems(...)`: an Avalonia `MenuFlyout` in the button's `Flyout`, updated in
+- **The drop-down** was a menu at first (`MenuItems(...)`: an Avalonia `MenuFlyout` in the button's `Flyout`, updated in
   place; it never replaces an open flyout and goes back when the slot is emptied). Any flyout (`ContentFlyout`, #225)
-  is #256.
+  came with #256.
 - **Found:** Avalonia's `HotKeyManager` runs an `ICommandSource`'s command directly, not its click, so a command's
   shortcut doesn't toggle a toggle button (#255).
 - **Tests:** library 1,871 → 1,898 on each framework (27 new); 27 deliberate breaks each turned a test red.
