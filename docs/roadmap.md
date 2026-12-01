@@ -40,7 +40,7 @@ samples", 2026-12-01).
 
 - #225 Flyout, ContentFlyout, MenuFlyout, Popup (done; Reactor's `.WithFlyout(...)` is #250)
 - #226 DropDownButton, SplitButton, ToggleSplitButton
-- #227 Canvas, UniformGrid, RelativePanel, Line, Path
+- #227 Canvas, UniformGrid, RelativePanel, Line, Path (done; the factory stays `Path2D`)
 - #228 PasswordBox, Calendar (CalendarView, CalendarDatePicker), PipsPager
 - #229 Carousel (FlipView), RefreshContainer, GridView/ItemsView/ItemsRepeater
 

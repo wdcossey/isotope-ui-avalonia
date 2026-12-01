@@ -98,6 +98,18 @@ public static partial class ElementExtensions
     public static GridElement Set(this GridElement el, Action<global::Avalonia.Controls.Grid> configure) =>
         el with { Setters = [.. el.Setters, configure] };
 
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Canvas"/> after every mount and update.</summary>
+    public static CanvasElement Set(this CanvasElement el, Action<global::Avalonia.Controls.Canvas> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Primitives.UniformGrid"/> after every mount and update.</summary>
+    public static UniformGridElement Set(this UniformGridElement el, Action<global::Avalonia.Controls.Primitives.UniformGrid> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.RelativePanel"/> after every mount and update.</summary>
+    public static RelativePanelElement Set(this RelativePanelElement el, Action<global::Avalonia.Controls.RelativePanel> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
     /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Isotope.UI.Layout.FlexPanel"/> after every mount and update.</summary>
     public static FlexElement Set(this FlexElement el, Action<global::Isotope.UI.Layout.FlexPanel> configure) =>
         el with { Setters = [.. el.Setters, configure] };
@@ -177,6 +189,14 @@ public static partial class ElementExtensions
 
     /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Shapes.Ellipse"/> after every mount and update.</summary>
     public static EllipseElement Set(this EllipseElement el, Action<global::Avalonia.Controls.Shapes.Ellipse> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Shapes.Line"/> after every mount and update.</summary>
+    public static LineElement Set(this LineElement el, Action<global::Avalonia.Controls.Shapes.Line> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Shapes.Path"/> after every mount and update.</summary>
+    public static PathElement Set(this PathElement el, Action<global::Avalonia.Controls.Shapes.Path> configure) =>
         el with { Setters = [.. el.Setters, configure] };
 
     /// <summary>
