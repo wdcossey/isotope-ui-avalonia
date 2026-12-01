@@ -173,7 +173,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Tests:** library 2,017 → 2,038 on each framework (1,989 → 2,010 on the PR's base) (17 `AnimationTests`, 3 `AnimationModifierTests`,
   the guide's page). 23 deliberate breaks each turned a test red. The new tests passed 45 of 45 runs before the review
   fixes (15 per framework, 5 of them with every core busy) and 15 of 15 after.
-- **Samples baseline:** SAMPLES267
+- **Samples baseline** (CI's samples job, after #228): ISOMIG013 138 → 120, ISOMIG007 22 → 24 (`.TransformOrigin`
+  now a hand fix with its note), all diagnostics 899 → 883, compile errors after the fixes 2,588 → 2,586.
 
 ## Password box, calendars and pips pager (issue #228, 2026-12-01)
 
