@@ -32,9 +32,10 @@ public static class DevtoolsAppBuilderExtensions
 
     private static bool s_started;
 
-    // The name UseHeadless gives the windowing subsystem. UseHeadless always names it; were it ever null, a builder that
-    // chose no subsystem would compare equal to it, so that fails here instead.
-    internal static readonly string HeadlessName = AppBuilder.Configure<Application>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).WindowingSubsystemName
+    // The name UseHeadless gives the windowing subsystem, read on the flag's path only: a run without the flag builds no
+    // second builder. UseHeadless always names it; were it ever null, a builder that chose no subsystem would compare
+    // equal to it, so that fails here instead.
+    internal static string HeadlessName => AppBuilder.Configure<Application>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).WindowingSubsystemName
         ?? throw new InvalidOperationException("UseHeadless gave the windowing subsystem no name.");
 
     /// <summary>

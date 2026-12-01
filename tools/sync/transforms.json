@@ -1313,7 +1313,7 @@
       "id": "ContextScope-PassTheme-default",
       "find": "(internal ElementTheme PassTheme \\{ get; private set; \\})",
       "replace": "$1 = ElementTheme.Default;",
-      "why": "WinUI's ElementTheme is an enum whose default is Default; ours is Avalonia's ThemeVariant, a class (Seam/GlobalUsings.cs), so the property needs the same starting value spelled out, or it starts null (CS8618, #176).",
+      "why": "WinUI's ElementTheme is an enum whose default is Default; ours is Avalonia's ThemeVariant, a class (Seam/GlobalUsings.cs), so the property starts at the same value spelled out instead of null. Nothing here reads it yet (NotePass has no caller in Isotope): the rule keeps upstream's meaning and clears CS8618 (#176).",
       "files": [
         "src/Reactor/Core/ContextScope.cs"
       ]
