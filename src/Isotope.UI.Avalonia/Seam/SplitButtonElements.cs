@@ -140,10 +140,10 @@ internal static class ButtonMenuFlyout
 
     /// <summary>
     /// Makes the control's <paramref name="slot"/> hold <paramref name="newMenu"/>'s items, or takes the menu this binding
-    /// wrote off when there is none. The menu is put in the slot when it comes (on mount, or when a menu follows none) and
-    /// whenever the slot is empty, but it doesn't take the slot back from another flyout on an update: Avalonia hides an
-    /// open flyout when the slot changes, so a flyout a <c>.Set(...)</c> or a <c>CommandBarFlyout</c> around the button
-    /// writes (both after this) would close on every render. That flyout wins, as it does on mount.
+    /// wrote off when there is none. A flyout a <c>.Set(...)</c> or a <c>CommandBarFlyout</c> around the button writes
+    /// comes after this, so it wins. The menu is put back in the slot on every update (so it is there again as soon as such
+    /// a flyout goes), except over another flyout that is open: Avalonia hides an open flyout when the slot changes, so it
+    /// would close on every render.
     /// </summary>
     internal static void Apply(Control control, StyledProperty<FlyoutBase?> slot, MenuFlyoutContentElement? oldMenu,
         MenuFlyoutContentElement? newMenu)
@@ -163,7 +163,7 @@ internal static class ButtonMenuFlyout
             control.SetValue(OwnedProperty, owned);
         }
         var current = control.GetValue(slot);
-        if (current is null || ((fresh || oldMenu is null) && !ReferenceEquals(current, owned))) control.SetValue(slot, owned);
+        if (!ReferenceEquals(current, owned) && (fresh || oldMenu is null || current is not { IsOpen: true })) control.SetValue(slot, owned);
         // The same menu element as the last render's (a skipped or memoized menu): its items are already there.
         if (!fresh && ReferenceEquals(oldMenu, newMenu)) return;
         if (newMenu.Placement is { } placement)

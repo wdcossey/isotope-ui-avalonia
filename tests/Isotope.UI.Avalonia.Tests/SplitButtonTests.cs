@@ -196,6 +196,24 @@ public sealed class SplitButtonTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void When_a_command_bar_flyout_around_the_button_goes_the_menu_is_back_in_the_slot_at_once()
+    {
+        var wrapped = true;
+        var host = new TestHost(() =>
+        {
+            var button = DropDownButton("Pick", MenuItems(MenuItem("A")));
+            return wrapped ? CommandBarFlyout(button, [CommandBarButton("Cut")]) : button;
+        });
+        var drop = Assert.Single(host.All<AvDropDownButton>());
+        Assert.IsType<Flyout>(drop.Flyout);
+
+        wrapped = false;
+        host.Render();
+        Assert.Same(drop, Assert.Single(host.All<AvDropDownButton>()));
+        Assert.IsType<MenuFlyout>(drop.Flyout);
+    }
+
+    [AvaloniaFact]
     public void A_placement_a_setter_writes_on_the_menu_is_not_cleared_and_written_again_on_each_render()
     {
         var n = 0;
