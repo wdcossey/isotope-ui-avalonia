@@ -326,7 +326,8 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   (2026-11-29)
 - **`pgrep -f` matches the shell that runs it.** A `while pgrep -f "dotnet test"; do sleep; done` guard waited forever:
   its own command line holds the pattern. Use `pgrep -x` on a process name, or a bracket (`"[d]otnet test"`).
-  (2026-11-29)
+  (2026-11-29) Four agents' loops waited forever this way on 2026-12-01; the agent brief now says to let the harness
+  notify the end of a background job instead.
 - **Avalonia runs a control's and its ancestors' `KeyBindings` before raising `KeyDown`.** Marking a key handled in a
   `KeyDown` handler can't stop a window's shortcuts: a modal overlay has to shadow them with bindings of its own (#144).
   (2026-11-30)

@@ -23,11 +23,13 @@ coordinator merges (§5).
   - A change you'd merely like goes under **Proposed for shared files** in your report, with the exact text.
 - **Temp files go in your own temp folder,** never in the repo.
 - **Don't stop processes you didn't start.**
-- **Wait on a process ID, never on `pgrep -f '<pattern>'`.** A loop such as `until ! pgrep -f 'run.py'; do sleep 10;
-  done` never ends: `pgrep -f` matches the loop's own command line, which holds the pattern. Four such loops outlived
-  their agents (2026-12-01). Start the job in the background and wait on its ID (`cmd & pid=$!; wait $pid`, or
-  `while kill -0 $pid 2>/dev/null; do sleep 10; done`), or let the harness notify you when a background command ends.
-  Before handing back, check that no loop or job of yours is still running.
+- **Wait for a long job with the harness, not a shell loop.** Run it as a background command (or a Monitor with an
+  until-loop) and let the harness notify you when it ends: a foreground `wait` or `sleep` loop hits the call's
+  timeout, and a process ID saved in one call is gone in the next (each call starts fresh). If a loop has to find a
+  process by pattern, bracket one letter (`pgrep -f '[r]un.py'`) or match the name (`pgrep -x dotnet`): a plain
+  `pgrep -f 'run.py'` run through `bash -c`, as every shell call here is, matches its own command line and never ends
+  (docs/LESSONS.md, 2026-11-29). Four such loops outlived their agents on 2026-12-01. Before handing back, check that
+  no loop or job of yours is still running.
 - **Never do anything on the ask-first list** (PROCESS §2). If your issue needs it, stop that part, file a `hands-on`
   follow-up issue, and finish the rest.
 - **Don't ask the developer anything.** Take the conservative choice and list it under **For you to decide**.
