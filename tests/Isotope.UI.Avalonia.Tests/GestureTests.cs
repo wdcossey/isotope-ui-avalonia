@@ -267,7 +267,7 @@ public sealed class GestureTests : IDisposable
         var host = new TestHost(() => HStack(
             Target(Border(Border(TextBlock("x")).Background(Brushes.Gray)))
                 .OnPointerPressed((_, e) => first ??= e.Pointer)
-                .OnPan(onChanged: g => log.Add(g.Phase.ToString())),
+                .OnPan(onChanged: g => log.Add(Pan(g))),
             Border(TextBlock("other")).Background(Brushes.Gray)));
         var window = Show(host);
 
@@ -276,10 +276,11 @@ public sealed class GestureTests : IDisposable
         window.TouchEnd(touch, On);
         Assert.Empty(log);
 
-        var next = window.TouchBegin(On);
-        window.TouchMove(next, new Point(60, 100));
-        window.TouchEnd(next, new Point(60, 100));
-        Assert.Equal(["Changed"], log);
+        // Elsewhere: the pan is the new touch's, from where it went down.
+        var next = window.TouchBegin(new Point(100, 100));
+        window.TouchMove(next, new Point(100, 140));
+        window.TouchEnd(next, new Point(100, 140));
+        Assert.Equal(["Changed 0,40 d0,40 at 90,130 from 90,90"], log);
     }
 
     [AvaloniaFact]
