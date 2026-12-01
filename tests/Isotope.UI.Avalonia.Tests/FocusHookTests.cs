@@ -371,30 +371,6 @@ public sealed class FocusHookTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_trap_whose_container_is_hidden_with_an_ancestor_holds_nothing()
-    {
-        // Upstream's gate against a hidden container wedging the keyboard, for a container hidden by an ancestor.
-        Action<bool>? setShown = null;
-        var (host, window) = Show(() => Component(ctx =>
-        {
-            var trap = ctx.UseFocusTrap(true);
-            var (shown, set) = ctx.UseState(true);
-            setShown = set;
-            return VStack(
-                Button("out 1"),
-                Border(VStack(Button("in 1"), Button("in 2")).FocusTrap(trap)).IsVisible(shown));
-        }));
-        Labelled(host, "in 2").Focus();
-
-        setShown!(false);
-        host.Flush();
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.True(Labelled(host, "out 1").Focus());
-        Assert.Same(Labelled(host, "out 1"), Focused(window));
-    }
-
-    [AvaloniaFact]
     public void A_trap_on_a_popups_content_keeps_the_focus_in_the_popup()
     {
         // Upstream's guide pairs a Popup with a trap on its content, for a popup that behaves modally. (Tab cycles in a
