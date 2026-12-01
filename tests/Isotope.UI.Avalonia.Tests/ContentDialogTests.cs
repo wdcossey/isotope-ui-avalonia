@@ -454,6 +454,47 @@ public sealed class ContentDialogTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_page_shortcut_on_a_key_the_dialog_passes_on_doesn_t_run_behind_it()
+    {
+        // The dialog lets the arrow keys and Tab go on to the window's navigation; the page's shortcuts on them don't run.
+        var log = new List<string>();
+        var (host, window, page) = Mount(new Page
+        {
+            Body = TextBox("", _ => { }),
+            Extra = VStack(
+                Button(new Command { Label = "Up", Execute = () => log.Add("up"), Accelerator = new(Key.Up, KeyModifiers.Control) }),
+                Button(new Command { Label = "Next", Execute = () => log.Add("next"), Accelerator = new(Key.Tab, KeyModifiers.Control) })),
+        });
+        // From the top control, where the window's directional navigation has nowhere to go and lets the key go on.
+        Labelled(window, "Open").Focus();
+        Press(window, PhysicalKey.ArrowUp, RawInputModifiers.Control);
+        Settle(host);
+        Assert.Equal(["up"], log);
+
+        Open(host, page);
+        Press(window, PhysicalKey.ArrowUp, RawInputModifiers.Control);
+        Press(window, PhysicalKey.Tab, RawInputModifiers.Control);
+        Settle(host);
+        Assert.Equal(["up"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_dialog_s_shortcut_runs_on_a_gesture_the_window_also_binds()
+    {
+        // The window's binding is shadowed on the dialog; the dialog's own shortcut on that gesture runs instead.
+        var log = new List<string>();
+        var (host, window, page) = Mount(new Page
+        {
+            Body = VStack(TextBox("", _ => { }), Button(new Command { Label = "Save", Execute = () => log.Add("dialog save"), Accelerator = new(Key.S, KeyModifiers.Control) })),
+        });
+        window.KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.S, KeyModifiers.Control), Command = new Relay(() => log.Add("window save")) });
+        Open(host, page);
+        Press(window, PhysicalKey.S, RawInputModifiers.Control);
+        Settle(host);
+        Assert.Equal(["dialog save"], log);
+    }
+
+    [AvaloniaFact]
     public void After_a_click_on_the_card_or_the_dimmed_page_Tab_goes_back_into_the_dialog()
     {
         var (host, window, page) = Mount(new Page { Body = VStack(TextBox("", _ => { }), CheckBox(false, _ => { }, "Remember")) });

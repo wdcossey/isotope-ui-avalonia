@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
@@ -18,8 +19,8 @@ namespace Isotope.UI.Core;
 /// <c>HotKey</c> window-wide, through the logical tree, so a button in a tab that isn't selected or inside a hidden
 /// panel took the key, and the first registered won.</item>
 /// <item>After the focused control (#254): the key goes to the focused control first and bubbles up as Avalonia's
-/// <c>KeyDown</c>; an accelerator runs only when it reaches the <see cref="TopLevel"/> unhandled, as WinUI runs an
-/// accelerator outside the key's route ("Input event priority" and "Resolving accelerators" in WinUI's keyboard
+/// <c>KeyDown</c>; an accelerator runs only when it reaches the <see cref="TopLevel"/> unhandled (after Avalonia's own
+/// handlers there, focus navigation and access keys), as WinUI runs an accelerator outside the key's route ("Input event priority" and "Resolving accelerators" in WinUI's keyboard
 /// accelerator docs). So a focused text box keeps the keys it uses (Copy, Paste, Undo, Select all, Delete...) and a
 /// key it doesn't use still reaches the accelerator. Avalonia's hot keys are key bindings, which run before the
 /// focused control sees the key: they aren't used.</item>
@@ -28,8 +29,9 @@ namespace Isotope.UI.Core;
 /// chosen. Avalonia's hot key ran an <see cref="ICommandSource"/>'s command without its click.</item>
 /// </list>
 /// The first live, enabled control on the key's <see cref="TopLevel"/> whose shortcut matches runs, in the order the
-/// shortcuts went live. A dialog stops the keys that reach it (<see cref="ContentDialogSurface"/>), after running the
-/// shortcuts inside it (<see cref="TryRun"/>).
+/// shortcuts went live. While the focus is in a dialog, only the dialog's shortcuts run: it runs them itself
+/// (<see cref="ContentDialogSurface"/>, with <see cref="TryRun(TopLevel, KeyEventArgs, Visual?)"/>), and the page's
+/// don't run behind it.
 /// </summary>
 internal static class AcceleratorScope
 {
@@ -84,18 +86,31 @@ internal static class AcceleratorScope
     // nothing is kept alive here. UI thread only.
     private static readonly List<Control> Live = [];
 
-    static AcceleratorScope()
-    {
+    // The top levels whose unhandled keys run shortcuts: each one a live shortcut's control or anchor has been in. Its
+    // handler is added then, after Avalonia's own (added when the top level is made). UI thread only.
+    private static readonly ConditionalWeakTable<TopLevel, object> Hooked = [];
+
+    static AcceleratorScope() =>
         Visual.IsVisibleProperty.Changed.AddClassHandler<Visual>((v, _) =>
         {
             if (Watching.TryGetValue(v, out var watchers))
                 foreach (var w in watchers.ToArray()) w.Update();
         });
-        // A key that reached the top unhandled: no control on its way used it.
-        InputElement.KeyDownEvent.AddClassHandler<TopLevel>(OnUnhandledKeyDown, RoutingStrategies.Bubble);
+
+    private static void Hook(TopLevel? top)
+    {
+        if (top is null || Hooked.TryGetValue(top, out _)) return;
+        Hooked.Add(top, Hooked);
+        top.AddHandler(InputElement.KeyDownEvent, OnUnhandledKeyDown, RoutingStrategies.Bubble);
     }
 
-    private static void OnUnhandledKeyDown(TopLevel top, KeyEventArgs e) => TryRun(top, e, within: null);
+    // A key that reached the top unhandled: no control on its way used it. A key a dialog passed on (an arrow, Tab) has
+    // had the dialog's shortcuts already: the page's don't run behind the dialog.
+    private static void OnUnhandledKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (sender is not TopLevel top || (e.Source as Visual)?.FindAncestorOfType<ContentDialogOverlay>(includeSelf: true) is not null) return;
+        TryRun(top, e, within: null);
+    }
 
     /// <summary>
     /// Runs the first live, enabled shortcut on <paramref name="top"/> that matches an unhandled key, among the controls
@@ -103,24 +118,31 @@ internal static class AcceleratorScope
     /// </summary>
     internal static bool TryRun(TopLevel top, KeyEventArgs e, Visual? within)
     {
-        if (e.Handled || Live.Count == 0) return false;
+        if (e.Handled || !TryRun(top, gesture => gesture.Matches(e), within)) return false;
+        e.Handled = true;
+        return true;
+    }
+
+    /// <summary>The same, for a gesture that matches (a key binding's, which has no key event to give).</summary>
+    internal static bool TryRun(TopLevel top, Func<KeyGesture, bool> matches, Visual? within)
+    {
+        // Most keys match nothing (each letter typed): the list is copied only for one that does, as running it may
+        // change the list.
+        if (!Live.Exists(c => c.GetValue(GestureProperty) is { } g && matches(g))) return false;
         foreach (var control in Live.ToArray())
         {
-            if (control.GetValue(GestureProperty) is not { } gesture || !gesture.Matches(e)) continue;
-            if (!ReferenceEquals(TopLevelOf(control), top) || !control.IsEffectivelyEnabled || !IsLive(control)) continue;
+            if (control.GetValue(GestureProperty) is not { } gesture || !matches(gesture)) continue;
+            if (!OnTopLevel(control, top) || !control.IsEffectivelyEnabled || !IsLive(control)) continue;
             if (within is not null && !within.IsVisualAncestorOf(Anchor(control))) continue;
-            if (Invoke(control))
-            {
-                e.Handled = true;
-                return true;
-            }
+            if (Invoke(control)) return true;
         }
         return false;
     }
 
-    // The top level a control's shortcut belongs to: its own (an open context menu's item is in its popup's), or its
-    // anchor's (a closed submenu's item is in no visual tree).
-    private static TopLevel? TopLevelOf(Control control) => TopLevel.GetTopLevel(control) ?? TopLevel.GetTopLevel(Anchor(control));
+    // Whether a control's shortcut belongs to a top level: its own (an open context menu's item is in its popup's), or its
+    // anchor's (a menu bar's item is in its submenu's popup while that is open, and in no visual tree while it is closed).
+    private static bool OnTopLevel(Control control, TopLevel top) =>
+        ReferenceEquals(TopLevel.GetTopLevel(control), top) || ReferenceEquals(TopLevel.GetTopLevel(Anchor(control)), top);
 
     /// <summary>
     /// Invokes a control as WinUI's accelerator does, through its automation pattern: Invoke (a button's click, a split
@@ -155,6 +177,7 @@ internal static class AcceleratorScope
         private readonly List<Visual> _watched = [];
         private Control? _anchor;
         private string? _writtenKey;
+        private bool _writing;
         // Whether the anchor is in a visual tree: false from its detach event on, when Avalonia may still walk a
         // closing window's tree up to the window.
         private bool _anchorAttached;
@@ -169,6 +192,13 @@ internal static class AcceleratorScope
             control.PropertyChanged += (_, e) =>
             {
                 if (e.Property == StyledElement.ParentProperty) Rebind();
+                // An accelerator key cleared or set by other code: write the shortcut's again where that leaves room.
+                else if (e.Property == AutomationProperties.AcceleratorKeyProperty && !_writing) Update();
+            };
+            // A menu bar's item in its open submenu is in the popup's top level, where the focus may be.
+            control.AttachedToVisualTree += (_, e) =>
+            {
+                if (_control.GetValue(GestureProperty) is not null) Hook(TopLevel.GetTopLevel(_control));
             };
             Rebind();
         }
@@ -230,6 +260,11 @@ internal static class AcceleratorScope
             var index = Live.IndexOf(_control);
             if (target is null && index >= 0) Live.RemoveAt(index);
             else if (target is not null && index < 0) Live.Add(_control);
+            if (target is not null)
+            {
+                Hook(TopLevel.GetTopLevel(_anchor!));
+                Hook(TopLevel.GetTopLevel(_control));
+            }
             WriteAcceleratorKey(target?.ToString());
             // Nothing to follow without a shortcut; a shortcut given again to an attached control follows it again.
             if (wanted is null) Unwatch();
@@ -242,8 +277,13 @@ internal static class AcceleratorScope
             var current = AutomationProperties.GetAcceleratorKey(_control);
             if ((current is null || current == _writtenKey) && current != key)
             {
-                if (key is null) _control.ClearValue(AutomationProperties.AcceleratorKeyProperty);
-                else AutomationProperties.SetAcceleratorKey(_control, key);
+                _writing = true;
+                try
+                {
+                    if (key is null) _control.ClearValue(AutomationProperties.AcceleratorKeyProperty);
+                    else AutomationProperties.SetAcceleratorKey(_control, key);
+                }
+                finally { _writing = false; }
             }
             _writtenKey = key;
         }

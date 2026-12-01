@@ -497,6 +497,8 @@ internal sealed class ContentDialogSurface
 
         public void Execute(object? parameter)
         {
+            // A shortcut inside the dialog on the same gesture runs instead (AcceleratorScope, #254).
+            if (surface._topLevel is { } top && AcceleratorScope.TryRun(top, gesture.Equals, surface.Overlay)) return;
             if (gesture.KeyModifiers != KeyModifiers.None) return;
             if (gesture.Key == Key.Escape) surface.PressEscape();
             else if (gesture.Key == Key.Enter)

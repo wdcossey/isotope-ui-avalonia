@@ -259,6 +259,27 @@ public sealed class ShortcutRoutingTests : IDisposable
         }
     }
 
+    [AvaloniaFact]
+    public void A_window_s_own_key_handler_goes_before_a_shortcut()
+    {
+        // As in WinUI, where an accelerator outside the key's route runs after the root's KeyDown: a handler the window
+        // had before the shortcut went live (Avalonia's focus navigation and access keys are added when it is made).
+        var log = new List<string>();
+        var window = new Window { Width = 600, Height = 400 };
+        _windows.Add(window);
+        window.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.S) { log.Add("window"); e.Handled = true; }
+        };
+        var host = new TestHost(() => Button(StandardCommand.Save(() => log.Add("save"))));
+        window.Content = host.Root;
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Press(host, PhysicalKey.S, RawInputModifiers.Control);
+        Assert.Equal(["window"], log);
+    }
+
     // ── #255: the shortcut clicks the control ──
 
     private static Command Bold(List<string> log) =>
@@ -366,6 +387,14 @@ public sealed class ShortcutRoutingTests : IDisposable
         var host = new TestHost(() => Button(Bold([])));
         Show(host);
         var button = host.All<Button>()[0];
-        Assert.Equal(new KeyGesture(Key.B, KeyModifiers.Control).ToString(), ControlAutomationPeer.CreatePeerForElement(button).GetAcceleratorKey());
+        var ctrlB = new KeyGesture(Key.B, KeyModifiers.Control).ToString();
+        Assert.Equal(ctrlB, ControlAutomationPeer.CreatePeerForElement(button).GetAcceleratorKey());
+
+        // Cleared by other code, it is written again; set by other code, it is left alone.
+        button.ClearValue(global::Avalonia.Automation.AutomationProperties.AcceleratorKeyProperty);
+        Assert.Equal(ctrlB, global::Avalonia.Automation.AutomationProperties.GetAcceleratorKey(button));
+        global::Avalonia.Automation.AutomationProperties.SetAcceleratorKey(button, "Bold key");
+        host.Render();
+        Assert.Equal("Bold key", global::Avalonia.Automation.AutomationProperties.GetAcceleratorKey(button));
     }
 }

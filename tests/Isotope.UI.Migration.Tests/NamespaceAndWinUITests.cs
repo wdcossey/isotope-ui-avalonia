@@ -172,7 +172,7 @@ public class NamespaceAndWinUITests
             "ISOMIG005: 'VirtualKey.GamepadA' has no Avalonia counterpart",
             "ISOMIG005: 'Windows.System.VirtualKey.NoSuchKey' has no Avalonia counterpart ('NoSuchKey' isn't a member of Avalonia.Input.Key)",
             "ISOMIG016: 'Microsoft.UI.Xaml.Controls.InfoBarSeverity.Error' is a WinUI name the migration's table doesn't list: find its Avalonia counterpart by hand",
-            "ISOMIG005: 'Microsoft.UI.Xaml.Input.KeyboardAccelerator' has no Avalonia counterpart: Avalonia uses a KeyGesture (new KeyGesture(Key.S, KeyModifiers.Control)) as a button's or menu item's HotKey; its key and modifiers are set in the constructor.",
+            "ISOMIG005: 'Microsoft.UI.Xaml.Input.KeyboardAccelerator' has no Avalonia counterpart: give the shortcut as a Command's Accelerator, or a menu item's or command bar button's KeyboardAccelerators (Accelerator(Key.S, KeyModifiers.Control)), which run after the focused control as WinUI's; Avalonia's own HotKey (a KeyGesture) runs before it, taking a focused text box's keys.",
         ], Migrate.Analyze(reactor).Describe());
     }
 
