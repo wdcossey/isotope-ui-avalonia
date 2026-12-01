@@ -141,6 +141,30 @@ public sealed class GestureTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_pan_goes_on_when_a_render_replaces_the_control_it_was_pressed_on()
+    {
+        // The press captured the control inside; the pan's render replaces it (another kind of element), which takes that
+        // capture with it. The pan holds the pointer itself, so its moves outside the element still come.
+        var log = new List<string>();
+        var moved = false;
+        var host = new TestHost(() => Target(Border(moved
+                ? Border(TextBlock("moving")).Background(Brushes.White)
+                : Rectangle().Fill(Brushes.Gray)))
+            .OnPan(onChanged: g => { log.Add($"{g.Phase} {g.Translation.X}"); moved = true; },
+                onEnded: g => log.Add($"{g.Phase} {g.Translation.X}")));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseMove(new Point(80, 60));
+        host.Render();
+        window.MouseMove(new Point(350, 60)); // outside the element
+        window.MouseUp(new Point(350, 60), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["Changed 20", "Changed 290", "Ended 290"], log);
+    }
+
+    [AvaloniaFact]
     public void The_latest_render_s_pan_handlers_are_called_and_a_dropped_pan_stops()
     {
         var log = new List<string>();
