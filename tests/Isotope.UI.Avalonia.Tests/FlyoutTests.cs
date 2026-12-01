@@ -217,6 +217,22 @@ public sealed class FlyoutTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void An_unchanged_flyout_is_not_skipped_when_a_component_in_its_content_read_a_context_value_that_changed()
+    {
+        // The same element each render: the child diff would skip it, but the context check walks into the content.
+        var theme = new Context<string>("none");
+        var value = "light";
+        var same = Flyout(Button("Options"), Component(ctx => TextBlock("theme " + ctx.UseContext(theme))));
+        var host = new TestHost(() => VStack(same).Provide(theme, value));
+        var flyout = FlyoutOf(host.All<AvButton>().Single());
+        var text = Assert.IsType<TextBlock>(Assert.IsType<Border>(flyout.Content).Child);
+
+        value = "dark";
+        host.Render();
+        Assert.Equal("theme dark", text.Text);
+    }
+
+    [AvaloniaFact]
     public void Content_of_another_kind_replaces_the_last_in_the_open_flyout()
     {
         var log = new List<string>();

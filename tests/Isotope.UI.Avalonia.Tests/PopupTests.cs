@@ -181,6 +181,23 @@ public sealed class PopupTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void An_unchanged_popup_is_not_skipped_when_a_component_in_its_child_read_a_context_value_that_changed()
+    {
+        // The same element each render: the child diff would skip it, but the context check walks into the child.
+        var theme = new Context<string>("none");
+        var value = "light";
+        var same = Popup(Component(ctx => TextBlock("theme " + ctx.UseContext(theme))));
+        var host = new TestHost(() => VStack(same).Provide(theme, value));
+        var popup = host.All<Popup>().Single();
+        var text = Assert.IsType<TextBlock>(Assert.IsType<Border>(popup.Child).Child);
+        Assert.Equal("theme light", text.Text);
+
+        value = "dark";
+        host.Render();
+        Assert.Equal("theme dark", text.Text);
+    }
+
+    [AvaloniaFact]
     public void Removing_the_popup_while_it_is_open_closes_it_unmounts_its_child_and_raises_no_OnClosed()
     {
         var log = new List<string>();
