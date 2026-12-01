@@ -684,6 +684,7 @@ public sealed partial class Reconciler
         CommandBarFlyoutElement? flyout = null;
         Dictionary<ContextBase, object?>? provided = null;
         Dictionary<string, ThemeRef>? themeBindings = null;
+        Isotope.UI.Elements.ResourceOverrides? resourceOverrides = null;
         while (element is ModifiedElement or CommandBarFlyoutElement)
         {
             Element inner;
@@ -710,6 +711,8 @@ public sealed partial class Reconciler
                 themeBindings ??= new Dictionary<string, ThemeRef>(StringComparer.Ordinal);
                 foreach (var (k, v) in wrapperTokens) themeBindings[k] = v;
             }
+            // #200: and their resource overrides, inner ones winning by key.
+            resourceOverrides = Isotope.UI.Elements.ResourceOverrides.Merge(resourceOverrides, element.ResourceOverrides);
             element = inner;
         }
         modifiers = element.Modifiers is null ? wrapped : wrapped is null ? element.Modifiers : wrapped.Merge(element.Modifiers);
@@ -725,6 +728,8 @@ public sealed partial class Reconciler
             if (element.ThemeBindings is { } own) foreach (var (k, v) in own) themeBindings[k] = v;
             element = element with { ThemeBindings = themeBindings };
         }
+        if (resourceOverrides is not null)
+            element = element with { ResourceOverrides = Isotope.UI.Elements.ResourceOverrides.Merge(resourceOverrides, element.ResourceOverrides) };
         return element;
     }
 
@@ -758,6 +763,8 @@ public sealed partial class Reconciler
         ApplyRequestedThemeVariant(control, oldM, newM);
         // #41: the element's theme tokens (Reconciler.Theme.cs), below the modifiers' own brushes.
         ApplyThemeBindings(control, newEl.ThemeBindings);
+        // #200: its resource overrides, in the control's resources (Reconciler.Resources.cs).
+        ApplyResourceOverrides(control, newEl.ResourceOverrides);
         // Background has two sources on a Border element, its own and the modifier: written as one value, the
         // element's first, so neither overwrites the other (upstream folds them in Border's descriptor).
         if (BackgroundProperty(control) is { } background)

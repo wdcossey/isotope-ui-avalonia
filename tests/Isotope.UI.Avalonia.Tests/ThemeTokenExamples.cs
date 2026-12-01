@@ -34,4 +34,23 @@ internal static class ThemeTokenExamples
         return TextBlock(dark ? "Accent on dark" : "Accent on light").Background(accent);
     }
     #endregion
+
+    #region theme-resources
+    public static Element BrandButtons(RenderContext ctx) =>
+        VStack(8,
+            // A brand-coloured button: its theme uses the values in every state it styles.
+            Button("Submit", () => { }).Resources(r => r
+                .Set("ButtonBackground", "#0078D4")
+                .Set("ButtonBackgroundPointerOver", "#106EBE")
+                .Set("ButtonBackgroundPressed", "#005A9E")
+                .Set("ButtonForeground", "#FFFFFF")),
+            // Set on a panel, the values reach the buttons inside it. A token follows the theme.
+            HStack(8,
+                    Button("Accent", () => { }),
+                    Button("Thick border", () => { }))
+                .Resources(r => r
+                    .Set("ButtonBackground", Theme.Accent)
+                    .Set("ButtonForeground", Theme.Ref("TextOnAccentFillColorPrimaryBrush"))
+                    .Set("ButtonBorderThemeThickness", 3.0)));
+    #endregion
 }

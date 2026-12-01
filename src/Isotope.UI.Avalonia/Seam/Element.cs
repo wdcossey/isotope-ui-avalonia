@@ -25,7 +25,10 @@ public abstract record Element
     /// <summary>Enter and exit transitions (tier 3: not played on Avalonia yet).</summary>
     public Isotope.UI.Animation.ElementTransition? ElementTransition { get; init; }
 
-    /// <summary>Resource overrides for this element's subtree (tier 3: not applied on Avalonia yet).</summary>
+    /// <summary>
+    /// Resource overrides for this element's control and the controls inside it (upstream's member, set by
+    /// <c>.Resources(r =&gt; r.Set(key, value))</c>): written into the control's <c>Resources</c> on every render (#200).
+    /// </summary>
     public Isotope.UI.Elements.ResourceOverrides? ResourceOverrides { get; init; }
 
     /// <summary>
