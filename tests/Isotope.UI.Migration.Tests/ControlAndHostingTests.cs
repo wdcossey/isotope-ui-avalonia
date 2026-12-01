@@ -72,7 +72,7 @@ public class ControlAndHostingTests
                     TextBox() with { Header = "Name" },
                     TextBlock("x").Rotation(1),
                 ];
-                public static object? Window => ReactorApp.PrimaryWindow;
+                public static object? Icons => ReactorApp.TrayIcons;
             }
             """;
         Assert.Equal([
@@ -81,7 +81,7 @@ public class ControlAndHostingTests
             "ISOMIG009: Type 'ReactorApp' is 'IsotopeApp' in Isotope",
         ], Migrate.Analyze(reactor).Describe());
         // Once the type is renamed (#161), its member Isotope lacks is reported.
-        Assert.Contains("ISOMIG013: 'IsotopeApp' has no member 'PrimaryWindow' in Isotope", Migrate.Analyze(Migrate.Fix(reactor)).Describe());
+        Assert.Contains("ISOMIG013: 'IsotopeApp' has no member 'TrayIcons' in Isotope", Migrate.Analyze(Migrate.Fix(reactor)).Describe());
     }
 
     [Fact]

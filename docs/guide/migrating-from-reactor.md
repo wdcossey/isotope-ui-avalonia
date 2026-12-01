@@ -16,6 +16,13 @@ What it changes:
   the wrappers generator's attributes take Isotope's prefix too (#167): `IReactorKeyed` is `IIsotopeKeyed`, and
   `[GenerateReactorDescriptor(...)]` and `[GenerateReactorWrapper(...)]` are `[GenerateIsotopeDescriptor(...)]` and
   `[GenerateIsotopeWrapper(...)]`.
+  - Isotope's windows are Avalonia's `Window` (#224): `IsotopeApp.PrimaryWindow`, `IsotopeApp.Windows`,
+    `IsotopeApp.OpenWindow` and `UseWindow()` return one, and nothing creates an `IsotopeWindow`. So Reactor's
+    `PrimaryWindow.NativeWindow` and `PrimaryWindow.Host.Window` are the window itself, and a window's `Closed`,
+    `Activate()` and `Close()` are Avalonia's. The tool doesn't rewrite these; the compiler reports what is left.
+    `IsotopeHostControl.Reconciler` is there, as `configure: host => ...(host.Reconciler)` needs, but takes no
+    registrations (Reactor's `RegisterType`): a control is registered by its descriptor
+    ([Writing controls](writing-controls.md)).
   - The generator's diagnostic IDs change prefix and keep their number: `REACTORGEN009` is `ISOTOPEGEN009`.
     The tool doesn't rewrite IDs: change them by hand where you suppress or configure one
     (`#pragma warning`, `[SuppressMessage]`, `NoWarn`, `.editorconfig`).
