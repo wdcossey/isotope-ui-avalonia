@@ -185,6 +185,26 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Tests:** migration 104 → 111, MCP 80 → 81, migration node tests 51 → 53; each new test shown to fail with its
   behaviour broken.
 
+## Gestures and key preview (issue #180, 2026-12-01)
+
+- **What:** `OnPan`, `OnPinch`, `OnRotate` with Reactor's shapes and types (`Isotope.UI.Input`, with Avalonia's
+  `Point`); `OnPreviewKeyDown`/`OnPreviewKeyUp` as tunnelling `KeyDown`/`KeyUp`; `.IsHoldWithMouseEnabled()` (Avalonia's
+  property name) for Reactor's `OnLongPress(enableMouseEmulation: true)`. Reactor's names stay where Avalonia has no
+  event by them; `OnPinch` keeps Reactor's gesture shape (phases) over Avalonia's `Pinch` event.
+- **How:** a pan is recognized from a pointer's own press, moves and release (mouse, touch or pen), beginning past
+  Avalonia's tap distance along its axis, capturing the pointer and marking its moves handled (a scroll viewer around
+  doesn't also scroll), its translation measured in the window. Pinch and rotate come from Avalonia's
+  `PinchGestureRecognizer` (two touch or pen contacts). Measured: Avalonia's `AngleDelta` is negative for a clockwise
+  turn, so the rotation is negated to WinUI's clockwise-positive. No inertia on Avalonia: `withInertia` is accepted and
+  does nothing.
+- **Mouse hold:** Avalonia reads `IsHoldWithMouseEnabled` on the pressed control only (it isn't inherited), so the
+  element sets it on the pressed control for that press and gives it back after.
+- **Not here:** drag and drop (#188).
+- **Samples baseline** (`measure-samples.mjs --jobs 2`, re-measured after #174 merged): ISOMIG013 245 → 240, all
+  diagnostics 883 → 878, compile errors 2,735 → 2,739 (more WinUI-only calls show once the chains resolve, as #173
+  expects); files that build unchanged (122).
+- **Tests:** library 1,671 → 1,691 on each framework; 24 deliberate breaks each turned their test red.
+
 ## No build warnings (issue #176, 2026-12-01)
 
 - A full build of the library, devtools and generators printed five warnings, which a project referencing Isotope's
