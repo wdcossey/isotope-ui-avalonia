@@ -114,7 +114,7 @@ public partial record TextBoxElement(
     /// Where the selection starts, as Avalonia's <c>SelectionStart</c>, or null (the default) to leave the selection to
     /// the user (#195). Alone, it puts the caret there; with <see cref="SelectionEnd"/>, it selects the text between them.
     /// The selection is written after the text, and only when it differs from the last render's, so a selection the user
-    /// makes stays until the value changes.
+    /// makes stays until the value changes; nor when the box holds the same text selected already, in either direction.
     /// </summary>
     public int? SelectionStart { get; init; }
 
@@ -130,7 +130,9 @@ public partial record TextBoxElement(
     /// index and its length (0 for a caret) (#195). Avalonia's TextBox has no SelectionChanged event, so this is one call
     /// for each change of its <c>SelectionStart</c> or <c>SelectionEnd</c>, after the change (a gesture that moves both is
     /// one call). The selection the engine writes for <see cref="SelectionStart"/> and <see cref="SelectionEnd"/> isn't
-    /// reported; a change that writing <see cref="Text"/> makes (a shorter text moves the caret) is.
+    /// reported; other changes the app didn't ask for are: writing a shorter <see cref="Text"/> moves the caret, and,
+    /// unlike WinUI's, Avalonia's TextBox clears its selection when it loses focus
+    /// (<c>.Set(tb => tb.ClearSelectionOnLostFocus = false)</c> keeps it).
     /// </summary>
     public Action<string, int, int>? OnSelectionChanged { get; init; }
 
@@ -194,7 +196,15 @@ public partial record TextBoxElement(
                 callbackPresent: static e => e.OnSelectionChanged,
                 trampoline:      __SelectionChangedTrampoline,
                 slotIsNull:      static p => p.SelectionChangedTrampoline is null,
-                setSlot:         static (p, h) => p.SelectionChangedTrampoline = h);
+                setSlot:         static (p, h) => p.SelectionChangedTrampoline = h)
+            // A box removed while focused loses focus, and Avalonia clears its selection: unsubscribe, and drop a report
+            // already posted, so the removed element's callback isn't called.
+            .WithUnmount(static (in UnmountContext _, TextBox c) =>
+            {
+                if (Reconciler.TryGetControlEventPayload<TextBoxEventPayload>(c) is not { SelectionChangedTrampoline: { } h } payload) return;
+                c.PropertyChanged -= h;
+                payload.SelectionChangedTrampoline = null;
+            });
 
     // The selection as Reactor reports it: its first index and its length. Avalonia's SelectionStart is where the
     // selection began, so it is after SelectionEnd in a backward selection.
@@ -203,18 +213,21 @@ public partial record TextBoxElement(
 
     // Upstream's rule for a controlled value: written when it differs from the last render's (or at the mount), and then
     // only when the box doesn't hold that selection already, compared as Reactor reports it, so a backward selection
-    // the user made and the state echoes back keeps its direction. A missing end is the other one: a caret. The written
-    // selection becomes the one last reported, so the report the write posts finds no change (the echo is dropped) but
-    // a change the user makes before or after it is reported.
+    // the user made and the state echoes back keeps its direction. A missing end is the other one: a caret. The
+    // selection asked for becomes the one last reported, written or already there (a text write may have moved the
+    // caret to it), so the report a write posts finds no change (the echo is dropped), but a change the user makes
+    // after it is reported.
     private static void WriteSelection(TextBox c, TextBoxElement? o, TextBoxElement n)
     {
         if (n.SelectionStart is null && n.SelectionEnd is null) return;
         if (o is not null && o.SelectionStart == n.SelectionStart && o.SelectionEnd == n.SelectionEnd) return;
         var start = n.SelectionStart ?? n.SelectionEnd!.Value;
         var end = n.SelectionEnd ?? start;
-        if (SelectionOf(c) == (Math.Min(start, end), Math.Abs(end - start))) return;
-        c.SelectionStart = start;
-        c.SelectionEnd = end;
+        if (SelectionOf(c) != (Math.Min(start, end), Math.Abs(end - start)))
+        {
+            c.SelectionStart = start;
+            c.SelectionEnd = end;
+        }
         if (Reconciler.TryGetControlEventPayload<TextBoxEventPayload>(c) is { } payload)
             payload.Selection = SelectionOf(c);
     }
@@ -231,6 +244,7 @@ public partial record TextBoxElement(
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             payload.SelectionReportPosted = false;
+            if (payload.SelectionChangedTrampoline is null) return; // unmounted since
             var selection = SelectionOf(tb);
             if (selection == payload.Selection) return;
             payload.Selection = selection;

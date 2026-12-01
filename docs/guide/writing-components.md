@@ -116,7 +116,9 @@ A text box's selection works the same way. `SelectionStart` and `SelectionEnd` (
 `SelectionLength` is `SelectionEnd = SelectionStart + length`) are written after the text, when they change: alone,
 either puts the caret there. To write the same selection again later, set them back to `null` once it has been
 applied. `OnSelectionChanged` gets Reactor's arguments, the selected text, its first index and its length, once for
-each change the user makes, and not for the selection the state writes.
+each change, and not for the selection the state writes. Other changes the app didn't ask for are reported too: a
+shorter text written moves the caret, and, unlike WinUI's, Avalonia's text box clears its selection when it loses
+focus (`.Set(tb => tb.ClearSelectionOnLostFocus = false)` keeps it).
 
 <!-- snippet: text-selection -->
 ```csharp

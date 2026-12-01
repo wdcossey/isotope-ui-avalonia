@@ -179,6 +179,7 @@ public sealed class TextBoxSelectionTests : IDisposable
         var selections = new List<(string, int, int)>();
         Action? cut = null;
         Action? paste = null;
+        Action? clear = null;
         var host = new TestHost(() => Component(ctx =>
         {
             var (text, setText) = ctx.UseState("hello world");
@@ -186,6 +187,8 @@ public sealed class TextBoxSelectionTests : IDisposable
             cut = () => { setText("hello"); setCaret(5); };
             // A caret past the old text's end: written before the text, Avalonia would clamp it, then move it back.
             paste = () => { setText("hello there"); setCaret(11); };
+            // The text write alone moves the caret to the one asked for, so the selection isn't written: still no echo.
+            clear = () => { setText(""); setCaret(0); };
             return new TextBoxElement(text, v => { texts.Add(v); setText(v); })
             {
                 SelectionStart = caret,
@@ -208,6 +211,12 @@ public sealed class TextBoxSelectionTests : IDisposable
 
         Assert.Equal("hello there", box.Text);
         Assert.Equal((11, 11), (box.SelectionStart, box.SelectionEnd));
+
+        clear!();
+        Pump(host);
+
+        Assert.Equal("", box.Text);
+        Assert.Equal((0, 0), (box.SelectionStart, box.SelectionEnd));
         Assert.Empty(texts);
         Assert.Empty(selections);
     }
@@ -261,6 +270,80 @@ public sealed class TextBoxSelectionTests : IDisposable
 
         Assert.Equal((8, 2), (box.SelectionStart, box.SelectionEnd));
         Assert.Equal("llo wo", box.SelectedText);
+    }
+
+    [AvaloniaFact]
+    public void Losing_focus_clears_the_selection_and_is_reported()
+    {
+        // Avalonia's TextBox clears its selection when it loses focus (ClearSelectionOnLostFocus, true by default),
+        // unlike WinUI's, and that is a change the app didn't ask for.
+        var reported = new List<(string, int, int)>();
+        var host = new TestHost(() => VStack(
+            new TextBoxElement("hello") { OnSelectionChanged = (t, s, l) => reported.Add((t, s, l)) },
+            Button("other", () => { })));
+        var box = host.All<TextBox>()[0];
+        var window = new Window { Width = 300, Height = 100, Content = host.Root };
+        _windows.Add(window);
+        window.Show();
+        box.Focus();
+        box.SelectAll();
+        Dispatcher.UIThread.RunJobs();
+        reported.Clear();
+
+        host.All<Button>()[0].Focus();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal([("", 0, 0)], reported);
+    }
+
+    [AvaloniaFact]
+    public void A_box_set_to_keep_its_selection_on_lost_focus_keeps_it()
+    {
+        // The guide's way to keep it, as WinUI does: Avalonia's ClearSelectionOnLostFocus, through .Set.
+        var reported = new List<(string, int, int)>();
+        var host = new TestHost(() => VStack(
+            new TextBoxElement("hello") { OnSelectionChanged = (t, s, l) => reported.Add((t, s, l)) }
+                .Set(tb => tb.ClearSelectionOnLostFocus = false),
+            Button("other", () => { })));
+        var box = host.All<TextBox>()[0];
+        var window = new Window { Width = 300, Height = 100, Content = host.Root };
+        _windows.Add(window);
+        window.Show();
+        box.Focus();
+        box.SelectAll();
+        Dispatcher.UIThread.RunJobs();
+        reported.Clear();
+
+        host.All<Button>()[0].Focus();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("hello", box.SelectedText);
+        Assert.Empty(reported);
+    }
+
+    [AvaloniaFact]
+    public void A_removed_box_losing_its_selection_is_not_reported()
+    {
+        var show = true;
+        var reported = new List<(string, int, int)>();
+        var host = new TestHost(() => VStack(
+            show ? new TextBoxElement("hello") { OnSelectionChanged = (t, s, l) => reported.Add((t, s, l)) } : null,
+            Button("other", () => { })));
+        var box = host.All<TextBox>()[0];
+        var window = new Window { Width = 300, Height = 100, Content = host.Root };
+        _windows.Add(window);
+        window.Show();
+        box.Focus();
+        box.SelectAll();
+        Dispatcher.UIThread.RunJobs();
+        reported.Clear();
+
+        show = false;
+        host.Render(); // the focused box goes: it loses focus, and Avalonia clears its selection
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Empty(host.All<TextBox>());
+        Assert.Empty(reported);
     }
 
     [AvaloniaFact]
