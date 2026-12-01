@@ -192,7 +192,7 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | | Before the fixes | After |
 |---|---|---|
 | Files that build | 51 of 358 | 122 of 358 |
-| Compile errors | 13,699 | 2,739 |
+| Compile errors | 13,699 | 2,738 |
 | Projects that build | 1 of 36 | 2 of 36 |
 | Files that built before the fixes and not after | | 0 |
 | Failed `dotnet format` runs | | 0 |
