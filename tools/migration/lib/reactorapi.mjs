@@ -1,6 +1,7 @@
-// Reads Reactor's hooks and public types from upstream's C# source (#191, #194), for the migration's Reactor API table
-// (src/Isotope.UI.Migration/Tables/reactor-api.json). The analyzer reports an unbound name that is one of them and that
-// Isotope doesn't have. Used by tools/migration/reactor-api.mjs, and tested by test/reactorapi.test.mjs.
+// Reads Reactor's hooks, public types and factories from upstream's C# source (#191, #194, #215), for the migration's
+// Reactor API table (src/Isotope.UI.Migration/Tables/reactor-api.json). The analyzer reports an unbound hook or type that
+// is one of them and that Isotope doesn't have; the factories are for RenameTableTests (a Reactor factory that keeps its
+// name in Isotope, #215). Used by tools/migration/reactor-api.mjs, and tested by test/reactorapi.test.mjs.
 import fs from 'node:fs';
 import path from 'node:path';
 import { codeMask } from '../../sync/lib/csharp.mjs';
@@ -95,9 +96,45 @@ export function parseHooks(text) {
   return [...found];
 }
 
+/**
+ * The factories a C# file declares: the public static methods of a top-level class named Factories (upstream's
+ * `public static partial class Factories`, in Dsl.cs and beside the controls), by name.
+ */
+export function parseFactories(text) {
+  const src = codeOnly(text);
+  const classes = parseTypes(text).filter(t => t.name === 'Factories' && t.topLevel && t.start >= 0);
+  const found = new Set();
+  for (const c of classes) {
+    // Members directly in the class body: brace depth 0 within it, so a lambda's or a nested type's methods aren't counted.
+    let depth = 0;
+    let statement = '';
+    for (let i = c.start + 1; i < c.end; i++) {
+      const ch = src[i];
+      if (ch === '{' || ch === '}' || ch === ';' || (ch === '=' && src[i + 1] === '>')) {
+        if (depth === 0) {
+          // A method declaration ends at its body or its expression body: public static <type> Name<...>(...). Its name
+          // is the last word before the parameters once the type arguments are gone (ItemsRepeaterElement<T> ItemsRepeater<T>(...)).
+          const head = /^\s*(?:\[[^\]]*\]\s*)*public\s+static\s+(?!class\b|partial\b)([^(]*)\(/.exec(statement)?.[1];
+          let plain = head ?? '';
+          for (let before = ''; before !== plain;) { before = plain; plain = plain.replace(/<[^<>]*>/g, ''); }
+          const name = /\b([A-Z]\w*)\s*$/.exec(plain)?.[1];
+          if (name && (ch === '{' || ch === '=')) found.add(name);
+          statement = '';
+        }
+        if (ch === '{') depth++;
+        else if (ch === '}') depth--;
+        else if (ch === '=') i++;
+        continue;
+      }
+      if (depth === 0) statement += ch;
+    }
+  }
+  return [...found];
+}
+
 const ordinal = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** Reactor's hooks and public top-level types in every .cs file under a folder, each sorted, each name once. */
+/** Reactor's hooks, public top-level types and factories in every .cs file under a folder, each sorted, each name once. */
 export function readReactorApi(folder) {
   const files = fs.readdirSync(folder, { recursive: true }).filter(f => f.endsWith('.cs'))
     .filter(f => !f.split(path.sep).some(part => part === 'obj' || part === 'bin')).sort()
@@ -105,10 +142,11 @@ export function readReactorApi(folder) {
   // A partial type is public when one of its parts says so (a part with no access modifier takes it from the others).
   const types = new Set(files.flatMap(text => parseTypes(text).filter(t => t.topLevel && t.isPublic)).map(t => t.name));
   const hooks = new Set(files.flatMap(parseHooks));
-  return { hooks: [...hooks].sort(ordinal), types: [...types].sort(ordinal) };
+  const factories = new Set(files.flatMap(parseFactories));
+  return { hooks: [...hooks].sort(ordinal), types: [...types].sort(ordinal), factories: [...factories].sort(ordinal) };
 }
 
-/** The table file's text: its other keys as they are, in their order, and the hooks and types lists in their place. */
+/** The table file's text: its other keys as they are, in their order, and the hooks, types and factories lists in their place. */
 export function writeApiTable(existing, api) {
   const list = names => {
     if (names.length === 0) return '[]';
@@ -125,7 +163,8 @@ export function writeApiTable(existing, api) {
     lines.push(line);
     return `[\n${lines.map(l => '    ' + l).join('\n')}\n  ]`;
   };
-  const markers = { hooks: '\u0000hooks\u0000', types: '\u0000types\u0000' };
-  const text = JSON.stringify({ ...existing, hooks: markers.hooks, types: markers.types }, null, 2);
-  return text.replace(JSON.stringify(markers.hooks), () => list(api.hooks)).replace(JSON.stringify(markers.types), () => list(api.types)) + '\n';
+  const markers = { hooks: '\u0000hooks\u0000', types: '\u0000types\u0000', factories: '\u0000factories\u0000' };
+  const text = JSON.stringify({ ...existing, hooks: markers.hooks, types: markers.types, factories: markers.factories }, null, 2);
+  return text.replace(JSON.stringify(markers.hooks), () => list(api.hooks)).replace(JSON.stringify(markers.types), () => list(api.types))
+    .replace(JSON.stringify(markers.factories), () => list(api.factories)) + '\n';
 }

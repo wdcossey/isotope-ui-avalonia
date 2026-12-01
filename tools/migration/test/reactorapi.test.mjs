@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { upstreamProblem } from '../lib/modifiers.mjs';
-import { parseHooks, parseTypes, readReactorApi, writeApiTable } from '../lib/reactorapi.mjs';
+import { parseFactories, parseHooks, parseTypes, readReactorApi, writeApiTable } from '../lib/reactorapi.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const tableFile = path.join(repo, 'src', 'Isotope.UI.Migration', 'Tables', 'reactor-api.json');
@@ -70,6 +70,29 @@ test("the hooks are RenderContext's public Use* methods, Component's public or p
   assert.deepEqual(parseHooks(source).sort(), ['UseAttributed', 'UseColorScheme', 'UseDevtools', 'UseIsDarkTheme', 'UseNamedArgument', 'UseReducedMotion', 'UseState', 'UseWrapper']);
 });
 
+test("the factories are the public static methods of a top-level class named Factories, by name", () => {
+  const source = `
+    namespace Microsoft.UI.Reactor;
+    public static partial class Factories
+    {
+        public static TextBlockElement TextBlock(string text) => new(text);
+        public static ItemsRepeaterElement<T> ItemsRepeater<T>(IReadOnlyList<T> items, Func<T, Element> view)
+        {
+            Func<int, Element> local = i => Other(i); // a call in a body: no factory
+            return new(items, view);
+        }
+        [Obsolete("use B")] public static ComponentElement<Dictionary<string, int>> Generic<TKey, TValue>() where TKey : notnull => default!;
+        public static readonly int NotAMethod = 1;
+        internal static Element Hidden() => default!;
+        private static Element AlsoHidden() => default!;
+        public static class Nested { public static Element NestedFactory() => default!; }
+        public static Element Twice(int a) => default!;
+        public static Element Twice(string b) => default!;
+    }
+    public static class Other { public static Element NotFactories() => default!; }`;
+  assert.deepEqual(parseFactories(source).sort(), ['Generic', 'ItemsRepeater', 'TextBlock', 'Twice']);
+});
+
 test('a partial type is public when one of its parts is', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reactorapi-'));
   try {
@@ -84,14 +107,15 @@ test('a partial type is public when one of its parts is', () => {
 test("the table is its own writer's output, and its notes name listed hooks and types", () => {
   const text = fs.readFileSync(tableFile, 'utf8').replace(/\r\n/g, '\n');
   const table = JSON.parse(text);
-  assert.equal(writeApiTable(table, { hooks: table.hooks, types: table.types }), text);
+  assert.equal(writeApiTable(table, { hooks: table.hooks, types: table.types, factories: table.factories }), text);
   for (const name of Object.keys(table.notes.hooks)) assert.ok(table.hooks.includes(name), name);
   for (const name of Object.keys(table.notes.types)) assert.ok(table.types.includes(name), name);
 });
 
-test("the table's hooks and types are upstream's", { skip: upstreamProblem(repo) ?? false }, () => {
+test("the table's hooks, types and factories are upstream's", { skip: upstreamProblem(repo) ?? false }, () => {
   const table = JSON.parse(fs.readFileSync(tableFile, 'utf8'));
   const api = readReactorApi(path.join(repo, 'upstream', 'src', 'Reactor'));
   assert.deepEqual(table.hooks, api.hooks);
   assert.deepEqual(table.types, api.types);
+  assert.deepEqual(table.factories, api.factories);
 });

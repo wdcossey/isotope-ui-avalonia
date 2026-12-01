@@ -309,10 +309,17 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   third more work on each migration change; the name-only half, a few days.
 - **Kept reversible** (#215, the developer's yes, 2026-12-01): `RenameTableTests` fails when an entry maps a second
   Reactor name to an Isotope name without listing it, with why, or when a listed name comes from one Reactor name
-  again. Listed today, 7: `ProgressBarElement`, `ListBoxElement`, the `ProgressBar` and `ProgressIndeterminate`
-  factories, the `IsVisible` modifier, and the two app bar buttons' `Icon`. Member entries that are all shape changes
-  are left out (a hand fix either way). Checked: a second Reactor name on a parameter, a listed name gone to one, and
-  a shape merge turned into a rename each turned the test red. Library tests 1,751 → 1,752 on each framework.
+  again. A Reactor type, factory or modifier with no entry keeps its name, so it counts too: Reactor has both `HAlign`
+  and `HorizontalAlignment`. For that, `reactor-api.json` now lists Reactor's 152 factories as well (written by
+  `tools/migration/reactor-api.mjs`, checked against upstream by its node tests; the analyzer doesn't read them).
+  Listed today, 17: 3 types (`ProgressBarElement`, `ListBoxElement`, `ScrollViewerElement`), 4 factories
+  (`ProgressBar`, `ProgressIndeterminate`, `ListBox`, `ScrollViewer`), 8 modifiers (`IsVisible`, the two alignments,
+  `Header`, `HelpText`, `OnHolding`, `OnPointerCaptureLost`, `OnDoubleTapped`) and the two app bar buttons' `Icon`; so
+  spike K's "14 that don't map back" undercounted, as it compared the table's entries only. Not covered: record members
+  and parameters that keep Reactor's name (no table here lists Reactor's), and member entries that are all shape
+  changes (a hand fix either way). Checked: a second Reactor name on a parameter, a listed name gone to one, a shape
+  merge turned into a rename, a rename onto a Reactor type that keeps its name, and a listed member turned all shape
+  each turned the test red. Library tests 1,751 → 1,752 on each framework; migration node tests 58 → 59.
 
 ## Gestures and key preview (issue #180, 2026-12-01)
 
