@@ -176,6 +176,49 @@ public sealed class CommandHostTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_command_with_nothing_to_run_leaves_the_key_to_the_next_host_and_an_async_one_runs()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => CommandHost(
+            [Logged(log, "outer", Key.S), Logged(log, "outer open", Key.O)],
+            CommandHost(
+                [
+                    new Command { Label = "Nothing", Accelerator = new(Key.S, KeyModifiers.Control) },
+                    new Command { Label = "Open", ExecuteAsync = () => { log.Add("async open"); return Task.CompletedTask; }, Accelerator = new(Key.O, KeyModifiers.Control) },
+                ],
+                Field("inner"))));
+        Show(host);
+
+        Focus(Box(host, "inner"));
+        Press(host, PhysicalKey.S);
+        Press(host, PhysicalKey.O);
+
+        Assert.Equal(["outer", "async open"], log);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_disabled_or_hidden_host_doesn_t_run_its_shortcuts_with_the_focus_left_inside(bool hide)
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => VStack(
+            Button(Logged(log, "window", Key.S)),
+            CommandHost([Logged(log, "hosted", Key.S)], Field("inside"))));
+        Show(host);
+        var box = Box(host, "inside");
+        Focus(box);
+        var decorator = host.All<Decorator>().Single(d => d.Child == box);
+
+        if (hide) decorator.IsVisible = false;
+        else decorator.IsEnabled = false;
+        Dispatcher.UIThread.RunJobs();
+        Press(host, PhysicalKey.S);
+
+        Assert.DoesNotContain("hosted", log);
+    }
+
+    [AvaloniaFact]
     public void A_key_runs_the_current_render_s_commands()
     {
         var log = new List<string>();

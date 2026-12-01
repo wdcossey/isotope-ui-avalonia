@@ -94,11 +94,13 @@ internal static class AcceleratorScope
 
     // The commands of the hosts around the focus, nearest host first, along the visual tree (as upstream's check, so a
     // popup's content, in its own visual tree, isn't inside the host it was opened from); only the hosts inside
-    // `within` when it is given (a dialog's).
+    // `within` when it is given (a dialog's). A host disabled or hidden doesn't run its shortcuts, as a control's don't
+    // run (Avalonia may leave the focus inside it).
     private static IEnumerable<Command> HostCommandsAround(Visual? focus, Visual? within)
     {
         for (var v = focus; v is not null && !ReferenceEquals(v, within); v = v.GetVisualParent())
-            if (v is Control c && c.GetValue(HostCommandsProperty) is { } commands && (within is null || within.IsVisualAncestorOf(c)))
+            if (v is Control c && c.GetValue(HostCommandsProperty) is { } commands && c.IsEffectivelyEnabled && c.IsEffectivelyVisible
+                && (within is null || within.IsVisualAncestorOf(c)))
                 foreach (var command in commands)
                     if (command is not null) yield return command;
     }

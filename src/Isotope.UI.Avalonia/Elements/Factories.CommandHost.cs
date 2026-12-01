@@ -9,8 +9,8 @@ public static partial class Factories
 {
     /// <summary>
     /// Scopes the shortcuts of <paramref name="commands"/> to <paramref name="child"/>: a command's
-    /// <see cref="Command.Accelerator"/> runs it only while keyboard focus is inside the child, and wins over a shortcut
-    /// on the same key further from the focus. Only commands with an accelerator do anything.
+    /// <see cref="Command.Accelerator"/> runs it only while keyboard focus is inside the child, before a host further out
+    /// and before any button's or menu item's shortcut on the same key. Only commands with an accelerator do anything.
     /// <c>CommandHost([StandardCommand.Save(save)], Editor())</c>.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="commands"/> or <paramref name="child"/> is null.</exception>
