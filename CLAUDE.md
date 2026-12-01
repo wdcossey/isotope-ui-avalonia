@@ -91,7 +91,10 @@ must hold on any machine; machine-specific notes go in a git-ignored `CLAUDE.loc
 - **Element factories and modifiers** are our own tier 3 version of upstream's `Dsl.cs`/`ElementExtensions.cs` (#17),
   with Avalonia's names where they differ from Reactor's (2026-11-24; recorded `applied` in `tools/naming/renames.json`;
   existing Reactor names are renamed by #46), callbacks keeping the `On` prefix and `VStack`/`HStack` kept as Reactor's
-  shortcuts for `StackPanel`; add a factory when its control arrives. Doc C# blocks must be `#region`s of the test project,
+  shortcuts for `StackPanel`; add a factory when its control arrives. **Where Reactor has a control that Avalonia
+  expresses as another control plus settings, Isotope gives a factory with Reactor's name that returns that Avalonia
+  control's element, preconfigured** (the developer, 2026-12-01, #228): no new control or element type, and the
+  migration keeps the name (`PasswordBox(...)` is a `TextBox` with `PasswordChar` set). Doc C# blocks must be `#region`s of the test project,
   of the devtools test app (`tests/Isotope.UI.Devtools.TestApp`) for the devtools guide, or of spike J
   (`spikes/J-third-party`) for the guide to writing controls (`DocSnippetTests`).
 - **Member drops stay text-based** (the lexer in `tools/sync/lib/csharp.mjs`; #4, 2026-11-24). A `roslyn` rule kind

@@ -28,6 +28,17 @@ public static partial class ElementExtensions
     public static TextBoxElement AcceptsReturn(this TextBoxElement el, bool acceptsReturn = true) =>
         el with { AcceptsReturn = acceptsReturn };
 
+    /// <summary>
+    /// Makes the box a password box that shows <paramref name="passwordChar"/> for each character typed, as Avalonia's
+    /// <c>PasswordChar</c> (#228): <c>TextBox(password, setPassword).PasswordChar('*')</c>.
+    /// </summary>
+    public static TextBoxElement PasswordChar(this TextBoxElement el, char passwordChar) =>
+        el with { PasswordChar = passwordChar };
+
+    /// <summary>Whether a password box shows its text, as Avalonia's <c>RevealPassword</c> (#228).</summary>
+    public static TextBoxElement RevealPassword(this TextBoxElement el, bool reveal = true) =>
+        el with { RevealPassword = reveal };
+
     /// <summary>Whether the text wraps at the box's edge; <see cref="TextWrapping.Wrap"/> when no value is given.</summary>
     public static TextBoxElement TextWrapping(this TextBoxElement el, TextWrapping wrapping = Avalonia.Media.TextWrapping.Wrap) =>
         el with { TextWrapping = wrapping };

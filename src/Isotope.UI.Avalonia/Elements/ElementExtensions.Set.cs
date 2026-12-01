@@ -86,6 +86,18 @@ public static partial class ElementExtensions
     public static TimePickerElement Set(this TimePickerElement el, Action<global::Avalonia.Controls.TimePicker> configure) =>
         el with { Setters = [.. el.Setters, configure] };
 
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Calendar"/> after every mount and update.</summary>
+    public static CalendarElement Set(this CalendarElement el, Action<global::Avalonia.Controls.Calendar> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.CalendarDatePicker"/> after every mount and update.</summary>
+    public static CalendarDatePickerElement Set(this CalendarDatePickerElement el, Action<global::Avalonia.Controls.CalendarDatePicker> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.PipsPager"/> after every mount and update.</summary>
+    public static PipsPagerElement Set(this PipsPagerElement el, Action<global::Avalonia.Controls.PipsPager> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
     /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.ProgressBar"/> after every mount and update.</summary>
     public static ProgressBarElement Set(this ProgressBarElement el, Action<global::Avalonia.Controls.ProgressBar> configure) =>
         el with { Setters = [.. el.Setters, configure] };

@@ -40,6 +40,16 @@ public static partial class Factories
         => new(text, onTextChanged, placeholderText);
 
     /// <summary>
+    /// A password box: Reactor's shortcut for a text box that shows <c>'\u25CF'</c> for each character typed (#228).
+    /// Avalonia has no PasswordBox; this is an Avalonia <see cref="Avalonia.Controls.TextBox"/> with its
+    /// <c>PasswordChar</c> set, so every text box modifier applies, and <c>.PasswordChar(...)</c> and
+    /// <c>.RevealPassword()</c> change it. <paramref name="text"/> defaults to <see cref="Optional{T}.Unset"/>: omit it
+    /// to let the control own its text, or pass the state's value and <paramref name="onTextChanged"/> to control it.
+    /// </summary>
+    public static TextBoxElement PasswordBox(Optional<string> text = default, Action<string>? onTextChanged = null, string? placeholderText = null)
+        => new(text, onTextChanged, placeholderText) { PasswordChar = '\u25CF' };
+
+    /// <summary>
     /// A slider from <paramref name="minimum"/> to <paramref name="maximum"/>. <paramref name="value"/> defaults to
     /// <see cref="Optional{T}.Unset"/>: omit it to let the control own its value.
     /// </summary>
