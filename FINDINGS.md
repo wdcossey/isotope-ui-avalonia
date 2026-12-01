@@ -361,6 +361,21 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Not done here (CI and `Directory.Build.props` are the developer's): `TreatWarningsAsErrors` for our own projects;
   since done in CI, #213 below.
 
+## Either-side keys reported, not renamed to the left (issue #217, 2026-12-01)
+
+- WinUI's `VirtualKey.Shift`, `Control` and `Menu` mean either side; the WinUI table renamed them to Avalonia's
+  `LeftShift`, `LeftCtrl` and `LeftAlt`, so a migrated `e.Key == Key.LeftShift` silently missed the right-hand key
+  (found by the minesweeper re-run). Now each is reported (ISOMIG005) with what to write: for the key pressed,
+  `e.Key is Key.LeftShift or Key.RightShift`; for whether Shift is held (minesweeper's `GetKeyStateForCurrentThread`),
+  `e.KeyModifiers.HasFlag(KeyModifiers.Shift)`, which is also true with another key pressed, so it is no stand-in for
+  the first. The sided keys keep their exact renames.
+- `map_reactor_name` answers `VirtualKey.Control` and a bare `Shift` with the note; a bare `Control` or `Menu` still
+  doesn't answer with the key (it asks about the control).
+- **Tests:** migration 128 → 129 (fails with the old table); the MCP test gains two asserts.
+- **Samples baseline** (CI's samples job, `measure-samples.mjs --check`): minesweeper's two key checks are reported now
+  and left for the hand fix, so ISOMIG005 116 → 118, all diagnostics 1,055 → 1,057, compile errors after the fixes
+  2,726 → 2,728; files and projects that build unchanged.
+
 ## Two flaky CI tests (issue #211, 2026-12-01)
 
 - **Upstream's `UseResourceThreadingTests.No_Dispatcher_Still_Updates_State_Via_Inline_Path`** (library, ubuntu; failed
@@ -484,6 +499,14 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   - #176 (P3): five build warnings that a project referencing Isotope's projects sees (also in the repo's own build).
 - **Not in the repo:** the migrated app is upstream's code changed by hand, so it stays out (vendored files change
   only by transform rules). Re-running the steps above reproduces it.
+- **Re-run on main after #172 to #210** (2026-12-01, the same steps, in another session): two fix passes (7.6 s and
+  6.5 s; a third changed nothing), 9 files +79/−84. Left after the fixes: 11 diagnostics and 10 compile errors in 2
+  files. By hand: 3 files +17/−27, down from +65/−41 (Isotope's input-event modifiers, #172, took most of it). Debug and
+  Release build with 0 warnings. Played headless through the devtools: flood fill, flags and ?, the timer, a lost game,
+  the overlays, the Custom board's validation and Expert's scaling work. It found #217 (VirtualKey.Shift, Control and
+  Menu mean either side, now reported) and #218 (a null check on a PointerPoint, a struct in Avalonia, is a bare
+  CS0173). Whether the port goes in the repo (a plain copy, or regenerated from upstream with a checked-in patch and a
+  CI check) is the developer's call.
 
 ## Call sites on the devtools' tree (issue #155, 2026-11-30)
 

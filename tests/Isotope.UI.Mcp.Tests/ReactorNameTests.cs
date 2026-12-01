@@ -107,8 +107,14 @@ public class ReactorNameTests
         // #174 review: SomeType.Rotation asks about a member of something else; AcceptsReturn is TextBoxElement's member.
         Assert.DoesNotContain("Reactor's modifier", IsotopeTools.MapReactorName("Matrix.Rotation"));
         Assert.DoesNotContain("Reactor's modifier", IsotopeTools.MapReactorName("AcceptsReturn"));
-        // An enum's members don't answer a bare name: Control isn't VirtualKey.Control.
+        // A bare Control or Menu asks about the control, not VirtualKey's member (#217); a bare Shift, below, answers with
+        // the key's note.
         Assert.DoesNotContain("VirtualKey.Control", IsotopeTools.MapReactorName("Control"));
+        Assert.DoesNotContain("VirtualKey.Menu", IsotopeTools.MapReactorName("Menu"));
+        // Asked by its type, it answers, with the note (#217).
+        Assert.Contains("e.Key is Key.LeftCtrl or Key.RightCtrl", IsotopeTools.MapReactorName("VirtualKey.Control"));
+        // A bare Shift isn't a control's name, so it answers with the key's note.
+        Assert.Contains("e.Key is Key.LeftShift or Key.RightShift", IsotopeTools.MapReactorName("Shift"));
     }
 
     [Fact]
