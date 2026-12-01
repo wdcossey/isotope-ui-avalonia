@@ -203,6 +203,10 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   `Dispatcher.UIThread.MainLoop(new CancellationTokenSource(duration).Token)` to let them fire. (2026-12-01)
 - **A fresh-clone run plus `measure-samples.mjs` output can fill a small in-memory temp folder.** Put clones and sample
   outputs on disk, and delete each run's output before the next. (2026-12-01)
+- **Headless Avalonia counts a click as a second click only within about 2 px of the first, and for the same button.**
+  A test that needs `ClickCount` 2 clicks there. (2026-12-01)
+- **To act after Avalonia's gesture recognizer, subscribe to the public `RoutedEvent.RouteFinished`:** Avalonia raises
+  Tapped, DoubleTapped and RightTapped from it, and subscribed first. (2026-12-01)
 
 ## Git, GitHub and merging
 

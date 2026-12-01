@@ -50,10 +50,17 @@ public partial record ElementModifiers
     /// <summary>Called on Avalonia's <c>PointerWheelChanged</c> on the control or inside it (<c>.OnPointerWheelChanged(...)</c>).</summary>
     public Action<object, PointerWheelEventArgs>? OnPointerWheelChanged { get => _onPointerWheelChanged.Value; init => _onPointerWheelChanged = new(value); }
 
-    /// <summary>Called on Avalonia's <c>Tapped</c> on the control or inside it (<c>.OnTapped(...)</c>).</summary>
+    /// <summary>
+    /// Called on a left click on the control or inside it, but for a double-click's second, and on a touch or pen tap
+    /// (<c>.OnTapped(...)</c>); see
+    /// <see cref="Isotope.UI.ElementExtensions.OnTapped{T}"/> for how it differs from Avalonia's raw event.
+    /// </summary>
     public Action<object, TappedEventArgs>? OnTapped { get => _onTapped.Value; init => _onTapped = new(value); }
 
-    /// <summary>Called on Avalonia's <c>DoubleTapped</c> on the control or inside it (<c>.OnDoubleTapped(...)</c>).</summary>
+    /// <summary>
+    /// Called on the second press of a double-click on the control or inside it, and on a touch or pen double tap
+    /// (<c>.OnDoubleTapped(...)</c>).
+    /// </summary>
     public Action<object, TappedEventArgs>? OnDoubleTapped { get => _onDoubleTapped.Value; init => _onDoubleTapped = new(value); }
 
     /// <summary>
@@ -71,7 +78,9 @@ public partial record ElementModifiers
     /// <summary>Called on Avalonia's <c>KeyUp</c> on the control or inside it (<c>.OnKeyUp(...)</c>).</summary>
     public Action<object, KeyEventArgs>? OnKeyUp { get => _onKeyUp.Value; init => _onKeyUp = new(value); }
 
-    /// <summary>Called on Avalonia's <c>TextInput</c> on the control or inside it (<c>.OnTextInput(...)</c>).</summary>
+    /// <summary>
+    /// Called on Avalonia's <c>TextInput</c> on the control or inside it, handled or not (<c>.OnTextInput(...)</c>).
+    /// </summary>
     public Action<object, TextInputEventArgs>? OnTextInput { get => _onTextInput.Value; init => _onTextInput = new(value); }
 
     /// <summary>Called on Avalonia's <c>GotFocus</c> on the control or inside it (<c>.OnGotFocus(...)</c>).</summary>

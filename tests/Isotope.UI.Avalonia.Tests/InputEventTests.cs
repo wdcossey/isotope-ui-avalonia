@@ -87,7 +87,7 @@ public sealed class InputEventTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void OnTapped_and_OnDoubleTapped_follow_Avalonia_s_taps()
+    public void A_double_click_is_a_tap_and_a_double_tap()
     {
         var log = new List<string>();
         var host = new TestHost(() => Target(Border(TextBlock("x")))
@@ -101,8 +101,388 @@ public sealed class InputEventTests : IDisposable
         window.MouseUp(On, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
 
-        // The second click of a double-click is a double tap, not a tap, as in WinUI.
+        // The second click of a double-click is a double tap, not a tap, as in WinUI and Avalonia.
         Assert.Equal(["tapped Shift", "double 60, 60"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_fast_second_click_inside_an_element_that_saw_the_first_is_a_double_tap()
+    {
+        // The first click opens the cell, which replaces the control under the pointer inside the element; the second,
+        // inside the double-click time, lands on the new one. Avalonia's own DoubleTapped measures it against the first
+        // press, on the control that is gone, and raises nothing; the element saw both presses, so it is a double tap (#181).
+        var log = new List<string>();
+        int rawTapped = 0, rawDouble = 0;
+        var opened = false;
+        var host = new TestHost(() => Target(Border(opened
+                ? Border(TextBlock("open")).Background(Brushes.White)
+                : Rectangle().Fill(Brushes.Gray)))
+            .OnTapped((_, _) => { log.Add("tap"); opened = true; })
+            .OnDoubleTapped((_, _) => log.Add("double"))
+            .OnMount(c =>
+            {
+                c.AddHandler(InputElement.TappedEvent, (_, _) => rawTapped++);
+                c.AddHandler(InputElement.DoubleTappedEvent, (_, _) => rawDouble++);
+            }));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        host.Render(); // the state change's render, as the app host runs it
+        Dispatcher.UIThread.RunJobs();
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["tap", "double"], log);
+        Assert.Equal((1, 0), (rawTapped, rawDouble)); // Avalonia's raw events lost the second click: this test covers that case
+    }
+
+    [AvaloniaFact]
+    public void A_fast_second_click_on_a_control_the_first_replaced_is_a_tap_on_the_new_control()
+    {
+        // The minesweeper case (#181): the first click opens the cell, which replaces the cell's own control (another kind of
+        // element, with its own OnTapped); the second, inside the double-click time, lands on the new control, whose element
+        // didn't see the first press, so it is a tap. Avalonia's own Tapped measures it against the gone control: nothing.
+        var log = new List<string>();
+        var rawTapped = 0;
+        var opened = false;
+        Element Cell() => (opened ? (Element)Target(Border(TextBlock("open")).Background(Brushes.White)) : Target(Rectangle().Fill(Brushes.Gray)))
+            .OnTapped((_, _) => { log.Add(opened ? "tap open" : "tap closed"); opened = true; })
+            .OnDoubleTapped((_, _) => log.Add("double"))
+            .OnMount(c => c.AddHandler(InputElement.TappedEvent, (_, _) => rawTapped++));
+        var host = new TestHost(Cell);
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["tap closed", "tap open"], log);
+        Assert.Equal(1, rawTapped); // Avalonia's raw Tapped lost the second click: this test covers that case
+    }
+
+    [AvaloniaFact]
+    public void A_touch_tap_and_double_tap_are_Avalonia_s()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(TextBlock("x")))
+            .OnTapped((_, e) => log.Add($"tap {e.Pointer.Type}"))
+            .OnDoubleTapped((_, e) => log.Add($"double {e.Pointer.Type}")));
+        var window = Show(host);
+
+        window.TouchEnd(window.TouchBegin(On), On);
+        window.TouchEnd(window.TouchBegin(On), On);
+        Dispatcher.UIThread.RunJobs();
+
+        // Avalonia's own order for touch: no tap for the second touch of a double tap.
+        Assert.Equal(["tap Touch", "double Touch"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_handled_tap_stops_the_elements_around_it_and_a_drag_is_no_tap()
+    {
+        var log = new List<string>();
+        var handle = true;
+        var host = new TestHost(() => Target(Border(Border(TextBlock("x")).Background(Brushes.Gray)
+                .OnTapped((_, e) => { log.Add("inner"); e.Handled = handle; })))
+            .OnTapped((_, _) => log.Add("outer")));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        Assert.Equal(["inner"], log);
+
+        log.Clear();
+        handle = false;
+        host.Render();
+        WaitPastDoubleClick(host.Root.Child!);
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        Assert.Equal(["inner", "outer"], log);
+
+        log.Clear();
+        WaitPastDoubleClick(host.Root.Child!);
+        window.MouseDown(new Point(30, 30), MouseButton.Left);
+        window.MouseMove(new Point(90, 90));
+        window.MouseUp(new Point(90, 90), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(log);
+    }
+
+    [AvaloniaFact]
+    public void A_handled_tap_or_double_tap_is_handled_for_Avalonia_s_event_too()
+    {
+        // A control around the element that handles Avalonia's own Tapped and DoubleTapped (a tree view item expanding on a
+        // double tap) doesn't see one the element's handler handled (#181).
+        var raw = new List<string>();
+        var host = new TestHost(() => Target(Border(Border(TextBlock("x")).Background(Brushes.Gray)
+                .OnTapped((_, e) => e.Handled = true)
+                .OnDoubleTapped((_, e) => e.Handled = true)))
+            .OnMount(c =>
+            {
+                c.AddHandler(InputElement.TappedEvent, (_, _) => raw.Add("tapped"));
+                c.AddHandler(InputElement.DoubleTappedEvent, (_, _) => raw.Add("double"));
+            }));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Empty(raw);
+    }
+
+    [AvaloniaFact]
+    public void A_double_tap_needs_both_presses_on_the_element_inside_the_double_click_time()
+    {
+        // A click on the element long ago, then a click just outside it and a fast one just inside: Avalonia counts the last
+        // as a second click (its click count is by place), but its first press wasn't on the element (#181 review).
+        var log = new List<string>();
+        var lastClickCount = 0;
+        var host = new TestHost(() => Target(Border(TextBlock("x")))
+            .OnTapped((_, _) => log.Add("tap"))
+            .OnDoubleTapped((_, _) => log.Add("double"))
+            .OnPointerPressed((_, e) => lastClickCount = e.ClickCount));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        WaitPastDoubleClick(host.Root.Child!);
+        window.MouseDown(new Point(111, 60), MouseButton.Left);
+        window.MouseUp(new Point(111, 60), MouseButton.Left);
+        window.MouseDown(new Point(109.5, 60), MouseButton.Left);
+        window.MouseUp(new Point(109.5, 60), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["tap", "tap"], log);
+        Assert.Equal(2, lastClickCount); // Avalonia counted it as a second click: this test covers that case
+    }
+
+    [AvaloniaFact]
+    public void A_click_counted_second_after_an_earlier_double_click_is_still_a_tap()
+    {
+        // A double-click, then later a click just outside and a fast one just inside: the last is a second click to
+        // Avalonia but not a double tap here, and the earlier double tap mustn't make it no tap (#181 review).
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(TextBlock("x")))
+            .OnTapped((_, _) => log.Add("tap"))
+            .OnDoubleTapped((_, _) => log.Add("double")));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        WaitPastDoubleClick(host.Root.Child!);
+        window.MouseDown(new Point(111, 60), MouseButton.Left);
+        window.MouseUp(new Point(111, 60), MouseButton.Left);
+        window.MouseDown(new Point(109.5, 60), MouseButton.Left);
+        window.MouseUp(new Point(109.5, 60), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["tap", "double", "tap"], log);
+    }
+
+    [AvaloniaFact]
+    public void Avalonia_s_double_tap_for_a_press_the_element_didn_t_pair_is_no_tap_too()
+    {
+        // The handlers arrive with the render after the first click, on the same control: Avalonia's DoubleTapped is the
+        // second click, and the element doesn't add a tap for it (#181 review).
+        var log = new List<string>();
+        var on = false;
+        var host = new TestHost(() =>
+        {
+            var el = Target(Border(TextBlock("x")));
+            return on ? el.OnTapped((_, _) => log.Add("tap")).OnDoubleTapped((_, _) => log.Add("double")) : el;
+        });
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        on = true;
+        host.Render();
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["double"], log);
+    }
+
+    [AvaloniaFact]
+    public void OnTextInput_sees_the_text_a_text_box_in_the_control_s_template_takes()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => NumericUpDown(1, _ => { }).OnTextInput((_, e) => log.Add($"text {e.Text}")));
+        var window = Show(host);
+        var inner = global::Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(host.Root).OfType<TextBox>().Single();
+        inner.Focus();
+
+        window.KeyTextInput("5");
+
+        Assert.Equal(["text 5"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_mouse_hold_ends_in_OnHolding_not_a_tap()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(TextBlock("x")))
+            .OnTapped((_, _) => log.Add("tap"))
+            .OnHolding((_, e) => log.Add($"hold {e.HoldingState}"))
+            .OnMount(c => InputElement.SetIsHoldWithMouseEnabled(c, true)));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        WaitForHold(host.Root.Child!);
+        window.MouseUp(On, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["hold Started", "hold Completed"], log);
+    }
+
+    [AvaloniaFact]
+    public void The_latest_render_s_tap_handlers_are_called_through_one_recognizer()
+    {
+        var log = new List<string>();
+        var n = 0;
+        var host = new TestHost(() =>
+        {
+            var current = n;
+            return Target(Border(TextBlock("x")))
+                .OnTapped((_, _) => log.Add($"tap {current}"))
+                .OnDoubleTapped((_, _) => log.Add($"double {current}"));
+        });
+        var window = Show(host);
+        var border = (AvBorder)host.Root.Child!;
+        var subscribed = Events(border)!.SubscribeCount;
+
+        n = 1;
+        host.Render();
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        n = 2;
+        host.Render();
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+
+        Assert.Equal(["tap 1", "double 2"], log);
+        Assert.Equal(subscribed, Events(border)!.SubscribeCount);
+    }
+
+    [AvaloniaFact]
+    public void A_tap_handler_added_between_the_press_and_the_release_gets_the_tap()
+    {
+        var log = new List<string>();
+        var on = false;
+        var host = new TestHost(() =>
+        {
+            var el = Target(Border(TextBlock("x")));
+            return on ? el.OnTapped((_, _) => log.Add("tap")) : el;
+        });
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        on = true;
+        host.Render();
+        window.MouseUp(On, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["tap"], log);
+    }
+
+    [AvaloniaFact]
+    public void OnTextInput_sees_the_text_a_text_box_takes()
+    {
+        // A text box handles its own text input; OnTextInput still sees it, as WinUI's CharacterReceived does (#181).
+        var log = new List<string>();
+        var host = new TestHost(() => VStack(
+                TextBox("", _ => { }).OnTextInput((_, e) => log.Add($"box {e.Text} handled {e.Handled}")),
+                Button("b"))
+            .OnTextInput((_, e) => log.Add($"around {e.Text}")));
+        var window = Show(host);
+        var box = host.All<TextBox>().Single();
+        box.Focus();
+
+        // The box took it: its own OnTextInput sees it, the elements around it don't (Avalonia's routing).
+        window.KeyTextInput("a");
+        Assert.Equal(["box a handled True"], log);
+        Assert.Equal("a", box.Text);
+
+        // Text no control took reaches the elements around, as before.
+        log.Clear();
+        host.All<AvButton>().Single().Focus();
+        window.KeyTextInput("c");
+        Assert.Equal(["around c"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_handled_tap_Avalonia_raised_nothing_for_stops_the_elements_around_it()
+    {
+        // A fast second click on elements the first click put there: Avalonia raises no Tapped for it, so the click's own tap
+        // goes to the elements, the innermost first, and the inner one's Handled stops the outer one.
+        var log = new List<string>();
+        var opened = false;
+        var host = new TestHost(() => opened
+            ? Target(Border(Border(TextBlock("x")).Background(Brushes.Gray)
+                    .OnTapped((_, e) => { log.Add("inner"); e.Handled = true; })))
+                .OnTapped((_, _) => log.Add("outer"))
+            : Target(Rectangle().Fill(Brushes.Gray)).OnTapped((_, _) => { log.Add("first"); opened = true; }));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["first", "inner"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_control_inside_that_handles_Avalonia_s_tap_stops_the_element_s_OnTapped()
+    {
+        // As with Avalonia's routed Tapped: a control inside that handles it (a tree view item's double tap) stops the
+        // elements around it (#181 review).
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(Border(TextBlock("x")).Background(Brushes.Gray)
+                .OnMount(c => c.AddHandler(InputElement.TappedEvent, (_, e) => { log.Add("inner raw"); e.Handled = true; }))))
+            .OnTapped((_, _) => log.Add("outer")));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["inner raw"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_cancelled_mouse_hold_released_in_place_is_a_tap()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(TextBlock("x")))
+            .OnTapped((_, _) => log.Add("tap"))
+            .OnHolding((_, e) => log.Add($"hold {e.HoldingState}"))
+            .OnMount(c => InputElement.SetIsHoldWithMouseEnabled(c, true)));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        WaitForHold(host.Root.Child!);
+        window.MouseMove(new Point(90, 90));
+        window.MouseMove(On);
+        window.MouseUp(On, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["hold Started", "hold Canceled", "tap"], log);
     }
 
     [AvaloniaFact]
@@ -222,7 +602,7 @@ public sealed class InputEventTests : IDisposable
         var host = new TestHost(() =>
         {
             var current = n;
-            return Target(Border(TextBlock("x"))).OnTapped((_, _) => log.Add(current));
+            return Target(Border(TextBlock("x"))).OnPointerPressed((_, _) => log.Add(current));
         });
         var window = Show(host);
         var border = (AvBorder)host.Root.Child!;
@@ -250,14 +630,15 @@ public sealed class InputEventTests : IDisposable
             .OnRightTapped((_, _) => { }).OnHolding((_, _) => { }).OnKeyDown((_, _) => { }).OnKeyUp((_, _) => { })
             .OnTextInput((_, _) => { }).OnGotFocus((_, _) => { }).OnLostFocus((_, _) => { }).OnSizeChanged((_, _) => { }));
         var border = host.Root.Child!;
-        // Sixteen events, and the right tap's press, release and Avalonia right tap.
-        Assert.Equal(19, Events(border)!.SubscribeCount);
+        // Fourteen events; the taps' press, release, Avalonia tap, double tap and hold; the right tap's press, release
+        // and Avalonia right tap.
+        Assert.Equal(22, Events(border)!.SubscribeCount);
 
         host.Render();
         host.Render();
 
         Assert.Same(border, host.Root.Child);
-        Assert.Equal(19, Events(border)!.SubscribeCount);
+        Assert.Equal(22, Events(border)!.SubscribeCount);
     }
 
     [AvaloniaFact]
@@ -286,7 +667,7 @@ public sealed class InputEventTests : IDisposable
         window.MouseDown(On, MouseButton.Left);
         window.MouseUp(On, MouseButton.Left);
         Assert.Equal(["tap"], log);
-        Assert.Equal(1, Events(border)!.SubscribeCount);
+        Assert.Equal(5, Events(border)!.SubscribeCount); // the tap recognizer's: press, release, Avalonia's tap, double tap and hold
     }
 
     [AvaloniaFact]
