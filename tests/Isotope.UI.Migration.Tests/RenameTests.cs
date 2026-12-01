@@ -411,6 +411,29 @@ public class RenameTests
     }
 
     [Fact]
+    public void RequestedTheme_is_RequestedThemeVariant_with_a_ThemeVariant()
+    {
+        // #199: Reactor's per-subtree theme, as upstream's StylingGallery sample writes it.
+        const string reactor = """
+            using Microsoft.UI.Reactor;
+            using Microsoft.UI.Reactor.Core;
+            using Microsoft.UI.Xaml;
+            using static Microsoft.UI.Reactor.Factories;
+            static class C
+            {
+                public static Element Render(bool dark) => VStack(
+                    TextBlock("a").RequestedTheme(ElementTheme.Dark),
+                    TextBlock("b").RequestedTheme(dark ? ElementTheme.Dark : ElementTheme.Default));
+            }
+            """;
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("TextBlock(\"a\").RequestedThemeVariant(ThemeVariant.Dark)", fixedText);
+        Assert.Contains(".RequestedThemeVariant(dark ? ThemeVariant.Dark : ThemeVariant.Default)", fixedText);
+        Assert.Empty(Migrate.Errors(fixedText));
+        Assert.Empty(Migrate.Analyze(fixedText).Describe());
+    }
+
+    [Fact]
     public void Applied_type_factory_and_modifier_renames_are_switched_by_the_table()
     {
         // Entries Isotope's code doesn't have yet, applied in a copy of the table: Reactor's names become the

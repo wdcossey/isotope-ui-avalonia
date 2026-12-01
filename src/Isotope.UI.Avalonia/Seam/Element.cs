@@ -371,6 +371,7 @@ public partial record ElementModifiers
         IsHoldWithMouseEnabled = other.IsHoldWithMouseEnabled ?? IsHoldWithMouseEnabled,
         DragSource = other.DragSource ?? DragSource,
         DropTarget = other.DropTarget ?? DropTarget,
+        RequestedThemeVariant = other.RequestedThemeVariant ?? RequestedThemeVariant,
     };
 }
 

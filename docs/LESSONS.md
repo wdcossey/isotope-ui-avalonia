@@ -360,6 +360,10 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   so a long cap costs nothing when it passes. A wait that checks something does *not* happen is the other way round:
   a slow runner makes it pass, never fail (2026-12-01).
 
+- **A fresh clone of the whole test set may not fit in a small temp folder.** When the temp folder is an in-memory
+  filesystem of a few GiB, the devtools build ran out of space after the library, migration and MCP suites (#199):
+  clone to a disk-backed folder for a full run (2026-12-01).
+
 ## Working with the developer
 
 - **Push back with evidence** before building, then follow the answer.
