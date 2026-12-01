@@ -200,8 +200,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Mouse hold:** Avalonia reads `IsHoldWithMouseEnabled` on the pressed control only (it isn't inherited), so the
   element sets it on the pressed control for that press and gives it back after.
 - **Not here:** drag and drop (#188).
-- **Samples baseline** (`measure-samples.mjs --jobs 2`): ISOMIG013 265 → 260, all diagnostics 855 → 850, compile errors
-  2,735 → 2,739 (more WinUI-only calls show once the chains resolve, as #173 expects).
+- **Samples baseline** (`measure-samples.mjs --jobs 2`, re-measured after #174 merged): ISOMIG013 245 → 240, all
+  diagnostics 883 → 878, compile errors 2,735 → 2,739 (more WinUI-only calls show once the chains resolve, as #173
+  expects); files that build unchanged (122).
 - **Tests:** library 1,671 → 1,691 on each framework; 24 deliberate breaks each turned their test red.
 
 ## No build warnings (issue #176, 2026-12-01)
