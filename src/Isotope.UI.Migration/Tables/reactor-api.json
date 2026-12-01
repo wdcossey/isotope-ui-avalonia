@@ -1,5 +1,5 @@
 {
-  "about": "Reactor's hooks and public types, for the migration only (#191, #194). hooks: each Use* method public on upstream's RenderContext, public or protected on its Component, or a public extension method on RenderContext; types: each public type declared outside another type in upstream's src/Reactor (not src/Reactor.Advanced, whose namespaces ISOMIG002 reports). The analyzer reports an unbound call of one of these hooks (ISOMIG013) and an unbound name of one of these types that Isotope has no type of (ISOMIG018), with the note below when there is one; the MCP's map_reactor_name answers them. hooks and types are written by node tools/migration/reactor-api.mjs from upstream/ at UPSTREAM.lock's baseline (tools/migration/test/reactorapi.test.mjs checks them where upstream/ is there); notes are kept by hand, and the migration's tests check each names a listed hook or type that Isotope lacks.",
+  "about": "Reactor's hooks, public types and factories (#191, #194, #215). hooks: each Use* method public on upstream's RenderContext, public or protected on its Component, or a public extension method on RenderContext; types: each public type declared outside another type in upstream's src/Reactor (not src/Reactor.Advanced, whose namespaces ISOMIG002 reports); factories: each public static method of a top-level class named Factories in upstream's src/Reactor, by name, which the analyzer doesn't read: the library's RenameTableTests counts a Reactor factory with no renames.json entry as keeping its name (#215). The analyzer reports an unbound call of one of these hooks (ISOMIG013) and an unbound name of one of these types that Isotope has no type of (ISOMIG018), with the note below when there is one; the MCP's map_reactor_name answers them. hooks, types and factories are written by node tools/migration/reactor-api.mjs from upstream/ at UPSTREAM.lock's baseline (tools/migration/test/reactorapi.test.mjs checks them where upstream/ is there); notes are kept by hand, and the migration's tests check each names a listed hook or type that Isotope lacks.",
   "version": 1,
   "notes": {
     "hooks": {
@@ -141,5 +141,26 @@
     "WindowSpec", "WindowStartPosition", "WindowState", "WindowStyle", "WindowTitleBarHeight", "WindowTitleBarTheme",
     "WindowZOrderChangedEventArgs", "WrapGridAttached", "WrapGridElement", "XamlHostElement", "XamlInterop",
     "XamlPageElement"
+  ],
+  "factories": [
+    "Accelerator", "AcrylicBrush", "AnimatedIcon", "AnimatedVisualPlayer", "AnnotatedScrollBar", "AppBarButton",
+    "AppBarSeparator", "AppBarToggleButton", "AutoSuggestBox", "BitmapIcon", "Body", "BodyLarge", "BodyStrong",
+    "Border", "Breadcrumb", "BreadcrumbBar", "Button", "CalendarDatePicker", "CalendarView", "Canvas", "Caption",
+    "Card", "CheckBox", "ColorPicker", "ComboBox", "CommandBar", "CommandBarFlyout", "CommandHost", "Component",
+    "ContentDialog", "ContentFlyout", "DatePicker", "DevtoolsMenu", "Display", "DropDownButton", "Ellipse", "Empty",
+    "ErrorBoundary", "Expander", "Expr", "Flex", "FlexColumn", "FlexRow", "FlipView", "Flyout", "FontIcon", "ForEach",
+    "Frame", "Grid", "GridView", "Group", "HStack", "Heading", "Hyperlink", "HyperlinkButton", "Icon", "If", "Image",
+    "ImageIcon", "InfoBadge", "InfoBar", "InlineUI", "InterspersedGrid", "ItemContainer", "ItemsRepeater", "ItemsView",
+    "LazyHStack", "LazyVStack", "Line", "ListBox", "ListView", "LocaleProvider", "MapControl", "MediaPlayerElement",
+    "Memo", "Menu", "MenuBar", "MenuFlyout", "MenuItem", "MenuItems", "MenuSeparator", "MenuSubItem", "NavItem",
+    "NavItemHeader", "NavigationHost", "NavigationView", "NumberBox", "Paragraph", "ParallaxView", "PasswordBox",
+    "Path2D", "PathIcon", "PersonPicture", "PipsPager", "Pivot", "PivotItem", "Popup", "Progress",
+    "ProgressIndeterminate", "ProgressRing", "PropertyGrid", "RadioButton", "RadioButtons", "RadioMenuItem",
+    "RatingControl", "Rectangle", "RefreshContainer", "RelativePanel", "RenderEachTime", "RepeatButton", "RichEditBox",
+    "RichTextBlock", "Run", "ScrollView", "ScrollViewer", "SelectorBar", "SelectorBarItem", "SemanticZoom", "Slider",
+    "SplitButton", "SplitView", "SubHeading", "Subtitle", "SwipeControl", "SymbolIcon", "Tab", "TabView", "TeachingTip",
+    "TextBlock", "TextBox", "Thick", "ThreeStateCheckBox", "ThreeStateToggleButton", "TimePicker", "Title", "TitleBar",
+    "TitleLarge", "ToggleButton", "ToggleMenuItem", "ToggleSplitButton", "ToggleSwitch", "TreeNode", "TreeView",
+    "UniformGrid", "VStack", "Viewbox", "VirtualList", "WebView2", "When", "WrapGrid", "XamlHost", "XamlPage"
   ]
 }
