@@ -23,6 +23,11 @@ coordinator merges (§5).
   - A change you'd merely like goes under **Proposed for shared files** in your report, with the exact text.
 - **Temp files go in your own temp folder,** never in the repo.
 - **Don't stop processes you didn't start.**
+- **Wait on a process ID, never on `pgrep -f '<pattern>'`.** A loop such as `until ! pgrep -f 'run.py'; do sleep 10;
+  done` never ends: `pgrep -f` matches the loop's own command line, which holds the pattern. Four such loops outlived
+  their agents (2026-12-01). Start the job in the background and wait on its ID (`cmd & pid=$!; wait $pid`, or
+  `while kill -0 $pid 2>/dev/null; do sleep 10; done`), or let the harness notify you when a background command ends.
+  Before handing back, check that no loop or job of yours is still running.
 - **Never do anything on the ask-first list** (PROCESS §2). If your issue needs it, stop that part, file a `hands-on`
   follow-up issue, and finish the rest.
 - **Don't ask the developer anything.** Take the conservative choice and list it under **For you to decide**.
