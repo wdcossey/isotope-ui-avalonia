@@ -53,6 +53,33 @@ public sealed class SelectorTests
     }
 
     [AvaloniaFact]
+    public async Task A_headered_controls_string_header_is_its_text_and_a_name_matches_the_item_not_its_presenter()
+    {
+        var chosen = "";
+        using var h = Open(_ => VStack(
+            MenuBar(Menu("Game", MenuItem("Beginner", () => chosen = "Beginner"), MenuItem("Expert", () => chosen = "Expert")),
+                Menu("Help", MenuItem("About"))),
+            TabControl(TabItem("Board", TextBlock("cells")), TabItem("Scores", TextBlock("table"))),
+            Expander("Options", TextBlock("inside"), isExpanded: true)));
+        var nodes = await h.Nodes();
+        // Each menu item, tab and expander carries its header as its text, as a button carries its content (#175).
+        Assert.Equal(["Game", "Help"], nodes.Where(n => (string?)n["type"] == "MenuItem").Select(n => (string?)n["text"]));
+        Assert.Equal(["Board", "Scores"], nodes.Where(n => (string?)n["type"] == "TabItem").Select(n => (string?)n["text"]));
+        Assert.Equal(["Options"], nodes.Where(n => (string?)n["type"] == "Expander").Select(n => (string?)n["text"]));
+        // A name is the item, which claims the presenter and text block inside it that show the same text: one match (a
+        // tree with a selector is that one match's subtree; several would be an error).
+        foreach (var (name, type) in new[] { ("Game", "MenuItem"), ("Help", "MenuItem"), ("Scores", "TabItem"), ("Options", "Expander") })
+            Assert.Equal(type, (string?)(await h.Nodes($"[name='{name}']"))[0]["type"]);
+
+        // A submenu's items, once it opens, are matched the same way.
+        Ok(await h.Tools.Click("[name='Game']"));
+        var expert = (await h.Nodes("[name='Expert']"))[0];
+        Assert.Equal(("MenuItem", "Expert"), ((string?)expert["type"], (string?)expert["text"]));
+        Ok(await h.Tools.Click("[name='Expert']"));
+        Assert.Equal("Expert", chosen);
+    }
+
+    [AvaloniaFact]
     public async Task With_several_windows_a_window_is_needed_and_an_id_names_its_own()
     {
         using var h = Open(TestComponents.Root);
