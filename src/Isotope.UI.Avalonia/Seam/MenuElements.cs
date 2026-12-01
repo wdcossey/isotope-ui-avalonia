@@ -24,8 +24,9 @@ public record MenuFlyoutItemData(string Header, Action? OnClick = null) : MenuFl
 
     /// <summary>
     /// Keyboard shortcuts that choose the item (upstream's member, #29). The first is shown beside the item and is
-    /// Avalonia's <c>HotKey</c>, active while the item's menu is in a window: a menu bar's items always are, a context
-    /// menu's only while it is open. Avalonia takes one shortcut per item, so the others aren't bound.
+    /// Avalonia's <c>HotKey</c>, active while the item is on screen: a menu bar's items while the bar is shown (not in a
+    /// tab that isn't selected, nor a hidden panel, #196), a context menu's only while it is open. Avalonia takes one
+    /// shortcut per item, so the others aren't bound.
     /// </summary>
     public KeyboardAcceleratorData[]? KeyboardAccelerators { get; init; }
 
@@ -171,15 +172,16 @@ internal static class MenuItemsSync
         var gesture = CommandBindings.Gesture(d.KeyboardAccelerators is { Length: > 0 } keys ? keys[0] : null);
         if (!Equals(item.InputGesture, gesture))
         {
+            // The gesture is shown beside the item; it fires only while the item is on screen (#196, AcceleratorScope).
             if (gesture is null)
             {
                 item.ClearValue(MenuItem.InputGestureProperty);
-                item.ClearValue(MenuItem.HotKeyProperty);
+                AcceleratorScope.Set(item, null);
             }
             else
             {
                 item.InputGesture = gesture;
-                item.HotKey = gesture;
+                AcceleratorScope.Set(item, gesture);
             }
         }
         if (old?.Description == d.Description) return;

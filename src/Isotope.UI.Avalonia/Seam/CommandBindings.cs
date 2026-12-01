@@ -16,7 +16,8 @@ namespace Isotope.UI.Core;
 /// <remarks>
 /// As upstream's: an explicit callback (<c>OnClick</c>, a toggle callback) wins over the command's action; the
 /// command's <see cref="Command.Description"/> is the tooltip and help text, and its
-/// <see cref="Command.Accelerator"/> the keyboard shortcut (Avalonia's <c>HotKey</c>); the metadata is written when it
+/// <see cref="Command.Accelerator"/> the keyboard shortcut (Avalonia's <c>HotKey</c>, written only while the button is on
+/// screen, <see cref="AcceleratorScope"/>); the metadata is written when it
 /// changes, never for a change of the delegates alone. Unlike upstream's: the access key isn't written (Avalonia's come
 /// from an underscore in the content); the tooltip is written with the tooltip modifier, as one value whose modifier
 /// wins (<c>Reconciler.ApplyModifiers</c>), so either can come and go; and only what the command wrote is cleared when
@@ -111,10 +112,11 @@ internal static class CommandBindings
         adapter.SetCanExecute(newCmd.IsEnabled);
         if (!ReferenceEquals(c.Command, adapter)) c.Command = adapter;
 
+        // The shortcut fires only while the button is on screen (#196, AcceleratorScope).
         if (!Equals(oldCmd?.Accelerator, newCmd.Accelerator))
         {
-            if (Gesture(newCmd.Accelerator) is { } gesture) c.HotKey = gesture;
-            else if (Equals(c.HotKey, Gesture(oldCmd?.Accelerator))) c.ClearValue(Button.HotKeyProperty);
+            if (Gesture(newCmd.Accelerator) is { } gesture) AcceleratorScope.Set(c, gesture);
+            else if (Equals(AcceleratorScope.Get(c), Gesture(oldCmd?.Accelerator))) AcceleratorScope.Set(c, null);
         }
         if (oldCmd?.Description != newCmd.Description)
         {
@@ -129,8 +131,8 @@ internal static class CommandBindings
         if (oldCmd is null) return;
         if (oldCmd.Description is { } description && AutomationProperties.GetHelpText(c) == description)
             c.ClearValue(AutomationProperties.HelpTextProperty);
-        if (acceleratorToo && Gesture(oldCmd.Accelerator) is { } gesture && Equals(c.HotKey, gesture))
-            c.ClearValue(Button.HotKeyProperty);
+        if (acceleratorToo && Gesture(oldCmd.Accelerator) is { } gesture && Equals(AcceleratorScope.Get(c), gesture))
+            AcceleratorScope.Set(c, null);
     }
 
     /// <summary>
