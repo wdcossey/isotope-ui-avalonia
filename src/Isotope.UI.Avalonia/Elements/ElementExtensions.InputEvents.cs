@@ -81,7 +81,10 @@ public static partial class ElementExtensions
     /// measures a second click inside the double-click time against the first: when the first click replaced the control
     /// under the pointer (a re-render into another kind of element), Avalonia raises nothing for the second. Here each click
     /// is measured against its own press. A handler that sets <c>e.Handled</c> stops the <c>OnTapped</c> handlers of the
-    /// elements around it.</para>
+    /// elements around it, and Avalonia's <c>Tapped</c> for the click too, for the controls around that handle it; a
+    /// control inside that handles Avalonia's <c>Tapped</c> itself doesn't stop it, since Avalonia raises that after the
+    /// click. A mouse press held until it holds (where the control allows a mouse hold) ends in
+    /// <see cref="OnHolding{T}"/>, not a tap.</para>
     /// </summary>
     /// <example><c>Border(TextBlock(label)).OnTapped((_, e) => select(e.KeyModifiers.HasFlag(KeyModifiers.Shift)))</c></example>
     public static T OnTapped<T>(this T el, Action<object, TappedEventArgs> handler) where T : Element =>
@@ -143,8 +146,9 @@ public static partial class ElementExtensions
     /// Calls <paramref name="handler"/> on Avalonia's <c>TextInput</c>, when the keyboard types text while the control or one
     /// inside it has focus (<c>e.Text</c>, a string, where Reactor's <c>OnCharacterReceived</c> gave one character). The
     /// latest render's handler is the one called. Unlike Avalonia's <c>TextInput</c> event, it is called for text a control
-    /// handled too (<c>e.Handled</c> is then set), so it is called on a text box, which takes its own text input, as WinUI's
-    /// <c>CharacterReceived</c> is.
+    /// handled too, so it is called on a text box, which takes its own text input, as WinUI's <c>CharacterReceived</c> is,
+    /// and on the elements around one. The handler sees <c>e.Handled</c> as its own: false, and setting it stops the
+    /// <c>OnTextInput</c> handlers of the elements around (the text box keeps the text either way).
     /// </summary>
     public static T OnTextInput<T>(this T el, Action<object, TextInputEventArgs> handler) where T : Element =>
         el.WithModifiers(m => m with { OnTextInput = handler });

@@ -586,7 +586,8 @@ sees that render's state with no ref: the control is subscribed once, and a rend
 element drops is unsubscribed, and so is every handler when the control goes. The events of the controls inside reach
 it as Avalonia routes them (all but entering, leaving and size, which are the control's own), so `e.Handled` stops one
 there; and a control that handles an event itself doesn't pass it on (a button's press, a text box's arrows), except
-for typed text: `.OnTextInput` sees it even on a text box, as WinUI's `CharacterReceived` does.
+for typed text: `.OnTextInput` sees it even on a text box, and on the elements around one, as WinUI's
+`CharacterReceived` does, and its `e.Handled` stops only the `.OnTextInput` handlers around it.
 
 <!-- snippet: input-events -->
 ```csharp
