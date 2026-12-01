@@ -34,8 +34,12 @@ public partial record RefreshContainerElement(Element Content) : Element
 
     protected internal override bool HasCallbacks => OnRefreshRequested is not null;
 
-    private static readonly EventHandler<RefreshRequestedEventArgs> __RefreshRequestedTrampoline = (s, _) =>
+    // RefreshRequested bubbles: a refresh container inside this one raises it here too, so only this one's is reported.
+    private static readonly EventHandler<RefreshRequestedEventArgs> __RefreshRequestedTrampoline = (s, args) =>
+    {
+        if (!ReferenceEquals(args.Source, s)) return;
         (Reconciler.GetElementTag((RefreshContainer)s!) as RefreshContainerElement)?.OnRefreshRequested?.Invoke();
+    };
 
     private static partial ControlDescriptor<RefreshContainerElement, RefreshContainer> Customize(ControlDescriptor<RefreshContainerElement, RefreshContainer> d)
         => d.HandCodedEvent<RefreshContainerEventPayload, EventHandler<RefreshRequestedEventArgs>>(

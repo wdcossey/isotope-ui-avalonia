@@ -81,7 +81,32 @@ public sealed class CollectionsTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Carousel_doesnt_report_the_page_Avalonia_moves_when_the_items_change()
+    public void When_the_shown_page_leaves_the_carousel_shows_the_one_now_at_its_index_and_reports_it_once()
+    {
+        string[] pages = ["a", "b", "c", "d"];
+        var reported = new List<int>();
+        var host = new TestHost(() => Carousel(Optional<int>.Unset, reported.Add, pages.Select(p => TextBlock(p).WithKey(p)).ToArray()));
+        Show(host);
+        var carousel = (AvCarousel)host.Root.Child!;
+        carousel.SelectedIndex = 1;
+        Assert.Equal([1], reported);
+
+        // Avalonia, always selected, would pick the first page, unreported: the next page takes the shown one's place.
+        pages = ["a", "c", "d"];
+        host.Render();
+        Assert.Equal((1, "c"), (carousel.SelectedIndex, ((AvTextBlock)carousel.SelectedItem!).Text));
+        Assert.Equal([1], reported);
+
+        // The last page leaves while it is shown: the one before it, reported.
+        carousel.SelectedIndex = 2;
+        pages = ["a", "c"];
+        host.Render();
+        Assert.Equal((1, "c"), (carousel.SelectedIndex, ((AvTextBlock)carousel.SelectedItem!).Text));
+        Assert.Equal([1, 2, 1], reported);
+    }
+
+    [AvaloniaFact]
+    public void The_shown_page_stays_shown_when_the_keyed_pages_move_and_its_new_index_is_reported()
     {
         string[] pages = ["a", "b", "c"];
         var reported = new List<int>();
@@ -89,13 +114,40 @@ public sealed class CollectionsTests : IDisposable
         Show(host);
         var carousel = (AvCarousel)host.Root.Child!;
         carousel.SelectedIndex = 2;
-        Assert.Equal([2], reported);
 
-        // The selected page leaves: Avalonia selects another, which is the engine's change, not the user's.
-        pages = ["a", "b"];
+        pages = ["c", "b", "a"];
         host.Render();
-        Assert.Equal(2, carousel.ItemCount);
-        Assert.Equal([2], reported);
+        Assert.Equal((0, "c"), (carousel.SelectedIndex, ((AvTextBlock)carousel.SelectedItem!).Text));
+        Assert.Equal([2, 0], reported);
+
+        // The shown page's element changes type: its replacement, at the same index, is shown.
+        var replaced = false;
+        host = new TestHost(() => Carousel(Optional<int>.Unset, reported.Add, TextBlock("a"), replaced ? Button("b") : TextBlock("b"), TextBlock("c")));
+        Show(host);
+        carousel = (AvCarousel)host.Root.Child!;
+        carousel.SelectedIndex = 1;
+        reported.Clear();
+        replaced = true;
+        host.Render();
+        Assert.Equal(1, carousel.SelectedIndex);
+        Assert.IsType<Button>(carousel.SelectedItem);
+        Assert.Empty(reported);
+    }
+
+    [AvaloniaFact]
+    public void A_negative_controlled_page_is_left_to_the_carousel_and_not_reported()
+    {
+        var page = 1;
+        var reported = new List<int>();
+        var host = new TestHost(() => Carousel(page, reported.Add, TextBlock("A"), TextBlock("B")));
+        Show(host);
+        var carousel = (AvCarousel)host.Root.Child!;
+
+        page = -1;
+        host.Render();
+        host.Render();
+        Assert.Equal(1, carousel.SelectedIndex);
+        Assert.Empty(reported);
     }
 
     [AvaloniaFact]
@@ -194,6 +246,21 @@ public sealed class CollectionsTests : IDisposable
         refresh.RequestRefresh();
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(["first", "second"], calls);
+    }
+
+    [AvaloniaFact]
+    public void A_refresh_in_a_nested_container_calls_only_its_own_callback()
+    {
+        var calls = new List<string>();
+        var host = new TestHost(() => RefreshContainer(
+            VStack(RefreshContainer(ScrollViewer(TextBlock("inner")), () => calls.Add("inner"))),
+            () => calls.Add("outer")));
+        Show(host);
+        var containers = host.All<AvRefreshContainer>();
+        Assert.Equal(2, containers.Count);
+        containers.Single(c => !ReferenceEquals(c, host.Root.Child)).RequestRefresh();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(["inner"], calls);
     }
 
     [AvaloniaFact]

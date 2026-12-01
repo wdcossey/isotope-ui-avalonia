@@ -65,10 +65,17 @@ internal sealed class TabControlEventPayload
     public EventHandler<Avalonia.Controls.SelectionChangedEventArgs>? SelectionChangedTrampoline;
 }
 
-/// <summary>The per-control event payload of a <see cref="Avalonia.Controls.Carousel"/> (#229): its selection.</summary>
+/// <summary>The per-control event payload of a <see cref="Avalonia.Controls.Carousel"/> (#229): its selection, and the page shown before the items host edits the pages.</summary>
 internal sealed class CarouselEventPayload
 {
     public EventHandler<Avalonia.Controls.SelectionChangedEventArgs>? SelectionChangedTrampoline;
+
+    /// <summary>The items host is editing the pages: the page shown before and its index are kept below.</summary>
+    public bool EditPending;
+
+    public int IndexBeforeEdit = -1;
+
+    public object? PageBeforeEdit;
 }
 
 /// <summary>The per-control event payload of a <see cref="Avalonia.Controls.RefreshContainer"/> (#229): its refresh request.</summary>

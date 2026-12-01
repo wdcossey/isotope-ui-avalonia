@@ -443,7 +443,8 @@ items run across and wrap onto the next row. A `WrapPanel` doesn't virtualize, s
 first shown. Any list box takes another panel with `.ItemsPanel(template)`, compared by reference: keep the template in a
 static field. `Carousel(...)` shows one item at a time, Avalonia's `Carousel` (Reactor's `FlipView`), with the same
 overloads and a controlled `SelectedIndex`; every page is mounted with the carousel and reconciled by key, so a page
-keeps its state when it moves. Avalonia's carousel has no previous and next buttons: put buttons beside it, or turn on
+keeps its state when it moves, and the page shown stays shown (its new index is reported). A carousel always shows a
+page: a negative index leaves it to the control, and when the shown page leaves, the one now at its index is shown. Avalonia's carousel has no previous and next buttons: put buttons beside it, or turn on
 swipes with `.IsSwipeEnabled()` (`.PageTransition(...)` and `.ViewportFraction(...)` are Avalonia's too).
 `RefreshContainer(content, onRefreshRequested)` calls back when the user pulls a scrolling control in it past its
 edge (with touch or a pen, or the mouse after `.IsMouseEnabled()`); the indicator ends when the callback returns.
