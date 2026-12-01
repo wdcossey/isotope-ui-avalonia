@@ -530,6 +530,7 @@ public sealed class DragDropTests : IDisposable
 
         Assert.Equal([new DragEndContext(DragOperations.None, true)], ends);
         Assert.IsType<InvalidOperationException>(error);
+        UnobservedTasks.Surface(); // the faulted dispatcher task, before another test counts it (#273)
     }
 
     [AvaloniaFact]
