@@ -176,6 +176,14 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   15 member drops), and `ContextScope.PassTheme`, which starts at `ElementTheme.Default` (upstream's default) now that
   our alias makes the type Avalonia's `ThemeVariant` class.
 - Not done (CI and `Directory.Build.props` are the developer's): `TreatWarningsAsErrors` for our own projects.
+## Devtools: menu items' text (issue #175, 2026-12-01)
+
+- `MenuItem` derives from `HeaderedSelectingItemsControl`, not `HeaderedItemsControl`, so the devtools' tree gave it no
+  text and `[name='Expert']` matched the header presenter inside it (found by the minesweeper walkthrough, #177). A
+  string header is now its `text`, and since the outermost matching control claims everything inside it, a name
+  selector gives one match: the item. Devtools tests 34 → 35 per framework; the new test proven red.
+- Left as is: a header with an access key (`"_Game"`) reports its underscore, so `[name='Game']` misses (Isotope's menu
+  records don't model access keys yet).
 
 ## Input-event modifiers (issue #172, 2026-12-01)
 
