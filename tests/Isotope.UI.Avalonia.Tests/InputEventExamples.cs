@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Isotope.UI;
 using Isotope.UI.Core;
+using Isotope.UI.Input;
 using static Isotope.UI.Factories;
 
 namespace Isotope.UI.Avalonia.Tests;
@@ -64,6 +65,25 @@ internal static class InputEventExamples
                     setRest(new Point(rest.X + g.Translation.X, rest.Y + g.Translation.Y));
                     setDrag(new Point(0, 0));
                 });
+    }
+    #endregion
+
+    #region drag-drop
+    public static Element Board(RenderContext ctx)
+    {
+        var (todo, setTodo) = ctx.UseState<string[]>(["Write", "Test"]);
+        var (done, setDone) = ctx.UseState<string[]>([]);
+        return HStack(16,
+            VStack(todo.Select(task => (Element)Border(TextBlock(task)).Padding(8).Background(Brushes.LightGray)
+                    .OnDragStart(() => task, DragOperations.Move))
+                .ToArray()).Width(120),
+            VStack(done.Select(task => (Element)TextBlock(task)).ToArray()).Width(120).Height(200)
+                .Background(Brushes.Transparent)
+                .OnDrop<StackPanelElement, string>(task =>
+                {
+                    setTodo(todo.Where(t => t != task).ToArray());
+                    setDone([.. done, task]);
+                }));
     }
     #endregion
 }

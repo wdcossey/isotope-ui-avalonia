@@ -240,11 +240,12 @@ public sealed partial class Reconciler
     internal static bool IsFlyoutDecorator(Element element) => false;
 
     /// <summary>
-    /// Whether a modifier set has a pan, pinch or rotate gesture (#180; drag and drop aren't on Avalonia yet). Their configs
-    /// compare by reference, so a render with new ones is updated, not skipped; a skip keeps the same ones, which the
-    /// control's recognizers already call.
+    /// Whether a modifier set has a pan, pinch or rotate gesture (#180), a drag source or a drop target (#188). Their
+    /// configs compare by reference, so a render with new ones is updated, not skipped; a skip keeps the same ones, which
+    /// the control's recognizers already call.
     /// </summary>
-    internal static bool HasGestureOrDragSlots(ElementModifiers? m) => m is not null && (m.Pan is not null || m.Pinch is not null || m.Rotate is not null);
+    internal static bool HasGestureOrDragSlots(ElementModifiers? m) => m is not null
+        && (m.Pan is not null || m.Pinch is not null || m.Rotate is not null || m.DragSource is not null || m.DropTarget is not null);
 
     /// <summary>Whether a skipped child's keyframe animations were rebuilt (upstream, #1710). Keyframes are tier 3: never.</summary>
     internal static bool KeyframesRebuiltOnSkip(Element oldEl, Element newEl) => false;

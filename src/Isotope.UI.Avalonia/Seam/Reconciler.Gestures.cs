@@ -30,7 +30,8 @@ internal sealed partial class InputEventHandlers
         else _pinch?.Unsubscribe();
         if (m?.IsHoldWithMouseEnabled is true) (_holdWithMouse ??= new HoldWithMouseSlot(this)).Set();
         else _holdWithMouse?.Unsubscribe();
-        return m?.Pan is not null || m?.Pinch is not null || m?.Rotate is not null || m?.IsHoldWithMouseEnabled is true;
+        var dragDrop = ApplyDragDrop(m); // #188, Reconciler.DragDrop.cs
+        return m?.Pan is not null || m?.Pinch is not null || m?.Rotate is not null || m?.IsHoldWithMouseEnabled is true || dragDrop;
     }
 
     /// <summary>
