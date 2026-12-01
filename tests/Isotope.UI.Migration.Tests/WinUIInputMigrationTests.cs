@@ -119,6 +119,49 @@ public class WinUIInputMigrationTests
     }
 
     [Fact]
+    public void Typed_handlers_elsewhere_take_their_delegate_s_args_too()
+    {
+        // A renamed modifier (OnPointerCanceled is OnPointerCaptureLost), a call on the modifiers' class, an anonymous
+        // method, and a control subclass's own event.
+        const string reactor = """
+            using Microsoft.UI.Reactor;
+            using Microsoft.UI.Reactor.Core;
+            using Microsoft.UI.Xaml.Input;
+            using static Microsoft.UI.Reactor.Factories;
+            static class C
+            {
+                public static Element A() => Border(TextBlock("x")).OnPointerCanceled((object s, PointerRoutedEventArgs e) => { });
+                public static Element B() => ElementExtensions.OnPointerPressed(Border(TextBlock("x")), (object s, PointerRoutedEventArgs e) => { });
+                public static Element D() => Border(TextBlock("x")).OnPointerReleased(delegate (object s, PointerRoutedEventArgs e) { });
+            }
+            class Pad : Avalonia.Controls.Control
+            {
+                public Pad() { PointerWheelChanged += (object s, PointerRoutedEventArgs e) => { }; }
+            }
+            """;
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("(object s, PointerCaptureLostEventArgs e) => { }", fixedText);
+        Assert.Contains("ElementExtensions.OnPointerPressed(Border(TextBlock(\"x\")), (object s, PointerPressedEventArgs e) => { })", fixedText);
+        Assert.Contains("delegate (object s, PointerReleasedEventArgs e) { }", fixedText);
+        Assert.Contains("PointerWheelChanged += (object s, PointerWheelEventArgs e) => { };", fixedText);
+    }
+
+    [Fact]
+    public void A_handler_on_a_control_that_never_binds_gets_its_event_s_args()
+    {
+        // PersonPicture is WinUI-only, so its .Set never binds: every control Isotope's Set gives has the same
+        // PointerWheelChanged.
+        const string reactor = Usings + """
+            using Microsoft.UI.Xaml.Input;
+            static class C
+            {
+                public static Element P() => PersonPicture().Set(b => b.PointerWheelChanged += (object s, PointerRoutedEventArgs e) => { });
+            }
+            """;
+        Assert.Contains("ISOMIG004: 'Microsoft.UI.Xaml.Input.PointerRoutedEventArgs' is 'Avalonia.Input.PointerWheelEventArgs' on Avalonia", Analyze(reactor));
+    }
+
+    [Fact]
     public void Reactor_s_window_backdrop_is_reported_with_Avalonia_s_nearest()
     {
         const string reactor = Usings + """

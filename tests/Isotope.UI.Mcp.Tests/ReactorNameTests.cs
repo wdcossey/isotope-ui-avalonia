@@ -83,8 +83,14 @@ public class ReactorNameTests
     // One of Reactor's modifiers Isotope has none of (#173's table).
     [InlineData("Rotation", "Modifier: `Rotation` is Reactor's modifier (on any element), and Isotope has none by that name or another")]
     [InlineData("TextBoxElement.PlaceholderText", "Same name")]
+    [InlineData("OriginalSource", "WinUI member: `Microsoft.UI.Xaml.RoutedEventArgs.OriginalSource` is `Avalonia.Interactivity.RoutedEventArgs.Source` in Avalonia.")]
     public void A_Reactor_name_maps_to_Isotopes(string reactor, string expected) =>
         Assert.Contains(expected, IsotopeTools.MapReactorName(reactor));
+
+    [Fact]
+    public void A_Reactor_modifier_s_name_on_another_owner_is_not_called_a_modifier() =>
+        // #174 review: SomeType.Rotation asks about a member of something else.
+        Assert.DoesNotContain("Reactor's modifier", IsotopeTools.MapReactorName("Matrix.Rotation"));
 
     [Fact]
     public void A_name_the_table_does_not_rename_is_Isotopes_too()

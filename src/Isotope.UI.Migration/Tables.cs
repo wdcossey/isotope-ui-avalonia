@@ -202,7 +202,7 @@ internal sealed class WinUITable
                     {
                         type.Members[kv.Key] = RenameTable.Str(entry, "avalonia");
                         type.MemberNotes[kv.Key] = RenameTable.Str(entry, "note")
-                            ?? throw new FormatException("winui-types.json: " + full + "." + kv.Key + " is an object with a note.");
+                            ?? throw new FormatException("winui-types.json: " + full + "." + kv.Key + " is an object without its note.");
                     }
                     else type.Members[kv.Key] = kv.Value as string;
                 }

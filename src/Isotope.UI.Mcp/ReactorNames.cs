@@ -43,9 +43,10 @@ internal static class ReactorNames
         if (tables.WinUI.Namespaces.TryGetValue(n, out var avaloniaNamespace)) hits.Add(Namespace(n, avaloniaNamespace));
         if (tables.WinUI.ByFullName.TryGetValue(n, out var winuiType)) hits.Add(WinUI(winuiType));
         else if (!n.Contains('.') && tables.WinUI.ByName.TryGetValue(n, out var byName)) hits.AddRange(byName.Select(WinUI));
-        // A bare WinUI member with its own note (#174: PointerCanceled, KeyStatus): each type's that has one.
+        // A bare WinUI member Avalonia has under another name or not at all (#174: OriginalSource, PointerCanceled,
+        // KeyStatus): each type's that lists it.
         if (!n.Contains('.'))
-            foreach (var t in tables.WinUI.Types.Where(t => t.MemberNotes.ContainsKey(n))) hits.Add(WinUIMember(t, n));
+            foreach (var t in tables.WinUI.Types.Where(t => t.Members.TryGetValue(n, out var mapped) && mapped != n)) hits.Add(WinUIMember(t, n));
         if (n.LastIndexOf('.') is var last and > 0)
         {
             var typeName = n[..last];
@@ -189,7 +190,10 @@ internal static class ReactorNames
         // A bare name that is only some types' member (OnClick) is not one Isotope name; Owner.Member is.
         var same = trimmed.Contains('.') || found.Any(e => e.Kind != ApiKind.Member) ? found.Where(e => e.Kind != ApiKind.Member || trimmed.Contains('.')).ToList() : [];
         // One of Reactor's modifiers that Isotope has no answer for (#174, from the migration's Reactor modifier table).
-        if (hits.Count == 0 && same.Count == 0 && tables.ReactorModifiers.Targets.TryGetValue(trimmed.Split('.')[^1], out var targets))
+        // Only the name alone, or on an element record (Rotation, Element.Rotation): another owner's member isn't a modifier.
+        var modifierOwner = trimmed.LastIndexOf('.') is var dotAt and > 0 ? trimmed[..dotAt].Split('.')[^1] : null;
+        if (hits.Count == 0 && same.Count == 0 && (modifierOwner is null || modifierOwner == "Element" || IsRecord(modifierOwner, tables))
+            && tables.ReactorModifiers.Targets.TryGetValue(trimmed.Split('.')[^1], out var targets))
         {
             var on = targets.SequenceEqual(["Element"]) ? "any element" : string.Join(", ", targets.Select(t => $"`{t}`"));
             hits.Add($"Modifier: `{trimmed.Split('.')[^1]}` is Reactor's modifier (on {on}), and Isotope has none by that name or another: "
