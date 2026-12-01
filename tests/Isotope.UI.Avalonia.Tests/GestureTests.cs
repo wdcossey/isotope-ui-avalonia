@@ -121,8 +121,10 @@ public sealed class GestureTests : IDisposable
     {
         var log = new List<string>();
         IPointer? pointer = null;
+        // Pressed on a control inside, which the press captures: the pan takes the capture when it begins, so another
+        // control taking it from the pan cancels it.
         var host = new TestHost(() => HStack(
-            Target(Border(TextBlock("x")))
+            Target(Border(Border(TextBlock("x")).Background(Brushes.Gray)))
                 .OnPointerPressed((_, e) => pointer = e.Pointer)
                 .OnPan(onChanged: g => log.Add(g.Phase.ToString()), onBegan: g => log.Add(g.Phase.ToString()),
                     onCancelled: g => log.Add(g.Phase.ToString()), onEnded: g => log.Add(g.Phase.ToString())),
@@ -131,7 +133,7 @@ public sealed class GestureTests : IDisposable
 
         window.MouseDown(On, MouseButton.Left);
         window.MouseMove(new Point(80, 60));
-        pointer!.Capture(host.All<AvBorder>().Last());
+        pointer!.Capture(host.All<AvBorder>().Last()); // the "other" border
         window.MouseUp(new Point(80, 60), MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
 
