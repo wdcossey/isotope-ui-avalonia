@@ -227,6 +227,7 @@
     {"factory": "Display", "reactor": "content", "avalonia": "text"}
   ],
   "modifiers": [
+    {"reactor": "Backdrop", "avalonia": null, "status": "applied", "note": "Isotope has no window backdrop modifier (#174): WinUI's Mica and Acrylic are Windows 11 backdrops. Avalonia's nearest is the window's TransparencyLevelHint, a list of levels it tries in order (WindowTransparencyLevel.Mica, AcrylicBlur, Blur, Transparent, None), set on the Window that UseWindow() returns, in an effect."},
     {"reactor": "HeaderContent", "avalonia": "Header", "target": "ExpanderElement", "status": "applied"},
     {"reactor": "IsActive", "avalonia": "IsVisible", "target": "ProgressRingElement", "status": "applied", "argument": "true", "conflicts": ["IsVisible", "Visible"], "note": "Avalonia's ProgressBar has no IsActive (#142): an inactive ring is hidden, so the bar a ring becomes is shown or hidden. A hidden bar takes no space, where WinUI's inactive ring kept its place: wrap it in a Border of the same size if the layout must not move. WinUI draws a ring only when it is both visible and active, so beside .IsVisible(show) it is left for a hand fix: .IsVisible(show && active)."},
     {"reactor": "Active", "avalonia": "IsVisible", "target": "ProgressRingElement", "status": "applied", "argument": "true", "conflicts": ["IsVisible", "Visible"], "note": "Reactor's shorthand for IsActive. Avalonia's ProgressBar has no IsActive (#142): an inactive ring is hidden, so the bar a ring becomes is shown or hidden. A hidden bar takes no space, where WinUI's inactive ring kept its place: wrap it in a Border of the same size if the layout must not move. WinUI draws a ring only when it is both visible and active, so beside .IsVisible(show) it is left for a hand fix: .IsVisible(show && active)."},
@@ -260,6 +261,7 @@
     {"reactor": "OnDoubleTap", "avalonia": "OnDoubleTapped", "status": "applied", "shape": true, "note": "Reactor's shortcut for OnDoubleTapped (#172): .OnDoubleTap(() => f()) is .OnDoubleTapped((_, _) => f()), and .OnDoubleTap(p => f(p)) is .OnDoubleTapped((s, e) => f(e.GetPosition((Visual)s)))."}
   ],
   "types": [
+    {"reactor": "BackdropKind", "avalonia": null, "status": "applied", "note": "Isotope has no window backdrop modifier (#174): WinUI's Mica and Acrylic are Windows 11 backdrops. Avalonia's nearest is the window's TransparencyLevelHint, a list of levels it tries in order (WindowTransparencyLevel.Mica, AcrylicBlur, Blur, Transparent, None), set on the Window that UseWindow() returns, in an effect."},
     {"reactor": "GridDefinition", "avalonia": null, "status": "applied", "note": "Removed with GridElement.Definition: pass the GridSize[] columns and rows to GridElement or Grid(...); strings become tracks through GridSize.Parse (Array.ConvertAll(columns, GridSize.Parse))."},
     {"reactor": "TabViewElement", "avalonia": "TabControlElement", "status": "applied", "note": "WinUI's TabView is Avalonia's TabControl (#46)."},
     {"reactor": "TabViewItemData", "avalonia": "TabItemData", "status": "applied", "note": "A tab is Avalonia's TabItem (#46)."},

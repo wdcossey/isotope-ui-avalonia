@@ -32,7 +32,7 @@
     {"factory": "SwipeControl", "status": "winui-only", "alternative": "Avalonia's core has no counterpart."},
     {"factory": "SymbolIcon", "status": "winui-only", "alternative": "WinUI's symbols are glyphs of Windows' Segoe fonts, which Isotope doesn't ship: a string literal naming a symbol, or a glyph, is rewritten as FontIcon(glyph) (ISOMIG017); otherwise use FontIcon(glyph) with the symbol's code point, whose default font is WinUI's (Windows only), or the app's own PathIcon(...) (\"WinUI symbols\" in docs/guide/writing-components.md)."},
     {"factory": "TeachingTip", "status": "winui-only", "alternative": "Avalonia's core has no counterpart. Use a tooltip (.WithToolTip) or a flyout."},
-    {"factory": "TitleBar", "status": "winui-only", "alternative": "Avalonia's core has no TitleBar element: the window title comes from IsotopeApp.Run's title."},
+    {"factory": "TitleBar", "status": "winui-only", "alternative": "Avalonia's core has no TitleBar element: the window title comes from IsotopeApp.Run's title; to change it from a component (a subtitle, a count), set it on the Avalonia Window that UseWindow() returns, in an effect: var window = ctx.UseWindow(); ctx.UseEffect(() => { if (window is not null) window.Title = $\"{title} - {subtitle}\"; }, window!, title, subtitle);"},
     {"factory": "WebView2", "status": "winui-only", "alternative": "Avalonia's core has no counterpart. (A web view needs a third-party package.)"},
     {"factory": "XamlHost", "status": "winui-only", "alternative": "WinUI XAML interop: Avalonia has no WinUI XAML. Port the XAML to elements, or host an Avalonia control."},
     {"factory": "XamlPage", "status": "winui-only", "alternative": "WinUI XAML interop: Avalonia has no WinUI XAML. Port the XAML to elements."},

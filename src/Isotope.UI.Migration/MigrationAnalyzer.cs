@@ -159,7 +159,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     var member = segs[k];
                     if (type.Members.TryGetValue(member, out var mapped))
                     {
-                        if (mapped is null) Report(ctx, Rules.NoAvaloniaType, nodes[k].GetLocation(), args: [name + "." + member, Note(type.Note)]);
+                        if (mapped is null) Report(ctx, Rules.NoAvaloniaType, nodes[k].GetLocation(), args: [name + "." + member, Note(type.NoteFor(member))]);
                         else Report(ctx, Rules.WinUIType, nodes[k].GetLocation(), replace: Flags(Prefix(nodes) + type.Avalonia + ".", mapped, nodes[k]),
                             args: [name + "." + member, Flags(type.Avalonia + ".", mapped)]);
                         return;
@@ -170,7 +170,9 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                         return;
                     }
                 }
-                Report(ctx, Rules.WinUIType, node.GetLocation(), replace: Prefix(nodes) + type.Avalonia, args: [name, type.Avalonia]);
+                // A lambda parameter's event args take the type of the delegate the lambda is given to (#174).
+                var avalonia = k == segs.Count && LambdaParameterType(ctx, top) is { } contextual ? contextual.ToDisplayString() : type.Avalonia;
+                Report(ctx, Rules.WinUIType, node.GetLocation(), replace: Prefix(nodes) + avalonia, args: [name, avalonia]);
                 return;
             }
             if (top.Parent is UsingDirectiveSyntax alias && alias.Alias is not null)
@@ -257,7 +259,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 if (type.Members.TryGetValue(member, out var mapped))
                 {
                     if (mapped is null)
-                        Report(ctx, Rules.NoAvaloniaType, ma.GetLocation(), args: [type.Name + "." + member, Note(type.Note)]);
+                        Report(ctx, Rules.NoAvaloniaType, ma.GetLocation(), args: [type.Name + "." + member, Note(type.NoteFor(member))]);
                     else if (mapped != member || type.AvaloniaName != type.Name)
                         Report(ctx, Rules.WinUIType, ma.GetLocation(), replace: Flags(type.AvaloniaName + ".", mapped, ma), usings: usings,
                             args: [type.FullName + "." + member, Flags(type.Avalonia + ".", mapped)]);
@@ -268,6 +270,15 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     Report(ctx, Rules.NoAvaloniaType, ma.GetLocation(), args: [type.Name + "." + member, " ('" + member + "' isn't a member of " + type.Avalonia + ")"]);
                     return;
                 }
+            }
+            // A lambda's parameter typed with WinUI's event args (#174): the type the delegate it is given to takes there
+            // (OnPointerPressed's PointerPressedEventArgs, not the table's PointerEventArgs).
+            if (LambdaParameterType(ctx, id) is { } contextual)
+            {
+                if (contextual.Name != type.Name || contextual.ContainingNamespace.ToDisplayString() != type.AvaloniaNamespace)
+                    Report(ctx, Rules.WinUIType, id.GetLocation(), replace: contextual.Name, usings: [contextual.ContainingNamespace.ToDisplayString()],
+                        args: [type.FullName, contextual.ToDisplayString()]);
+                return;
             }
             // A type under the same name comes in with its namespace (ISOMIG003 on the WinUI using).
             if (type.AvaloniaName != type.Name)
@@ -349,6 +360,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             var receiver = Constraint(ctx.SemanticModel.GetTypeInfo(access.Expression, ctx.CancellationToken).Type);
             if (receiver is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable) receiver = nullable.TypeArguments[0];
             if (receiver is null or IErrorTypeSymbol) return;
+            if (!IsIsotope(receiver) && WinUIMember(ctx, name, receiver, null)) return;
             if (binding.Parent is InvocationExpressionSyntax inv && inv.Expression == binding)
                 InvokedMember(ctx, binding, receiver, name, isStatic: false);
             else
@@ -412,7 +424,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     InvokedMember(ctx, ma, chained, name, isStatic: false, fromChain: true);
                 return;
             }
-            var text = name.Identifier.ValueText;
+            if (!IsIsotope(receiver) && WinUIMember(ctx, name, receiver, ma.Expression)) return;
             if (ma.Parent is InvocationExpressionSyntax inv && inv.Expression == ma)
             {
                 InvokedMember(ctx, ma, receiver, name, isStatic: receiverSymbol is INamedTypeSymbol);
@@ -420,6 +432,210 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             }
             var value = ma.Parent is AssignmentExpressionSyntax a && a.Left == ma ? a.Right : null;
             MemberUse(ctx, receiver, name, value);
+        }
+
+        /// <summary>
+        /// A WinUI member used on its Avalonia type, which doesn't have it under that name (#174): the event args a
+        /// handler gets (<c>e.KeyStatus</c> on Avalonia's KeyEventArgs), a control's member (<c>tb.LineStackingStrategy</c>
+        /// in a <c>.Set</c>), an enum member (<c>Key.Number0</c>). Renamed where the table names the Avalonia member,
+        /// else reported with what to use.
+        /// </summary>
+        bool WinUIMember(SyntaxNodeAnalysisContext ctx, IdentifierNameSyntax name, ITypeSymbol receiver, ExpressionSyntax? receiverExpression)
+        {
+            if (_t.WinUI.ByAvalonia.Count == 0 || !Unbound(ctx.SemanticModel, name)) return false;
+            if (receiverExpression is not null && ElementSetterType(ctx, receiverExpression) is { } control) receiver = control;
+            var member = name.Identifier.ValueText;
+            var types = new List<ITypeSymbol>();
+            for (var t = receiver; t is not null; t = t.BaseType) types.Add(t);
+            types.AddRange(receiver.AllInterfaces);
+            if (receiver.TypeKind == TypeKind.Interface) types.Add(receiver);
+            foreach (var t in types)
+            {
+                if (!_t.WinUI.ByAvalonia.TryGetValue(t.OriginalDefinition.ToDisplayString(), out var winuis)) continue;
+                // Several WinUI types can share one Avalonia type (ListView's and TreeView's selection modes): one with a
+                // note on the member says more.
+                foreach (var winui in winuis.OrderBy(w => w.NoteFor(member) is null ? 1 : 0))
+                {
+                    if (!winui.Members.TryGetValue(member, out var mapped)) continue;
+                    if (mapped is null)
+                        Report(ctx, Rules.NoAvaloniaType, name.GetLocation(), args: [winui.FullName + "." + member, Note(winui.NoteFor(member))]);
+                    else if (mapped == member || mapped.Contains('|')) continue;
+                    else Report(ctx, Rules.WinUIType, name.GetLocation(), replace: mapped, args: [winui.FullName + "." + member, winui.Avalonia + "." + mapped]);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// The control a <c>.Set(c =&gt; ...)</c> lambda's parameter is, where the lambda has an error (a WinUI member, #174):
+        /// the call then doesn't bind, and the semantic model types the parameter from any overload (an AutoCompleteBox
+        /// for a TextBlock's <c>.Set</c>). Isotope's modifier of that name for the element the call is on says which.
+        /// </summary>
+        ITypeSymbol? ElementSetterType(SyntaxNodeAnalysisContext ctx, ExpressionSyntax receiver)
+        {
+            var model = ctx.SemanticModel;
+            if (receiver is not IdentifierNameSyntax id || model.GetSymbolInfo(id, ctx.CancellationToken).Symbol is not IParameterSymbol parameter) return null;
+            var lambda = id.Ancestors().OfType<LambdaExpressionSyntax>().FirstOrDefault(l => l switch
+            {
+                SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.ValueText == parameter.Name,
+                ParenthesizedLambdaExpressionSyntax p => p.ParameterList.Parameters.Any(x => x.Identifier.ValueText == parameter.Name && x.Type is null),
+                _ => false,
+            });
+            if (lambda?.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax ma } inv } args } arg
+                || model.GetSymbolInfo(inv, ctx.CancellationToken).Symbol is not null) return null;
+            var at = lambda is ParenthesizedLambdaExpressionSyntax pl ? pl.ParameterList.Parameters.IndexOf(x => x.Identifier.ValueText == parameter.Name) : 0;
+            if (model.GetTypeInfo(ma.Expression, ctx.CancellationToken).Type is not { } element || element is IErrorTypeSymbol) return null;
+            var index = args.Arguments.IndexOf(arg) + 1;
+            var types = IsotopeModifiers(ma.Name.Identifier.ValueText)
+                .Where(m => SymbolEqualityComparer.Default.Equals(m.Parameters[0].Type, element) && index < m.Parameters.Length)
+                .Select(m => (m.Parameters[index].Type as INamedTypeSymbol)?.DelegateInvokeMethod is { } invoke && at < invoke.Parameters.Length ? invoke.Parameters[at].Type : null)
+                .ToList();
+            return types.Count == 1 ? types[0] : null;
+        }
+
+        /// <summary>
+        /// The type a lambda's parameter gets from the delegate the lambda is given to, where the code says it: a call's
+        /// argument (every overload agreeing; for a call that doesn't bind yet, Isotope's modifiers of that name, so
+        /// <c>.OnPointerPressed((object s, PointerRoutedEventArgs e) =&gt; ...)</c> is PointerPressedEventArgs before the
+        /// Reactor names are migrated), or an event's <c>+=</c>. Only an Avalonia type; else null (#174).
+        /// </summary>
+        ITypeSymbol? LambdaParameterType(SyntaxNodeAnalysisContext ctx, SyntaxNode type)
+        {
+            // A typed lambda's parameter, or an anonymous method's (delegate (object s, PointerRoutedEventArgs e) { }).
+            if (type.Parent is not ParameterSyntax { Parent: ParameterListSyntax { Parent: ParenthesizedLambdaExpressionSyntax or AnonymousMethodExpressionSyntax } list } parameter
+                || parameter.Type != type) return null;
+            var lambda = list.Parent!;
+            var at = list.Parameters.IndexOf(parameter);
+            var model = ctx.SemanticModel;
+            SyntaxNode outer = lambda;
+            while (outer.Parent is ParenthesizedExpressionSyntax p) outer = p;
+            var delegates = new List<ITypeSymbol?>();
+            switch (outer.Parent)
+            {
+                case ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax inv } args } arg:
+                {
+                    var index = args.Arguments.IndexOf(arg);
+                    var named = arg.NameColon?.Name.Identifier.ValueText;
+                    var info = model.GetSymbolInfo(inv, ctx.CancellationToken);
+                    var methods = (info.Symbol is IMethodSymbol bound ? [bound] : info.CandidateSymbols.OfType<IMethodSymbol>()).ToList();
+                    // As written: a reduced extension method's parameters leave out its receiver.
+                    var offset = 0;
+                    if (methods.Count == 0 && inv.Expression is MemberAccessExpressionSyntax ma)
+                    {
+                        // Isotope's modifier of that name, or of the name the rename table gives it (OnPointerCanceled is
+                        // OnPointerCaptureLost). Called on its class (ElementExtensions.OnX(el, handler)), the element is an
+                        // argument too.
+                        var called = ma.Name.Identifier.ValueText;
+                        methods = IsotopeModifiers(called);
+                        // Only a name with one rename: per-target entries could each give another delegate.
+                        if (methods.Count == 0 && _t.Renames.Modifiers.Where(m => m.Applied && m.Reactor == called && m.Avalonia is not null).ToList() is { Count: 1 } renames)
+                            methods = IsotopeModifiers(renames[0].Avalonia!);
+                        var on = ReceiverName(ma.Expression);
+                        offset = methods.Any(m => m.ContainingType.Name == on) ? 0 : 1;
+                    }
+                    foreach (var m in methods)
+                    {
+                        var ps = m.Parameters;
+                        var p = named is not null ? ps.FirstOrDefault(x => x.Name == named) : index + offset < ps.Length ? ps[index + offset] : null;
+                        delegates.Add(p?.Type);
+                    }
+                    break;
+                }
+                case AssignmentExpressionSyntax a when (a.IsKind(SyntaxKind.AddAssignmentExpression) || a.IsKind(SyntaxKind.SubtractAssignmentExpression)) && a.Right == outer:
+                {
+                    // The event on the control: a .Set lambda's parameter is typed by the element's modifier (see
+                    // ElementSetterType), as the semantic model can't bind that call while the handler's type is WinUI's.
+                    var controls = new List<ITypeSymbol>();
+                    string eventName;
+                    if (a.Left is MemberAccessExpressionSyntax target)
+                    {
+                        eventName = target.Name.Identifier.ValueText;
+                        var control = ElementSetterType(ctx, target.Expression) ?? model.GetTypeInfo(target.Expression, ctx.CancellationToken).Type;
+                        // A control not known yet (the element's Reactor name isn't migrated, or never binds): every
+                        // control Isotope's modifier of that name can give, where they agree on the event (a
+                        // PointerWheelChanged is every control's).
+                        if (control is null or IErrorTypeSymbol) controls.AddRange(SetterControls(ctx, target.Expression));
+                        else controls.Add(control);
+                    }
+                    else if (a.Left is IdentifierNameSyntax own)
+                    {
+                        // An event of the class itself (a control subclass's PointerWheelChanged += ...).
+                        if (model.GetEnclosingSymbol(a.SpanStart, ctx.CancellationToken)?.ContainingType is { } self) controls.Add(self);
+                        eventName = own.Identifier.ValueText;
+                    }
+                    else break;
+                    foreach (var control in controls)
+                        for (ITypeSymbol? t = control; t is not null; t = t.BaseType)
+                            if (t.GetMembers(eventName).OfType<IEventSymbol>().FirstOrDefault() is { } e)
+                            {
+                                delegates.Add(e.Type);
+                                break;
+                            }
+                    break;
+                }
+            }
+            var types = delegates.Select(d => (d as INamedTypeSymbol)?.DelegateInvokeMethod is { } invoke && at < invoke.Parameters.Length ? invoke.Parameters[at].Type : null).ToList();
+            if (types.Count == 0 || types.Any(t => t is null or IErrorTypeSymbol or ITypeParameterSymbol)) return null;
+            var first = types[0]!;
+            if (types.Any(t => !SymbolEqualityComparer.Default.Equals(t, first))) return null;
+            var ns = first.ContainingNamespace?.ToDisplayString() ?? "";
+            return ns == "Avalonia" || ns.StartsWith("Avalonia.", StringComparison.Ordinal) ? first : null;
+        }
+
+        /// <summary>
+        /// The controls a lambda's parameter can be when it is given to a call of Isotope's modifier of that name
+        /// (<c>.Set(b =&gt; ...)</c>) that doesn't bind: each overload's delegate's parameter type. Empty for anything else.
+        /// </summary>
+        List<ITypeSymbol> SetterControls(SyntaxNodeAnalysisContext ctx, ExpressionSyntax receiver)
+        {
+            // The lambda that declares the parameter, which may be outside a nested one (.Set(b => Post(() => b.E += ...))).
+            if (receiver is not IdentifierNameSyntax id
+                || id.Ancestors().OfType<LambdaExpressionSyntax>().FirstOrDefault(l => l switch
+                    {
+                        SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.ValueText == id.Identifier.ValueText,
+                        ParenthesizedLambdaExpressionSyntax p => p.ParameterList.Parameters.Any(x => x.Identifier.ValueText == id.Identifier.ValueText),
+                        _ => false,
+                    }) is not { Parent: ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax ma } } args } arg } lambda)
+                return [];
+            var at = lambda switch
+            {
+                SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.ValueText == id.Identifier.ValueText ? 0 : -1,
+                ParenthesizedLambdaExpressionSyntax p => p.ParameterList.Parameters.IndexOf(x => x.Identifier.ValueText == id.Identifier.ValueText && x.Type is null),
+                _ => -1,
+            };
+            if (at < 0) return [];
+            var index = args.Arguments.IndexOf(arg) + 1;
+            return [.. IsotopeModifiers(ma.Name.Identifier.ValueText)
+                .Select(m => index < m.Parameters.Length && (m.Parameters[index].Type as INamedTypeSymbol)?.DelegateInvokeMethod is { } invoke && at < invoke.Parameters.Length ? invoke.Parameters[at].Type : null)
+                .OfType<ITypeSymbol>()];
+        }
+
+        Dictionary<string, List<IMethodSymbol>>? _isotopeModifiers;
+
+        /// <summary>Isotope's public extension methods of a name, in its namespaces.</summary>
+        List<IMethodSymbol> IsotopeModifiers(string name)
+        {
+            if (_isotopeModifiers is null)
+            {
+                var all = new Dictionary<string, List<IMethodSymbol>>(StringComparer.Ordinal);
+                var pending = new Stack<INamespaceSymbol>([_isotope]);
+                while (pending.Count > 0)
+                {
+                    var ns = pending.Pop();
+                    foreach (var child in ns.GetNamespaceMembers()) pending.Push(child);
+                    foreach (var type in ns.GetTypeMembers())
+                        if (type.MightContainExtensionMethods && type.DeclaredAccessibility == Accessibility.Public)
+                            foreach (var m in type.GetMembers().OfType<IMethodSymbol>())
+                                if (m.IsExtensionMethod && m.DeclaredAccessibility == Accessibility.Public)
+                                {
+                                    if (!all.TryGetValue(m.Name, out var list)) all[m.Name] = list = [];
+                                    list.Add(m);
+                                }
+                }
+                System.Threading.Interlocked.CompareExchange(ref _isotopeModifiers, all, null);
+            }
+            return _isotopeModifiers!.TryGetValue(name, out var found) ? found : [];
         }
 
         /// <summary>

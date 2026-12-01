@@ -147,6 +147,11 @@ internal sealed class WinUIType
     public string? Note;
     /// <summary>Members whose Avalonia name differs (<c>VirtualKey.Number0</c> is <c>Key.D0</c>); null: none.</summary>
     public Dictionary<string, string?> Members = new(StringComparer.Ordinal);
+    /// <summary>What to use for a member, where the table says (#174: <c>KeyRoutedEventArgs.KeyStatus</c>); else the type's note applies.</summary>
+    public Dictionary<string, string> MemberNotes = new(StringComparer.Ordinal);
+
+    /// <summary>A member's note, else the type's.</summary>
+    public string? NoteFor(string member) => MemberNotes.TryGetValue(member, out var note) ? note : Note;
 
     public string? AvaloniaNamespace => Avalonia is null ? null : Avalonia.Substring(0, Math.Max(0, Avalonia.LastIndexOf('.')));
     public string? AvaloniaName => Avalonia is null ? null : Avalonia.Substring(Avalonia.LastIndexOf('.') + 1);
@@ -164,6 +169,9 @@ internal sealed class WinUITable
     public List<WinUIType> Types = [];
     public Dictionary<string, WinUIType> ByFullName = new(StringComparer.Ordinal);
     public Dictionary<string, List<WinUIType>> ByName = new(StringComparer.Ordinal);
+    /// <summary>The WinUI types with members in the table, by their Avalonia type's full name (UIElement and
+    /// FrameworkElement are both Control's), for a WinUI member used on the Avalonia type (#174).</summary>
+    public Dictionary<string, List<WinUIType>> ByAvalonia = new(StringComparer.Ordinal);
 
     public static WinUITable Parse(string json)
     {
@@ -187,11 +195,26 @@ internal sealed class WinUITable
                 Note = RenameTable.Str(e, "note"),
             };
             if (e.TryGetValue("members", out var members) && members is Dictionary<string, object?> map)
-                foreach (var kv in map) type.Members[kv.Key] = kv.Value as string;
+                foreach (var kv in map)
+                {
+                    // A member is its Avalonia name, null (none), or { "avalonia": name or null, "note": what to use }.
+                    if (kv.Value is Dictionary<string, object?> entry)
+                    {
+                        type.Members[kv.Key] = RenameTable.Str(entry, "avalonia");
+                        type.MemberNotes[kv.Key] = RenameTable.Str(entry, "note")
+                            ?? throw new FormatException("winui-types.json: " + full + "." + kv.Key + " is an object without its note.");
+                    }
+                    else type.Members[kv.Key] = kv.Value as string;
+                }
             t.Types.Add(type);
             t.ByFullName[full] = type;
             if (!t.ByName.TryGetValue(type.Name, out var list)) t.ByName[type.Name] = list = [];
             list.Add(type);
+            if (type.Avalonia is not null && type.Members.Count > 0)
+            {
+                if (!t.ByAvalonia.TryGetValue(type.Avalonia, out var same)) t.ByAvalonia[type.Avalonia] = same = [];
+                same.Add(type);
+            }
         }
         return t;
     }

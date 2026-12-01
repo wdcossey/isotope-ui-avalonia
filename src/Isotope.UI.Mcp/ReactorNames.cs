@@ -43,6 +43,13 @@ internal static class ReactorNames
         if (tables.WinUI.Namespaces.TryGetValue(n, out var avaloniaNamespace)) hits.Add(Namespace(n, avaloniaNamespace));
         if (tables.WinUI.ByFullName.TryGetValue(n, out var winuiType)) hits.Add(WinUI(winuiType));
         else if (!n.Contains('.') && tables.WinUI.ByName.TryGetValue(n, out var byName)) hits.AddRange(byName.Select(WinUI));
+        // A bare WinUI member Avalonia has under another name or not at all (#174: OriginalSource, PointerCanceled,
+        // KeyStatus): each type's that lists it with a note of its own, or an event args' or pointer's; not an enum's
+        // members (VirtualKey.Control would answer Control).
+        if (!n.Contains('.'))
+            foreach (var t in tables.WinUI.Types.Where(t => t.Members.TryGetValue(n, out var mapped) && mapped != n
+                && (t.MemberNotes.ContainsKey(n) || t.Name.EndsWith("EventArgs", StringComparison.Ordinal) || t.Name == "Pointer")))
+                hits.Add(WinUIMember(t, n));
         if (n.LastIndexOf('.') is var last and > 0)
         {
             var typeName = n[..last];
@@ -50,10 +57,7 @@ internal static class ReactorNames
             List<WinUIType> types = tables.WinUI.ByFullName.TryGetValue(typeName, out var full) ? [full]
                 : tables.WinUI.ByName.TryGetValue(typeName, out var shortNames) ? shortNames : [];
             foreach (var t in types)
-                if (t.Members.TryGetValue(memberName, out var renamed))
-                    hits.Add(renamed is null
-                        ? $"WinUI member: `{t.FullName}.{memberName}` has no Avalonia counterpart."
-                        : $"WinUI member: `{t.FullName}.{memberName}` is `{t.Avalonia}.{renamed}` in Avalonia.");
+                if (t.Members.ContainsKey(memberName)) hits.Add(WinUIMember(t, memberName));
         }
 
         var found = hits.Count;
@@ -188,6 +192,17 @@ internal static class ReactorNames
             : catalog.Find(trimmed.Split('.')[^1]).Where(e => e.Kind != ApiKind.Member).ToList());
         // A bare name that is only some types' member (OnClick) is not one Isotope name; Owner.Member is.
         var same = trimmed.Contains('.') || found.Any(e => e.Kind != ApiKind.Member) ? found.Where(e => e.Kind != ApiKind.Member || trimmed.Contains('.')).ToList() : [];
+        // One of Reactor's modifiers that Isotope has no answer for (#174, from the migration's Reactor modifier table).
+        // Only the name alone, or on an element record (Rotation, Element.Rotation): another owner's member isn't a modifier.
+        var modifierOwner = trimmed.LastIndexOf('.') is var dotAt and > 0 ? trimmed[..dotAt].Split('.')[^1] : null;
+        if (hits.Count == 0 && found.Count == 0 && (modifierOwner is null || modifierOwner == "Element" || IsRecord(modifierOwner, tables))
+            && tables.ReactorModifiers.Targets.TryGetValue(trimmed.Split('.')[^1], out var targets))
+        {
+            var on = targets.SequenceEqual(["Element"]) ? "any element" : string.Join(", ", targets.Select(t => $"`{t}`"));
+            hits.Add($"Modifier: `{trimmed.Split('.')[^1]}` is Reactor's modifier (on {on}), and Isotope has none by that name or another: "
+                + "the migration reports each call for a hand fix (ISOMIG013). Look for the Avalonia property or event it set "
+                + "(search_api), and set it with .Set(c => ...) or a record member.");
+        }
         var sb = new StringBuilder();
         if (hits.Count == 0 && same.Count == 0)
             return $"`{name.Trim()}` is not in the rename table or the migration's tables, and Isotope's API has nothing by that name. "
@@ -244,11 +259,22 @@ internal static class ReactorNames
 
     static string WinUI(WinUIType t)
     {
-        var members = t.Members.Count == 0 ? "" : " Members renamed: " + string.Join(", ", t.Members.Select(kv => $"`{kv.Key}` is `{kv.Value ?? "(none)"}`")) + ".";
+        var members = t.Members.Count == 0 ? "" : " Members renamed: " + string.Join(", ", t.Members.Select(kv => $"`{kv.Key}` is `{kv.Value ?? "(none)"}`")) + "."
+            + string.Concat(t.MemberNotes.Select(kv => $" `{kv.Key}`: {kv.Value}"));
         var note = t.Note is null ? "" : " " + t.Note;
         return t.Avalonia is null
             ? $"WinUI type: `{t.FullName}` has no Avalonia counterpart.{note}"
             : $"WinUI type: `{t.FullName}` is `{t.Avalonia}` in Avalonia.{note}{members}";
+    }
+
+    /// <summary>A WinUI type's member, by itself (#174: <c>KeyStatus</c>, <c>PointerCanceled</c>).</summary>
+    static string WinUIMember(WinUIType t, string member)
+    {
+        var mapped = t.Members[member];
+        var note = t.MemberNotes.TryGetValue(member, out var own) ? " " + own : mapped is null && t.Note is not null ? " " + t.Note : "";
+        return mapped is null
+            ? $"WinUI member: `{t.FullName}.{member}` has no Avalonia counterpart.{note}"
+            : $"WinUI member: `{t.FullName}.{member}` is `{t.Avalonia}.{mapped}` in Avalonia.{note}";
     }
 
     static string Namespace(string winui, string? avalonia) => avalonia is null

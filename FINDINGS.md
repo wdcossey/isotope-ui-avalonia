@@ -145,6 +145,27 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## WinUI names from the minesweeper port in the migration (issue #174, 2026-12-01)
+
+- **Table notes** (`Tables/winui-types.json`, where a member can now carry its own note): the keyboard's state
+  (`InputKeyboardSource`, `CoreVirtualKeyStates`: read the event's `KeyModifiers`), `LineStackingStrategy` (`LineHeight`
+  alone), `PointerCanceled` (handle `PointerCaptureLost`), the window backdrops (`TransparencyLevelHint`), `PointerPoint`
+  (a struct in Avalonia: a null check doesn't compile; a note only, not detected), and the members of WinUI's input
+  event args (tapped, double-tapped, right-tapped, holding, character-received, key and pointer args).
+- **WinUI members on the Avalonia type they became** are renamed (ISOMIG004) or reported with their note (ISOMIG005):
+  a handler's `e.KeyStatus`, a `.Set` lambda's `tb.LineStackingStrategy`.
+- **Typed handlers:** a handler's WinUI args take the args of the modifier or event it is given to
+  (`.OnPointerPressed((object s, PointerRoutedEventArgs e) => …)` gets `PointerPressedEventArgs`, not
+  `PointerEventArgs`), for `+=`/`-=`, anonymous methods, renamed modifiers and nested lambdas, before the Reactor names
+  are migrated too.
+- **Removed entries:** Reactor's `Backdrop` and `BackdropKind` (ISOMIG010, pointing to `TransparencyLevelHint` through
+  `UseWindow()`); the TitleBar alternative shows the window title set from a component with `UseWindow()`.
+- **MCP:** `map_reactor_name` answers members and their notes, and Reactor's modifiers Isotope lacks (from #173's
+  table).
+- **Measured** (`measure-samples.mjs --jobs 2`, upstream 93ecabb7): ISOMIG005 108 → 116, ISOMIG010 16 → 60, ISOMIG013
+  265 → 245, ISOMIG016 42 → 38, all diagnostics 855 → 883; files that build and compile errors unchanged.
+- **Tests:** migration 111 → 118, MCP 81 → 100; each new test shown to fail with its behaviour broken.
+
 ## Chained modifiers in the migration (issue #173, 2026-12-01)
 
 - **The gap:** past the first modifier Isotope lacks, the rest of a fluent chain doesn't bind, so the compiler and
