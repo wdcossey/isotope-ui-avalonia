@@ -23,9 +23,9 @@ public static partial class ElementExtensions
     public static T ViewportFraction<T>(this T el, double viewportFraction) where T : CarouselElement =>
         el with { ViewportFraction = viewportFraction };
 
-    /// <summary>The direction the user pulls in to refresh (<see cref="RefreshContainerElement.PullDirection"/>).</summary>
-    public static RefreshContainerElement PullDirection(this RefreshContainerElement el, PullDirection pullDirection) =>
-        el with { PullDirection = pullDirection };
+    /// <summary>The direction the user pulls in to refresh (<see cref="RefreshContainerElement.PullDirection"/>; upstream's parameter name).</summary>
+    public static RefreshContainerElement PullDirection(this RefreshContainerElement el, PullDirection direction) =>
+        el with { PullDirection = direction };
 
     /// <summary>Whether a mouse drag pulls to refresh too (<see cref="RefreshContainerElement.IsMouseEnabled"/>).</summary>
     public static RefreshContainerElement IsMouseEnabled(this RefreshContainerElement el, bool isMouseEnabled = true) =>

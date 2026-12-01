@@ -461,7 +461,7 @@ public static Element Gallery(RenderContext ctx, IReadOnlyList<Photo> photos, Ac
         Carousel(photos, p => p.Id, (p, i) => TextBlock(p.Title)) with { SelectedIndex = page, OnSelectedIndexChanged = setPage },
         HStack(
             Button("Previous", () => setPage(Math.Max(page - 1, 0))),
-            Button("Next", () => setPage(Math.Min(page + 1, photos.Count - 1)))),
+            Button("Next", () => setPage(Math.Max(Math.Min(page + 1, photos.Count - 1), 0)))),
         // Every photo as a tile, wrapping onto rows, in a list the user pulls down to reload.
         RefreshContainer(
             GridView(photos, p => p.Id, (p, i) => TextBlock(p.Title).Width(120)) with { SelectedIndex = page, OnSelectedIndexChanged = setPage },

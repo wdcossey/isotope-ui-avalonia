@@ -135,6 +135,24 @@ public sealed class CollectionsTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_controlled_carousel_shows_the_states_page_when_the_state_edits_the_pages_too()
+    {
+        string[] pages = ["a", "b"];
+        var page = 1;
+        var reported = new List<int>();
+        var host = new TestHost(() => Carousel(page, reported.Add, pages.Select(p => TextBlock(p).WithKey(p)).ToArray()));
+        Show(host);
+        var carousel = (AvCarousel)host.Root.Child!;
+
+        // One state change adds a page at the start and shows it.
+        pages = ["new", "a", "b"];
+        page = 0;
+        host.Render();
+        Assert.Equal((0, "new"), (carousel.SelectedIndex, ((AvTextBlock)carousel.SelectedItem!).Text));
+        Assert.Empty(reported);
+    }
+
+    [AvaloniaFact]
     public void A_negative_controlled_page_is_left_to_the_carousel_and_not_reported()
     {
         var page = 1;

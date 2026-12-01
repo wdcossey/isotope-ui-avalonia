@@ -67,9 +67,9 @@ public partial record CarouselElement(Element[] Items) : Element
     // The items through upstream's items host, each change in an echo-suppression scope (CarouselItems), and the
     // controlled SelectedIndex on the value-diff channel, as TabControl's: the write arms the value it expects to read
     // back. The host edits a plain list with RemoveAt and Insert (a Move only on an ObservableCollection), and Avalonia's
-    // carousel, always selected, picks the first page when the shown one is taken out: once the items are in place, the
-    // page shown before is shown again where it went (or, when it left, the page now at its index), and a new index is
-    // reported, as a list box reports the indexes a keyed move gives its selection. A negative controlled index is left to
+    // carousel, always selected, picks the first page when the shown one is taken out: once the items are in place, an
+    // uncontrolled carousel shows the page shown before again where it went (or, when it left, the page now at its
+    // index), and a new index is reported; a controlled one shows the state's page. A negative controlled index is left to
     // the control: a carousel always shows a page (Avalonia would select the first one and report it).
     private static partial ControlDescriptor<CarouselElement, Carousel> Customize(ControlDescriptor<CarouselElement, Carousel> d)
     {
@@ -96,8 +96,24 @@ public partial record CarouselElement(Element[] Items) : Element
 /// A carousel's pages as the items host edits them: before the first edit of a render, the page shown and its index are
 /// kept, for <see cref="RestorePage"/> once the items are in place.
 /// </summary>
-internal sealed class CarouselItems(Carousel owner, IList<object> inner) : IList<object>
+internal sealed class CarouselItems : IList<object>
 {
+    private readonly Carousel owner;
+    private readonly IList<object> inner;
+
+    // The items host asks for the collection once per bind, before its edits: what an earlier bind kept (one whose
+    // update threw before RestorePage ran) is dropped.
+    public CarouselItems(Carousel owner, IList<object> inner)
+    {
+        this.owner = owner;
+        this.inner = inner;
+        if (Reconciler.TryGetControlEventPayload<CarouselEventPayload>(owner) is { } payload)
+        {
+            payload.EditPending = false;
+            payload.PageBeforeEdit = null;
+        }
+    }
+
     private void Before()
     {
         var payload = Reconciler.GetOrCreateControlEventPayload<CarouselEventPayload>(owner);
@@ -109,7 +125,8 @@ internal sealed class CarouselItems(Carousel owner, IList<object> inner) : IList
 
     /// <summary>
     /// Shows the page shown before the render's edits again, at its new index, or the page now at its old index when it
-    /// left; reports the index when it changed.
+    /// left, and reports the index when it changed. Only for a carousel that owns its page: a controlled one shows the
+    /// state's page, written next (the state reorders its pages, so it says which one to show).
     /// </summary>
     internal static void RestorePage(Carousel carousel, CarouselElement element)
     {
@@ -119,7 +136,7 @@ internal sealed class CarouselItems(Carousel owner, IList<object> inner) : IList
         var page = payload.PageBeforeEdit;
         payload.PageBeforeEdit = null;
         var count = carousel.ItemCount;
-        if (before < 0 || count == 0) return;
+        if (before < 0 || count == 0 || element.SelectedIndex is { HasValue: true, Value: >= 0 }) return;
         var index = page is not null ? carousel.Items.IndexOf(page) : -1;
         if (index < 0) index = Math.Min(before, count - 1);
         if (carousel.SelectedIndex != index)
@@ -151,7 +168,8 @@ internal sealed class CarouselItems(Carousel owner, IList<object> inner) : IList
 /// Pages of data items, each shown by the element its item template builds from it, as an Avalonia
 /// <see cref="Avalonia.Controls.Carousel"/> (Reactor's typed FlipView&lt;T&gt;): <see cref="CarouselElement.Items"/> holds an
 /// element per item of <see cref="ItemsSource"/>, keyed by its key selector, so a page that moves keeps its controls and
-/// a component's state.
+/// a component's state. An item whose template returns Empty() has no page, so the indexes (<see cref="CarouselElement.SelectedIndex"/>
+/// and the callback's) count pages, not items of <see cref="ItemsSource"/>.
 /// </summary>
 public sealed record CarouselElement<T> : CarouselElement
 {
