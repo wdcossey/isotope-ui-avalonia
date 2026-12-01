@@ -228,6 +228,13 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 - **`dotnet test` over several frameworks can print two summary lines run together on one line** (Windows, #268).
   A count check that reads one `Total:` per line saw two frameworks on a green run: take every match with
   `grep -o 'Total: *[0-9]*'`. (2026-12-01)
+- **A plain `[Fact]` that makes an Avalonia object binds its thread-pool thread as Avalonia's UI thread** until the
+  next headless test, and upstream's hooks then capture that thread's queue and post into a queue nothing pumps (#243).
+  The test assembly parks the UI thread before each test (`ParkUIThread`). A plain test must not use
+  `Dispatcher.UIThread` or make Avalonia objects in its class's constructor or fields; anything that needs the UI
+  thread is an `[AvaloniaFact]`. xUnit v3 orders tests by a seed (`-diagnostics` prints it; `:<seed>` replays an
+  order): to reproduce an order-dependent flake, pin the seed and run only the suspect pair with `-method`.
+  (2026-12-01)
 
 ## Git, GitHub and merging
 
