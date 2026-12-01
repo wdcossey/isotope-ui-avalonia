@@ -67,6 +67,18 @@ internal static class GuideExamples
     }
     #endregion
 
+    #region use-memo-cells
+    public sealed record StockPrice(string Symbol, decimal Price);
+
+    public static Element Quotes(RenderContext ctx, IReadOnlyList<StockPrice> quotes, string currency)
+    {
+        // A quote equal to the last render's keeps its cell; only the changed ones are built again.
+        // currency is captured by the builder, so it is a dependency: a new one builds every cell.
+        var rows = ctx.UseMemoCells(quotes, (q, _) => TextBlock($"{q.Symbol} {q.Price} {currency}"), currency);
+        return VStack(rows);
+    }
+    #endregion
+
     #region use-callback
     public static Element SaveButton(RenderContext ctx, string draft, Action<string> save)
     {

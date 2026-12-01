@@ -54,7 +54,7 @@ samples", 2026-12-01).
 - #231 UseReducedMotion, UseHighContrastScheme, UseAnnounce
 - #232 UseOpenWindow, UseWindowDragMove, UseWindowAspectRatio, UseIsCovered (done; on Avalonia's API only: the drag is
   `BeginMoveDrag` from a press, the ratio is kept after each user resize, covered means minimized or hidden)
-- #233 UseMemoCells and its variants
+- #233 UseMemoCells and its variants (done; upstream's hooks compiled as they are, with their tests)
 
 ### E. Animation (basic)
 

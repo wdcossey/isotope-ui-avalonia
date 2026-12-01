@@ -124,7 +124,7 @@
     {
       "path": "src/Reactor/Hooks/UseMemoCells.cs",
       "tier": 2,
-      "note": "Spike A: verbatim given seam"
+      "note": "#233: compiled as is (only the namespace rename); its theme check reads our ResourceOverrides.ThemeRefs through ChildDiffHints"
     },
     {
       "path": "src/Reactor/Hooks/UseMutation.cs",
@@ -759,7 +759,7 @@
     {
       "path": "tests/Reactor.Tests/HookDelegateCachingTests.cs",
       "tier": 2,
-      "note": "#2: upstream's engine test, run on Avalonia by the library tests; drops the three UseMemoCells tests (UseMemoCells is vendored but not compiled: it needs the theme layer)"
+      "note": "#2: upstream's engine test, run on Avalonia by the library tests (its UseMemoCells tests run since #233)"
     },
     {
       "path": "tests/Reactor.Tests/ChildReconcilerTests.cs",
@@ -950,6 +950,21 @@
       "path": "tests/Reactor.Tests/UseNavigationTests.cs",
       "tier": 1,
       "note": "#2: upstream's engine test, compiles and passes unchanged on Avalonia (library tests)"
+    },
+    {
+      "path": "tests/Reactor.Tests/UseMemoCellsTests.cs",
+      "tier": 1,
+      "note": "#233: upstream's UseMemoCells, UseMemoCellsByKey and UseMemoCellsByIndex tests, compile and pass unchanged on Avalonia (library tests)"
+    },
+    {
+      "path": "tests/Reactor.Tests/UseMemoCellsThemeSafetyTests.cs",
+      "tier": 2,
+      "note": "#233: upstream's theme-safety tests of the full-cache-hit early-out, run on Avalonia by the library tests; the stack record is StackPanelElement with Avalonia's Orientation"
+    },
+    {
+      "path": "tests/Reactor.Tests/ChildReconcilerStructuralSkipTests.cs",
+      "tier": 2,
+      "note": "#233: upstream's tests of the reconciler's ChildDiffHint fast path (UseMemoCellsByIndex), run on Avalonia by the library tests; its child collections take Avalonia's Control (a file-level UIElement alias)"
     },
     {
       "path": "tests/Reactor.Tests/UseFocusTests.cs",

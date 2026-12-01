@@ -557,7 +557,9 @@
         "src/Reactor/Hooks/UseElementRef.cs",
         "src/Reactor/Hooks/UseFocus.cs",
         "src/Reactor/Hooks/UseFocusTrap.cs",
-        "tests/Reactor.Tests/ErrorBoundaryTests.cs"
+        "tests/Reactor.Tests/ChildReconcilerStructuralSkipTests.cs",
+        "tests/Reactor.Tests/ErrorBoundaryTests.cs",
+        "tests/Reactor.Tests/UseMemoCellsThemeSafetyTests.cs"
       ]
     },
     {
@@ -1523,30 +1525,6 @@
       ]
     },
     {
-      "id": "drop-test-UseMemoCells-FullCacheHit",
-      "drop": "public void UseMemoCells_Full_CacheHit_Returns_Prior_Array_Without_Building\\(",
-      "why": "Tests UseMemoCells, which the library does not compile yet (it needs the theme layer, tier 3).",
-      "files": [
-        "tests/Reactor.Tests/HookDelegateCachingTests.cs"
-      ]
-    },
-    {
-      "id": "drop-test-UseMemoCells-PartialChange",
-      "drop": "public void UseMemoCells_Partial_Change_After_CacheHit_Still_Rebuilds_Changed\\(",
-      "why": "Tests UseMemoCells, which the library does not compile yet (it needs the theme layer, tier 3).",
-      "files": [
-        "tests/Reactor.Tests/HookDelegateCachingTests.cs"
-      ]
-    },
-    {
-      "id": "drop-test-UseMemoCellsByKey-FullCacheHit",
-      "drop": "public void UseMemoCellsByKey_Full_CacheHit_Reuses_Element_References\\(",
-      "why": "Tests UseMemoCellsByKey, which the library does not compile yet (it needs the theme layer, tier 3).",
-      "files": [
-        "tests/Reactor.Tests/HookDelegateCachingTests.cs"
-      ]
-    },
-    {
       "id": "drop-test-TextBlockElement-FontSize-equality",
       "drop": "public void TextBlockElement_With_Same_Properties_Are_Equal\\(",
       "why": "Uses TextBlockElement.FontSize, which the hand-written Avalonia record doesn't have yet (the element vocabulary grows with #13).",
@@ -1569,7 +1547,27 @@
       "replace": "StackPanelElement",
       "why": "Reactor's StackElement is StackPanelElement here, after Avalonia's StackPanel (#46, tools/naming/renames.json).",
       "files": [
-        "tests/Reactor.Tests/ChildReconcilerTests.cs"
+        "tests/Reactor.Tests/ChildReconcilerTests.cs",
+        "tests/Reactor.Tests/UseMemoCellsThemeSafetyTests.cs"
+      ]
+    },
+    {
+      "id": "test-memo-cells-orientation",
+      "find": "\\(Orientation\\.Vertical\\b",
+      "replace": "(global::Avalonia.Layout.Orientation.Vertical",
+      "why": "The stack record takes Avalonia's Orientation (Avalonia value types on the seam); the file's WinUI import goes with winui-usings (#233).",
+      "files": [
+        "tests/Reactor.Tests/UseMemoCellsThemeSafetyTests.cs"
+      ]
+    },
+    {
+      "id": "test-structural-skip-uielement",
+      "find": "^(namespace Microsoft\\.UI\\.Reactor\\.Tests;\\r?\\n)\\r?(\\n/// <summary>\\r?\\n/// Consumer-side tests for the PR-C positional structural-skip fast path)",
+      "flags": "m",
+      "replace": "$1using UIElement = global::Avalonia.Controls.Control;$2",
+      "why": "The test's child collections implement IChildCollection, whose controls are Avalonia's Control: the library's UIElement alias (Seam/GlobalUsings.cs) isn't global in the test project, so the file gets its own, on the blank line after the namespace so line numbers match upstream's (#233).",
+      "files": [
+        "tests/Reactor.Tests/ChildReconcilerStructuralSkipTests.cs"
       ]
     },
     {

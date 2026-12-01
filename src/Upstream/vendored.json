@@ -1854,6 +1854,17 @@
       "sha256": "b756934bda3f8de002052dbc25f66938ad0bd5fccb026ea2417a95d8ceed466d"
     },
     {
+      "path": "tests/Reactor.Tests/ChildReconcilerStructuralSkipTests.cs",
+      "tier": 2,
+      "lastChanged": "0002f19aeac423e7ddaa1b1e8286dd2a33c626c4",
+      "transforms": [
+        "winui-usings",
+        "test-structural-skip-uielement",
+        "namespace-isotope"
+      ],
+      "sha256": "9cc1840746c7fdf3b8892d1c439ae97967f531f7534d6474408e77fdc3b6a024"
+    },
+    {
       "path": "tests/Reactor.Tests/ChildReconcilerTests.cs",
       "tier": 2,
       "lastChanged": "58c2f12a13d4ec18d6eb4d2f1efb98f2c73db92b",
@@ -2030,12 +2041,9 @@
       "tier": 2,
       "lastChanged": "fbeb1d76655aa1d9c6580347e425f274527fd54a",
       "transforms": [
-        "drop-test-UseMemoCells-FullCacheHit",
-        "drop-test-UseMemoCells-PartialChange",
-        "drop-test-UseMemoCellsByKey-FullCacheHit",
         "namespace-isotope"
       ],
-      "sha256": "b0298be65eb0202b994b289d64c1027a2074d5fdd951a0a0ed15fc2120135b74"
+      "sha256": "0f754281010cb8159a2506717ea4b32e9bc96a10046501f7196e93b05e64e5b1"
     },
     {
       "path": "tests/Reactor.Tests/HookStateRefactorTests.cs",
@@ -2205,6 +2213,27 @@
         "namespace-isotope"
       ],
       "sha256": "c5abf8cf3c00b1037bf5321b14c2a158e3ca9b9a595f655b6d2f97b93dcba3cb"
+    },
+    {
+      "path": "tests/Reactor.Tests/UseMemoCellsTests.cs",
+      "tier": 1,
+      "lastChanged": "c8ac8b3804b9cf63b7ac5cfa2198552aa3eeba12",
+      "transforms": [
+        "namespace-isotope"
+      ],
+      "sha256": "76922a638664fbf492dd5d89db38ca9a16e8f47aa850ae4a2238e1a23902b467"
+    },
+    {
+      "path": "tests/Reactor.Tests/UseMemoCellsThemeSafetyTests.cs",
+      "tier": 2,
+      "lastChanged": "c8ac8b3804b9cf63b7ac5cfa2198552aa3eeba12",
+      "transforms": [
+        "winui-usings",
+        "test-stack-panel-element",
+        "test-memo-cells-orientation",
+        "namespace-isotope"
+      ],
+      "sha256": "e0281da230070c7b1f450bb54f2bcea7b0f602f4552f58d436b3e7680c074abc"
     },
     {
       "path": "tests/Reactor.Tests/UseNavigationTests.cs",
