@@ -340,6 +340,33 @@ public sealed class FocusHookTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_trap_on_a_popups_content_cycles_Tab_inside_the_popup()
+    {
+        // Upstream's guide pairs a Popup with a trap on its content, for a popup that behaves modally.
+        Button? close = null, ok = null;
+        var (host, window) = Show(() => Component(ctx =>
+        {
+            var trap = ctx.UseFocusTrap(true);
+            return VStack(
+                Button("page"),
+                Popup(Border(VStack(
+                        Button("Close").OnMount(c => close = (Button)c),
+                        Button("OK").OnMount(c => ok = (Button)c))).FocusTrap(trap),
+                    isOpen: true));
+        }));
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(ok!.Focus());
+
+        Tab(window);
+        Assert.Same(close, Focused(window));
+        Tab(window, shift: true);
+        Assert.Same(ok, Focused(window));
+        // Headless popups are overlay popups, in the window's own focus: the trap holds the focus there too.
+        Assert.Same(window, TopLevel.GetTopLevel(ok));
+        Assert.False(Labelled(host, "page").Focus());
+    }
+
+    [AvaloniaFact]
     public void Nested_traps_keep_the_focus_in_the_inner_one_until_it_is_released()
     {
         Action<bool>? setInner = null;
