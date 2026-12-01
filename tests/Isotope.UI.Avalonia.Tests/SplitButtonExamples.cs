@@ -4,7 +4,7 @@ using static Isotope.UI.Factories;
 
 namespace Isotope.UI.Avalonia.Tests;
 
-/// <summary>The drop-down and split buttons (#226), for docs/guide/writing-components.md (DocSnippetTests); SplitButtonTests runs it.</summary>
+/// <summary>The drop-down and split buttons (#226, #256), for docs/guide/writing-components.md (DocSnippetTests); SplitButtonTests runs them.</summary>
 internal static class SplitButtonExamples
 {
     #region split-buttons
@@ -19,6 +19,20 @@ internal static class SplitButtonExamples
                 MenuItem("Send later", () => run("send later")))),
             ToggleSplitButton("Bold", bold, setBold, MenuItems(
                 MenuItem("Italic", () => run("italic")))));
+    }
+    #endregion
+
+    #region split-button-content-flyout
+    public static Element ColorButton(RenderContext ctx, Action<string> apply)
+    {
+        var (color, setColor) = ctx.UseState("Red");
+        return SplitButton($"Apply {color}", () => apply(color), ContentFlyout(
+            VStack(8,
+                TextBlock("Pick a color:"),
+                HStack(4,
+                    Button("Red", () => setColor("Red")),
+                    Button("Green", () => setColor("Green")),
+                    Button("Blue", () => setColor("Blue"))))));
     }
     #endregion
 }

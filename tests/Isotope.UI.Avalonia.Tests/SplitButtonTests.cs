@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Isotope.UI.Core;
@@ -20,10 +21,11 @@ using AvToolTip = Avalonia.Controls.ToolTip;
 namespace Isotope.UI.Avalonia.Tests;
 
 /// <summary>
-/// The drop-down and split buttons (#226), in a headless window: DropDownButton opens its menu on a click; SplitButton's
-/// primary part calls its callback or command and its arrow opens the menu; ToggleSplitButton's primary part toggles its
-/// controlled IsChecked, whose writes don't echo. The menu is an Avalonia MenuFlyout made once and updated in place, and
-/// an element content is reconciled in place.
+/// The drop-down and split buttons (#226), in a headless window: DropDownButton opens its flyout on a click; SplitButton's
+/// primary part calls its callback or command and its arrow opens the flyout; ToggleSplitButton's primary part toggles its
+/// controlled IsChecked, whose writes don't echo. A menu is an Avalonia MenuFlyout made once and updated in place, a
+/// ContentFlyout or any other element (#256) an Avalonia Flyout whose content is reconciled in place, and an element
+/// content is reconciled in place.
 /// </summary>
 public sealed class SplitButtonTests : IDisposable
 {
@@ -68,6 +70,22 @@ public sealed class SplitButtonTests : IDisposable
     private AvButton Arrow(TestHost host, AvSplitButton button) => Part(host, button, "PART_SecondaryButton");
 
     private static AvMenuItem Item(MenuFlyout flyout, int index) => Assert.IsType<AvMenuItem>(flyout.Items[index]);
+
+    // A function component that counts its own bumps and records its mounts and cleanups.
+    private static Element Counted(List<string> log, string label, Action<Action>? expose = null) => Component(ctx =>
+    {
+        var (count, setCount) = ctx.UseState(0);
+        ctx.UseEffect(() =>
+        {
+            log.Add("mount " + label);
+            return () => log.Add("cleanup " + label);
+        });
+        expose?.Invoke(() => setCount(count + 1));
+        return TextBlock($"{label} {count}");
+    });
+
+    private static List<string> TextsIn(Control root) =>
+        (root is TextBlock self ? [self] : root.GetLogicalDescendants().OfType<TextBlock>()).Select(t => t.Text ?? "").ToList();
 
     // A child component with its own state, to see that an element content is reconciled in place.
     private static Func<RenderContext, Element> Counter(Action<Action> exposeBump) => ctx =>
@@ -559,6 +577,212 @@ public sealed class SplitButtonTests : IDisposable
 
         Assert.Same(cmd, ToggleSplitButton("x", true, v => { }).Command(cmd).Command);
         Assert.Null(ToggleSplitButton("x", true, v => { }).Command(cmd).OnIsCheckedChanged);
+    }
+
+    // ── Any flyout (#256) ───────────────────────────────────────────
+
+    [AvaloniaFact]
+    public void A_split_button_s_arrow_opens_a_content_flyout_whose_content_is_reconciled_in_place_while_it_is_open()
+    {
+        var log = new List<string>();
+        Action? bump = null;
+        var label = "a";
+        var host = new TestHost(() => SplitButton("Apply", null, ContentFlyout(
+            VStack(TextBlock("label " + label), Counted(log, "inner", b => bump = b)), PlacementMode.Bottom)));
+        var button = Assert.IsType<AvSplitButton>(host.Root.Child);
+        var flyout = Assert.IsType<Flyout>(button.Flyout);
+        Assert.Equal(PlacementMode.Bottom, flyout.Placement);
+        var panel = Assert.IsType<StackPanel>(flyout.Content);
+        Assert.False(flyout.IsOpen);
+
+        Click(host, Arrow(host, button));
+        Assert.True(flyout.IsOpen);
+        var labelText = Assert.IsType<TextBlock>(panel.Children[0]);
+        Assert.NotNull(TopLevel.GetTopLevel(labelText)); // shown in the flyout's popup
+        bump!(); // the component inside re-renders itself while it is open
+        host.Flush();
+        Assert.Equal(["label a", "inner 1"], TextsIn(panel));
+
+        label = "b"; // the parent re-renders the content
+        host.Render();
+        Assert.True(flyout.IsOpen);
+        Assert.Same(flyout, button.Flyout);
+        Assert.Same(panel, flyout.Content);
+        Assert.Same(labelText, panel.Children[0]);
+        Assert.Equal(["label b", "inner 1"], TextsIn(panel)); // the component kept its state
+        Assert.Equal(["mount inner"], log);
+    }
+
+    [AvaloniaFact]
+    public void Any_element_is_a_drop_down_s_flyout_content_and_a_flyout_element_there_is_mounted_as_itself()
+    {
+        var host = new TestHost(() => VStack(
+            DropDownButton("Details", TextBlock("details")),
+            ToggleSplitButton("Bold", false, null, Flyout(Button("inner"), TextBlock("inner's own"))),
+            SplitButton(new Command { Label = "Send", Execute = () => { } }, ContentFlyout(TextBlock("later")))));
+        var drop = Assert.Single(host.All<AvDropDownButton>());
+        Assert.Equal("details", Assert.IsType<TextBlock>(Assert.IsType<Flyout>(drop.Flyout).Content).Text);
+        var toggle = Assert.Single(host.All<AvToggleSplitButton>());
+        var inner = Assert.IsType<AvButton>(Assert.IsType<Flyout>(toggle.Flyout).Content); // the target, with its own flyout
+        Assert.Equal("inner's own", Assert.IsType<TextBlock>(Assert.IsType<Flyout>(inner.Flyout).Content).Text);
+        var send = Assert.Single(host.All<AvSplitButton>(), b => b is not AvToggleSplitButton);
+        Assert.Equal("later", Assert.IsType<TextBlock>(Assert.IsType<Flyout>(send.Flyout).Content).Text);
+
+        Click(host, drop);
+        Assert.True(drop.Flyout!.IsOpen);
+    }
+
+    [AvaloniaFact]
+    public void A_component_in_an_unchanged_content_flyout_re_renders_itself_and_follows_a_context_change()
+    {
+        // The same element each render: the button is skipped unless the dirty path or the context check reaches its flyout.
+        var log = new List<string>();
+        Action? bump = null;
+        var theme = new Context<string>("none");
+        var value = "light";
+        var same = SplitButton("Apply", null, ContentFlyout(VStack(
+            Counted(log, "inner", b => bump = b),
+            Component(ctx => TextBlock("theme " + ctx.UseContext(theme))))));
+        var host = new TestHost(() => VStack(same).Provide(theme, value));
+        var button = Assert.Single(host.All<AvSplitButton>());
+        var panel = Assert.IsType<StackPanel>(Assert.IsType<Flyout>(button.Flyout).Content);
+        Show(host);
+        Assert.Equal(["inner 0", "theme light"], TextsIn(panel));
+
+        bump!(); // never opened: the content has no parent at all
+        host.Flush();
+        Assert.Equal(["inner 1", "theme light"], TextsIn(panel));
+
+        value = "dark";
+        host.Render();
+        Assert.Equal(["inner 1", "theme dark"], TextsIn(panel));
+        Assert.Equal(["mount inner"], log);
+    }
+
+    [AvaloniaFact]
+    public void The_flyout_switches_between_a_menu_and_content_and_is_taken_off_when_the_element_has_none()
+    {
+        var log = new List<string>();
+        var kind = "menu";
+        var host = new TestHost(() => DropDownButton("Pick", kind switch
+        {
+            "menu" => MenuItems(MenuItem("A")),
+            "content" => ContentFlyout(Counted(log, "c")),
+            _ => null,
+        }));
+        var button = Assert.IsType<AvDropDownButton>(host.Root.Child);
+        Assert.IsType<MenuFlyout>(button.Flyout);
+
+        kind = "content";
+        host.Render();
+        var flyout = Assert.IsType<Flyout>(button.Flyout);
+        Assert.Equal(["mount c"], log);
+
+        kind = "menu";
+        host.Render();
+        Assert.IsType<MenuFlyout>(button.Flyout);
+        Assert.Null(flyout.Content);
+        Assert.Equal(["mount c", "cleanup c"], log);
+
+        kind = "content";
+        host.Render();
+        kind = "none";
+        host.Render();
+        Assert.Null(button.Flyout);
+        Assert.Equal(["mount c", "cleanup c", "mount c", "cleanup c"], log);
+    }
+
+    [AvaloniaFact]
+    public void Unmounting_the_button_while_its_content_flyout_is_open_closes_it_and_unmounts_its_content()
+    {
+        var log = new List<string>();
+        var shown = true;
+        var host = new TestHost(() => VStack(shown ? SplitButton("Apply", null, ContentFlyout(Counted(log, "c"))) : TextBlock("gone")));
+        var button = Assert.Single(host.All<AvSplitButton>());
+        var flyout = Assert.IsType<Flyout>(button.Flyout);
+        Click(host, Arrow(host, button));
+        Assert.True(flyout.IsOpen);
+
+        shown = false;
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(flyout.IsOpen);
+        Assert.Null(flyout.Content);
+        Assert.Null(button.Flyout);
+        Assert.Equal(["mount c", "cleanup c"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_flyout_element_around_the_button_wins_and_when_it_goes_while_open_the_button_s_own_is_back_at_once()
+    {
+        // The same button element on every render, so a render that changes nothing else about it is skipped.
+        var log = new List<string>();
+        var same = SplitButton("Apply", null, ContentFlyout(Counted(log, "own")));
+        var wrapped = true;
+        var host = new TestHost(() => wrapped ? Flyout(same, TextBlock("outer")) : same);
+        var button = Assert.Single(host.All<AvSplitButton>());
+        var outer = Assert.IsType<Flyout>(button.Flyout);
+        Assert.Equal("outer", Assert.IsType<TextBlock>(outer.Content).Text);
+        Assert.Equal(["mount own"], log); // the button's own flyout is mounted, out of the slot
+        Click(host, Arrow(host, button));
+        Assert.True(outer.IsOpen);
+
+        wrapped = false; // the wrapper goes while its flyout is open
+        host.Render();
+        var own = Assert.IsType<Flyout>(button.Flyout);
+        Assert.NotSame(outer, own);
+        Assert.Equal("own 0", TextsIn(Assert.IsAssignableFrom<Control>(own.Content)).Single());
+        host.Render(); // skipped
+        Assert.Same(own, button.Flyout);
+        Click(host, Arrow(host, button));
+        Assert.True(own.IsOpen);
+        Assert.Equal(["mount own"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_content_flyout_that_comes_while_another_flyout_in_the_slot_is_open_leaves_it_open()
+    {
+        var withOwn = false;
+        var label = 0;
+        var host = new TestHost(() => Flyout(
+            SplitButton("Apply " + label, null, withOwn ? ContentFlyout(TextBlock("own")) : null), TextBlock("outer")));
+        var button = Assert.Single(host.All<AvSplitButton>());
+        var outer = Assert.IsType<Flyout>(button.Flyout);
+        Click(host, Arrow(host, button));
+        Assert.True(outer.IsOpen);
+
+        withOwn = true;
+        host.Render();
+        Assert.Same(outer, button.Flyout);
+        Assert.True(outer.IsOpen);
+
+        label = 1; // and on later renders
+        host.Render();
+        Assert.Equal("Apply 1", button.Content);
+        Assert.Same(outer, button.Flyout);
+        Assert.True(outer.IsOpen);
+    }
+
+    [AvaloniaFact]
+    public void The_guide_s_color_button_picks_in_its_open_flyout_and_applies()
+    {
+        var applied = new List<string>();
+        var host = new TestHost(() => Component(ctx => SplitButtonExamples.ColorButton(ctx, applied.Add)));
+        var button = Assert.Single(host.All<AvSplitButton>());
+        var flyout = Assert.IsType<Flyout>(button.Flyout);
+        Click(host, Arrow(host, button));
+        Assert.True(flyout.IsOpen);
+
+        var row = Assert.IsType<StackPanel>(Assert.IsType<StackPanel>(flyout.Content).Children[1]);
+        Click(host, Assert.IsType<AvButton>(row.Children[2]));
+        host.Flush();
+        Assert.Equal("Apply Blue", button.Content);
+        Assert.True(flyout.IsOpen); // the open flyout follows the state
+
+        flyout.Hide();
+        Dispatcher.UIThread.RunJobs();
+        Click(host, Primary(host, button));
+        Assert.Equal(["Blue"], applied);
     }
 
     [AvaloniaFact]

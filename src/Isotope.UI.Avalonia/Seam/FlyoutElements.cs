@@ -12,7 +12,7 @@ namespace Isotope.UI.Core;
 // Reconciler.Flyouts' flyout slots), on Avalonia's Flyout and MenuFlyout. As the command bar flyout (#149), a flyout that
 // wraps its target is read as a ModifiedElement is (Reconciler.Unwrap): the target is mounted and updated as itself, and
 // the flyout is written on its control with the other modifiers. ContentFlyout and MenuItems describe a flyout for a slot:
-// the context flyout (.ContextFlyout(...)) for now, and the buttons' flyout parameters when they come (#226).
+// the context flyout (.ContextFlyout(...)), and the drop-down and split buttons' own flyout (their Flyout, #226, #256).
 //
 // A flyout of elements is an Avalonia Flyout whose Content is a subtree owned off to the side, as an element tooltip's
 // (Reconciler.ToolTip.cs): mounted with its flyout (while it is closed too, as upstream's), reconciled in place on every
@@ -59,9 +59,10 @@ public record FlyoutElement(Element Target, Element Content) : Element
 }
 
 /// <summary>
-/// A flyout of elements for a flyout slot (Reactor's ContentFlyout): <c>.ContextFlyout(ContentFlyout(content))</c>, as an
-/// Avalonia <see cref="Avalonia.Controls.Flyout"/> whose content is <see cref="Content"/>, reconciled in place on every
-/// render. Not mounted on its own: it describes a flyout.
+/// A flyout of elements for a flyout slot (Reactor's ContentFlyout): <c>.ContextFlyout(ContentFlyout(content))</c>, or a
+/// drop-down or split button's flyout, <c>SplitButton("Apply", apply, ContentFlyout(content))</c>, as an Avalonia
+/// <see cref="Avalonia.Controls.Flyout"/> whose content is <see cref="Content"/>, reconciled in place on every render. Not
+/// mounted on its own: it describes a flyout.
 /// </summary>
 /// <param name="Content">The flyout's content.</param>
 public record ContentFlyoutElement(Element Content) : Element
@@ -86,7 +87,8 @@ public record MenuFlyoutElement(Element Target, MenuFlyoutItemBase[] Items) : El
 /// <summary>
 /// Writes the flyouts described by elements on a control and keeps them in step: the flyout a <see cref="FlyoutElement"/>
 /// or <see cref="MenuFlyoutElement"/> around the element gives its control (the button's <c>Flyout</c>, else the attached
-/// flyout), and the context flyout (<c>.ContextFlyout(...)</c>).
+/// flyout), the context flyout (<c>.ContextFlyout(...)</c>), and a drop-down or split button's own flyout (its element's
+/// <c>Flyout</c>, #256).
 /// </summary>
 internal static class FlyoutSlots
 {
@@ -98,6 +100,14 @@ internal static class FlyoutSlots
 
         /// <summary><c>Control.ContextFlyout</c>, which a right-click or the menu key opens.</summary>
         Context,
+
+        /// <summary>
+        /// A drop-down or split button's own <c>Flyout</c>, from its element's <c>Flyout</c> (#256): the same Avalonia
+        /// property as the attached slot's on that button, which a flyout element around the button, a command bar flyout
+        /// or a setter writes after it and so wins. It takes another flyout's place only when it comes and that flyout isn't
+        /// open, and goes back in as soon as the property is emptied (#226).
+        /// </summary>
+        Own,
     }
 
     /// <summary>What this sync made for a control's slot: the flyout, its mounted content, and the element it was last written with.</summary>
@@ -129,13 +139,27 @@ internal static class FlyoutSlots
     private static readonly AttachedProperty<Installed?> ContextSlotProperty =
         AvaloniaProperty.RegisterAttached<Owner, Control, Installed?>("IsotopeContextFlyout");
 
-    private static AttachedProperty<Installed?> PropertyOf(Slot slot) => slot == Slot.Attached ? AttachedSlotProperty : ContextSlotProperty;
+    private static readonly AttachedProperty<Installed?> OwnSlotProperty =
+        AvaloniaProperty.RegisterAttached<Owner, Control, Installed?>("IsotopeOwnFlyout");
+
+    // Whether the own slot's Avalonia property is watched, so that the button's flyout goes back in when another flyout
+    // leaves it empty.
+    private static readonly AttachedProperty<bool> OwnSlotWatchedProperty =
+        AvaloniaProperty.RegisterAttached<Owner, Control, bool>("IsotopeOwnFlyoutWatched");
+
+    private static AttachedProperty<Installed?> PropertyOf(Slot slot) => slot switch
+    {
+        Slot.Attached => AttachedSlotProperty,
+        Slot.Context => ContextSlotProperty,
+        _ => OwnSlotProperty,
+    };
 
     /// <summary>What this sync made for <paramref name="control"/>'s <paramref name="slot"/>, or null.</summary>
     internal static Installed? InstalledOn(Control control, Slot slot) => control.GetValue(PropertyOf(slot));
 
-    // In the attached slot, the flyout element around the target describes the flyout. In the context slot, a flyout
-    // element is content like any other element: it is mounted as itself, a target with its own flyout (upstream's).
+    // In the attached slot, the flyout element around the target describes the flyout. In the context slot and a button's
+    // own, a flyout element is content like any other element: it is mounted as itself, a target with its own flyout
+    // (upstream's CreateFlyoutFromElement).
     private static FlyoutElement? FlyoutOf(Slot slot, Element? spec) => slot == Slot.Attached ? spec as FlyoutElement : null;
 
     private static MenuFlyoutElement? MenuFlyoutOf(Slot slot, Element? spec) => slot == Slot.Attached ? spec as MenuFlyoutElement : null;
@@ -182,6 +206,7 @@ internal static class FlyoutSlots
             if (installed is not null) Release(reconciler, control, slot);
             return;
         }
+        if (slot == Slot.Own && !control.GetValue(OwnSlotWatchedProperty)) WatchOwn(control);
         var menu = IsMenu(slot, newSpec);
         if (installed is not null && installed.IsMenu != menu)
         {
@@ -230,8 +255,16 @@ internal static class FlyoutSlots
             }
         }
         installed.Current = newSpec;
+        if (slot == Slot.Own)
+        {
+            // Written before the setters and the modifiers, whose flyouts win and keep the slot: the button's own takes
+            // another flyout's place only when it comes (on mount, or after a render without one), and never an open one,
+            // since Avalonia hides an open flyout when the slot changes. An emptied slot is filled at once (WatchOwn).
+            var current = SlotFlyout(control, slot);
+            if (current is null || (oldSpec is null && !current.IsOpen)) Install(control, slot, installed.Flyout);
+        }
         // As the other modifiers, it is written after the control's setters, so it wins over a flyout one assigned.
-        Install(control, slot, installed.Flyout);
+        else Install(control, slot, installed.Flyout);
         if (installed.Flyout is PopupFlyoutBase popup)
         {
             if (PlacementOf(slot, newSpec) is { } placement)
@@ -292,14 +325,39 @@ internal static class FlyoutSlots
         if (ReferenceEquals(SlotFlyout(control, slot), installed.Flyout)) ClearSlot(control, slot);
     }
 
-    /// <summary>Takes both of <paramref name="control"/>'s flyouts off, when it is unmounted.</summary>
+    /// <summary>Takes all of <paramref name="control"/>'s flyouts off, when it is unmounted.</summary>
     internal static void ReleaseAll(Reconciler reconciler, Control control)
     {
+        // A button's own first, so that releasing the attached slot's, which shares its property, doesn't put it back.
+        Release(reconciler, control, Slot.Own);
         Release(reconciler, control, Slot.Attached);
         Release(reconciler, control, Slot.Context);
     }
 
-    // The flyout in the slot now, whoever put it there.
+    // A flyout element around the button (or a command bar flyout) is taken off after the button's update, as it is written
+    // with the modifiers, and may be released while it is open, when the button's own flyout stepped aside for it: the
+    // property is left empty, and a skipped render (the same element) wouldn't fill it. The button's own goes back as soon
+    // as the property is emptied, while its element has one (#226).
+    private static void WatchOwn(Control control)
+    {
+        control.SetValue(OwnSlotWatchedProperty, true);
+        var property = OwnFlyoutProperty(control);
+        control.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == property && e.NewValue is null && control.GetValue(OwnSlotProperty) is { } installed)
+                control.SetValue(property, installed.Flyout);
+        };
+    }
+
+    // The Avalonia property a drop-down or split button's own flyout is written to.
+    private static StyledProperty<FlyoutBase?> OwnFlyoutProperty(Control control) => control switch
+    {
+        Button => Button.FlyoutProperty,
+        SplitButton => SplitButton.FlyoutProperty,
+        _ => throw new InvalidOperationException(control.GetType().Name + " has no Flyout of its own."),
+    };
+
+    // The flyout in the slot now, whoever put it there. A button's own slot and the attached one are the same property.
     private static FlyoutBase? SlotFlyout(Control control, Slot slot) => slot switch
     {
         Slot.Context => control.ContextFlyout,
@@ -312,7 +370,7 @@ internal static class FlyoutSlots
     };
 
     // A button's own Flyout, which its click opens; else the attached flyout, which only IsOpen opens (upstream's slots);
-    // or the context flyout.
+    // or the context flyout. The own slot is only ever a button's.
     private static void Install(Control control, Slot slot, FlyoutBase flyout)
     {
         if (ReferenceEquals(SlotFlyout(control, slot), flyout)) return;
@@ -385,9 +443,10 @@ public sealed partial class Reconciler
     private static readonly AttachedProperty<Control?> FlyoutContentOwnerProperty =
         AvaloniaProperty.RegisterAttached<FlyoutContentOwner, Control, Control?>("IsotopeFlyoutContentOwner");
 
-    /// <summary>The content of the flyouts of elements this reconciler mounted on <paramref name="control"/>: none, one or two.</summary>
+    /// <summary>The content of the flyouts of elements this reconciler mounted on <paramref name="control"/>: none to three.</summary>
     internal static IEnumerable<Control> OwnedFlyoutContentsOf(UIElement control)
     {
+        if (FlyoutSlots.InstalledOn(control, FlyoutSlots.Slot.Own)?.Content is { } own) yield return own; // #256
         if (FlyoutSlots.InstalledOn(control, FlyoutSlots.Slot.Attached)?.Content is { } attached) yield return attached;
         if (FlyoutSlots.InstalledOn(control, FlyoutSlots.Slot.Context)?.Content is { } context) yield return context;
     }

@@ -25,7 +25,8 @@ public static partial class Factories
 
     /// <summary>
     /// A flyout of elements for a flyout slot, as an Avalonia <see cref="Avalonia.Controls.Flyout"/>:
-    /// <c>TextBlock(name).ContextFlyout(ContentFlyout(VStack(...)))</c>. <paramref name="placement"/> is where it opens
+    /// <c>TextBlock(name).ContextFlyout(ContentFlyout(VStack(...)))</c>, or a drop-down or split button's,
+    /// <c>SplitButton("Apply", apply, ContentFlyout(VStack(...)))</c>. <paramref name="placement"/> is where it opens
     /// relative to its control; null keeps Avalonia's default.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="content"/> is null.</exception>
