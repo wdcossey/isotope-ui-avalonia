@@ -145,6 +145,23 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Drop-down and split buttons (issue #226, 2026-12-01)
+
+- **What:** `DropDownButton(content, flyout)`, `SplitButton(content, onClick, flyout)` / `SplitButton(command, flyout)`
+  and `ToggleSplitButton(content, isChecked, onIsCheckedChanged, flyout)` on Avalonia's controls. `OnClick` is
+  Avalonia's `Click`, raised by the primary part only; `SplitButton.Command` is mapped as `Button.Command` (the whole
+  button, arrow too, is disabled while it can't run, as Avalonia's is); `ToggleSplitButton.IsChecked` is controlled
+  (`Optional<bool>`), echo-suppressed, as `ToggleSwitch`'s.
+- **The drop-down** is a menu for now (`MenuItems(...)`: an Avalonia `MenuFlyout` in the button's `Flyout`, updated in
+  place; it never replaces an open flyout and goes back when the slot is emptied). Any flyout (`ContentFlyout`, #225)
+  is #256.
+- **Found:** Avalonia's `HotKeyManager` runs an `ICommandSource`'s command directly, not its click, so a command's
+  shortcut doesn't toggle a toggle button (#255).
+- **Tests:** library 1,871 → 1,898 on each framework (27 new); 27 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #227): ISOMIG012 52 → 45, ISOMIG007 20 → 21 (the drop-down's
+  `Flyout` is a menu, a shape change), all diagnostics 936 → 930, files that build after the fixes 134 → 137, compile
+  errors 2,623 → 2,617.
+
 ## Panels and shapes (issue #227, 2026-12-01)
 
 - **What:** `Canvas(...)` with `.Canvas(left, top)` (and Reactor's anchored forms, `.CenterAt(x, y)`), `UniformGrid(...)`

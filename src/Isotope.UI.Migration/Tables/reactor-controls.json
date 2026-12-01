@@ -41,7 +41,6 @@
     {"factory": "CalendarDatePicker", "status": "not-ported", "alternative": "Not in Isotope yet: use DatePicker."},
     {"factory": "CalendarView", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: Calendar)."},
     {"factory": "CommandHost", "status": "not-ported", "alternative": "Not in Isotope yet: bind commands to buttons and menu items directly (Command overloads)."},
-    {"factory": "DropDownButton", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: DropDownButton)."},
     {"factory": "FlipView", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: Carousel)."},
     {"factory": "GridView", "status": "not-ported", "alternative": "Not in Isotope yet: use a ListBox, or a WrapPanel of items."},
     {"factory": "Hyperlink", "status": "not-ported", "alternative": "Not in Isotope yet: Avalonia's text has no hyperlink inline. Use a HyperlinkButton, or InlineUIContainer(HyperlinkButton(...)) in rich text."},
@@ -54,8 +53,6 @@
     {"factory": "Pivot", "status": "not-ported", "alternative": "Not in Isotope yet: use a TabControl."},
     {"factory": "PivotItem", "status": "not-ported", "alternative": "Not in Isotope yet: use a TabItem in a TabControl."},
     {"factory": "RefreshContainer", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: RefreshContainer)."},
-    {"factory": "SplitButton", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: SplitButton)."},
-    {"factory": "Thick", "status": "not-ported", "alternative": "Not in Isotope yet: use new Thickness(...) (Avalonia)."},
-    {"factory": "ToggleSplitButton", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: ToggleSplitButton)."}
+    {"factory": "Thick", "status": "not-ported", "alternative": "Not in Isotope yet: use new Thickness(...) (Avalonia)."}
   ]
 }
