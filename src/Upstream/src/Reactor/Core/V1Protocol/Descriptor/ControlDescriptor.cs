@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/Descriptor/ControlDescriptor.cs, last changed upstream in db2cf25e805c; transforms: winui-usings, routed-event-handler, drop-ControlDescriptor-Reference, drop-ControlDescriptor-ReferenceUntyped, drop-ControlDescriptor-ReferenceList, drop-ControlDescriptor-Immediate, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/V1Protocol/Descriptor/ControlDescriptor.cs, last changed upstream in db2cf25e805c; transforms: winui-usings, routed-event-handler, drop-ControlDescriptor-Reference, drop-ControlDescriptor-ReferenceUntyped, drop-ControlDescriptor-ReferenceList, drop-ControlDescriptor-Immediate, drop-ControlDescriptor-_referenceSlotCount, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Diagnostics.CodeAnalysis;
 
 
@@ -83,7 +83,7 @@ public sealed class ControlDescriptor<TElement, TControl>
     where TControl : FrameworkElement, new()
 {
     private readonly List<PropEntry<TElement, TControl>> _properties = new();
-    private int _referenceSlotCount;
+
 
     /// <summary>Optional factory the engine invokes when the pool is empty
     /// or <see cref="PoolPolicy"/> opts out. Defaults to <c>new TControl()</c>

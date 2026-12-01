@@ -129,7 +129,7 @@ A tool that acts on a control takes a selector:
 |---|---|---|
 | Node id | `r:main/Counter/#increment` | The id `tree` gave the control |
 | Automation id | `#increment` | `.AutomationId("increment")` |
-| Name | `[name='Increment']` | `.AutomationName(...)`, or failing that the control's text |
+| Name | `[name='Increment']` | `.AutomationName(...)`, or failing that the control's text (the tree's `text`: a text block's or text box's text; a menu item's, tab's, expander's or tree view item's string header; or else a content control's string content, as a button's). The outermost control that matches claims the controls inside it, so the button, not the text block in it, is the one match |
 | Type path | `Button`, `Button[1]`, `StackPanel > TextBox` | Controls by Avalonia's type name, an index among the matches in tree order, each step below the one before |
 | Source | `{file:'Counter.cs',line:12}`, `{component:'Counter',line:12}` | The control whose element that line built (see below). `file` is the tree's `source.file` or its last segments (`Pages/Counter.cs`); `component` is the tree's `component`; give a line and either or both |
 

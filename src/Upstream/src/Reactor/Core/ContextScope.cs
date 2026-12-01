@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/ContextScope.cs, last changed upstream in dfd553ee3416; transforms: winui-usings, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/ContextScope.cs, last changed upstream in dfd553ee3416; transforms: winui-usings, ContextScope-PassTheme-default, namespace-isotope. Do not edit: change the tools/sync rules.
 
 
 namespace Isotope.UI.Core;
@@ -224,7 +224,7 @@ internal sealed class ContextCapture
     /// meaningful while that pass is still in flight: afterwards the host's native
     /// <c>ActualTheme</c> is authoritative and is read live instead.
     /// </summary>
-    internal ElementTheme PassTheme { get; private set; }
+    internal ElementTheme PassTheme { get; private set; } = ElementTheme.Default;
 
     /// <summary>
     /// The reconciler's theme generation when the host was last reached. An ancestor's

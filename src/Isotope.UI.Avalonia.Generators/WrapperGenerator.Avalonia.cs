@@ -217,7 +217,8 @@ public sealed partial class WrapperGenerator
     private static readonly DiagnosticDescriptor UnwiredCallback = new(
         id: "ISOTOPEGEN1002",
         title: "Record callback is never wired",
-        messageFormat: "'{0}' declares callback '{1}', but {2}, so the descriptor would never call it. {3}",
+        // The advice ({3}) has no period of its own: the format ends the message's sentences with one (RS1032).
+        messageFormat: "'{0}' declares callback '{1}', but {2}, so the descriptor would never call it. {3}.",
         category: "Isotope.Wrappers",
         defaultSeverity: DiagnosticSeverity.Error, // as ISOTOPEGEN1001: a silent drop is what this catches
         isEnabledByDefault: true);
@@ -324,17 +325,17 @@ public sealed partial class WrapperGenerator
             if (!cb.Own)
             {
                 reason = $"it is declared on the base record '{cb.Member.ContainingType.Name}', and the descriptor wires only the record's own members";
-                advice = $"Declare it on '{element.Name}' itself, or mark it [WrapManual(\"{name}\")] and wire it in Customize.";
+                advice = $"Declare it on '{element.Name}' itself, or mark it [WrapManual(\"{name}\")] and wire it in Customize";
             }
             else if (FindEvent(control, x) is { } argsType)
             {
                 reason = $"'{controlName}.{x}' passes {argsType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)}, not RoutedEventArgs, so it isn't wired without [WrapEvent]";
-                advice = $"Add [WrapEvent(\"{x}\")] (the callback then takes the event's args, or the ones Arg or Args name), or mark it [WrapManual(\"{name}\")] and wire it in Customize.";
+                advice = $"Add [WrapEvent(\"{x}\")] (the callback then takes the event's args, or the ones Arg or Args name), or mark it [WrapManual(\"{name}\")] and wire it in Customize";
             }
             else
             {
                 reason = $"'{controlName}' has no routed event, [WrapEvent] event or controlled property it maps to";
-                advice = $"Name it after a routed event of the control, add [WrapEvent(\"{x}\")] for a plain .NET event (the callback then takes the event's args), or mark it [WrapManual(\"{name}\")] and wire it in Customize.";
+                advice = $"Name it after a routed event of the control, add [WrapEvent(\"{x}\")] for a plain .NET event (the callback then takes the event's args), or mark it [WrapManual(\"{name}\")] and wire it in Customize";
             }
             diagnostics.Add(Diagnostic.Create(UnwiredCallback, At(cb.Member), element.Name, name, reason, advice));
         }
