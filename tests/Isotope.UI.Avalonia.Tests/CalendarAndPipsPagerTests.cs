@@ -142,12 +142,16 @@ public sealed class CalendarAndPipsPagerTests : IDisposable
         Show(host); // the template's calendar takes the dates written at the mount: not reported
         Assert.Empty(reported);
 
-        calendar.SelectedDates.AddRange(Day2, Day2.AddDays(2)); // a range the user drags: three dates, one report
-        Dispatcher.UIThread.RunJobs();
-        host.Flush();
-        Dispatcher.UIThread.RunJobs();
-        Assert.Equal([[Day1, Day2, Day2.AddDays(1), Day2.AddDays(2)]], reported);
-        Assert.Equal(4, calendar.SelectedDates.Count); // the state's re-render wrote nothing back
+        calendar.SelectedDates.Add(Day2); // one gesture, two changes (Avalonia raises an event for each): one report
+        calendar.SelectedDates.Add(Day3);
+        Pump(host);
+        Assert.Equal([[Day1, Day2, Day3]], reported);
+
+        calendar.SelectedDates.AddRange(Day3.AddDays(1), Day3.AddDays(2)); // a range the user drags
+        Pump(host);
+        Assert.Equal([Day1, Day2, Day3, Day3.AddDays(1), Day3.AddDays(2)], reported[^1]);
+        Assert.Equal(2, reported.Count);
+        Assert.Equal(5, calendar.SelectedDates.Count); // the state's re-render wrote nothing back
     }
 
     [AvaloniaFact]
@@ -223,7 +227,7 @@ public sealed class CalendarAndPipsPagerTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_range_moved_past_its_old_end_is_written_start_and_end()
+    public void A_range_moved_past_its_old_end_is_written()
     {
         var start = Day1;
         var end = Day2;
@@ -273,7 +277,7 @@ public sealed class CalendarAndPipsPagerTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void CalendarDatePicker_writes_its_range_before_its_date()
+    public void CalendarDatePicker_writes_its_display_range_and_its_date()
     {
         var start = new DateTime(2030, 1, 1);
         var date = new DateTime(2030, 6, 1);

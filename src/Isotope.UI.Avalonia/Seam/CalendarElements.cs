@@ -49,8 +49,9 @@ public partial record CalendarElement(
 
     protected internal override bool HasCallbacks => OnSelectedDatesChanged is not null;
 
-    // Avalonia clears the selection when the mode changes, and a selected date moves the range it is shown in: the mode
-    // and the range are written before the dates. The bounds go in the order that keeps the start at or before the end.
+    // Avalonia clears the selection when the mode changes, and keeps only one date in SingleDate mode: the mode is
+    // written before the dates. The display range is written as a pair, when either bound changes, through ClearValue
+    // for a null bound (Avalonia coerces a bound past the other, so their order doesn't matter).
     private static partial ControlDescriptor<CalendarElement, Calendar> Customize(ControlDescriptor<CalendarElement, Calendar> d)
         => d.OneWay<CalendarSelectionMode>(
                 get: static e => e.SelectionMode,
@@ -82,16 +83,8 @@ public partial record CalendarElement(
     private static void WriteRange(Calendar c, CalendarElement? o, CalendarElement n)
     {
         if (o is not null && o.DisplayDateStart == n.DisplayDateStart && o.DisplayDateEnd == n.DisplayDateEnd) return;
-        if (n.DisplayDateStart is { } start && c.DisplayDateEnd is { } end && start > end)
-        {
-            WriteBound(c, Calendar.DisplayDateEndProperty, n.DisplayDateEnd);
-            WriteBound(c, Calendar.DisplayDateStartProperty, n.DisplayDateStart);
-        }
-        else
-        {
-            WriteBound(c, Calendar.DisplayDateStartProperty, n.DisplayDateStart);
-            WriteBound(c, Calendar.DisplayDateEndProperty, n.DisplayDateEnd);
-        }
+        WriteBound(c, Calendar.DisplayDateStartProperty, n.DisplayDateStart);
+        WriteBound(c, Calendar.DisplayDateEndProperty, n.DisplayDateEnd);
     }
 
     private static void WriteBound(Calendar c, Avalonia.StyledProperty<DateTime?> property, DateTime? value)
@@ -205,7 +198,7 @@ public partial record CalendarDatePickerElement(
 
     protected internal override bool HasCallbacks => OnSelectedDateChanged is not null;
 
-    // The range is written before the date (Avalonia doesn't select a date outside it), and the format with its mode.
+    // The range is written as Calendar's, and the format with its mode.
     // Avalonia raises SelectedDateChanged from its template's calendar, posted (inside the write when the date is
     // cleared), and also for the date it is given before its template is applied, when it is: so, rather than upstream's armed echo (one write, one event), the date last
     // written or reported is kept, and an event that reads it back is dropped.
@@ -263,16 +256,8 @@ public partial record CalendarDatePickerElement(
     private static void WriteRange(CalendarDatePicker c, CalendarDatePickerElement? o, CalendarDatePickerElement n)
     {
         if (o is not null && o.DisplayDateStart == n.DisplayDateStart && o.DisplayDateEnd == n.DisplayDateEnd) return;
-        if (n.DisplayDateStart is { } start && c.DisplayDateEnd is { } end && start > end)
-        {
-            WriteBound(c, CalendarDatePicker.DisplayDateEndProperty, n.DisplayDateEnd);
-            WriteBound(c, CalendarDatePicker.DisplayDateStartProperty, n.DisplayDateStart);
-        }
-        else
-        {
-            WriteBound(c, CalendarDatePicker.DisplayDateStartProperty, n.DisplayDateStart);
-            WriteBound(c, CalendarDatePicker.DisplayDateEndProperty, n.DisplayDateEnd);
-        }
+        WriteBound(c, CalendarDatePicker.DisplayDateStartProperty, n.DisplayDateStart);
+        WriteBound(c, CalendarDatePicker.DisplayDateEndProperty, n.DisplayDateEnd);
     }
 
     private static void WriteBound(CalendarDatePicker c, Avalonia.StyledProperty<DateTime?> property, DateTime? value)
