@@ -156,7 +156,7 @@ public class NamespaceAndWinUITests
                 static object[] Values() =>
                 [
                     Visibility.Collapsed,
-                    Microsoft.UI.Xaml.Controls.ScrollMode.Enabled,
+                    Microsoft.UI.Xaml.Controls.ScrollingZoomMode.Enabled,
                     VirtualKey.GamepadA,
                     Windows.System.VirtualKey.NoSuchKey,
                     Microsoft.UI.Xaml.Controls.InfoBarSeverity.Error,
@@ -168,7 +168,7 @@ public class NamespaceAndWinUITests
             "ISOMIG003: 'Microsoft.UI.Xaml' is a WinUI namespace: remove it",
             "ISOMIG003: 'Windows.System' is a WinUI namespace: replace it with Avalonia's Avalonia.Input",
             "ISOMIG005: 'Microsoft.UI.Xaml.Visibility' has no Avalonia counterpart: Avalonia has IsVisible (bool): Visible is true, Collapsed is false.",
-            "ISOMIG005: 'Microsoft.UI.Xaml.Controls.ScrollMode' has no Avalonia counterpart: Avalonia's ScrollViewer has no scroll mode: use ScrollBarVisibility (Disabled turns scrolling off on that axis).",
+            "ISOMIG005: 'Microsoft.UI.Xaml.Controls.ScrollingZoomMode' has no Avalonia counterpart: Avalonia's ScrollViewer doesn't zoom: wrap the content in a LayoutTransformControl to scale it.",
             "ISOMIG005: 'VirtualKey.GamepadA' has no Avalonia counterpart",
             "ISOMIG005: 'Windows.System.VirtualKey.NoSuchKey' has no Avalonia counterpart ('NoSuchKey' isn't a member of Avalonia.Input.Key)",
             "ISOMIG016: 'Microsoft.UI.Xaml.Controls.InfoBarSeverity.Error' is a WinUI name the migration's table doesn't list: find its Avalonia counterpart by hand",

@@ -26,6 +26,7 @@ namespace Isotope.UI.Core;
 [GenerateIsotopeDescriptor(typeof(ComboBox), ClearValueOnUnset = true, Exclude = new[] { "SelectionChanged", "DropDownOpened", "DropDownClosed" })]
 [WrapManual("SelectedIndex")]
 [WrapManual("MaxDropDownHeight")]
+[WrapManual("Header")]
 public partial record ComboBoxElement(
     string[] Items,
     Optional<int> SelectedIndex = default,
@@ -45,7 +46,16 @@ public partial record ComboBoxElement(
     /// <summary>Raised when the drop-down list closes.</summary>
     public Action? OnDropDownClosed { get; init; }
 
+    /// <summary>
+    /// Text shown above the box (upstream's member, #223), as WinUI's header: Avalonia's combo box has none, so its
+    /// template is shown under a text block. Null (the default) shows none.
+    /// </summary>
+    public string? Header { get; init; }
+
     internal Action<ComboBox>[] Setters { get; init; } = [];
+
+    /// <summary>The space between a header and the box, WinUI's ComboBoxTopHeaderMargin.</summary>
+    internal static readonly Thickness HeaderMargin = new(0, 0, 0, 8);
 
     protected internal override bool HasCallbacks =>
         OnSelectedIndexChanged is not null || OnDropDownOpened is not null || OnDropDownClosed is not null;
@@ -94,7 +104,11 @@ public partial record ComboBoxElement(
             .OneWay<double>(
                 get: static e => double.IsNaN(e.MaxDropDownHeight) ? Optional<double>.Unset : e.MaxDropDownHeight,
                 set: static (c, v) => c.MaxDropDownHeight = v,
-                dp:  ComboBox.MaxDropDownHeightProperty);
+                dp:  ComboBox.MaxDropDownHeightProperty)
+            // #223: the header wraps the box's template (ControlHeader).
+            .OneWay<string?>(
+                get: static e => e.Header,
+                set: static (c, v) => ControlHeader.Set(c, v, HeaderMargin));
 }
 
 /// <summary>

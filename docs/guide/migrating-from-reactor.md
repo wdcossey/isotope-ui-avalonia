@@ -41,7 +41,10 @@ What it changes:
 - Reactor's `icon: WindowIcon.FromPath(path)` becomes Isotope's icon factory.
 - Reactor's `ScrollView(x)` becomes `(ScrollViewer(x) with { HorizontalScrollBarVisibility = ... Disabled })`. That is a
   ScrollViewer whose content is as wide as the view, as WinUI's ScrollView is. Its `ContentOrientation` is left for you
-  to set as scroll bar visibilities.
+  to set as scroll bar visibilities. WinUI's `ScrollMode` and `ScrollingScrollMode` become Isotope's `ScrollMode`, whose
+  `Disabled` turns that axis's scrolling off as a `Disabled` scroll bar does (#223).
+- A Reactor slider's value moves in whole steps of 1 by default; Isotope's moves freely, as Avalonia's does, unless it
+  has a `.StepFrequency(...)`: add `.StepFrequency(1)` where the whole numbers matter. The migration doesn't add it.
 - Reactor's `ProgressRing()` becomes `ProgressIndeterminate()`, and `ProgressRing(value)` becomes `ProgressBar(value)`:
   Avalonia's core has no ring. Its `.IsActive(b)` becomes `.IsVisible(b)`. The bar keeps the size the ring had, usually
   small and square, so give it a width; a hidden bar takes no space, where an inactive ring kept its place.

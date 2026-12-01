@@ -293,8 +293,8 @@ internal sealed class ContentDialogSurface
         {
             var accent = kind == _default;
             button.Classes.Set(ButtonElement.AccentClass, accent && look == AccentButtonLook.ThemeClass);
-            AccentButtonBrushes.Set(button, accent && look == AccentButtonLook.Brushes);
-            AccentButtonBrushes.Refresh(button);
+            ButtonLookBrushes.Accent.Set(button, accent && look == AccentButtonLook.Brushes);
+            ButtonLookBrushes.Accent.Refresh(button);
         }
         // A resource-refresh pass (Theme.NotifyResourcesChanged()) resolves the tokens again.
         Reconciler.ApplyThemeBindings(_smoke, s_smoke);

@@ -112,7 +112,7 @@ public abstract record Element
             // #29: with a command, HasCallbacks is true with or without the button's own callback, which is subscribed
             // when it first appears: its coming declines the skip, as ComboBox's callbacks do.
             (ButtonElement x, ButtonElement y) => SameTextContent(x.Content, y.Content) && x.IsEnabled == y.IsEnabled
-                && x.Accent == y.Accent && ReferenceEquals(x.Setters, y.Setters)
+                && x.Accent == y.Accent && x.Subtle == y.Subtle && ReferenceEquals(x.Setters, y.Setters)
                 && CommandBindings.CommandsEqual(x.Command, y.Command) && (x.OnClick is null) == (y.OnClick is null),
             (StackPanelElement x, StackPanelElement y) => x.Orientation == y.Orientation && x.Spacing == y.Spacing
                 && ReferenceEquals(x.Children, y.Children) && ReferenceEquals(x.Setters, y.Setters),
@@ -125,7 +125,7 @@ public abstract record Element
                 && x.MaxLength == y.MaxLength && ReferenceEquals(x.Setters, y.Setters),
             (SliderElement x, SliderElement y) => x.Value.Equals(y.Value) && x.Minimum == y.Minimum && x.Maximum == y.Maximum
                 && x.Orientation == y.Orientation && x.TickFrequency == y.TickFrequency && x.TickPlacement == y.TickPlacement
-                && ReferenceEquals(x.Setters, y.Setters),
+                && x.StepFrequency == y.StepFrequency && x.Header == y.Header && ReferenceEquals(x.Setters, y.Setters),
             // #19: the records upstream has arms for, over their members here. ListBox, Expander, the pickers and the
             // WrapPanel have none upstream either: they always update.
             (CheckBoxElement x, CheckBoxElement y) => x.IsChecked.Equals(y.IsChecked) && x.Content == y.Content
@@ -137,7 +137,7 @@ public abstract record Element
             // ComboBox's three callbacks are subscribed separately, each when it first appears, so a change in which of
             // them are present declines the skip (HasCallbacks alone only says whether any is).
             (ComboBoxElement x, ComboBoxElement y) => ReferenceEquals(x.Items, y.Items) && x.SelectedIndex.Equals(y.SelectedIndex)
-                && x.PlaceholderText == y.PlaceholderText && x.IsEditable == y.IsEditable
+                && x.PlaceholderText == y.PlaceholderText && x.IsEditable == y.IsEditable && x.Header == y.Header
                 && x.MaxDropDownHeight.Equals(y.MaxDropDownHeight) && ReferenceEquals(x.Setters, y.Setters)
                 && (x.OnSelectedIndexChanged is null) == (y.OnSelectedIndexChanged is null)
                 && (x.OnDropDownOpened is null) == (y.OnDropDownOpened is null)
@@ -161,7 +161,8 @@ public abstract record Element
                 && GridElement.TracksEqual(x.RowDefinitions, y.RowDefinitions) && ReferenceEquals(x.Children, y.Children)
                 && ReferenceEquals(x.Setters, y.Setters),
             (ScrollViewerElement x, ScrollViewerElement y) => x.HorizontalScrollBarVisibility == y.HorizontalScrollBarVisibility
-                && x.VerticalScrollBarVisibility == y.VerticalScrollBarVisibility && ReferenceEquals(x.Content, y.Content)
+                && x.VerticalScrollBarVisibility == y.VerticalScrollBarVisibility && x.HorizontalScrollMode == y.HorizontalScrollMode
+                && x.VerticalScrollMode == y.VerticalScrollMode && ReferenceEquals(x.Content, y.Content)
                 && ReferenceEquals(x.Setters, y.Setters),
             // #26: as upstream's arms, a declared element content always updates (its child is reconciled). Unlike
             // upstream's, ToggleButton's compares the three-state members too, so a changed three-state value is written.

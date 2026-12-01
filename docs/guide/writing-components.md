@@ -52,12 +52,12 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `HyperlinkButton(content, navigateUri, onClick)`, `HyperlinkButton(command)` | `HyperlinkButtonElement` | `HyperlinkButton` |
 | `TextBox(text, onTextChanged, placeholderText)` | `TextBoxElement` | `TextBox` |
 | `AutoCompleteBox(text, onTextChanged, onQuerySubmitted)` | `AutoCompleteBoxElement` | `AutoCompleteBox` (its `ItemsSource` shown as given; `FilterMode` lets Avalonia filter them) |
-| `Slider(value, minimum, maximum, onValueChanged)` | `SliderElement` | `Slider` |
+| `Slider(value, minimum, maximum, onValueChanged)` | `SliderElement` | `Slider` (`.StepFrequency(...)` and `.Header(...)`, see below) |
 | `NumericUpDown(value, onValueChanged)` | `NumericUpDownElement` | `NumericUpDown` (Reactor's `double` values; `NaN` is an empty box) |
 | `CheckBox(isChecked, onIsCheckedChanged, content)`, `ThreeStateCheckBox(isChecked, onIsCheckedChanged, content)` | `CheckBoxElement` | `CheckBox` |
 | `ToggleSwitch(isChecked, onIsCheckedChanged, onContent, offContent, content)` | `ToggleSwitchElement` | `ToggleSwitch` |
 | `RadioButton(content, isChecked, onIsCheckedChanged, groupName)` | `RadioButtonElement` | `RadioButton` |
-| `ComboBox(items, selectedIndex, onSelectedIndexChanged)` | `ComboBoxElement` | `ComboBox` |
+| `ComboBox(items, selectedIndex, onSelectedIndexChanged)` | `ComboBoxElement` | `ComboBox` (`.Header(...)`, see below) |
 | `ListBox(items, selectedIndex, onSelectedIndexChanged)` (strings), `ListBox(selectedIndex, onSelectedIndexChanged, items...)` (elements), `ListBox(items, keySelector, itemTemplate)` (data) | `ListBoxElement`, `ListBoxElement<T>` | `ListBox` (Reactor's `ListView` too; see list boxes below) |
 | `LazyVStack(items, keySelector, itemTemplate)`, `LazyHStack(...)`, `VirtualList(itemCount, renderItem, ...)` | `LazyVStackElement<T>`, `LazyHStackElement<T>`, `VirtualListElement` | `ItemsControl` over a `VirtualizingStackPanel`, in a `ScrollViewer` (see long lists below) |
 | `DatePicker(selectedDate, onSelectedDateChanged)` | `DatePickerElement` | `DatePicker` |
@@ -67,7 +67,7 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `Icon(PathIcon(data))`, `Icon(FontIcon(glyph))`, `Icon(BitmapIcon(source))`, `Icon(ImageIcon(source))` | `IconElement` | `PathIcon`, a `TextBlock`, a bitmap icon or an `Image`, from the data (see icons below) |
 | `Rectangle()`, `Ellipse()` | `RectangleElement`, `EllipseElement` | `Rectangle`, `Ellipse` (Avalonia's shapes: `Fill`, `Stroke`, `StrokeThickness`; a rectangle's `RadiusX` and `RadiusY`) |
 | `Border(child)` | `BorderElement` | `Border` |
-| `ScrollViewer(content)` | `ScrollViewerElement` | `ScrollViewer` (Reactor's `ScrollView` is one with `HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled`, content as wide as the view; the migration writes it) |
+| `ScrollViewer(content)` | `ScrollViewerElement` | `ScrollViewer` (Reactor's `ScrollView` is one with `HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled`, content as wide as the view; the migration writes it; `.HorizontalScrollMode(...)` and `.VerticalScrollMode(...)`, see below) |
 | `Viewbox(child)` | `ViewboxElement` | `Viewbox` |
 | `Expander(header, content, isExpanded, onIsExpandedChanged)` | `ExpanderElement` | `Expander` (`.Header(element)` for an element header) |
 | `TabControl(selectedIndex, onSelectedIndexChanged, TabItem(header, content), ...)`, `TabControl(TabItem(...), ...)` | `TabControlElement` | `TabControl` (a `TabItem` per tab) |
@@ -443,6 +443,35 @@ Under the Fluent theme the two looks differ: the tokens are WinUI's accent fill,
 the Fluent class keeps its own accent (`#0078D7` with white text in both).
 `IsotopeApp.AccentButtonLook = AccentButtonLook.Brushes` makes it the look of every `.AccentButton()` that names none
 (a change re-renders every host once); the default is the theme's class.
+
+Reactor's common members that Avalonia's controls lack are here with Reactor's names (#223). `.Header("Volume")` on a
+slider or a combo box shows the text above it, inside the control, as WinUI's header: the control's template is shown
+under a text block, so the control's size, margin and alignment include the header. `.StepFrequency(5)` moves a slider's
+value in steps of 5 from its minimum, for a drag, a click on the track and the arrow keys: Avalonia's slider snaps to its
+ticks, so the step is its `TickFrequency` (unless the element sets one, which then wins) and its `SmallChange`; with no
+step (0, the default) the value moves freely, as Avalonia's does, where Reactor's default step is 1. A scroll viewer's
+`.HorizontalScrollMode(ScrollMode.Disabled)` and `.VerticalScrollMode(...)` turn scrolling off on that axis: Avalonia's
+`ScrollViewer` has no scroll mode, so `Disabled` is that axis's scroll bar, `Disabled`, which also makes the content as
+wide (or as tall) as the view, where WinUI's keeps the content's size and stops only the user's scrolling. `.SubtleButton()`
+is WinUI's subtle button, no fill or border until the pointer is over it: the Fluent theme has no class for it, so its
+brushes (the theme's subtle fills and text colours) are set on the button, as `AccentButtonLook.Brushes` does, and the
+look named last of the two wins. A text box takes `.AcceptsReturn()` and `.TextWrapping()` for several lines:
+
+<!-- snippet: common-members -->
+```csharp
+public static Element SettingsPanel(RenderContext ctx)
+{
+    var (volume, setVolume) = ctx.UseState(50.0);
+    var (theme, setTheme) = ctx.UseState(0);
+    var (notes, setNotes) = ctx.UseState("");
+    return ScrollViewer(VStack(12,
+            Slider(volume, 0, 100, setVolume).StepFrequency(5).Header("Volume"),
+            ComboBox(["Light", "Dark"], theme, setTheme).Header("Theme"),
+            TextBox(notes, setNotes).AcceptsReturn().TextWrapping(),
+            Button("Reset", () => setVolume(50)).SubtleButton()))
+        .HorizontalScrollMode(ScrollMode.Disabled);
+}
+```
 
 `Rectangle()` and `Ellipse()` are Avalonia's shapes, with `.Fill(...)`, `.Stroke(...)` (a brush or a colour string)
 and `.StrokeThickness(...)` (a stroke is 1 wide unless set, as WinUI's; Avalonia's own is 0); a rectangle's `RadiusX` and `RadiusY` round

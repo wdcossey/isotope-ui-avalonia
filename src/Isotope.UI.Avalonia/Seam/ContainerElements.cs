@@ -54,16 +54,65 @@ public partial record BorderElement(Element? Child) : Element
 }
 
 /// <summary>
+/// Whether the user can scroll a <see cref="ScrollViewerElement"/> on one axis (WinUI's ScrollMode, #223). Avalonia's
+/// ScrollViewer has no scroll mode, so <see cref="Disabled"/> turns that axis's scrolling off, as its scroll bar's
+/// <see cref="ScrollBarVisibility.Disabled"/> does, and <see cref="Enabled"/> and <see cref="Auto"/> leave it to the
+/// scroll bar's visibility.
+/// </summary>
+public enum ScrollMode
+{
+    /// <summary>
+    /// No scrolling on this axis: the content is as wide (or as tall) as the view, as with the scroll bar Disabled.
+    /// WinUI's Disabled stops only the user's scrolling and keeps the content's own size; Avalonia has no such switch.
+    /// </summary>
+    Disabled = 0,
+
+    /// <summary>The axis scrolls as its scroll bar's visibility allows.</summary>
+    Enabled = 1,
+
+    /// <summary>The axis scrolls as its scroll bar's visibility allows (WinUI's default; the same as Enabled here).</summary>
+    Auto = 2,
+}
+
+/// <summary>
 /// A scrollable view of one child, as an Avalonia <see cref="Avalonia.Controls.ScrollViewer"/>. Both scroll bars default
 /// to <see cref="ScrollBarVisibility.Auto"/>, as upstream's do (Avalonia's own horizontal default is Disabled).
 /// </summary>
 [GenerateIsotopeDescriptor(typeof(ScrollViewer))]
+[WrapManual("HorizontalScrollBarVisibility")]
+[WrapManual("VerticalScrollBarVisibility")]
+[WrapManual("HorizontalScrollMode")]
+[WrapManual("VerticalScrollMode")]
 public partial record ScrollViewerElement(Element Content) : Element
 {
     public ScrollBarVisibility HorizontalScrollBarVisibility { get; init; } = ScrollBarVisibility.Auto;
     public ScrollBarVisibility VerticalScrollBarVisibility { get; init; } = ScrollBarVisibility.Auto;
 
+    /// <summary>
+    /// Whether the user can scroll horizontally (upstream's member, #223): <see cref="ScrollMode.Disabled"/> turns
+    /// horizontal scrolling off, as a <see cref="ScrollBarVisibility.Disabled"/> horizontal scroll bar does, whatever
+    /// <see cref="HorizontalScrollBarVisibility"/> says. Defaults to <see cref="ScrollMode.Auto"/>, as upstream's.
+    /// </summary>
+    public ScrollMode HorizontalScrollMode { get; init; } = ScrollMode.Auto;
+
+    /// <summary>
+    /// Whether the user can scroll vertically (upstream's member, #223): <see cref="ScrollMode.Disabled"/> turns vertical
+    /// scrolling off, as a <see cref="ScrollBarVisibility.Disabled"/> vertical scroll bar does, whatever
+    /// <see cref="VerticalScrollBarVisibility"/> says. Defaults to <see cref="ScrollMode.Auto"/>, as upstream's.
+    /// </summary>
+    public ScrollMode VerticalScrollMode { get; init; } = ScrollMode.Auto;
+
     internal Action<ScrollViewer>[] Setters { get; init; } = [];
+
+    // #223: Avalonia's ScrollViewer has no scroll mode, so a Disabled one is written as its axis's scroll bar visibility,
+    // Disabled, the one setting that turns Avalonia's scrolling off on an axis.
+    private static partial ControlDescriptor<ScrollViewerElement, ScrollViewer> Customize(ControlDescriptor<ScrollViewerElement, ScrollViewer> d)
+        => d.OneWay<ScrollBarVisibility>(
+                get: static e => e.HorizontalScrollMode == ScrollMode.Disabled ? ScrollBarVisibility.Disabled : e.HorizontalScrollBarVisibility,
+                set: static (c, v) => c.HorizontalScrollBarVisibility = v)
+            .OneWay<ScrollBarVisibility>(
+                get: static e => e.VerticalScrollMode == ScrollMode.Disabled ? ScrollBarVisibility.Disabled : e.VerticalScrollBarVisibility,
+                set: static (c, v) => c.VerticalScrollBarVisibility = v);
 }
 
 /// <summary>
