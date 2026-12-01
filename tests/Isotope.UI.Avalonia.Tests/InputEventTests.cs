@@ -331,6 +331,26 @@ public sealed class InputEventTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_handled_tap_Avalonia_raised_nothing_for_stops_the_elements_around_it()
+    {
+        // The second click of a double-click: Avalonia raises no Tapped for it, so the click's own tap goes to the elements,
+        // the innermost first, and the inner one's Handled stops the outer one.
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(Border(TextBlock("x")).Background(Brushes.Gray)
+                .OnTapped((_, e) => { log.Add("inner"); e.Handled = true; })))
+            .OnTapped((_, _) => log.Add("outer")));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["inner", "inner"], log);
+    }
+
+    [AvaloniaFact]
     public void A_control_inside_that_handles_Avalonia_s_tap_stops_the_element_s_OnTapped()
     {
         // As with Avalonia's routed Tapped: a control inside that handles it (a tree view item's double tap) stops the
