@@ -164,7 +164,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   may jump the same way (#280).
 - **Tests:** library 2,146 → 2,165 on each framework (2,086 → 2,105 on the PR's base) (19 new), migration 131 → 132; 20 deliberate breaks, 19 turned a test
   red (the value-diff and counter echo channels both suppress the carousel's synchronous echo).
-- **Samples baseline:** SAMPLES278
+- **Samples baseline** (CI's samples job): ISOMIG012 27 → 13, ISOMIG018 152 → 145, ISOMIG010 81 → 90 (7 the new
+  `ItemsViewLayoutKind` note), ISOMIG013 119 → 122 (code the missing controls hid, 4 of it `UseReducedMotion`, #231),
+  all diagnostics 878 → 869, files that build 139 → 141, compile errors after the fixes 2,582 → 2,576.
 
 ## Release configuration for the alpha (issue #240, 2026-12-01)
 
