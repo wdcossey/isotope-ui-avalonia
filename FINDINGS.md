@@ -163,7 +163,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   new test but a no-throw smoke test went red under a deliberate break (30 breaks, by script). A user resize is
   simulated through the headless window's internal `Resize(size, User)` by reflection.
 - **Hands-on:** #270, the real-window check (drag, resize under the lock, minimize, a second window).
-- **Samples baseline:** SAMPLES271
+- **Samples baseline** (CI's samples job): ISOMIG013 120 → 119, all diagnostics 883 → 882.
 
 ## Basic animation (issue #235, 2026-12-01)
 
