@@ -46,30 +46,52 @@ internal static class AcceleratorScope
     /// <summary>
     /// What must be on screen for a control's shortcut to fire: the control, or for an item of a menu bar the bar itself,
     /// since a submenu's items are out of the visual tree while it is closed and their shortcuts run them anyway. An item
-    /// of a context menu or a flyout is its own anchor: its shortcut fires while it is open, as before.
+    /// of a context menu or a flyout is its own anchor (the nearest menu around it isn't a bar): its shortcut fires while
+    /// it is open, as before.
     /// </summary>
-    internal static Control Anchor(Control control) =>
-        control is MenuItem && control.FindLogicalAncestorOfType<Menu>() is { } bar ? bar : control;
+    internal static Control Anchor(Control control)
+    {
+        if (control is not MenuItem) return control;
+        for (var e = control.GetLogicalParent(); e is not null; e = e.GetLogicalParent())
+            if (e is MenuBase menu) return menu is Menu bar ? bar : control;
+        return control;
+    }
 
     /// <summary>Whether a control's shortcut may fire: its anchor in a visual tree, and it and every ancestor visible.</summary>
     internal static bool IsLive(Control control) => Anchor(control) is var anchor && TopLevel.GetTopLevel(anchor) is not null && anchor.IsEffectivelyVisible;
 
+    // The watchers following each visual (an anchor or one of its visual ancestors), for one class handler of IsVisible
+    // changes instead of a handler per visual and watcher. UI thread only.
+    private static readonly Dictionary<Visual, HashSet<Watcher>> Watching = [];
+
+    static AcceleratorScope() =>
+        Visual.IsVisibleProperty.Changed.AddClassHandler<Visual>((v, _) =>
+        {
+            if (Watching.TryGetValue(v, out var watchers))
+                foreach (var w in watchers.ToArray()) w.Update();
+        });
+
     /// <summary>
     /// Follows one control: its anchor's attachment to the visual tree, and the visibility of the anchor and each visual
     /// ancestor (Avalonia raises no change of effective visibility), followed again whenever the anchor is attached or the
-    /// control moves in the logical tree (a menu item reaching its bar).
+    /// control's logical parent changes (a menu item reaching its bar, or removed from it). It writes the control's
+    /// HotKey only while that is what it wrote last, or empty, so a HotKey set otherwise (a <c>.Set</c>) is left alone.
     /// </summary>
     private sealed class Watcher
     {
         private readonly Control _control;
         private readonly List<Visual> _watched = [];
         private Control? _anchor;
+        private KeyGesture? _written;
 
         public Watcher(Control control)
         {
             _control = control;
+            // The logical tree reaching a root (a parent item joining its bar), and the logical parent changing even where
+            // the tree isn't rooted (an item removed from a bar in an unselected tab), each say the anchor again.
             control.AttachedToLogicalTree += (_, _) => Rebind();
             control.DetachedFromLogicalTree += (_, _) => Rebind();
+            control.PropertyChanged += (_, e) => { if (e.Property == StyledElement.ParentProperty) Rebind(); };
             Rebind();
         }
 
@@ -102,32 +124,31 @@ internal static class AcceleratorScope
             if (_anchor is null || _control.GetValue(GestureProperty) is null || TopLevel.GetTopLevel(_anchor) is null) return;
             for (Visual? v = _anchor; v is not null; v = v.GetVisualParent())
             {
-                v.PropertyChanged += OnPropertyChanged;
+                if (!Watching.TryGetValue(v, out var watchers)) Watching[v] = watchers = [];
+                watchers.Add(this);
                 _watched.Add(v);
             }
         }
 
         private void Unwatch()
         {
-            foreach (var v in _watched) v.PropertyChanged -= OnPropertyChanged;
+            foreach (var v in _watched)
+                if (Watching.TryGetValue(v, out var watchers) && watchers.Remove(this) && watchers.Count == 0) Watching.Remove(v);
             _watched.Clear();
-        }
-
-        private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-        {
-            if (e.Property == Visual.IsVisibleProperty) Update();
         }
 
         public void Update()
         {
             var wanted = _control.GetValue(GestureProperty);
-            var live = wanted is not null && IsLive(_control);
+            var target = wanted is not null && IsLive(_control) ? wanted : null;
             var current = HotKeyManager.GetHotKey(_control);
-            if (live)
+            // Only a HotKey this watcher wrote, or none, is replaced or cleared.
+            if ((current is null || Equals(current, _written)) && !Equals(current, target))
             {
-                if (!Equals(current, wanted)) HotKeyManager.SetHotKey(_control, wanted!);
+                if (target is null) _control.ClearValue(HotKeyManager.HotKeyProperty);
+                else HotKeyManager.SetHotKey(_control, target);
             }
-            else if (current is not null) _control.ClearValue(HotKeyManager.HotKeyProperty);
+            _written = target;
             // Nothing to follow without a shortcut; a shortcut given again to an attached control follows it again.
             if (wanted is null) Unwatch();
             else if (_watched.Count == 0) Watch();

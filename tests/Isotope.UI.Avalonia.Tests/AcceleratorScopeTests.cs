@@ -107,6 +107,30 @@ public sealed class AcceleratorScopeTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_hot_key_set_otherwise_is_left_alone()
+    {
+        // The command's shortcut goes; the app's own HotKey (a .Set) stays through hiding and showing the panel.
+        var log = new List<string>();
+        var withShortcut = true;
+        var shown = true;
+        var host = new TestHost(() => VStack(
+            withShortcut
+                ? Button(Save(log, "cmd"))
+                : Button(new Command { Label = "Save cmd", Execute = () => log.Add("cmd") })
+                    .Set(b => b.HotKey = new KeyGesture(Key.K, KeyModifiers.Control))).IsVisible(shown));
+        var window = Show(host);
+
+        withShortcut = false;
+        Rerender(host);
+        shown = false;
+        Rerender(host);
+        shown = true;
+        Rerender(host);
+        Press(window, host, PhysicalKey.K);
+        Assert.Equal(["cmd"], log);
+    }
+
+    [AvaloniaFact]
     public void A_menu_item_in_a_tab_that_isn_t_selected_takes_no_shortcut()
     {
         var log = new List<string>();
