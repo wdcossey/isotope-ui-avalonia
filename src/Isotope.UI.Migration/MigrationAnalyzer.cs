@@ -54,6 +54,8 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         readonly MigrationTables _t;
         readonly Compilation _compilation;
         readonly INamespaceSymbol _isotope;
+        /// <summary>Avalonia's root namespace in the compilation, if it references Avalonia.</summary>
+        readonly INamespaceSymbol[] _avalonia;
         readonly HashSet<string> _roots;
         readonly Lazy<HashSet<string>> _globalUsings;
         // Applied type renames, Isotope name -> Reactor names, so a renamed record still finds its member entries. A record
@@ -67,6 +69,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             _t = tables;
             _compilation = compilation;
             _isotope = isotope;
+            _avalonia = compilation.GlobalNamespace.GetNamespaceMembers().Where(n => n.Name == "Avalonia").ToArray();
             _roots = new HashSet<string>(tables.WinUI.Roots.Concat(tables.WinUI.Excluded).Select(r => r.Split('.')[0]), StringComparer.Ordinal);
             _globalUsings = new Lazy<HashSet<string>>(() => new HashSet<string>(
                 compilation.SyntaxTrees.SelectMany(t => ((CompilationUnitSyntax)t.GetRoot()).Usings)
@@ -231,7 +234,11 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         {
             var winui = _t.WinUI.ByName.TryGetValue(text, out var types) ? types : null;
             var renamed = _t.Renames.Types.FirstOrDefault(e => e.Applied && e.Reactor == text);
-            if (winui is null && renamed is null) return;
+            if (winui is null && renamed is null)
+            {
+                ReactorType(ctx, id, text);
+                return;
+            }
             if (IsInvoked(id) || InUsing(id) || !Unbound(ctx.SemanticModel, id)) return;
             if (renamed is not null)
             {
@@ -285,6 +292,83 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 Report(ctx, Rules.WinUIType, id.GetLocation(), replace: type.AvaloniaName, usings: usings, args: [type.FullName, type.Avalonia]);
         }
 
+        /// <summary>
+        /// An unbound name that is one of Reactor's public types (Tables/reactor-api.json) and that Isotope has no public type
+        /// of (#194): <c>StandardCommand.Copy</c>, <c>new SymbolIconData(...)</c> where ISOMIG017 doesn't rewrite it. A name
+        /// Isotope has a type of is only missing its using, which the compiler says.
+        /// </summary>
+        bool ReactorType(SyntaxNodeAnalysisContext ctx, SimpleNameSyntax id, string text)
+        {
+            // WindowIcon and WindowSpec are the hosting rules' (ISOMIG014, ISOMIG015).
+            // An attribute is named without its suffix: [PropertyHidden] is PropertyHiddenAttribute.
+            var type = id.Parent is AttributeSyntax && !_t.ReactorApi.Types.Contains(text) ? text + "Attribute" : text;
+            if (!_t.ReactorApi.Types.Contains(type) || type is "WindowIcon" or "WindowSpec" || IsInvoked(id) || InUsing(id)) return false;
+            var model = ctx.SemanticModel;
+            if (!Unbound(model, id) || IsotopeTypeNames.Contains(type)) return false;
+            // new SymbolIconData("X") or new Isotope.UI.Core.SymbolIconData("X") that ISOMIG017 rewrites.
+            var typeSyntax = id.Parent is QualifiedNameSyntax q && q.Right == id ? (SyntaxNode)q : id;
+            if (typeSyntax.Parent is ObjectCreationExpressionSyntax creation && creation.Type == typeSyntax
+                && SymbolIconDataGlyph(model, creation, out _) is not null) return true;
+            Report(ctx, Rules.NoIsotopeType, id.GetLocation(), args: [type, _t.ReactorApi.TypeNote(type)]);
+            return true;
+        }
+
+        HashSet<string>? _isotopeTypeNames;
+
+        /// <summary>
+        /// The names of Isotope's public types and of Avalonia's, which Isotope's API takes and returns (WindowState is
+        /// Avalonia's, from UseWindowState), nested ones included: a name of one of them only misses its using.
+        /// </summary>
+        HashSet<string> IsotopeTypeNames
+        {
+            get
+            {
+                if (_isotopeTypeNames is null)
+                {
+                    var names = new HashSet<string>(StringComparer.Ordinal);
+                    var pending = new Stack<INamespaceOrTypeSymbol>([_isotope, .. _avalonia]);
+                    while (pending.Count > 0)
+                    {
+                        var container = pending.Pop();
+                        if (container is INamespaceSymbol ns)
+                            foreach (var child in ns.GetNamespaceMembers()) pending.Push(child);
+                        foreach (var type in container.GetTypeMembers())
+                        {
+                            if (type.DeclaredAccessibility != Accessibility.Public) continue;
+                            names.Add(type.Name);
+                            pending.Push(type);
+                        }
+                    }
+                    System.Threading.Interlocked.CompareExchange(ref _isotopeTypeNames, names, null);
+                }
+                return _isotopeTypeNames!;
+            }
+        }
+
+        /// <summary>
+        /// ISOMIG013's tail for a hook of Reactor's that Isotope lacks (Tables/reactor-api.json, #191), called on Isotope's
+        /// RenderContext or a Component: the table's note; "" for any other member.
+        /// </summary>
+        /// <remarks>Only a hook with a note: every hook Isotope lacks has one (a test checks it), and one without may be Isotope's
+        /// own, out of scope for a using it misses (UseElementFocus).</remarks>
+        string HookTail(ITypeSymbol owner, string name) => IsHookOwner(owner) ? _t.ReactorApi.HookNote(name) : "";
+
+        /// <summary>The member a symbol is in: past lambdas and local functions, to the method, property or constructor.</summary>
+        static ISymbol? EnclosingMember(ISymbol? symbol)
+        {
+            while (symbol is IMethodSymbol { MethodKind: MethodKind.AnonymousFunction or MethodKind.LocalFunction }) symbol = symbol.ContainingSymbol;
+            return symbol;
+        }
+
+        /// <summary>Isotope's RenderContext, or a class derived from Isotope's Component.</summary>
+        static bool IsHookOwner(ITypeSymbol? type)
+        {
+            if (type is { Name: "RenderContext" } && IsIsotope(type)) return true;
+            for (var t = type; t is not null; t = t.BaseType)
+                if (t.Name == "Component" && IsIsotope(t)) return true;
+            return false;
+        }
+
         /// <summary>The last name of `Isotope.UI.Core.GridDefinition`: a type the table renamed or removed, after an Isotope namespace.</summary>
         bool QualifiedTypeRename(SyntaxNodeAnalysisContext ctx, IdentifierNameSyntax id)
         {
@@ -296,7 +380,9 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             };
             if (left is null || !IsotopeNamespace(ctx, left)) return false;
             var renamed = _t.Renames.Types.FirstOrDefault(e => e.Applied && e.Reactor == id.Identifier.ValueText);
-            if (renamed is null || !Unbound(ctx.SemanticModel, id)) return false;
+            // A Reactor type Isotope lacks, after the namespace ISOMIG001 rewrote (Isotope.UI.Core.StandardCommand).
+            if (renamed is null) return _t.WinUI.ByName.ContainsKey(id.Identifier.ValueText) ? false : ReactorType(ctx, id, id.Identifier.ValueText);
+            if (!Unbound(ctx.SemanticModel, id)) return false;
             ReportTypeRename(ctx, id.Identifier, renamed);
             return true;
         }
@@ -307,14 +393,21 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         {
             var g = (GenericNameSyntax)ctx.Node;
             var renamed = _t.Renames.Types.FirstOrDefault(e => e.Applied && e.Reactor == g.Identifier.ValueText);
-            if (renamed is null || IsInvoked(g) || InUsing(g)) return;
+            if (IsInvoked(g) || InUsing(g)) return;
             ExpressionSyntax? left = g.Parent switch
             {
                 QualifiedNameSyntax q when q.Right == g => q.Left,
                 MemberAccessExpressionSyntax m when m.Name == g => m.Expression,
                 _ => null,
             };
-            if (left is not null && !IsotopeNamespace(ctx, left) || !Unbound(ctx.SemanticModel, g)) return;
+            if (left is not null && !IsotopeNamespace(ctx, left)) return;
+            // A generic Reactor type Isotope lacks (IDataSource<T>, #194).
+            if (renamed is null)
+            {
+                if (!_t.WinUI.ByName.ContainsKey(g.Identifier.ValueText)) ReactorType(ctx, g, g.Identifier.ValueText);
+                return;
+            }
+            if (!Unbound(ctx.SemanticModel, g)) return;
             ReportTypeRename(ctx, g.Identifier, renamed);
         }
 
@@ -373,6 +466,12 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             var creation = (BaseObjectCreationExpressionSyntax)ctx.Node;
             if (creation.ArgumentList is not { } list) return;
             var model = ctx.SemanticModel;
+            // Reactor's new SymbolIconData("Add"), the record SymbolIcon("Add") builds (#194): rewritten as the call is.
+            if (creation is ObjectCreationExpressionSyntax symbolIcon && SymbolIconDataGlyph(model, symbolIcon, out var symbol) is { } glyph)
+            {
+                ReportGlyph(ctx, symbolIcon.GetLocation(), symbolIcon, symbol, FontIconFactory(model, symbolIcon) + "(\"" + glyph + "\")");
+                return;
+            }
             if (model.GetTypeInfo(creation, ctx.CancellationToken).Type is not { } type || type is IErrorTypeSymbol || !IsIsotope(type)) return;
             var info = model.GetSymbolInfo(creation, ctx.CancellationToken);
             if (info.Symbol is not null) return;
@@ -702,7 +801,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 }
                 if (receiver.Name is "IsotopeApp" && text is "Run" or "OpenWindow") return; // Invocation's
                 if (receiver.Name is "Factories" && IsFactoryEntry(text)) return; // Invocation's
-                if (IsIsotope(receiver)) Report(ctx, Rules.NoIsotopeMember, name.GetLocation(), args: [receiver.Name, text, ""]);
+                if (IsIsotope(receiver)) Report(ctx, Rules.NoIsotopeMember, name.GetLocation(), args: [receiver.Name, text, HookTail(receiver, text)]);
             }
         }
 
@@ -797,6 +896,15 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     var info = model.GetSymbolInfo(inv, ctx.CancellationToken);
                     var name = simple.Identifier.ValueText;
                     var location = simple.Identifier.GetLocation();
+                    // A Reactor hook a class component calls on itself (UseReducedMotion()), which Isotope's Component lacks (#191):
+                    // in an instance member of a class derived from it.
+                    if (info.Symbol is null && info.CandidateSymbols.IsEmpty && _t.ReactorApi.HookNotes.ContainsKey(name) && !IsFactoryEntry(name)
+                        && Unbound(model, simple) && EnclosingMember(model.GetEnclosingSymbol(inv.SpanStart, ctx.CancellationToken)) is { IsStatic: false } member
+                        && IsHookOwner(member.ContainingType))
+                    {
+                        Report(ctx, Rules.NoIsotopeMember, location, args: ["Component", name, _t.ReactorApi.HookNote(name)]);
+                        return;
+                    }
                     // A call that names only a type is a factory Isotope lacks under that name: with `using System;`,
                     // Reactor's Progress(0.5) names System.Progress<T> once the project is Isotope's (#46).
                     if (info.Symbol is null && (info.CandidateSymbols.IsEmpty && Unbound(model, simple) || NamesOnlyTypes(model, simple, info, ctx.CancellationToken)))
@@ -1023,7 +1131,35 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             var args = inv.ArgumentList.Arguments;
             if (args.Count != 1 || (args[0].NameColon is { } named && named.Name.Identifier.ValueText != "symbol")) return null;
             if (!GivenAsIconData(model, inv)) return null;
-            var value = args[0].Expression;
+            return GlyphOf(model, args[0].Expression, out symbol);
+        }
+
+        /// <summary>
+        /// The glyph, as escapes, of Reactor's <c>new SymbolIconData("Add")</c> the rewrite takes (#194), as for the
+        /// <c>SymbolIcon("Add")</c> call that builds it: the record unbound (Isotope has no SymbolIconData), one argument
+        /// (positional, or named Symbol), no initializer, given as IconData; else null.
+        /// </summary>
+        string? SymbolIconDataGlyph(SemanticModel model, ObjectCreationExpressionSyntax creation, out SymbolTable.Symbol? symbol)
+        {
+            symbol = null;
+            var name = creation.Type switch
+            {
+                IdentifierNameSyntax id => id.Identifier.ValueText,
+                QualifiedNameSyntax q => q.Right.Identifier.ValueText,
+                _ => null,
+            };
+            if (name != "SymbolIconData" || creation.Initializer is not null || creation.ArgumentList is not { } list) return null;
+            if (model.GetTypeInfo(creation.Type).Type is not (null or IErrorTypeSymbol)) return null;
+            var args = list.Arguments;
+            if (args.Count != 1 || (args[0].NameColon is { } named && named.Name.Identifier.ValueText != "Symbol")) return null;
+            if (!GivenAsIconData(model, creation)) return null;
+            return GlyphOf(model, args[0].Expression, out symbol);
+        }
+
+        /// <summary>A symbol's glyph given as a string literal (a name, or a glyph already) or as WinUI's Symbol enum.</summary>
+        string? GlyphOf(SemanticModel model, ExpressionSyntax value, out SymbolTable.Symbol? symbol)
+        {
+            symbol = null;
             if (value is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.StringLiteralExpression))
                 return Glyph(literal.Token.ValueText, out symbol);
             return (symbol = EnumSymbol(model, value)) is null ? null : "\\u" + symbol.Glyph;
@@ -1034,6 +1170,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         /// <c>Factories.SymbolIcon(...)</c>, as Invocation reaches it), so the member it is given to isn't reported too.
         /// </summary>
         bool RewrittenSymbolIcon(SemanticModel model, ExpressionSyntax value) =>
+            value is ObjectCreationExpressionSyntax creation ? SymbolIconDataGlyph(model, creation, out _) is not null :
             value is InvocationExpressionSyntax inv
             && inv.Expression switch
             {

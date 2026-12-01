@@ -110,6 +110,7 @@
     {"record": "NumberBoxElement", "reactor": "SmallChange", "avalonia": "Increment", "kind": "rename"},
     {"record": "ProgressRingElement", "reactor": "IsActive", "avalonia": null, "kind": "removed", "note": "No member on the ProgressBarElement a ring becomes (#142): use the .IsVisible(active) modifier. A hidden bar takes no space, where WinUI's inactive ring kept its place; WinUI draws a ring only when it is both visible and active."},
     {"record": "TabViewElement", "reactor": "Tabs", "avalonia": "Items", "kind": "rename"},
+    {"record": "TabViewItemData", "reactor": "IsClosable", "avalonia": null, "kind": "removed", "note": "Avalonia's TabItem has no close button: drop IsClosable = false (WinUI's tabs were closable unless they said otherwise). For a tab the user closes, give its content a close button that takes the tab out of the list (#197)."},
     {"record": "SplitViewElement", "reactor": "OnPaneOpenChanged", "avalonia": "OnIsPaneOpenChanged", "kind": "rename"},
     {"record": "AutoSuggestBoxElement", "reactor": "Suggestions", "avalonia": "ItemsSource", "kind": "rename"},
     {"record": "AutoSuggestBoxElement", "reactor": "IsSuggestionListOpen", "avalonia": "IsDropDownOpen", "kind": "rename"},
@@ -177,6 +178,7 @@
   ],
   "parameters": [
     {"factory": "NumericUpDown", "reactor": "header", "avalonia": null, "position": 2, "note": "Avalonia's NumericUpDown has no header (Reactor's NumberBox took it third): put a TextBlock label beside it; PlaceholderText is the text shown while it is empty (#68)."},
+    {"factory": "TextBox", "reactor": "header", "avalonia": null, "position": 3, "note": "Avalonia's TextBox has no header (Reactor's TextBox took it fourth): put a TextBlock label above or beside it; placeholderText is the text shown while it is empty, and Avalonia's UseFloatingPlaceholder (.Set(t => t.UseFloatingPlaceholder = true)) keeps it above the text once there is some (#202)."},
     {"factory": "TextBlock", "reactor": "content", "avalonia": "text"},
     {"factory": "Button", "reactor": "label", "avalonia": "content"},
     {"factory": "ToggleButton", "reactor": "label", "avalonia": "content"},

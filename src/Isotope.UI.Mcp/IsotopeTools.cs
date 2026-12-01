@@ -99,7 +99,7 @@ public static class IsotopeTools
     }
 
     [McpServerTool(Name = "map_reactor_name", Title = "Map a Microsoft.UI.Reactor name to Isotope's", ReadOnly = true, Idempotent = true, OpenWorld = false, Destructive = false)]
-    [Description("Isotope's name for a Microsoft.UI.Reactor (WinUI) name: a type, factory, modifier, record member (\"TextBlockElement.Content\"), " +
+    [Description("Isotope's name for a Microsoft.UI.Reactor (WinUI) name: a type, factory, modifier, hook, record member (\"TextBlockElement.Content\"), " +
         "factory parameter, Reactor or WinUI namespace, or WinUI type (\"Microsoft.UI.Xaml.Thickness\"), from the rename table and the " +
         "migration's tables; or why it has no counterpart and what to use instead.")]
     public static string MapReactorName([Description("The Reactor name: TabView, HAlign, TextBlockElement.Content, Microsoft.UI.Xaml.Visibility, ProgressRing.")] string name)

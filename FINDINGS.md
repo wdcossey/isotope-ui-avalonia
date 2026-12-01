@@ -185,6 +185,24 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Tests:** migration 104 → 111, MCP 80 → 81, migration node tests 51 → 53; each new test shown to fail with its
   behaviour broken.
 
+## Migration: Reactor's hooks and types Isotope lacks (issues #191, #194, #197, #202, 2026-12-01)
+
+- **The gap** (found by the samples run, #203): a Reactor hook or type Isotope lacks got only a compile error.
+- **A Reactor API table**, `src/Isotope.UI.Migration/Tables/reactor-api.json` (52 hooks, 536 public types, written from
+  upstream's source by `node tools/migration/reactor-api.mjs`, `--check` compares; notes kept by hand, a test requiring
+  one for each of the 18 hooks Isotope lacks). The analyzer reports an unbound Reactor hook in a component as ISOMIG013
+  with what to use (`UseReducedMotion`, `UseIntl`…), and an unbound Reactor type that neither Isotope nor Avalonia has
+  as a new **ISOMIG018** (plain, generic, qualified and attribute names; `StandardCommand`'s note points at #193).
+- **Also:** `new SymbolIconData("X")` given as IconData becomes a `FontIcon` glyph, as `SymbolIcon("X")` does;
+  `TabItemData.IsClosable` and TextBox's `header` parameter are removed entries with notes (ISOMIG010). The MCP's
+  `map_reactor_name` answers all of these.
+- **Measured** (`measure-samples.mjs --check`, then `--write-baseline`): diagnostics left 873 → 1,060 (ISOMIG018 175 over
+  46 types; ISOMIG010 60 → 77; ISOMIG013 240 → 235), compile errors −1; with #188 merged (CI's samples job), 1,055
+  left (ISOMIG018 170: the drag types now exist) and 2,726 compile errors; names that were only compile errors are now
+  reported, so the counts rise by design.
+- **Tests:** migration 118 → 128, MCP 100 → 112, migration node tests 53 → 58; each proven to fail with its behaviour
+  broken.
+
 ## Drag and drop (issue #188, 2026-12-01)
 
 - **What:** `OnDragStart`/`DraggableWhen` (Reactor's names: Avalonia has no drag-start event) and

@@ -9,7 +9,7 @@ command `isotope-mcp`, and it talks MCP over stdio. It helps with writing code a
 |---|---|
 | `search_api(query, kind?, limit?)` | Finds factories, modifiers, hooks, element records and types by name or summary, each with its C# signature and summary |
 | `get_api(name)` | Every overload of one name (`Button`, `UseState`, `ButtonElement`, `IsotopeApp.Run`), with its doc comment and an example from the guides' tested code |
-| `map_reactor_name(name)` | Isotope's name for a Reactor type, factory, modifier, member, parameter, namespace or WinUI type, or why it has none and what to use instead |
+| `map_reactor_name(name)` | Isotope's name for a Reactor type, factory, modifier, hook, member, parameter, namespace or WinUI type, or why it has none and what to use instead |
 | `migrate_code(code)` | Runs the Reactor → Isotope migration (`Isotope.UI.Migration`'s analyzer and code fixes) on a C# file in memory, and returns the rewritten code, what is left for a hand fix and the compiler errors |
 | `list_guides()`, `get_guide(name)` | The guides (writing components, hooks, platform hooks, theme tokens, text styles, error boundaries, migrating from Reactor, writing controls for a control library), also MCP resources at `isotope://guides/<name>` |
 

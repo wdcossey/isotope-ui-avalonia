@@ -84,6 +84,20 @@ public class ReactorNameTests
     [InlineData("Rotation", "Modifier: `Rotation` is Reactor's modifier (on any element), and Isotope has none by that name or another")]
     [InlineData("TextBoxElement.PlaceholderText", "Same name")]
     [InlineData("OriginalSource", "WinUI member: `Microsoft.UI.Xaml.RoutedEventArgs.OriginalSource` is `Avalonia.Interactivity.RoutedEventArgs.Source` in Avalonia.")]
+    // #191, #194: Reactor's hooks and types Isotope lacks, from the migration's Reactor API table, with its notes.
+    [InlineData("UseReducedMotion", "Hook: `UseReducedMotion` is Reactor's hook, and Isotope doesn't have it: Avalonia 12 exposes no reduced-motion preference")]
+    [InlineData("RenderContext.UseIntl", "Hook: `UseIntl` is Reactor's hook, and Isotope doesn't have it: upstream's IntlAccessor isn't in Isotope")]
+    [InlineData("Component.UseTrayIcon", "Hook: `UseTrayIcon` is Reactor's hook, and Isotope doesn't have it: not in Isotope yet: Avalonia has TrayIcon")]
+    [InlineData("StandardCommand", "Type: `StandardCommand` is Reactor's type, and Isotope has none by that name: isn't in Isotope yet (#193)")]
+    [InlineData("StandardCommand.Copy", "Type: `StandardCommand` is Reactor's type, and Isotope has none by that name")]
+    [InlineData("Microsoft.UI.Reactor.Core.SymbolIconData", "Type: `SymbolIconData` is Reactor's type, and Isotope has none by that name: WinUI's symbols are glyphs")]
+    [InlineData("FormatResult", "Type: `FormatResult` is Reactor's type, and Isotope has none by that name")]
+    [InlineData("InfoBarElement", "Type: `InfoBarElement` is Reactor's type, and Isotope has none by that name. The migration reports each use (ISOMIG018).")]
+    // #197: by Reactor's record name or Isotope's.
+    [InlineData("TabViewItemData.IsClosable", "Member: `TabViewItemData.IsClosable` has no counterpart in Isotope. Avalonia's TabItem has no close button")]
+    [InlineData("TabItemData.IsClosable", "Member: `TabViewItemData.IsClosable` has no counterpart in Isotope. Avalonia's TabItem has no close button")]
+    // #202.
+    [InlineData("TextBox.header", "Factory parameter: `TextBox(header: …)` has no counterpart in Isotope. Avalonia's TextBox has no header")]
     public void A_Reactor_name_maps_to_Isotopes(string reactor, string expected) =>
         Assert.Contains(expected, IsotopeTools.MapReactorName(reactor));
 
@@ -95,6 +109,21 @@ public class ReactorNameTests
         Assert.DoesNotContain("Reactor's modifier", IsotopeTools.MapReactorName("AcceptsReturn"));
         // An enum's members don't answer a bare name: Control isn't VirtualKey.Control.
         Assert.DoesNotContain("VirtualKey.Control", IsotopeTools.MapReactorName("Control"));
+    }
+
+    [Fact]
+    public void A_hook_or_type_Isotope_has_is_not_called_missing()
+    {
+        Assert.DoesNotContain("Reactor's hook", IsotopeTools.MapReactorName("UseState"));
+        Assert.DoesNotContain("Reactor's hook", IsotopeTools.MapReactorName("RenderContext.UseEffect"));
+        Assert.DoesNotContain("Reactor's type", IsotopeTools.MapReactorName("Element"));
+        Assert.DoesNotContain("Reactor's type", IsotopeTools.MapReactorName("TextBoxElement"));
+        // A hook's name on another owner isn't asked as a hook.
+        Assert.DoesNotContain("Reactor's hook", IsotopeTools.MapReactorName("SomeService.UseIntl"));
+        // As the analyzer leaves them: renamed (ReactorApp is IsotopeApp), the hosting rules', Avalonia's (WindowState only
+        // misses a using), and another namespace's type of a Reactor type's name.
+        foreach (var name in new[] { "ReactorApp.Run", "ReactorHostControl.Root", "WindowIcon", "WindowSpec", "WindowState", "WindowState.Maximized", "Avalonia.Controls.Page.Content", "MyApp.Models.FormatResult" })
+            Assert.DoesNotContain("Reactor's type", IsotopeTools.MapReactorName(name));
     }
 
     [Fact]
