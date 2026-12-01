@@ -266,6 +266,70 @@ public sealed class InputEventTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_click_counted_second_after_an_earlier_double_click_is_still_a_tap()
+    {
+        // A double-click, then later a click just outside and a fast one just inside: the last is a second click to
+        // Avalonia but not a double tap here, and the earlier double tap mustn't make it no tap (#181 review).
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(TextBlock("x")))
+            .OnTapped((_, _) => log.Add("tap"))
+            .OnDoubleTapped((_, _) => log.Add("double")));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        WaitPastDoubleClick(host.Root.Child!);
+        window.MouseDown(new Point(111, 60), MouseButton.Left);
+        window.MouseUp(new Point(111, 60), MouseButton.Left);
+        window.MouseDown(new Point(109.5, 60), MouseButton.Left);
+        window.MouseUp(new Point(109.5, 60), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["tap", "double", "tap"], log);
+    }
+
+    [AvaloniaFact]
+    public void Avalonia_s_double_tap_for_a_press_the_element_didn_t_pair_is_no_tap_too()
+    {
+        // The handlers arrive with the render after the first click, on the same control: Avalonia's DoubleTapped is the
+        // second click, and the element doesn't add a tap for it (#181 review).
+        var log = new List<string>();
+        var on = false;
+        var host = new TestHost(() =>
+        {
+            var el = Target(Border(TextBlock("x")));
+            return on ? el.OnTapped((_, _) => log.Add("tap")).OnDoubleTapped((_, _) => log.Add("double")) : el;
+        });
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        on = true;
+        host.Render();
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["double"], log);
+    }
+
+    [AvaloniaFact]
+    public void OnTextInput_sees_the_text_a_text_box_in_the_control_s_template_takes()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => NumericUpDown(1, _ => { }).OnTextInput((_, e) => log.Add($"text {e.Text}")));
+        var window = Show(host);
+        var inner = global::Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(host.Root).OfType<TextBox>().Single();
+        inner.Focus();
+
+        window.KeyTextInput("5");
+
+        Assert.Equal(["text 5"], log);
+    }
+
+    [AvaloniaFact]
     public void A_mouse_hold_ends_in_OnHolding_not_a_tap()
     {
         var log = new List<string>();

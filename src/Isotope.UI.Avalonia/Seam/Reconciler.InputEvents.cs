@@ -150,13 +150,20 @@ internal sealed class InputEventHandlers(Control target)
             if (_trampoline is not null) return;
             _trampoline = (_, e) =>
             {
-                // Seeing handled events too (#181, text input): only those the element's own control handled.
-                if (handledEventsToo && e.Handled && !ReferenceEquals(e.Source, owner.Sender) && !ReferenceEquals(e.Source, owner.Target))
-                    return;
+                // Seeing handled events too (#181, text input): only those the element's own control handled, itself or a part
+                // of its template (a numeric box's text box).
+                if (handledEventsToo && e.Handled && !IsOwnControl(e.Source)) return;
                 ReactorEventSource.Log.EventTrampolineDispatch(routedEvent.Name);
                 _current?.Invoke(owner.Sender, e);
             };
             owner.Subscribe(routedEvent, _trampoline, handledEventsToo);
+        }
+
+        private bool IsOwnControl(object? source)
+        {
+            for (var c = source as Avalonia.StyledElement; c is not null; c = c.TemplatedParent as Avalonia.StyledElement)
+                if (ReferenceEquals(c, owner.Sender) || ReferenceEquals(c, owner.Target)) return true;
+            return false;
         }
 
         public void Unsubscribe()
@@ -275,9 +282,9 @@ internal sealed class InputEventHandlers(Control target)
                 ?? TimeSpan.FromMilliseconds(500);
             var second = e.ClickCount % 2 == 0 && last is { Left: true } first && ReferenceEquals(first.Pointer, e.Pointer)
                 && first.ClickCount == e.ClickCount - 1 && e.Timestamp - first.Timestamp <= (ulong)doubleClickTime.TotalMilliseconds;
+            _doublePress = second;
             if (!second && e.ClickCount % 2 == 0) return;
             _decidedPress = e;
-            _doublePress = second;
             if (second) Join(e, InputElement.DoubleTappedEvent);
         }
 
@@ -329,6 +336,9 @@ internal sealed class InputEventHandlers(Control target)
                 pending.RaisedByAvalonia = true;
                 if (!pending.Slots.Contains(this)) return;
             }
+            // Avalonia's double tap for a press this element didn't decide (it didn't see the first): the press is the double
+            // tap, so its release is no tap.
+            if (forCurrent && ReferenceEquals(routedEvent, InputElement.DoubleTappedEvent)) _doublePress = true;
             // Handled by a control inside, or an element inside: not for this one, as Avalonia's routing has it.
             if (e.Handled || handler is null) return;
             ReactorEventSource.Log.EventTrampolineDispatch(routedEvent.Name);

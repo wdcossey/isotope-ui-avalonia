@@ -147,7 +147,8 @@ public static partial class ElementExtensions
     /// Calls <paramref name="handler"/> on Avalonia's <c>TextInput</c>, when the keyboard types text while the control or one
     /// inside it has focus (<c>e.Text</c>, a string, where Reactor's <c>OnCharacterReceived</c> gave one character). The
     /// latest render's handler is the one called. Unlike Avalonia's <c>TextInput</c> event, it is called for text the
-    /// element's own control handled too, so it is called on a text box, which takes its own text input, as WinUI's
+    /// element's own control handled too (itself, or a text box in its template, as a numeric box's), so it is called on a
+    /// text box, which takes its own text input, as WinUI's
     /// <c>CharacterReceived</c> is (<c>e.Handled</c> is then true). The elements around get only text no control took,
     /// as with Avalonia's event, so typing in a text box doesn't reach a page's <c>OnTextInput</c> shortcuts.
     /// </summary>
