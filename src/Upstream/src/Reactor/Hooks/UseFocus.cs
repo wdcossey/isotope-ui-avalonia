@@ -1,7 +1,8 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/UseFocus.cs, last changed upstream in b824003026c5; transforms: winui-usings, routed-event-handler, focus-state-programmatic, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/UseFocus.cs, last changed upstream in b824003026c5; transforms: use-focus-usings, winui-usings, routed-event-handler, focus-state-programmatic, use-focus-controls, use-focus-numeric-up-down, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 
-
+using Avalonia.Controls;
+using Avalonia.Input;
 
 namespace Isotope.UI.Hooks;
 
@@ -186,15 +187,15 @@ public static class FocusExtensions
             // (REACTOR_EVENT_001).
             .OnMountAdd(fe =>
             {
-                if (autoFocus && fe is Microsoft.UI.Xaml.Controls.TextBox loaded)
+                if (autoFocus && fe is TextBox loaded)
                     FocusWhenLoaded(loaded);
             });
     }
 
     /// <summary>
-    /// Registers this NumberBox with a FocusManager for programmatic focus control.
+    /// Registers this NumericUpDown with a FocusManager for programmatic focus control.
     /// </summary>
-    public static NumberBoxElement Focus(this NumberBoxElement el, FocusManager fm, string fieldName, bool autoFocus = false)
+    public static NumericUpDownElement Focus(this NumericUpDownElement el, FocusManager fm, string fieldName, bool autoFocus = false)
     {
         fm.Register(fieldName);
         return el
@@ -203,7 +204,7 @@ public static class FocusExtensions
             // handler does not accumulate across reconciles (REACTOR_EVENT_001).
             .OnMountAdd(fe =>
             {
-                if (autoFocus && fe is Microsoft.UI.Xaml.Controls.NumberBox loaded)
+                if (autoFocus && fe is NumericUpDown loaded)
                     FocusWhenLoaded(loaded);
             });
     }
@@ -221,7 +222,7 @@ public static class FocusExtensions
     //
     // Plain comment rather than <summary>: the docs reference generator emits a page for every
     // XML-documented member of a public static class, private or not.
-    private static void FocusWhenLoaded(Microsoft.UI.Xaml.Controls.Control control)
+    private static void FocusWhenLoaded(Control control)
     {
         if (control.IsLoaded)
         {

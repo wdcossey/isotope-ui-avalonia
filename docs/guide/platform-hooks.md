@@ -1,9 +1,11 @@
 # Platform hooks
 
-Hooks that read the platform a component runs on: its theme, its window and its displays. They keep
-Microsoft.UI.Reactor's names, return Avalonia's types, and work wherever Avalonia runs (nothing here is Windows-only).
-Each one is a method of `RenderContext`, called at the top of a component like any other hook, and a protected method
-of `Component` with the same name, for class components (as upstream's).
+Hooks that read the platform a component runs on: its theme, its window and its displays; and the [focus](#focus) hooks,
+which move the keyboard focus. They keep Microsoft.UI.Reactor's names, return Avalonia's types, and work wherever
+Avalonia runs (nothing here is Windows-only). Each one is a method of `RenderContext`, called at the top of a component
+like any other hook, and a protected method of `Component` with the same name, for class components (as upstream's).
+The focus hooks are extension methods instead, as upstream's: import `Isotope.UI.Hooks`, and in a class component write
+`this.UseFocus()`.
 
 Every code block on this page is a region of the test project, run by `PlatformHooksTests` in a headless window.
 
@@ -76,6 +78,83 @@ public static Element Editor(RenderContext ctx)
 }
 ```
 
+## Focus
+
+`UseFocus()` returns a `FocusManager` (in `Isotope.UI.Hooks`; the same one on every render) that knows a form's fields
+by name, in the order they are registered. `.Focus(manager, name)` registers a `TextBox` or `NumericUpDown`, and
+`autoFocus: true` focuses it once it is in the window (when it mounts, not on later renders). Then:
+
+- `FocusField(name)` focuses a field, and `FocusFirst(names)` the first of the names that is a field (a validation's
+  invalid fields, say);
+- `FocusNext(name)` and `FocusPrevious(name)` move along the order (with `null`, to the first or the last field);
+  `FocusNext` from the last field calls the handler given to `SetSubmitHandler`, so Enter can submit.
+
+<!-- snippet: platform-focus-form -->
+```csharp
+public static Element SignUp(RenderContext ctx)
+{
+    var fields = ctx.UseFocus();                  // the same FocusManager on every render
+    var (name, setName) = ctx.UseState("");
+    var (email, setEmail) = ctx.UseState("");
+    var (sent, setSent) = ctx.UseState(false);
+    fields.SetSubmitHandler(() => setSent(true)); // Enter on the last field submits
+    Element Field(string field, string text, Action<string> set) =>
+        TextBox(text, set, placeholderText: field)
+            .Focus(fields, field, autoFocus: field == "Name")
+            .OnKeyDown((_, e) => { if (e.Key == Key.Enter) fields.FocusNext(field); });
+    return VStack(8,
+        Field("Name", name, setName),
+        Field("Email", email, setEmail),
+        TextBlock(sent ? $"Signed up {email}" : ""));
+}
+```
+
+`UseFocusTrap(isActive)` returns a `FocusTrapHandle` (the same one on every render); `.FocusTrap(handle)` puts it on a
+container. While `isActive` is true the focus can't leave the container: Tab and Shift+Tab cycle inside it (its
+`KeyboardNavigation.TabNavigation` is `Cycle` while the trap holds it, and as it was after), and a click or a
+`Focus()` call that would take the focus outside is refused. When `isActive` turns false, or the container leaves the
+window, the focus is free again. A trap inside another trap keeps the focus in the inner one while both are active.
+
+`.FocusTrap(handle)` and `.Focus(..., autoFocus: true)` do their work when the control mounts (as `.OnMount` does), so
+put a trap on its container from the first render and turn it on and off with `isActive`; a `.FocusTrap` added to a
+control already on screen does nothing. After either, add your own mount action with `.OnMountAdd`: `.OnMount` replaces
+theirs.
+
+The trap doesn't move the focus in when it activates, nor give it back when it is released, and Escape means nothing to
+it, as upstream's: focus a control inside with `UseElementFocus` (below, as the panel opens), and close on Escape with
+`.OnKeyDown`.
+
+<!-- snippet: platform-focus-trap -->
+```csharp
+public static Element ConfirmDelete(RenderContext ctx)
+{
+    var (open, setOpen) = ctx.UseState(false);
+    var trap = ctx.UseFocusTrap(open);              // keeps the focus in the panel while it is open
+    var (cancel, focusCancel) = ctx.UseElementFocus();
+    ctx.UseEffect(() => { if (open) focusCancel(); }, open); // the trap doesn't move the focus in
+    return VStack(8,
+        Button("Delete…", () => setOpen(true)),
+        Border(
+            VStack(8,
+                TextBlock("Delete the file?"),
+                HStack(8,
+                    Button("Cancel", () => setOpen(false)).Ref(cancel),
+                    Button("Delete", () => setOpen(false)))))
+            .FocusTrap(trap)
+            .OnKeyDown((_, e) => { if (e.Key == Key.Escape) setOpen(false); })
+            .IsVisible(open));
+}
+```
+
+A popup (a flyout, a menu, a `ContentDialog`) isn't inside the container that opened it. Where Avalonia shows popups as
+top levels of their own (the desktop platforms) the trap lets the focus go into one; with overlay popups (Avalonia's
+`OverlayPopups`, and on mobile and in the browser) it refuses it, as upstream's does in WinUI. A `ContentDialog` keeps
+Tab inside itself: don't put a trap around one.
+
+Three namespaces have a `FocusManager`: `Isotope.UI.Hooks` (this one), `Isotope.UI.Input` (focus through an element
+ref, [UseElementRef](writing-components.md#useelementref)) and Avalonia's `Avalonia.Input`, as Reactor has the first two.
+A file that imports two of them and names one aliases it: `using FocusManager = Isotope.UI.Hooks.FocusManager;`.
+
 ## Coming from Reactor
 
 What differs from upstream's hooks:
@@ -96,6 +175,10 @@ What differs from upstream's hooks:
 - **`UseWindow`** follows the host, so it takes hook slots like the others (upstream's is a plain read, with no slot).
 - **`UseClosingGuard`** keeps one registration while mounted and asks the latest render's predicate (upstream
   re-registers when the predicate changes).
+- **`UseFocusTrap`** cycles Tab and Shift+Tab inside an active trap, as upstream's docs say; upstream's only refuses the
+  move out, so the focus stops at the first or last control. A popup that is a top level of its own (on desktop) is
+  outside the trap's reach, as another window is in upstream's.
+- **`UseFocus`'s `.Focus(...)`** registers a `TextBox` or a `NumericUpDown` (Reactor's `NumberBox`).
 
 Not on Avalonia (yet):
 

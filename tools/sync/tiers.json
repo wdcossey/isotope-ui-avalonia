@@ -109,12 +109,12 @@
     {
       "path": "src/Reactor/Hooks/UseFocus.cs",
       "tier": 2,
-      "note": "Spike A: shims; mechanical rewrite"
+      "note": "#230: compiled; registers Avalonia's TextBox and NumericUpDown (use-focus-* rules)"
     },
     {
       "path": "src/Reactor/Hooks/UseFocusTrap.cs",
       "tier": 2,
-      "note": "Spike A: needs edits (4 edit lines)"
+      "note": "#230: compiled, on Avalonia's LosingFocus (focus-trap-* rules); Tab cycles inside an active trap, as upstream's docs say (Seam/FocusTrapTabCycle.cs)"
     },
     {
       "path": "src/Reactor/Hooks/UseInfiniteResource.cs",
@@ -950,6 +950,11 @@
       "path": "tests/Reactor.Tests/UseNavigationTests.cs",
       "tier": 1,
       "note": "#2: upstream's engine test, compiles and passes unchanged on Avalonia (library tests)"
+    },
+    {
+      "path": "tests/Reactor.Tests/UseFocusTests.cs",
+      "tier": 2,
+      "note": "#230: upstream's UseFocus tests (the manager's field order, the hook's stability, the .Focus modifier's shape), run on Avalonia by the library tests; drops the one that reads ValidationContext"
     },
     {
       "path": "tests/Reactor.Tests/TypedElementRefTests.cs",

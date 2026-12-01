@@ -45,6 +45,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   (`UseResource`, `UseMutation`, `UseInfiniteResource`). They come from Reactor's own engine, vendored unchanged or
   through deterministic transforms, so their semantics and fixes track upstream. Element refs and mount callbacks reach
   the real control when that is needed (`.Ref`, `UseElementRef`, `.OnMount`, `.OnUnmount`, `FocusManager.Focus`).
+  Form fields take the focus by name and a container can hold it (`UseFocus`, `UseFocusTrap`).
 - **Platform hooks**, with Reactor's names, written for Avalonia: theme and colour scheme, high contrast, windows,
   displays and DPI ([guide](docs/guide/platform-hooks.md)), Reactor's theme tokens (`Theme.*`, [guide](docs/guide/theme-tokens.md)), a subtree in another theme (`.RequestedThemeVariant(ThemeVariant.Dark)`), per-control resource overrides
   (`.Resources(r => r.Set("ButtonBackground", "#0078D4"))`), and its named text styles (`Title`, `Body`,
@@ -73,7 +74,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   ([guide](docs/guide/devtools.md)).
 - **Navigation:** `NavigationHost` renders a `UseNavigation` stack's current route, with a page cache, transitions and
   lifecycle callbacks ([guide](docs/guide/navigation.md)).
-- **Tests:** 1,919 headless library tests, 634 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
+- **Tests:** 1,952 headless library tests, 646 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
 
 Not there yet: more controls (grid views, flip views…), tracked from what the migration tool finds missing in
 upstream's samples (#35); animation; and published packages (they build and are checked on every push;

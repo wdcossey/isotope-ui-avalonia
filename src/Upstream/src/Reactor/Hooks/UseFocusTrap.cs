@@ -1,8 +1,9 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/UseFocusTrap.cs, last changed upstream in ffe1de4d884d; transforms: winui-usings, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/UseFocusTrap.cs, last changed upstream in ffe1de4d884d; transforms: focus-trap-usings, winui-usings, focus-trap-losing-focus-handler, focus-trap-cancel, focus-trap-visibility, focus-trap-xaml-root, focus-trap-visual-parent, focus-trap-tab-cycle-on, focus-trap-tab-cycle-off, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 
 
-
+using Avalonia.Input;
+using Avalonia.VisualTree;
 
 namespace Isotope.UI.Hooks;
 
@@ -46,17 +47,17 @@ public sealed class FocusTrapHandle
     private void Attach()
     {
         if (_container is null) return;
-        _container.LosingFocus += OnLosingFocus;
+        _container.LosingFocus += OnLosingFocus; FocusTrapTabCycle.Begin(_container, this);
     }
 
     private void Detach()
     {
         if (_container is null) return;
-        _container.LosingFocus -= OnLosingFocus;
+        _container.LosingFocus -= OnLosingFocus; FocusTrapTabCycle.End(_container, this);
     }
 
     // <snippet:focus-trap>
-    private void OnLosingFocus(UIElement sender, LosingFocusEventArgs args)
+    private void OnLosingFocus(object? sender, FocusChangingEventArgs args)
     {
         if (!_isActive || _container is null) return;
 
@@ -68,7 +69,7 @@ public sealed class FocusTrapHandle
         if (_container is FrameworkElement fe)
         {
             if (!fe.IsLoaded) return;
-            if (fe.Visibility != Visibility.Visible) return;
+            if (!fe.IsEffectivelyVisible) return;
         }
         if (!_container.IsHitTestVisible) return;
         // </snippet:focus-trap>
@@ -79,14 +80,14 @@ public sealed class FocusTrapHandle
 
         // Allow cross-window navigation — the new focus target's root may
         // belong to a different XamlRoot, in which case we don't own it.
-        if (newFocus is UIElement newUi && !ReferenceEquals(newUi.XamlRoot, _container.XamlRoot))
+        if (newFocus is UIElement newUi && !ReferenceEquals(Avalonia.Controls.TopLevel.GetTopLevel(newUi), Avalonia.Controls.TopLevel.GetTopLevel(_container)))
             return;
 
         // Walk up from new focus target to see if it's within our container
         if (!IsDescendantOf(newFocus, _container))
         {
             // Cancel the focus change — keep focus within the trap
-            args.Cancel = true;
+            args.TryCancel();
             // Optionally cycle: if Tab was going forward past the last element,
             // move focus to the first focusable child
             args.Handled = true;
@@ -99,7 +100,7 @@ public sealed class FocusTrapHandle
         while (current is not null)
         {
             if (ReferenceEquals(current, container)) return true;
-            current = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(current);
+            current = (current as Avalonia.Visual)?.GetVisualParent();
         }
         return false;
     }
