@@ -8,7 +8,8 @@
 //      transform with its own Transitions. Mid-flight values, final values.
 //   2. The alternative: one TransformOperations in RenderTransform with one TransformOperationsTransition.
 //   3. The rules the reconciler has to keep: no animation on mount, a retarget starts where the value is, an equal
-//      write doesn't restart, rebuilding the Transitions mid-flight cuts the animation, transitions per channel.
+//      write doesn't restart, rebuilding the Transitions mid-flight cuts the animation, transitions per channel, a
+//      value declared with its transition animates, removal clears, and the theme's transitions stay beside ours.
 //   4. End to end through the library's reconciler: the existing .Opacity() modifier with a transition attached.
 //   5. The Fluent theme: which controls set Transitions or RenderTransform on themselves (what a local value replaces).
 //   6. Cost: <controls> Borders updated (all four channels, then translation only) with no transitions, per channel
@@ -31,6 +32,7 @@ using Avalonia.Platform;
 using Avalonia.Rendering.Composition;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Isotope.UI;
 using Isotope.UI.Core;
 using static Isotope.UI.Factories;
@@ -75,9 +77,13 @@ sealed record VisualMods(
 }
 
 /// <summary>
-/// The recommended write path, as the reconciler's ApplyModifiers would run it: values first, compared with the last
-/// render's (an equal value isn't written, as the library's other modifiers), then the transitions, rebuilt only when
-/// their declaration changed. The transforms are created once per control, at the first transform modifier.
+/// The recommended write path, as the reconciler's ApplyModifiers would run it. A value is written only when it differs
+/// from the last render's (as the library's other modifiers), and a transition is rebuilt only when its declaration
+/// changed. The transforms are created at the first transform modifier and dropped, with RenderTransform cleared, when
+/// the last one goes. On a control in the visual tree the transitions go first, so a value declared together with its
+/// transition animates; on a control not yet in the tree the values go first, because a transform isn't a visual and
+/// its transitions run while detached (a control's own transitions are off until it is attached). The opacity
+/// transition joins the transitions the theme sets on the control rather than replacing them.
 /// </summary>
 static class PerChannel
 {
@@ -98,48 +104,104 @@ static class PerChannel
         }
     }
 
+    /// <summary>The control's declared opacity transition, kept so the theme's can be merged in again on attach.</summary>
+    private sealed class OpacityState
+    {
+        public DoubleTransition? Transition;
+        public bool Hooked;
+    }
+
     private static readonly ConditionalWeakTable<Control, Channels> s_channels = new();
+    private static readonly ConditionalWeakTable<Control, OpacityState> s_opacity = new();
 
     public static Channels? Of(Control c) => s_channels.TryGetValue(c, out var ch) ? ch : null;
 
     public static void Apply(Control c, VisualMods? old, VisualMods mods)
+    {
+        bool attached = c.IsAttachedToVisualTree();
+        if (attached) WriteTransitions(c, old, mods);
+        WriteValues(c, old, mods);
+        if (!attached) WriteTransitions(c, old, mods);
+        if (!mods.HasTransform && s_channels.TryGetValue(c, out _))
+        {
+            s_channels.Remove(c);
+            c.ClearValue(Visual.RenderTransformProperty);
+        }
+    }
+
+    private static void WriteValues(Control c, VisualMods? old, VisualMods mods)
     {
         if (old?.Opacity != mods.Opacity)
         {
             if (mods.Opacity is { } o) c.Opacity = o;
             else c.ClearValue(Visual.OpacityProperty);
         }
-        if (mods.HasTransform || old?.HasTransform == true)
+        if (!mods.HasTransform) return;
+        var ch = Ensure(c);
+        if (old?.Scale != mods.Scale)
         {
-            if (!s_channels.TryGetValue(c, out var ch))
-            {
-                ch = new Channels();
-                s_channels.Add(c, ch);
-                c.RenderTransform = ch.Group;
-            }
-            if (old?.Scale != mods.Scale)
-            {
-                var s = mods.Scale ?? new Vector(1, 1);
-                ch.Scale.ScaleX = s.X;
-                ch.Scale.ScaleY = s.Y;
-            }
-            if (old?.Rotation != mods.Rotation) ch.Rotate.Angle = mods.Rotation ?? 0;
-            if (old?.Translation != mods.Translation)
-            {
-                var t = mods.Translation ?? default;
-                ch.Translate.X = t.X;
-                ch.Translate.Y = t.Y;
-            }
-            // After the values, so a transform created by this render doesn't animate from identity.
-            if (old?.ScaleTransition != mods.ScaleTransition)
-                ch.Scale.Transitions = Build(mods.ScaleTransition, ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty);
-            if (old?.RotationTransition != mods.RotationTransition)
-                ch.Rotate.Transitions = Build(mods.RotationTransition, RotateTransform.AngleProperty);
-            if (old?.TranslationTransition != mods.TranslationTransition)
-                ch.Translate.Transitions = Build(mods.TranslationTransition, TranslateTransform.XProperty, TranslateTransform.YProperty);
+            var s = mods.Scale ?? new Vector(1, 1);
+            ch.Scale.ScaleX = s.X;
+            ch.Scale.ScaleY = s.Y;
         }
-        if (old?.OpacityTransition != mods.OpacityTransition)
-            c.Transitions = Build(mods.OpacityTransition, Visual.OpacityProperty);
+        if (old?.Rotation != mods.Rotation) ch.Rotate.Angle = mods.Rotation ?? 0;
+        if (old?.Translation != mods.Translation)
+        {
+            var t = mods.Translation ?? default;
+            ch.Translate.X = t.X;
+            ch.Translate.Y = t.Y;
+        }
+    }
+
+    private static void WriteTransitions(Control c, VisualMods? old, VisualMods mods)
+    {
+        if (old?.OpacityTransition != mods.OpacityTransition) SetOpacityTransition(c, mods.OpacityTransition);
+        if (!mods.HasTransform) return;
+        var ch = Ensure(c);
+        if (old?.ScaleTransition != mods.ScaleTransition)
+            ch.Scale.Transitions = Build(mods.ScaleTransition, ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty);
+        if (old?.RotationTransition != mods.RotationTransition)
+            ch.Rotate.Transitions = Build(mods.RotationTransition, RotateTransform.AngleProperty);
+        if (old?.TranslationTransition != mods.TranslationTransition)
+            ch.Translate.Transitions = Build(mods.TranslationTransition, TranslateTransform.XProperty, TranslateTransform.YProperty);
+    }
+
+    private static Channels Ensure(Control c)
+    {
+        if (!s_channels.TryGetValue(c, out var ch))
+        {
+            ch = new Channels();
+            s_channels.Add(c, ch);
+            c.RenderTransform = ch.Group;
+        }
+        return ch;
+    }
+
+    private static void SetOpacityTransition(Control c, TransitionSpec? spec)
+    {
+        var state = s_opacity.GetOrCreateValue(c);
+        state.Transition = spec is null ? null
+            : new DoubleTransition { Property = Visual.OpacityProperty, Duration = spec.Duration, Easing = spec.Easing };
+        Merge(c, state);
+        // The theme's styles reach the control when it is attached: merge again then, keeping the same transition
+        // object, so the collection change doesn't restart or cut it.
+        if (!state.Hooked)
+        {
+            state.Hooked = true;
+            c.AttachedToVisualTree += (_, _) => Merge(c, state);
+        }
+    }
+
+    // The theme's transitions (its style value, read with the local value cleared) plus the declared one, as a new
+    // collection: the theme's is shared between controls and never mutated.
+    private static void Merge(Control c, OpacityState state)
+    {
+        c.ClearValue(Animatable.TransitionsProperty);
+        if (state.Transition is null) return;
+        var list = new Transitions();
+        if (c.Transitions is { } theme) list.AddRange(theme);
+        list.Add(state.Transition);
+        c.Transitions = list;
     }
 
     public static Transitions? Build(TransitionSpec? spec, params AvaloniaProperty[] properties)
@@ -166,23 +228,41 @@ static class AsOperations
         return b.Build();
     }
 
+    // The control's transitions list, kept and edited entry by entry, so changing one transition doesn't cut the other.
+    private static readonly ConditionalWeakTable<Control, Transitions> s_lists = new();
+
     public static void Apply(Control c, VisualMods? old, VisualMods mods, bool skipEqual = true)
     {
-        if (old?.Opacity != mods.Opacity && mods.Opacity is { } o) c.Opacity = o;
+        if (old?.Opacity != mods.Opacity)
+        {
+            if (mods.Opacity is { } o) c.Opacity = o;
+            else c.ClearValue(Visual.OpacityProperty);
+        }
         if (!skipEqual || old?.Scale != mods.Scale || old?.Rotation != mods.Rotation || old?.Translation != mods.Translation)
             c.RenderTransform = Build(mods);
         // One transition for the property: the first declared channel's timing stands for all three.
         var spec = mods.ScaleTransition ?? mods.RotationTransition ?? mods.TranslationTransition;
         var oldSpec = old is null ? null : old.ScaleTransition ?? old.RotationTransition ?? old.TranslationTransition;
-        if (old is null || spec != oldSpec || old.OpacityTransition != mods.OpacityTransition)
+        if (old is null || old.OpacityTransition != mods.OpacityTransition)
+            Replace(c, Visual.OpacityProperty, mods.OpacityTransition is { } ot
+                ? new DoubleTransition { Property = Visual.OpacityProperty, Duration = ot.Duration, Easing = ot.Easing } : null);
+        if (old is null || spec != oldSpec)
+            Replace(c, Visual.RenderTransformProperty, spec is not null
+                ? new TransformOperationsTransition { Property = Visual.RenderTransformProperty, Duration = spec.Duration, Easing = spec.Easing } : null);
+    }
+
+    private static void Replace(Control c, AvaloniaProperty property, ITransition? transition)
+    {
+        if (!s_lists.TryGetValue(c, out var list))
         {
-            var list = new Transitions();
-            if (mods.OpacityTransition is { } ot)
-                list.Add(new DoubleTransition { Property = Visual.OpacityProperty, Duration = ot.Duration, Easing = ot.Easing });
-            if (spec is not null)
-                list.Add(new TransformOperationsTransition { Property = Visual.RenderTransformProperty, Duration = spec.Duration, Easing = spec.Easing });
-            c.Transitions = list.Count == 0 ? null : list;
+            if (transition is null) return;
+            list = new Transitions();
+            s_lists.Add(c, list);
+            c.Transitions = list;
         }
+        for (int i = list.Count - 1; i >= 0; i--)
+            if (list[i] is TransitionBase t && t.Property == property) list.RemoveAt(i);
+        if (transition is not null) list.Add(transition);
     }
 }
 
@@ -263,13 +343,12 @@ sealed class Probes(int n, int runs)
 
     private static double Progress(double from, double to, double value) => (value - from) / (to - from);
 
-    // A mid-flight sample: the observed progress, against the linear progress the elapsed time predicts.
-    private void MidFlight(string what, double from, double to, Func<double> read, Stopwatch t0, double atMs)
+    // A mid-flight sample: the observed progress against the progress a linear transition started at the first tick
+    // predicts for the elapsed time. A transition restarted on the way would lag it.
+    private void OnTrack(string what, double p, double elapsed, double tolerance = 0.15)
     {
-        var elapsed = At(t0, atMs);
-        var p = Progress(from, to, read());
         var expected = Math.Min(1, elapsed / D.TotalMilliseconds);
-        Check(p > 0.05 && p < 0.95 && Math.Abs(p - expected) < 0.15,
+        Check(p > 0.05 && p < 0.95 && Math.Abs(p - expected) < tolerance,
             $"{what}: at {elapsed:F0} ms progress {p:F2} (linear predicts {expected:F2})");
     }
 
@@ -294,7 +373,6 @@ sealed class Probes(int n, int runs)
         var t0 = Stopwatch.StartNew();
         Pump();
         var elapsed = At(t0, D.TotalMilliseconds / 2);
-        var expected = elapsed / D.TotalMilliseconds;
         var reads = new (string Name, double From, double To, double Value)[]
         {
             ("Opacity 1 -> 0", 1, 0, boxes[0].Opacity),
@@ -303,11 +381,7 @@ sealed class Probes(int n, int runs)
             ("Translation 0 -> 200", 0, 200, PerChannel.Of(boxes[3])!.Translate.X),
         };
         foreach (var (name, from, to, value) in reads)
-        {
-            var p = Progress(from, to, value);
-            Check(p > 0.05 && p < 0.95 && Math.Abs(p - expected) < 0.15,
-                $"{name}: at {elapsed:F0} ms value {value:F3}, progress {p:F2} (linear predicts {expected:F2})");
-        }
+            OnTrack($"{name}: value {value:F3}", Progress(from, to, value), elapsed);
         // The animated transform reaches the rendered matrix, not only the transform objects.
         var m = boxes[3].RenderTransform!.Value;
         Check(m.M31 > 10 && m.M31 < 190, $"Translation reaches RenderTransform.Value mid-flight: M31 = {m.M31:F1}");
@@ -332,22 +406,22 @@ sealed class Probes(int n, int runs)
         var t0 = Stopwatch.StartNew();
         Pump();
         var elapsed = At(t0, D.TotalMilliseconds / 2);
-        var expected = elapsed / D.TotalMilliseconds;
         var scale = boxes[0].RenderTransform!.Value.M11;
         var m1 = boxes[1].RenderTransform!.Value;
         var angle = Math.Atan2(m1.M12, m1.M11) * 180 / Math.PI;
         var tx = boxes[2].RenderTransform!.Value.M31;
         foreach (var (name, from, to, value) in new (string, double, double, double)[]
                  { ("Scale 1 -> 2", 1, 2, scale), ("Rotation 0 -> 90", 0, 90, angle), ("Translation 0 -> 200", 0, 200, tx) })
-        {
-            var p = Progress(from, to, value);
-            Check(p > 0.05 && p < 0.95 && Math.Abs(p - expected) < 0.15,
-                $"{name}: at {elapsed:F0} ms value {value:F3}, progress {p:F2} (linear predicts {expected:F2})");
-        }
+            OnTrack($"{name}: value {value:F3}", Progress(from, to, value), elapsed);
         // Only .ScaleTransition() was declared, yet the rotation and the translation animated: one property, one
         // transition. Reactor animates only the channels whose transition is declared.
         Console.WriteLine("  note: only ScaleTransition was declared here; rotation and translation animated with it");
         At(t0, D.TotalMilliseconds + 100);
+        var end = boxes[1].RenderTransform!.Value;
+        Check(Math.Abs(boxes[0].RenderTransform!.Value.M11 - 2) < 1e-9
+            && Math.Abs(Math.Atan2(end.M12, end.M11) * 180 / Math.PI - 90) < 1e-6
+            && Math.Abs(boxes[2].RenderTransform!.Value.M31 - 200) < 1e-9,
+            "final values reached after the duration");
     }
 
     // ════════════════════════════════════════════════════════════════════
@@ -395,18 +469,17 @@ sealed class Probes(int n, int runs)
             $"retarget mid-flight continues from the current value: {before:F1} before, {after:F1} on the next frame (jump {Math.Abs(after - before):F1} px)");
         At(t0, D.TotalMilliseconds * 2 + 100);
 
-        // An equal value written again mid-flight (the reconciler skips it anyway): no restart.
+        // An equal value written again mid-flight (the reconciler skips it anyway): no restart. Read late, a restart
+        // from the midpoint would lag the original track by 0.17 at 85 %.
         PerChannel.Apply(box, start, right);
         t0 = Stopwatch.StartNew();
         Pump();
         At(t0, D.TotalMilliseconds / 2);
-        var x1 = PerChannel.Of(box)!.Translate.X;
         PerChannel.Of(box)!.Translate.X = 200;
-        At(t0, D.TotalMilliseconds * 0.75);
-        var x2 = PerChannel.Of(box)!.Translate.X;
+        var e2 = At(t0, D.TotalMilliseconds * 0.85);
+        OnTrack($"an equal double written at mid-flight doesn't restart: {PerChannel.Of(box)!.Translate.X:F1} px",
+            Progress(0, 200, PerChannel.Of(box)!.Translate.X), e2, tolerance: 0.1);
         At(t0, D.TotalMilliseconds + 100);
-        Check(x2 > x1 && PerChannel.Of(box)!.Translate.X == 200,
-            $"an equal double written mid-flight doesn't restart: {x1:F1} then {x2:F1}, ends at 200");
 
         // TransformOperations has no value equality: a new, equal instance restarts the transition from where it is.
         var ops = Box();
@@ -456,6 +529,50 @@ sealed class Probes(int n, int runs)
         Check(sx > 1.05 && sx < 1.95 && tx == 200,
             $"per channel: with only ScaleTransition, scale is mid-flight ({sx:F2}) and the translation snapped ({tx:F0}), as Reactor");
         At(t0, D.TotalMilliseconds + 100);
+
+        // A value declared in the same render as its transition, on a control in the tree, animates: the transitions
+        // go first there. Opacity and an existing transform, then transforms created by this render.
+        var together = Box();
+        var g0 = new VisualMods(Opacity: 1, Scale: new Vector(1, 1));
+        PerChannel.Apply(together, null, g0);
+        var fresh = Box();
+        Show(new StackPanel { Children = { together, fresh } });
+        PerChannel.Apply(together, g0, g0 with { Opacity = 0, Scale = new Vector(2, 2), OpacityTransition = spec, ScaleTransition = spec });
+        var f1 = new VisualMods(Translation: new Vector(200, 0), TranslationTransition: spec);
+        PerChannel.Apply(fresh, new VisualMods(), f1);
+        t0 = Stopwatch.StartNew();
+        Pump();
+        var eg = At(t0, D.TotalMilliseconds / 2);
+        OnTrack($"declared with its transition: opacity {together.Opacity:F2}", Progress(1, 0, together.Opacity), eg);
+        OnTrack($"declared with its transition: scale {PerChannel.Of(together)!.Scale.ScaleX:F2}", Progress(1, 2, PerChannel.Of(together)!.Scale.ScaleX), eg);
+        OnTrack($"first transform, declared with its transition: translation {PerChannel.Of(fresh)!.Translate.X:F1}",
+            Progress(0, 200, PerChannel.Of(fresh)!.Translate.X), eg);
+        At(t0, D.TotalMilliseconds + 100);
+
+        // Every transform modifier removed: RenderTransform cleared and the transforms dropped.
+        PerChannel.Apply(fresh, f1, new VisualMods());
+        Check(fresh.RenderTransform is null && PerChannel.Of(fresh) is null, "every transform modifier removed: RenderTransform cleared");
+
+        // The theme's transitions on the control are kept: a Button's own RenderTransform transition stays beside the
+        // declared opacity transition, and comes back alone when that is removed.
+        var button = new Button { Content = "theme" };
+        var b0 = new VisualMods(Opacity: 1, OpacityTransition: spec);
+        PerChannel.Apply(button, null, b0);
+        Show(button);
+        string Names(Control c) => c.Transitions is { } ts
+            ? string.Join(", ", ts.Select(t => (t as TransitionBase)?.Property?.Name)) : "none";
+        var withOurs = Names(button);
+        PerChannel.Apply(button, b0, b0 with { Opacity = 0 });
+        t0 = Stopwatch.StartNew();
+        Pump();
+        var eb = At(t0, D.TotalMilliseconds / 2);
+        var bp = Progress(1, 0, button.Opacity);
+        At(t0, D.TotalMilliseconds + 100);
+        PerChannel.Apply(button, b0 with { Opacity = 0 }, b0 with { Opacity = 0, OpacityTransition = null });
+        var themeOnly = Names(button);
+        Check(withOurs == "RenderTransform, Opacity" && themeOnly == "RenderTransform",
+            $"Button: transitions with .OpacityTransition() [{withOurs}], after removing it [{themeOnly}]");
+        OnTrack("Button: opacity animates beside the theme's transition", bp, eb);
 
         // A transition removed mid-flight: the value goes to its target.
         var removed = Box();
@@ -508,12 +625,11 @@ sealed class Probes(int n, int runs)
         var t0 = Stopwatch.StartNew();
         Pump();
         var e1 = At(t0, D.TotalMilliseconds / 3);
-        var p1 = Progress(0.4, 1, control.Opacity);
+        OnTrack("an update animates", Progress(0.4, 1, control.Opacity), e1);
         Render(); // same opacity: the reconciler doesn't write it, so the animation runs on
-        var e2 = At(t0, D.TotalMilliseconds * 2 / 3);
-        var p2 = Progress(0.4, 1, control.Opacity);
-        Check(p1 > 0.05 && p2 > p1 && p2 < 0.95,
-            $"an update animates and an unchanged re-render doesn't restart it: progress {p1:F2} at {e1:F0} ms, {p2:F2} at {e2:F0} ms");
+        var e2 = At(t0, D.TotalMilliseconds * 0.85);
+        // A restart at the re-render would lag the original track by about 0.17 here.
+        OnTrack("an unchanged re-render at a third doesn't restart it", Progress(0.4, 1, control.Opacity), e2, tolerance: 0.1);
         At(t0, D.TotalMilliseconds + 100);
         Check(control.Opacity == 1 && ReferenceEquals(root.Child, control), "ends at 1 on the same control");
         Console.WriteLine($"  setter ran {setterRuns} times over 3 renders");
@@ -552,10 +668,17 @@ sealed class Probes(int n, int runs)
                 continue;
             }
             tried++;
-            if (c.Transitions is { Count: > 0 } ts)
-                withTransitions.Add($"{type.Name} ({string.Join(", ", ts.Select(t => (t as TransitionBase)?.Property?.Name ?? t.GetType().Name))})");
+            // What the theme sets in each state: Transitions (by property) and whether RenderTransform is set.
+            var transitionStates = new SortedSet<string>();
             var states = new List<string>();
-            if (c.RenderTransform is not null) states.Add("base");
+            void Read(string state)
+            {
+                if (c.Transitions is { Count: > 0 } ts)
+                    foreach (var t in ts) transitionStates.Add((t as TransitionBase)?.Property?.Name ?? t.GetType().Name);
+                if (c.RenderTransform is not null) states.Add(state);
+            }
+            Read("base");
+            var transitionsInBase = transitionStates.Count;
             foreach (var pc in new[] { ":pointerover", ":pressed", ":checked" })
             {
                 var pseudo = (IPseudoClasses)c.Classes;
@@ -563,20 +686,26 @@ sealed class Probes(int n, int runs)
                 {
                     pseudo.Add(pc);
                     Pump();
-                    if (c.RenderTransform is not null) states.Add(pc);
+                    Read(pc);
                 }
                 catch { }
                 finally
                 {
-                    pseudo.Remove(pc);
-                    Pump();
+                    try
+                    {
+                        pseudo.Remove(pc);
+                        Pump();
+                    }
+                    catch { }
                 }
             }
+            if (transitionStates.Count > 0)
+                withTransitions.Add($"{type.Name} ({string.Join(", ", transitionStates)}{(transitionsInBase == transitionStates.Count ? "" : ", some only in a pseudo-class")})");
             if (states.Count > 0) withTransform.Add($"{type.Name} ({string.Join(" ", states)})");
             host.Children.Clear();
         }
         Console.WriteLine($"  {tried} control types placed in a window ({failed} more threw on creation or attach)");
-        Console.WriteLine($"  {withTransitions.Count} set Transitions on themselves: {string.Join("; ", withTransitions)}");
+        Console.WriteLine($"  {withTransitions.Count} set Transitions on themselves (in base, :pointerover, :pressed or :checked): {string.Join("; ", withTransitions)}");
         Console.WriteLine($"  {withTransform.Count} set RenderTransform on themselves (in base, :pointerover, :pressed or :checked): {string.Join("; ", withTransform)}");
     }
 

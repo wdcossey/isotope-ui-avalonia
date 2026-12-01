@@ -31,13 +31,23 @@ function* files(dir) {
   }
 }
 
-// Blanks comments and string literals (regular, verbatim, interpolated and raw), keeping the code around them.
+// Blanks comments and string literals (regular, verbatim, interpolated and raw), keeping the code around them and the
+// code in an interpolated string's holes.
 function code(text) {
+  return scan(text, 0, false).out;
+}
+
+// Scans code from i. In a hole (inHole), stops at the brace that closes it and returns the index after it.
+function scan(text, i, inHole) {
   let out = '';
-  let i = 0;
+  let depth = 0;
   while (i < text.length) {
     const c = text[i];
     const next = text[i + 1];
+    if (inHole) {
+      if (c === '{') depth++;
+      else if (c === '}' && depth-- === 0) return { out, end: i + 1 };
+    }
     if (c === '/' && next === '/') {
       while (i < text.length && text[i] !== '\n') i++;
       continue;
@@ -55,42 +65,55 @@ function code(text) {
       out += ' ';
       continue;
     }
-    // A string's prefix: $, @, $@, @$, or $$ and more for raw interpolated strings.
-    let j = i;
-    let verbatim = false;
-    while (text[j] === '$' || text[j] === '@') {
-      if (text[j] === '@') verbatim = true;
-      j++;
-    }
-    if (text[j] === '"' && (j > i || c === '"')) {
-      let quotes = 0;
-      while (text[j + quotes] === '"') quotes++;
-      if (quotes >= 3) {
-        const fence = '"'.repeat(quotes);
-        const end = text.indexOf(fence, j + quotes);
-        i = end < 0 ? text.length : end + quotes;
-      } else if (quotes === 2) {
-        i = j + 2; // the empty string ""
-      } else if (verbatim) {
-        let k = j + 1;
-        while (k < text.length) {
-          if (text[k] === '"' && text[k + 1] === '"') k += 2;
-          else if (text[k] === '"') break;
-          else k++;
-        }
-        i = k + 1;
-      } else {
-        let k = j + 1;
-        while (k < text.length && text[k] !== '"' && text[k] !== '\n') k += text[k] === '\\' ? 2 : 1;
-        i = k + 1;
-      }
-      out += ' ""';
+    const str = string(text, i);
+    if (str) {
+      out += ' ""' + str.holes;
+      i = str.end;
       continue;
     }
     out += c;
     i++;
   }
-  return out;
+  return { out, end: i };
+}
+
+// The string literal at i, if one starts there: its end, and the code of its holes (blanked in turn).
+function string(text, i) {
+  // A prefix: $, @, $@, @$, or $$ and more for raw interpolated strings. Only after a non-identifier character.
+  if (i > 0 && /[A-Za-z0-9_]/.test(text[i - 1])) return null;
+  let j = i;
+  let verbatim = false;
+  let interpolated = false;
+  while (text[j] === '$' || text[j] === '@') {
+    if (text[j] === '@') verbatim = true;
+    else interpolated = true;
+    j++;
+  }
+  if (text[j] !== '"') return null;
+  let quotes = 0;
+  while (text[j + quotes] === '"') quotes++;
+  if (!verbatim && quotes >= 3) {
+    // Raw: up to the same run of quotes. Its holes ({{ }} for $$) aren't scanned.
+    const fence = '"'.repeat(quotes);
+    const end = text.indexOf(fence, j + quotes);
+    return { end: end < 0 ? text.length : end + quotes, holes: '' };
+  }
+  let holes = '';
+  let k = j + 1;
+  while (k < text.length) {
+    const ch = text[k];
+    if (verbatim && ch === '"' && text[k + 1] === '"') k += 2;
+    else if (ch === '"') return { end: k + 1, holes };
+    else if (!verbatim && ch === '\\') k += 2;
+    else if (!verbatim && ch === '\n') return { end: k, holes };
+    else if (interpolated && ch === '{' && text[k + 1] === '{') k += 2;
+    else if (interpolated && ch === '{') {
+      const hole = scan(text, k + 1, true);
+      holes += ' ' + hole.out;
+      k = hole.end;
+    } else k++;
+  }
+  return { end: k, holes };
 }
 
 const counts = new Map([...apis, ...qualified].map(a => [a, { calls: 0, files: 0 }]));

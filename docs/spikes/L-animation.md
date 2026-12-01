@@ -32,11 +32,13 @@ The tables give two runs of the final program; timings vary between runs, the ot
   `Transitions` (a `DoubleTransition` per property: `ScaleX`/`ScaleY`, `Angle`, `X`/`Y`). Only the channels whose
   transition is declared animate, as Reactor's; one `TransformOperations` with one transition can't do that (measured,
   section 4.2).
-- The reconciler keeps four rules, each measured to matter (section 4.3): it writes a value only when it differs from
+- The reconciler keeps five rules, each measured to matter (section 4.3): it writes a value only when it differs from
   the last render's (the library's other modifiers already do); it keeps the transition objects while their declaration
-  is equal, because rebuilding them mid-flight cuts the animation to its end; it writes a transform's first value before
-  attaching its transitions, because a transform isn't a visual and its transitions run before the control is in the
-  tree; and a retarget needs nothing, since Avalonia starts it from the current value.
+  is equal, because rebuilding them mid-flight cuts the animation to its end; on a control in the visual tree it writes
+  the transitions before the values, so a value declared together with its transition animates; on a control not yet
+  in the tree it writes the values first, because a transform isn't a visual and its transitions would animate the
+  mount; and it builds the control's `Transitions` from the theme's plus its own, so a Button keeps its press
+  animation. A retarget needs nothing: Avalonia starts it from the current value.
 
 Why this over the compositor, which is what Reactor uses on WinUI [J]: the values live on the UI side, so `Bounds`,
 `TransformToVisual`, popups and automation see them, and tests read them; the vocabulary (`Transitions`,
@@ -44,9 +46,9 @@ Why this over the compositor, which is what Reactor uses on WinUI [J]: the value
 visual, which exists only once it is rendered. The compositor stays the route for what transitions can't do: layout
 animation, which works headless with an implicit `Offset` animation (measured, section 4.6).
 
-What this costs, measured on 1,000 controls animating at once (section 4.5): 12 to 38 ms per frame on the UI thread,
-rendering included, against 7 to 10 ms for rendering the same changes without transitions, so 5 to 28 µs per animating
-control per frame. About 30 controls animating at once stay under a millisecond per frame [J, scaled from those
+What this costs, measured on 1,000 controls animating at once (section 4.5): 10 to 32 ms per frame on the UI thread,
+rendering included, against 6 to 8 ms for rendering the same changes without transitions, so 4 to 23 µs per animating
+control per frame. About 40 controls animating at once stay under a millisecond per frame [J, scaled from those
 numbers].
 
 ## 1. Reactor's animation surface, and how upstream's samples use it
@@ -162,50 +164,55 @@ One box per channel, each changed from its start value under a 600 ms linear tra
 
 | Channel | Run 1 | Run 2 |
 |---|---|---|
-| Opacity 1 → 0 | 0.487 at 308 ms (progress 0.51; linear predicts 0.51) | 0.490 at 306 ms (0.51; 0.51) |
-| Scale 1 → 2 | 1.513 (0.51) | 1.510 (0.51) |
-| Rotation 0° → 90° | 46.1° (0.51) | 45.9° (0.51) |
-| Translation 0 → 200 px | 102.5 px (0.51) | 102.0 px (0.51) |
+| Opacity 1 → 0 | 0.489 at 306 ms (progress 0.51; linear predicts 0.51) | 0.490 at 306 ms (0.51; 0.51) |
+| Scale 1 → 2 | 1.511 (0.51) | 1.510 (0.51) |
+| Rotation 0° → 90° | 45.9° (0.51) | 45.9° (0.51) |
+| Translation 0 → 200 px | 102.1 px (0.51) | 102.1 px (0.51) |
 
-The animated translation reaches `RenderTransform.Value` (its matrix's offset read 102.5 and 102.0 mid-flight), and
+The animated translation reaches `RenderTransform.Value` (its matrix's offset read 102.1 mid-flight in both runs), and
 every channel ends at its target after the duration.
 
 ### 4.2 The alternative: one `TransformOperations`
 
 The three transform channels as one `TransformOperations` with one `TransformOperationsTransition` animate too (scale
-1.511 and 1.512, 46.0° and 46.1°, 102.2 and 102.5 px at 309 and 310 ms). But they share one property, so they share one
-transition: with only `.ScaleTransition()` declared, the rotation and the translation animated with it. Reactor
-animates only the declared channels. The per-channel version, measured the same way, kept the scale mid-flight (1.51
-in both runs) while the translation snapped to its target (200).
+1.513 and 1.517, 46.2° and 46.5°, 102.7 and 103.4 px at 311 and 313 ms), and end at their targets. But they share one
+property, so they share one transition: with only `.ScaleTransition()` declared, the rotation and the translation
+animated with it. Reactor animates only the declared channels. The per-channel version, measured the same way, kept the
+scale mid-flight (1.51 in both runs) while the translation snapped to its target (200).
 
 ### 4.3 The rules the reconciler keeps
 
 | Probe | Result |
 |---|---|
 | Mount: values and transitions written before the control enters the tree | The first frame shows the declared values (opacity 0.4, scale 1.5, translation 50) |
-| A transform's transition attached before its first value | Animates on mount: ScaleX 1.002 on the first frame instead of 1.5. So values first, then transitions |
-| Retarget mid-flight (200 → back to 0 at 300 ms) | Continues from the current value: 102.8 then 102.3, 102.9 then 102.4 on the next frame (a 0.4 px step) |
-| An equal `double` written mid-flight | No restart: 101.7 then 152.5 (101.3 then 151.7), ends at 200 |
-| An equal, new `TransformOperations` written mid-flight | Restarts it: 160.7 and 160.5 px at 660 ms instead of 200. `TransformOperations` has no value equality |
-| `Transitions` rebuilt mid-flight with new, equal objects | Cuts the animation: opacity 0.49 mid-flight, 0.00 after the rebuild |
+| A transform's transition attached before its first value | Animates on mount: ScaleX 1.002 on the first frame instead of 1.5. So on a mount the values go first |
+| Retarget mid-flight (200 → back to 0 at 300 ms) | Continues from the current value: 103.1 then 102.6, 104.3 then 103.8 on the next frame (a 0.5 px step) |
+| An equal `double` written at 300 ms | No restart: 172.9 px at 519 ms and 173.2 px at 520 ms, progress 0.86 and 0.87 as the original track predicts (a restart would read about 0.68) |
+| An equal, new `TransformOperations` written mid-flight | Restarts it: 160.5 px at 660 ms in both runs, instead of 200. `TransformOperations` has no value equality |
+| `Transitions` rebuilt mid-flight with new, equal objects | Cuts the animation: opacity 0.48 mid-flight, 0.00 after the rebuild |
+| On a control in the tree, opacity and scale declared in the same render as their transitions, and a first translation with its transition | Animate: progress 0.51 at 305 and 309 ms for all three (linear predicts 0.51). With the values written first instead, all three jumped to their targets (progress 1.00 at 301 ms) |
+| Every transform modifier removed | `RenderTransform` cleared, the transforms dropped |
+| A Button with `.OpacityTransition()` | Its `Transitions`: the theme's `RenderTransform` one and the declared `Opacity` one; the opacity animates (progress 0.52 at 312 ms, 0.51 at 307 ms); with the transition removed, the theme's alone again |
 | A transition removed mid-flight | The value goes to its target (0.20) |
 
 ### 4.4 End to end through the library
 
 The library's `.Opacity()` modifier through its public `Reconciler`, with a `DoubleTransition` attached once in
 `.Set(...)` (the setter runs before the modifiers, as upstream's): the mount showed 0.40 at once; an update to 1
-animated, and a re-render with the same opacity in the middle didn't restart it (progress 0.34 at 206 ms, then 0.68 at
-406 ms; 0.35 at 208 ms and 0.67 at 404 ms in the other run); it ended at 1 on the same control. The library's existing skip of an unchanged
+animated (progress 0.35 at 208 ms and 0.34 at 206 ms), and a re-render with the same opacity right after didn't
+restart it (0.86 at 514 and 516 ms, as the original track predicts; a restart would read about 0.68); it ended at 1 on
+the same control. The library's existing skip of an unchanged
 modifier is what keeps the animation running.
 
 ### 4.5 The theme, and the cost
 
 **Fluent theme census:** every public, non-abstract control type in Avalonia.Controls with a parameterless constructor
 (except top levels) was put in a window, then given the `:pointerover`, `:pressed` and `:checked` pseudo-classes in
-turn. Of 126 types (one more threw on creation or attach):
+turn, reading `Transitions` and `RenderTransform` in each state. Of 126 types (one more threw on creation or attach):
 
-- 4 set `Transitions` on themselves: Button, HyperlinkButton and ToggleButton (on `RenderTransform`), ToolTip (on
-  `Opacity`). Isotope's local `Transitions` would replace them.
+- 4 set `Transitions` on themselves, the same in every state read: Button, HyperlinkButton and ToggleButton (on
+  `RenderTransform`), ToolTip (on `Opacity`). A local `Transitions` alone would replace them; the recommended write
+  path merges them (section 4.3).
 - 6 set `RenderTransform` on themselves: Button, HyperlinkButton, RepeatButton, ToggleButton and NotificationCard (in
   every state read), DropDownButton (`:pressed`). Isotope's local `RenderTransform` would replace the theme's press
   effect on them while a transform modifier is set.
@@ -217,19 +224,19 @@ transforms. Medians of 5 runs after a warm-up, two runs of the program:
 
 | Case | Update ms | Update KB | ms per frame | KB per frame |
 |---|---|---|---|---|
-| All four channels: no transitions, written once | 2.6 / 1.3 | 649 | 0 | 0 |
-| All four: render baseline | 1.6 / 1.2 | 649 | 10.2 / 8.8 | 1,002 |
-| All four: per channel (recommended) | 17.3 / 14.0 | 4,907 | 38.3 / 30.1 | 4,251 / 4,144 |
-| All four: operations (alternative) | 6.4 / 1.9 | 2,657 | 29.9 / 23.2 | 3,816 / 3,247 |
-| Translation only: no transitions, written once | 0.5 / 0.3 | 336 | 0 | 0 |
-| Translation only: render baseline | 0.4 / 0.3 | 336 | 7.7 / 6.9 | 690 |
-| Translation only: per channel | 1.5 / 1.2 | 1,141 | 14.4 / 12.2 | 1,623 / 1,432 |
-| Translation only: operations | 2.1 / 1.4 | 1,797 | 21.9 / 15.1 | 2,970 / 2,640 |
+| All four channels: no transitions, written once | 1.4 / 1.2 | 649 | 0 | 0 |
+| All four: render baseline | 1.2 / 1.0 | 649 | 8.4 / 8.0 | 1,002 |
+| All four: per channel (recommended) | 10.0 / 16.6 | 4,907 | 31.6 / 31.1 | 4,145 / 4,144 |
+| All four: operations (alternative) | 5.6 / 5.6 | 2,657 | 18.1 / 16.7 | 3,053 / 2,812 |
+| Translation only: no transitions, written once | 0.4 / 0.3 | 336 | 0 | 0 |
+| Translation only: render baseline | 0.3 / 0.2 | 336 | 5.8 / 5.6 | 689 |
+| Translation only: per channel | 1.0 / 3.6 | 1,141 | 11.2 / 9.8 | 1,432 / 1,241 |
+| Translation only: operations | 1.6 / 1.1 | 1,797 | 11.3 / 13.3 | 2,475 / 2,640 |
 
 Per channel runs six transitions per control when all four channels change (opacity, two for scale, angle, two for
-translation) against the alternative's two, and costs more then; with one channel changing it costs less. Above the
-render baseline, per-channel transitions add 5 to 28 µs per animating control per frame on the UI thread (operations: 8
-to 20). The compositor route
+translation) against the alternative's two, and costs nearly twice as much per frame then; with one channel changing
+the two are close. Above the render baseline, per-channel transitions add 4 to 23 µs per animating control per frame
+on the UI thread (operations: 5 to 10). The compositor route
 would move that work off the UI thread; it wasn't measured (headless rendering runs on the UI thread).
 
 ### 4.6 The compositor (the later route)
@@ -238,9 +245,9 @@ Implicit animations on a 40 × 40 box's composition visual, 600 ms linear, read 
 
 | Probe | At about 300 ms | After the duration |
 |---|---|---|
-| `Offset`: a spacer above grows from 0 to 200 px (a layout move, as `.LayoutAnimation()`) | Top row at 98 and 99 px, while `Bounds.Top` already reads 200 | 200 |
+| `Offset`: a spacer above grows from 0 to 200 px (a layout move, as `.LayoutAnimation()`) | Top row at 100 px in both runs, while `Bounds.Top` already reads 200 | 200 |
 | `Translation`, written on the visual (a channel Avalonia never writes) | Left column at 75 px of 150 in both runs, while `Bounds.Left` reads 0 | 150 |
-| `Opacity`: the control's `Opacity` set to 0, synced by Avalonia to the visual | Rendered alpha 0.50 and 0.51, while `Visual.Opacity` already reads 0 | not read |
+| `Opacity`: the control's `Opacity` set to 0, synced by Avalonia to the visual | Rendered alpha 0.51 in both runs, while `Visual.Opacity` already reads 0 | not read |
 
 So layout animation needs nothing Avalonia lacks: the reconciler sets an `Offset` implicit animation on the control's
 visual once it has one. The values the compositor animates are invisible to the UI thread, which is the trade-off of
@@ -275,15 +282,22 @@ otherwise. Each joins `Merge`, the element comparison and the unset path.
 
 **The write path,** in `ApplyModifiers` (as `PerChannel.Apply` in the spike):
 
-1. Opacity as today.
-2. The first time a transform modifier or transition is declared, create the three transforms and the group, and set
-   the group as `RenderTransform` once (kept per control in the reconciler's state for it). Write `ScaleX`/`ScaleY`,
-   `Angle`, `X`/`Y` only when the modifier differs from the last render's.
-3. Then the transitions: when a channel's declaration differs from the last render's, give its transform a new
+1. The order: on a control in the visual tree, the transitions (step 3) before the values (step 2), so a value declared
+   with its transition in the same render animates; on a control not yet in the tree (a mount), the values first, so
+   the transforms' transitions, which run while detached, don't animate the mount. The control's own transitions are
+   off until it is attached, so either order mounts opacity without animating.
+2. The values: opacity as today. The first time a transform modifier or transition is declared, create the three
+   transforms and the group, and set the group as `RenderTransform` once (kept per control in the reconciler's state for
+   it). Write `ScaleX`/`ScaleY`, `Angle`, `X`/`Y` only when the modifier differs from the last render's.
+3. The transitions: when a channel's declaration differs from the last render's, give its transform a new
    `Transitions`; otherwise touch nothing. The opacity transition goes in the control's `Transitions`, built together
-   with any the theme set on the control (its style value, copied, never mutated), so Button keeps its press animation.
+   with any the theme set on the control: clear the local value, read the theme's, and set a new collection of the
+   theme's transitions and the declared one (the theme's collection is shared between controls and never mutated). The
+   theme's styles reach the control when it is attached, so this runs again on attach, keeping the same transition
+   object so the change neither restarts nor cuts it.
 4. Unset: a channel's modifier removed writes its identity value; all removed clears `RenderTransform` and drops the
-   transforms; a transition removed clears that `Transitions` (the value goes to its target, measured).
+   transforms; a transition removed clears that `Transitions` (the value goes to its target, measured), and the
+   control's falls back to the theme's.
 
 **Migration** (`renames.json`, the migration tables): `.Translation(x, y, 0)` → `.Translation(x, y)`, with a diagnostic
 for a non-zero z; `.Scale(Vector3)` → `.Scale(x, y)`; `.TransformOrigin(x, y)` →
@@ -292,9 +306,10 @@ for a non-zero z; `.Scale(Vector3)` → `.Scale(x, y)`; `.TransformOrigin(x, y)`
 `TimeSpan` argument stays.
 
 **Tests** (headless, as the probes: write, tick, sleep, tick, read): each channel mid-flight; only declared channels
-animate; mount doesn't animate; an unchanged re-render doesn't restart; a changed transition rebuilds and an equal one
-doesn't; a retarget continues; unset restores identity; Button keeps its theme transition. A test that sleeps needs a
-margin: the probes checked progress within 0.15 of the elapsed time's.
+animate; mount doesn't animate; a value declared with its transition animates; an unchanged re-render doesn't restart
+(read late, where a restart lags the original track most); a changed transition rebuilds and an equal one doesn't; a
+retarget continues; unset restores identity; Button keeps its theme transition. A test that sleeps needs a margin: the
+probes checked progress within 0.15 of the elapsed time's (0.1 for the late reads).
 
 ## 6. Later
 
@@ -329,7 +344,7 @@ margin: the probes checked progress within 0.15 of the elapsed time's.
 - **Rebuilt easings.** An easing created in each render (`new CubicEaseOut()`) has no value equality of its own; the
   comparison by type and parameters above keeps the transitions, and an unknown easing type compared by reference
   rebuilds them each render, cutting a running animation (measured, section 4.3).
-- **UI-thread cost** grows with the number of controls animating at once: 5 to 28 µs each per frame here, on top of
+- **UI-thread cost** grows with the number of controls animating at once: 4 to 23 µs each per frame here, on top of
   rendering (section 4.5). Many hundreds animating together would want the compositor.
 - **Right-to-left:** Reactor's origin is flow-relative. Avalonia applies its mirror transform before the render
   transform; whether `RenderTransformOrigin` is flow-relative there wasn't measured.

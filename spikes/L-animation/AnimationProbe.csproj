@@ -21,4 +21,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Isotope.UI.Avalonia\Isotope.UI.Avalonia.csproj" />
   </ItemGroup>
+  <!-- Builds elements, so it imports the in-repo source-map targets (CLAUDE.md, #155). -->
+  <Import Project="../../src/Isotope.UI.Avalonia/build/Isotope.UI.Avalonia.SourceMap.InRepo.targets" />
 </Project>
