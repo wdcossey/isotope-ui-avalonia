@@ -215,8 +215,8 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | ISOMIG013 | 235 |
 | ISOMIG015 | 13 |
 | ISOMIG016 | 38 |
-| ISOMIG018 | 164 |
-| All | 1,049 |
+| ISOMIG018 | 175 |
+| All | 1,060 |
 <!-- end samples-baseline -->
 
 - The files that build before the fixes use no Reactor or WinUI names (the chat sample's model, for one).
