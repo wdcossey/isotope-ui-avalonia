@@ -340,9 +340,10 @@ public sealed class FocusHookTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_trap_on_a_popups_content_cycles_Tab_inside_the_popup()
+    public void A_trap_on_a_popups_content_keeps_the_focus_in_the_popup()
     {
-        // Upstream's guide pairs a Popup with a trap on its content, for a popup that behaves modally.
+        // Upstream's guide pairs a Popup with a trap on its content, for a popup that behaves modally. (Tab cycles in a
+        // popup by itself.)
         Button? close = null, ok = null;
         var (host, window) = Show(() => Component(ctx =>
         {
