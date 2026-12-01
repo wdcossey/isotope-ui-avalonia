@@ -9,7 +9,7 @@
 React-style function components and hooks for **Avalonia 12**, built on the engine of
 [microsoft/microsoft-ui-reactor](https://github.com/microsoft/microsoft-ui-reactor) (MIT), with an Avalonia-native API.
 
-> **Status: early development.** Nothing is released and no packages are published yet, and the API may still change. The plan to the first alpha package is in [docs/roadmap.md](docs/roadmap.md).
+> **Status: early development.** Nothing is released yet; the first alpha, `0.1.0-alpha.1`, will publish `Isotope.UI.Avalonia`, `Isotope.UI.Avalonia.Desktop` and `Isotope.UI.Devtools`. What it holds: [CHANGELOG.md](CHANGELOG.md); what doesn't work yet: [known issues](docs/known-issues.md); the plan: [docs/roadmap.md](docs/roadmap.md). The API may still change.
 > An independent project, not affiliated with or endorsed by Microsoft or the Avalonia project.
 
 ## What it is
@@ -105,7 +105,7 @@ Isotope apps and migrate Reactor ones: `search_api`, `get_api`, `map_reactor_nam
 `get_guide`, with the guides also as MCP resources. It needs no running app.
 
 ```sh
-node tools/packaging/pack.mjs --no-smoke      # packs into bin/packages (nothing is published yet)
+node tools/packaging/pack.mjs --no-smoke      # packs all five into bin/packages (a release publishes three)
 dotnet tool install --global Isotope.UI.Mcp --version <version> --add-source bin/packages
 claude mcp add isotope -- isotope-mcp          # Claude Code; other clients: src/Isotope.UI.Mcp/README.md
 ```
@@ -142,6 +142,7 @@ Upstream gets several commits a day. The approach, measured in four spikes (see 
 | `tests/Isotope.UI.Migration.Tests/` | Tests of the migration's rules, compiled against the library |
 | `tests/Isotope.UI.Mcp.Tests/` | Tests of each MCP tool in process, and of the built tool over stdio with the SDK's client |
 | `tests/Isotope.UI.Devtools.Tests/`, `tests/Isotope.UI.Devtools.TestApp/` | Tests of each devtools tool in a headless window, and a test app started with the flag and driven over stdio |
+| `CHANGELOG.md` | What each release adds; the known issues are in `docs/known-issues.md` |
 | `docs/guide/` | Writing components, writing controls, platform hooks, theme tokens, text styles, error boundaries, navigation, animation, migrating from Reactor, devtools for agents: all from tested code |
 | `FINDINGS.md`, `docs/spikes/`, `spikes/` | Research notes and the spikes behind the design |
 | `docs/sync/` | Sync reports (what changed upstream, and the tier 3 PRs to port) |

@@ -229,7 +229,7 @@ jobs:
     # Packs the five packages (the MCP tool included, #60, and the devtools, #63), checks them, builds and runs a tiny consumer app against the
     # packed packages alone, and installs the tool into a temporary folder and lists its tools over stdio
     # (#52; tools/packaging/pack.mjs), so packaging can't silently break. Then spike J builds a third-party control
-    # library against the same packages (#75). Publishing is release.yml's, on a v* tag only.
+    # library against the same packages (#75). Publishing is release.yml's, on a v* tag only; it publishes three of them (#240).
     # Like the library job, it needs no upstream/ checkout. GitHub-hosted runners only. It also runs the real-window
     # checklist tool's node tests (#106), since node is set up here.
     name: packages (${{ matrix.os }})

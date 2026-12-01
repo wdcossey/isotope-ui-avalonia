@@ -1,7 +1,7 @@
 <Project>
   <!-- Package metadata and build settings for the shipped projects under src/ (#52): the packages Isotope.UI.Avalonia
-       (with the wrappers generator bundled as an analyzer), Isotope.UI.Avalonia.Desktop and Isotope.UI.Migration, and
-       the generator itself. Only src/: the spikes, tests and tools keep their own settings and measured counts.
+       (with the wrappers generator bundled as an analyzer), Isotope.UI.Avalonia.Desktop, Isotope.UI.Devtools,
+       Isotope.UI.Migration and Isotope.UI.Mcp (the first three published, #240), and the generators. Only src/: the spikes, tests and tools keep their own settings and measured counts.
        Packages are built with tools/packaging/pack.mjs; docs/releasing.md says how a release is cut. -->
 
   <!-- This file hides any Directory.Build.props further up, so import it (there is none today). -->
