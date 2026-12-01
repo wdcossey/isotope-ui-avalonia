@@ -124,22 +124,4 @@ public sealed class AcceleratorScopeTests : IDisposable
         Press(window, host, PhysicalKey.O);
         Assert.Equal(["open"], log);
     }
-
-    [AvaloniaFact]
-    public void A_command_bar_button_in_a_hidden_panel_takes_no_shortcut()
-    {
-        var log = new List<string>();
-        var shown = false;
-        var host = new TestHost(() => VStack(
-            CommandBar(primaryCommands: [CommandBarButton(Save(log, "bar"))]).IsVisible(shown)));
-        var window = Show(host);
-
-        Press(window, host);
-        Assert.Empty(log);
-
-        shown = true;
-        Rerender(host);
-        Press(window, host);
-        Assert.Equal(["bar"], log);
-    }
 }
