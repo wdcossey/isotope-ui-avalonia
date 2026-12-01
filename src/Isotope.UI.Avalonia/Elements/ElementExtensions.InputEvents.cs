@@ -73,16 +73,15 @@ public static partial class ElementExtensions
         el.WithModifiers(m => m with { OnPointerWheelChanged = handler });
 
     /// <summary>
-    /// Calls <paramref name="handler"/> on every left click on the control or inside it (a press and release without
-    /// moving), and on a touch or pen tap (Avalonia's <c>Tapped</c>). A double-click is a tap, an
-    /// <see cref="OnDoubleTapped{T}"/>, and a tap, in that order: unlike WinUI and Reactor, whose second click is a double
-    /// tap only, so a handler that toggles on a tap toggles back on a double-click. The latest render's handler is the one
-    /// called. Unlike Reactor's, it doesn't make the control a tab stop: use a button, or add a key handler, when the tap
-    /// is a command.
-    /// <para>This differs from Avalonia's raw <c>Tapped</c> event, which skips the second click of a double-click, and which
-    /// measures a second click inside the double-click time against the first: when the first click replaced the control
-    /// under the pointer (a re-render into another kind of element), Avalonia raises nothing for the second. Here each click
-    /// is measured against its own press. Where Avalonia raises its own <c>Tapped</c> for a click, that routed event is the
+    /// Calls <paramref name="handler"/> on a left click on the control or inside it (a press and release without moving),
+    /// and on a touch or pen tap (Avalonia's <c>Tapped</c>). The second click of a double-click is an
+    /// <see cref="OnDoubleTapped{T}"/> instead, as in WinUI and Avalonia: a double-click is a tap and a double tap. The
+    /// latest render's handler is the one called. Unlike Reactor's, it doesn't make the control a tab stop: use a button,
+    /// or add a key handler, when the tap is a command.
+    /// <para>This differs from Avalonia's raw <c>Tapped</c> event, which measures a second click inside the double-click
+    /// time against the first: when the first click replaced the control under the pointer (a re-render into another kind
+    /// of element), Avalonia raises nothing for the second. Here each click is measured against its own press: an element
+    /// that saw the first press gets a double tap, and the replacing control's own element, which didn't, gets a tap. Where Avalonia raises its own <c>Tapped</c> for a click, that routed event is the
     /// one the handler gets, so a control inside that handles it stops the handler, and a handler that sets
     /// <c>e.Handled</c> stops the elements and controls around it; where Avalonia raises nothing, the click's own tap goes
     /// to the elements, the innermost first, and a handled one stops those around it. A mouse press held until it holds

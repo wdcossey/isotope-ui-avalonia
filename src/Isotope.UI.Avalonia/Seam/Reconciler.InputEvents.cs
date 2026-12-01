@@ -169,11 +169,12 @@ internal sealed class InputEventHandlers(Control target)
     }
 
     /// <summary>
-    /// <c>OnTapped</c> and <c>OnDoubleTapped</c> (#181): a tap on each left click, and a double tap on the second press of a
-    /// double-click, so a double-click is a tap, a double tap and a tap. Avalonia's own recognizer measures a second click
-    /// inside the double-click time against the first press, so when the first click replaced the control under the
-    /// pointer (a click that re-renders it), it raises neither Tapped nor DoubleTapped for the second; and it raises no
-    /// Tapped for the second click of a double-click. So each mouse click is decided here, against its own press, while
+    /// <c>OnTapped</c> and <c>OnDoubleTapped</c> (#181): a double tap on the second press of a double-click whose first press
+    /// this element saw, and a tap on every other left click, so a double-click is a tap and a double tap, as in WinUI.
+    /// Avalonia's own recognizer measures a second click inside the double-click time against the first press, so when the
+    /// first click replaced the control under the pointer (a click that re-renders it), it raises neither Tapped nor
+    /// DoubleTapped for the second. Here, an element that saw the first press gets the double tap; one that didn't (the
+    /// replacing control's own) gets a tap. So each mouse click is decided here, against its own press, while
     /// its press or release goes by; then, when the click's route has finished: where Avalonia raised its own event for it,
     /// that routed event was the one handlers got (so a control inside that handles it stops the elements around it, and
     /// a handler's Handled stops the controls around it); where Avalonia raised nothing, the click's own event goes to the
@@ -211,6 +212,8 @@ internal sealed class InputEventHandlers(Control target)
         private Point _pressPoint;
         // Whether the current left press is held (a mouse hold, where the control allows one): its release is no tap.
         private bool _held;
+        // Whether the current left press was a double tap's: its release is no tap, as in WinUI and Avalonia.
+        private bool _doublePress;
         // The last mouse press this element saw, any button (for a double tap), and the press and release it last decided.
         private (IPointer Pointer, int ClickCount, ulong Timestamp, bool Left)? _lastPress;
         private PointerEventArgs? _decidedPress, _decidedRelease;
@@ -240,6 +243,7 @@ internal sealed class InputEventHandlers(Control target)
             _pressPointer = null;
             _lastPress = null;
             _held = false;
+            _doublePress = false;
             _decidedPress = _decidedRelease = null;
             if (_pressed is null) return;
             Owner.Target.RemoveHandler(InputElement.PointerPressedEvent, _pressed);
@@ -273,6 +277,7 @@ internal sealed class InputEventHandlers(Control target)
                 && first.ClickCount == e.ClickCount - 1 && e.Timestamp - first.Timestamp <= (ulong)doubleClickTime.TotalMilliseconds;
             if (!second && e.ClickCount % 2 == 0) return;
             _decidedPress = e;
+            _doublePress = second;
             if (second) Join(e, InputElement.DoubleTappedEvent);
         }
 
@@ -285,8 +290,8 @@ internal sealed class InputEventHandlers(Control target)
             // A release whose press this didn't see (the handler came with a render in between) is left to Avalonia's Tapped.
             if (!ReferenceEquals(pressed, e.Pointer)) return;
             _decidedRelease = e;
-            // A held press ends in the hold, not a tap, as Avalonia's.
-            if (_held) return;
+            // A held press ends in the hold, and a double tap's press is the double tap, not a tap, as Avalonia's.
+            if (_held || _doublePress) return;
             // Avalonia's tap distance: a release that moved further from its press is a drag, not a tap.
             var tapSize = Avalonia.VisualTree.VisualExtensions.GetPlatformSettings(Owner.Target)?.GetTapSize(e.Pointer.Type) ?? new Size(4, 4);
             var tapRect = new Rect(_pressPoint, default(Size)).Inflate(new Thickness(tapSize.Width, tapSize.Height));
