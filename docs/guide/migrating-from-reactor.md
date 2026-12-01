@@ -16,6 +16,13 @@ What it changes:
   the wrappers generator's attributes take Isotope's prefix too (#167): `IReactorKeyed` is `IIsotopeKeyed`, and
   `[GenerateReactorDescriptor(...)]` and `[GenerateReactorWrapper(...)]` are `[GenerateIsotopeDescriptor(...)]` and
   `[GenerateIsotopeWrapper(...)]`.
+  - Isotope's windows are Avalonia's `Window` (#224): `IsotopeApp.PrimaryWindow`, `IsotopeApp.Windows`,
+    `IsotopeApp.OpenWindow` and `UseWindow()` return one, and nothing creates an `IsotopeWindow`. So Reactor's
+    `PrimaryWindow.NativeWindow` and `PrimaryWindow.Host.Window` are the window itself, and a window's `Closed`,
+    `Activate()` and `Close()` are Avalonia's. The tool doesn't rewrite these; the compiler reports what is left.
+    `IsotopeHostControl.Reconciler` is there, as `configure: host => ...(host.Reconciler)` needs, but takes no
+    registrations (Reactor's `RegisterType`): a control is registered by its descriptor
+    ([Writing controls](writing-controls.md)).
   - The generator's diagnostic IDs change prefix and keep their number: `REACTORGEN009` is `ISOTOPEGEN009`.
     The tool doesn't rewrite IDs: change them by hand where you suppress or configure one
     (`#pragma warning`, `[SuppressMessage]`, `NoWarn`, `.editorconfig`).
@@ -204,7 +211,7 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | | Before the fixes | After |
 |---|---|---|
 | Files that build | 51 of 358 | 126 of 358 |
-| Compile errors | 13,699 | 2,710 |
+| Compile errors | 13,699 | 2,699 |
 | Projects that build | 1 of 36 | 3 of 36 |
 | Files that built before the fixes and not after | | 0 |
 | Failed `dotnet format` runs | | 0 |
@@ -217,11 +224,11 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | ISOMIG010 | 77 |
 | ISOMIG011 | 117 |
 | ISOMIG012 | 73 |
-| ISOMIG013 | 214 |
+| ISOMIG013 | 196 |
 | ISOMIG015 | 13 |
 | ISOMIG016 | 38 |
 | ISOMIG018 | 170 |
-| All | 1,036 |
+| All | 1,018 |
 <!-- end samples-baseline -->
 
 - The files that build before the fixes use no Reactor or WinUI names (the chat sample's model, for one).

@@ -99,8 +99,17 @@ public sealed partial class IsotopeHostControl : Decorator, IDisposable
     /// <summary>The handler used right now: this host's, else the app-wide default, else <c>null</c> (the built-in panel).</summary>
     public RenderErrorHandler? EffectiveRenderErrorHandler => RenderErrorHandler ?? IsotopeApp.DefaultRenderErrorHandler;
 
-    /// <summary>The reconciler of this host's tree (devtools, #63: its component nodes).</summary>
-    internal Reconciler Reconciler => _reconciler;
+    /// <summary>
+    /// The reconciler of this host's tree, as upstream's <c>ReactorHostControl.Reconciler</c>: one per host, for the host's
+    /// lifetime. Upstream's apps pass it to a control library's registration from <c>Run</c>'s <c>configure</c>
+    /// (<c>configure: host =&gt; Library.Register(host.Reconciler)</c>), and the devtools read its component nodes (#63).
+    /// </summary>
+    /// <remarks>
+    /// Isotope's reconciler takes no registrations (upstream's <c>RegisterType</c> and <c>RegisterHandler</c> aren't
+    /// on it): a control is registered once for every host, in <see cref="Isotope.UI.Core.V1Protocol.ControlRegistry"/>,
+    /// which a generated descriptor does by itself (<c>[GenerateIsotopeDescriptor]</c>, docs/guide/writing-controls.md).
+    /// </remarks>
+    public Reconciler Reconciler => _reconciler;
 
     /// <summary>The root component's render function, or <c>null</c> before <see cref="Mount"/> (devtools, #63).</summary>
     internal Func<RenderContext, Element>? RootRender => _rootRender;

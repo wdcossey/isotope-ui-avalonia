@@ -1340,7 +1340,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         {
             if (name == "OpenWindow" && info.Symbol is null)
             {
-                Report(ctx, Rules.Startup, inv.GetLocation(), args: [app + ".OpenWindow (another window)", "; Isotope has one window per app for now"]);
+                Report(ctx, Rules.Startup, inv.GetLocation(), args: [app + ".OpenWindow (another window)", "; another window opens with IsotopeApp.OpenWindow(title, root), which has no WindowSpec yet"]);
                 return;
             }
             if (name != "Run") return;
@@ -1350,7 +1350,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 var first = args[0].Expression;
                 if ((first is SimpleLambdaExpressionSyntax || first is ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: 1 }) && args.Count == 1)
                 {
-                    Report(ctx, Rules.Startup, inv.GetLocation(), args: [app + ".Run(startup) (several windows)", "; Isotope has one window per app for now"]);
+                    Report(ctx, Rules.Startup, inv.GetLocation(), args: [app + ".Run(startup) (several windows)", "; Run opens the first window, and IsotopeApp.OpenWindow(title, root) the others"]);
                     return;
                 }
                 if (first is BaseObjectCreationExpressionSyntax creation && (creation is ImplicitObjectCreationExpressionSyntax || ReceiverName(((ObjectCreationExpressionSyntax)creation).Type) == "WindowSpec"))

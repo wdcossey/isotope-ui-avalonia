@@ -392,6 +392,160 @@ public sealed class AppStartupTests : IDisposable
         });
         Assert.Equal(caller, ranOn);
     }
+
+    // #224: IsotopeApp.Windows and PrimaryWindow list the windows IsotopeApp opened. Each test starts with none listed (a
+    // window another test left open is closed first: the assembly runs one test at a time).
+    private static void CloseListedWindows()
+    {
+        foreach (var w in IsotopeApp.Windows) w.Close();
+        Assert.Empty(IsotopeApp.Windows);
+        Assert.Null(IsotopeApp.PrimaryWindow);
+    }
+
+    [AvaloniaFact]
+    public void Windows_lists_the_open_windows_in_the_order_they_opened_and_PrimaryWindow_is_the_first()
+    {
+        CloseListedWindows();
+        var a = IsotopeApp.OpenWindow("A", Examples.Counter);
+        var b = IsotopeApp.OpenWindow("B", Examples.Counter);
+        var before = IsotopeApp.Windows;
+        var c = IsotopeApp.OpenWindow("C", Examples.Counter);
+        Assert.Equal([a, b], before); // a snapshot: a later open doesn't change it
+        Assert.False(before is Window[]); // nor can a caller change it
+        Assert.Equal([a, b, c], IsotopeApp.Windows);
+        Assert.Same(a, IsotopeApp.PrimaryWindow);
+
+        // A window the app builds itself isn't IsotopeApp's, even with a host in it.
+        var own = new Window { Content = new IsotopeHostControl(Examples.Counter) };
+        own.Show();
+        Assert.DoesNotContain(own, IsotopeApp.Windows);
+        own.Close();
+
+        b.Close();
+        Assert.Equal([a, c], IsotopeApp.Windows);
+        Assert.Same(a, IsotopeApp.PrimaryWindow);
+        // As upstream's: when the primary closes, the next window still open is the primary.
+        a.Close();
+        Assert.Equal([c], IsotopeApp.Windows);
+        Assert.Same(c, IsotopeApp.PrimaryWindow);
+        c.Close();
+        Assert.Empty(IsotopeApp.Windows);
+        Assert.Null(IsotopeApp.PrimaryWindow);
+    }
+
+    [AvaloniaFact]
+    public void Windows_and_PrimaryWindow_can_be_read_off_the_UI_thread()
+    {
+        CloseListedWindows();
+        var window = IsotopeApp.OpenWindow("A", Examples.Counter);
+        var (windows, primary) = OnMtaThread(() => (IsotopeApp.Windows, IsotopeApp.PrimaryWindow));
+        Assert.Equal([window], windows);
+        Assert.Same(window, primary);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_window_Run_opens_is_the_PrimaryWindow()
+    {
+        CloseListedWindows();
+        var started = Capture(() => IsotopeApp.Run<CounterApp>("Counter"));
+        Assert.Null(IsotopeApp.PrimaryWindow); // nothing opens before the app runs
+        var window = started.OpenMainWindow();
+        Assert.Same(window, IsotopeApp.PrimaryWindow);
+        Assert.Equal([window], IsotopeApp.Windows);
+        window.Close();
+        Assert.Null(IsotopeApp.PrimaryWindow);
+    }
+
+    [AvaloniaFact]
+    public void A_window_is_listed_once_configure_has_run_and_unlisted_before_its_host_is_disposed()
+    {
+        CloseListedWindows();
+        var other = IsotopeApp.OpenWindow("Other", Examples.Counter);
+        Window? window = null;
+        bool? listedInConfigure = null, listedInRender = null, listedInCleanup = null;
+        window = IsotopeApp.OpenWindow("A", ctx =>
+        {
+            listedInRender = IsotopeApp.Windows.Contains(window!);
+            ctx.UseEffect(() => () => listedInCleanup = IsotopeApp.Windows.Contains(window!), Array.Empty<object>());
+            return TextBlock("root");
+        }, configure: host => listedInConfigure = IsotopeApp.Windows.Contains((Window)host.Parent!));
+        // As upstream's OpenWindowCore: configure runs before the window is registered.
+        Assert.False(listedInConfigure);
+        Assert.Equal([other, window], IsotopeApp.Windows);
+        Pump(); // the root renders and its effect runs
+        Assert.True(listedInRender);
+        window.Close();
+        Assert.False(listedInCleanup);
+        Assert.Equal([other], IsotopeApp.Windows);
+        other.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_failed_open_leaves_no_window_listed()
+    {
+        CloseListedWindows();
+        Assert.Throws<InvalidOperationException>(() =>
+            IsotopeApp.OpenWindow("Throws", Examples.Counter, configure: _ => throw new InvalidOperationException("configure failed")));
+        Assert.Empty(IsotopeApp.Windows);
+        Assert.Throws<InvalidOperationException>(() =>
+            IsotopeApp.OpenWindow("Closes", Examples.Counter, configure: host => ((Window)host.Parent!).Close()));
+        Assert.Empty(IsotopeApp.Windows);
+        Assert.Null(IsotopeApp.PrimaryWindow);
+    }
+
+    [AvaloniaFact]
+    public void A_failed_open_whose_close_is_cancelled_or_fails_still_disposes_its_host()
+    {
+        CloseListedWindows();
+        Window? window = null;
+        IsotopeHostControl? configured = null;
+        EventHandler<WindowClosingEventArgs> cancel = (_, e) => e.Cancel = true;
+        Assert.Throws<InvalidOperationException>(() => IsotopeApp.OpenWindow("Cancels", Examples.Counter, configure: host =>
+        {
+            configured = host;
+            window = (Window)host.Parent!;
+            window.Closing += cancel; // as a guard against closing would
+            throw new InvalidOperationException("configure failed");
+        }));
+        Assert.NotNull(configured);
+        Assert.Throws<ObjectDisposedException>(() => configured.Mount(_ => TextBlock("x")));
+        Assert.Empty(IsotopeApp.Windows);
+        window!.Closing -= cancel;
+        window.Close();
+
+        // A Closing handler that throws: the open's own exception propagates, and the host is still disposed.
+        EventHandler<WindowClosingEventArgs> fail = (_, _) => throw new InvalidOperationException("closing failed");
+        var ex = Assert.Throws<InvalidOperationException>(() => IsotopeApp.OpenWindow("Fails", Examples.Counter, configure: host =>
+        {
+            configured = host;
+            window = (Window)host.Parent!;
+            window.Closing += fail;
+            throw new InvalidOperationException("configure failed");
+        }));
+        Assert.Equal("configure failed", ex.Message);
+        Assert.Throws<ObjectDisposedException>(() => configured.Mount(_ => TextBlock("x")));
+        Assert.Empty(IsotopeApp.Windows);
+        window.Closing -= fail;
+        window.Close();
+    }
+
+    // #224: upstream's samples hand the host's reconciler to a library from Run's configure (host.Reconciler).
+    [AvaloniaFact]
+    public void The_hosts_Reconciler_is_public_and_renders_its_tree()
+    {
+        Assert.True(typeof(IsotopeHostControl).GetProperty(nameof(IsotopeHostControl.Reconciler))!.GetMethod!.IsPublic);
+        CloseListedWindows();
+        Reconciler? configured = null;
+        var window = IsotopeApp.OpenWindow("A", _ => TextBlock("root"), configure: host => configured = host.Reconciler);
+        var host = Assert.IsType<IsotopeHostControl>(window.Content);
+        Pump();
+        Assert.NotNull(configured);
+        Assert.Same(configured, host.Reconciler); // one for the host's lifetime
+        Assert.Same(host, configured.Owner); // the reconciler of this host's tree
+        Assert.IsType<TextBlockElement>(Reconciler.GetElementTag(host.Child!));
+        window.Close();
+    }
 }
 
 #region counter-app
