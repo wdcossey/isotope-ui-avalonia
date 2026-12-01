@@ -145,6 +145,31 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Animation on Avalonia: spike L (issue #234, 2026-12-01)
+
+- **Recommendation for the alpha (#235), accepted by the developer (2026-12-01): Avalonia's property transitions, one
+  transform per channel.** Report:
+  `docs/spikes/L-animation.md`; measured with the programs in `spikes/L-animation/` (untested spike code; its README
+  gives the command behind each number). `.OpacityTransition()` is a `DoubleTransition` in the control's `Transitions`;
+  `.Scale()`, `.Rotation()` and `.Translation()` write a `ScaleTransform`, `RotateTransform` and `TranslateTransform` in
+  one `TransformGroup` set once as `RenderTransform`, each with its own `Transitions`, so only the declared channels
+  animate, as Reactor's. One `TransformOperations` with one transition can't do that (measured).
+- **Five reconciler rules, each measured to matter:** write a value only when it changed; keep the transition objects
+  while their declaration is equal (rebuilding them mid-flight cuts the animation to its end); on a control in the tree
+  write the transitions before the values, on a mount the values first; merge the opacity transition with the theme's
+  own `Transitions` (a Button keeps its press animation). A retarget continues from the current value with nothing
+  extra.
+- **Measured (headless, real time):** each channel mid-flight at progress 0.51 at about 306 ms of a 600 ms linear
+  transition; an unchanged re-render through the library's reconciler doesn't restart it; of 126 Fluent control types,
+  4 set `Transitions` and 6 set `RenderTransform` on themselves (a transform modifier replaces the button family's
+  press scale while set); on 1,000 controls animating at once, per-channel transitions add 4 to 23 µs per animating
+  control per frame above rendering.
+- **Later, not in the alpha:** layout animation through the compositor's implicit `Offset` animation (works headless),
+  springs, interaction states, connected animation.
+- **Decided (the developer, 2026-12-01): transforms pivot on the centre**, Avalonia's default `RenderTransformOrigin`,
+  not Reactor's top-left corner. Migrated code that scales or rotates without `.TransformOrigin` turns about a different
+  point; the migration should report it once the migration side is unfrozen (noted on #235).
+
 ## Focus hooks (issue #230, 2026-12-01)
 
 - **What:** upstream's `UseFocus` and `UseFocusTrap` vendored as tier 2 (rules `use-focus-*`, `focus-trap-*`).

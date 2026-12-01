@@ -340,7 +340,8 @@ probes checked progress within 0.15 of the elapsed time's (0.1 for the late read
   `RenderTransform`).
 - **The pivot.** Avalonia's default origin is the centre; Reactor's is the top-left corner. Code migrated from Reactor
   that scales or rotates without `.TransformOrigin` turns about a different point. Both sample files that set an origin
-  set the centre.
+  set the centre. Decided (the developer, 2026-12-01): the centre, Avalonia's default; the migration should report
+  such code once the migration side is unfrozen (#235).
 - **Rebuilt easings.** An easing created in each render (`new CubicEaseOut()`) has no value equality of its own; the
   comparison by type and parameters above keeps the transitions, and an unknown easing type compared by reference
   rebuilds them each render, cutting a running animation (measured, section 4.3).
