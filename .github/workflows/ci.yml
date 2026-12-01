@@ -132,8 +132,10 @@ jobs:
         shell: bash
         run: |
           dotnet test tests/Isotope.UI.Avalonia.Tests -nologo -v:q --logger "console;verbosity=minimal" | tee lib.log
-          # One total per framework (net9.0, net10.0, net11.0; #67), each the expected count.
-          totals="$(sed -n 's/.*Total: *\([0-9]*\).*/\1/p' lib.log)"
+          # One total per framework (net9.0, net10.0, net11.0; #67), each the expected count. Every "Total: N" on a line
+          # counts: two frameworks' summaries can print run together on one line (#268). Output interleaved inside a
+          # number would still fail the check (a wrong total), never pass it.
+          totals="$({ grep -o 'Total: *[0-9]*' lib.log || true; } | sed 's/Total: *//')"
           expected="$(cat tests/Isotope.UI.Avalonia.Tests/expected-total.txt)"
           echo "totals=$(echo $totals) expected=$expected on each of 3 frameworks"
           test "$(wc -l <<<"$totals")" -eq 3
@@ -162,7 +164,7 @@ jobs:
         run: |
           dotnet test tests/Isotope.UI.Devtools.Tests -nologo -v:q --logger "console;verbosity=minimal" | tee devtools.log
           # One total per framework (net9.0, net10.0, net11.0), each the expected count, as the library's.
-          totals="$(sed -n 's/.*Total: *\([0-9]*\).*/\1/p' devtools.log)"
+          totals="$({ grep -o 'Total: *[0-9]*' devtools.log || true; } | sed 's/Total: *//')"
           expected="$(cat tests/Isotope.UI.Devtools.Tests/expected-total.txt)"
           echo "totals=$(echo $totals) expected=$expected on each of 3 frameworks"
           test "$(wc -l <<<"$totals")" -eq 3
