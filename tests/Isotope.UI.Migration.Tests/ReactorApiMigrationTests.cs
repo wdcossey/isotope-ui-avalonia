@@ -49,6 +49,8 @@ public class ReactorApiMigrationTests
         var api = MigrationTables.Default.ReactorApi;
         var isotope = Library.GetExportedTypes().Select(t => t.Name.Split('`')[0]).ToHashSet();
         Assert.DoesNotContain(api.TypeNotes.Keys, isotope.Contains);
+        // A type the rename or WinUI table answers is that table's: a note here would never be shown.
+        Assert.DoesNotContain(api.TypeNotes.Keys, n => MigrationTables.Default.Renames.Types.Any(t => t.Reactor == n) || MigrationTables.Default.WinUI.ByName.ContainsKey(n));
         Assert.Contains("StandardCommand", api.TypeNotes.Keys);
         Assert.Contains("SymbolIconData", api.TypeNotes.Keys);
     }
@@ -108,6 +110,35 @@ public class ReactorApiMigrationTests
     }
 
     [Fact]
+    public void A_Reactor_attribute_is_found_without_its_suffix()
+    {
+        const string reactor = Usings + """
+            sealed class Settings
+            {
+                [PropertyHidden] public string Secret { get; set; } = "";
+            }
+            """;
+        Assert.Contains("ISOMIG018: 'PropertyHiddenAttribute' is a Reactor type Isotope doesn't have", Migrate.Analyze(reactor).Describe());
+    }
+
+    [Fact]
+    public void A_hook_Isotope_has_out_of_scope_is_not_called_missing()
+    {
+        // Isotope's UseElementFocus is in Isotope.UI.Hooks, which this file doesn't import: it misses a using, not the hook.
+        const string reactor = Usings + """
+            static class Pages
+            {
+                public static Element P(RenderContext ctx)
+                {
+                    var focus = ctx.UseElementFocus();
+                    return TextBlock("x");
+                }
+            }
+            """;
+        Assert.DoesNotContain(Migrate.Analyze(reactor).Describe(), d => d.Contains("UseElementFocus' in Isotope:", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_Reactor_type_Isotope_has_or_another_rule_takes_is_not_reported_as_missing()
     {
         const string reactor = """
@@ -118,6 +149,8 @@ public class ReactorApiMigrationTests
                 // Renamed (ISOMIG009) and hosting (ISOMIG014) types are their rules'.
                 public static object A() => typeof(ReactorApp);
                 public static object W() => WindowIcon.FromPath("a.ico");
+                // Avalonia's, as UseWindowState returns it: it only misses its using.
+                public static object S() => WindowState.Maximized;
             }
             """;
         Assert.DoesNotContain(Migrate.Analyze(reactor), d => d.Id == "ISOMIG018");

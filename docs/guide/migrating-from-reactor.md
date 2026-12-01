@@ -61,6 +61,12 @@ What it reports, with no fix:
 
 - WinUI-only controls (`TitleBar`, `NavigationView`, `InfoBar`…), with an alternative.
 - Reactor controls Isotope doesn't have yet (`src/Isotope.UI.Migration/Tables/reactor-controls.json`).
+- Reactor's hooks and types Isotope doesn't have (#191, #194): an unbound `ctx.UseReducedMotion()`, or `UseIntl()` in a
+  class component (ISOMIG013), and an unbound `StandardCommand` or `InfoBarElement` (ISOMIG018), each with what to use
+  instead where there is something. A name Isotope (or Avalonia) has a type of only misses a using, which the compiler
+  says. The names come from upstream's source (`src/Isotope.UI.Migration/Tables/reactor-api.json`, written by
+  `node tools/migration/reactor-api.mjs`; when an upstream sync changes them, the samples job's node tests fail until it
+  is run again), and the notes are kept by hand: every hook Isotope lacks has one.
 - Members and modifiers Isotope lacks. In a fluent chain, the links after the first missing modifier mostly don't
   bind either, so the compiler reports only that one; the analyzer goes on by name (#173), until a link binds again
   (then the bound rules take over) or may give another record. Each later link that is one of Reactor's

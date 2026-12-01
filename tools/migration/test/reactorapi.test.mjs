@@ -25,11 +25,13 @@ test('the public types declared outside another type are found, in either kind o
     public interface IThing { }
     public abstract partial record Element { }
     partial record Element { }
-    public class Generic<T> where T : class, new() { void M() { var s = "public class InString {}"; } }`;
+    public class Generic<T> where T : class, new() { void M() { var s = "public class InString {}"; Action a = delegate (int x) { }; } }
+    public delegate Element RenderErrorHandler(Exception e);
+    internal delegate void Hidden2<T>(T value);`;
   const names = parseTypes(fileScoped).filter(t => t.topLevel).map(t => [t.name, t.isPublic]);
   assert.deepEqual(names, [
     ['StandardCommand', true], ['SymbolIconData', true], ['Kind', true], ['Hidden', false], ['Point', true],
-    ['IThing', true], ['Element', true], ['Element', false], ['Generic', true],
+    ['IThing', true], ['Element', true], ['Element', false], ['Generic', true], ['RenderErrorHandler', true], ['Hidden2', false],
   ]);
   const block = `
     namespace Microsoft.UI.Reactor { namespace Inner { public class Deep { public class Nested { } } } }`;

@@ -54,6 +54,8 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         readonly MigrationTables _t;
         readonly Compilation _compilation;
         readonly INamespaceSymbol _isotope;
+        /// <summary>Avalonia's root namespace in the compilation, if it references Avalonia.</summary>
+        readonly INamespaceSymbol[] _avalonia;
         readonly HashSet<string> _roots;
         readonly Lazy<HashSet<string>> _globalUsings;
         // Applied type renames, Isotope name -> Reactor names, so a renamed record still finds its member entries. A record
@@ -67,6 +69,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             _t = tables;
             _compilation = compilation;
             _isotope = isotope;
+            _avalonia = compilation.GlobalNamespace.GetNamespaceMembers().Where(n => n.Name == "Avalonia").ToArray();
             _roots = new HashSet<string>(tables.WinUI.Roots.Concat(tables.WinUI.Excluded).Select(r => r.Split('.')[0]), StringComparer.Ordinal);
             _globalUsings = new Lazy<HashSet<string>>(() => new HashSet<string>(
                 compilation.SyntaxTrees.SelectMany(t => ((CompilationUnitSyntax)t.GetRoot()).Usings)
@@ -297,16 +300,21 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         void ReactorType(SyntaxNodeAnalysisContext ctx, IdentifierNameSyntax id, string text)
         {
             // WindowIcon and WindowSpec are the hosting rules' (ISOMIG014, ISOMIG015).
-            if (!_t.ReactorApi.Types.Contains(text) || text is "WindowIcon" or "WindowSpec" || IsInvoked(id) || InUsing(id)) return;
+            // An attribute is named without its suffix: [PropertyHidden] is PropertyHiddenAttribute.
+            var type = id.Parent is AttributeSyntax && !_t.ReactorApi.Types.Contains(text) ? text + "Attribute" : text;
+            if (!_t.ReactorApi.Types.Contains(type) || type is "WindowIcon" or "WindowSpec" || IsInvoked(id) || InUsing(id)) return;
             var model = ctx.SemanticModel;
-            if (!Unbound(model, id) || IsotopeTypeNames.Contains(text)) return;
+            if (!Unbound(model, id) || IsotopeTypeNames.Contains(type)) return;
             if (id.Parent is ObjectCreationExpressionSyntax creation && creation.Type == id && SymbolIconDataGlyph(model, creation, out _) is not null) return;
-            Report(ctx, Rules.NoIsotopeType, id.GetLocation(), args: [text, _t.ReactorApi.TypeNote(text)]);
+            Report(ctx, Rules.NoIsotopeType, id.GetLocation(), args: [type, _t.ReactorApi.TypeNote(type)]);
         }
 
         HashSet<string>? _isotopeTypeNames;
 
-        /// <summary>The names of Isotope's public types, nested ones included.</summary>
+        /// <summary>
+        /// The names of Isotope's public types and of Avalonia's, which Isotope's API takes and returns (WindowState is
+        /// Avalonia's, from UseWindowState), nested ones included: a name of one of them only misses its using.
+        /// </summary>
         HashSet<string> IsotopeTypeNames
         {
             get
@@ -314,7 +322,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 if (_isotopeTypeNames is null)
                 {
                     var names = new HashSet<string>(StringComparer.Ordinal);
-                    var pending = new Stack<INamespaceOrTypeSymbol>([_isotope]);
+                    var pending = new Stack<INamespaceOrTypeSymbol>([_isotope, .. _avalonia]);
                     while (pending.Count > 0)
                     {
                         var container = pending.Pop();
@@ -334,12 +342,12 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         }
 
         /// <summary>
-        /// ISOMIG013's tail for a hook of Reactor's (Tables/reactor-api.json, #191) called on Isotope's RenderContext or a
-        /// Component: the table's note, or that it is Reactor's hook; "" for any other member.
+        /// ISOMIG013's tail for a hook of Reactor's that Isotope lacks (Tables/reactor-api.json, #191), called on Isotope's
+        /// RenderContext or a Component: the table's note; "" for any other member.
         /// </summary>
-        string HookTail(ITypeSymbol owner, string name) => IsHookOwner(owner) && _t.ReactorApi.Hooks.Contains(name) ? HookTail(name) : "";
-
-        string HookTail(string name) => _t.ReactorApi.HookNote(name) is { Length: > 0 } note ? note : ": it is Reactor's hook, and Isotope doesn't have it";
+        /// <remarks>Only a hook with a note: every hook Isotope lacks has one (a test checks it), and one without may be Isotope's
+        /// own, out of scope for a using it misses (UseElementFocus).</remarks>
+        string HookTail(ITypeSymbol owner, string name) => IsHookOwner(owner) ? _t.ReactorApi.HookNote(name) : "";
 
         /// <summary>Isotope's RenderContext, or a class derived from Isotope's Component.</summary>
         static bool IsHookOwner(ITypeSymbol? type)
@@ -871,10 +879,10 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     // A call that names only a type is a factory Isotope lacks under that name: with `using System;`,
                     // Reactor's Progress(0.5) names System.Progress<T> once the project is Isotope's (#46).
                     // A Reactor hook a class component calls on itself (UseReducedMotion()), which Isotope's Component lacks (#191).
-                    if (info.Symbol is null && info.CandidateSymbols.IsEmpty && _t.ReactorApi.Hooks.Contains(name) && !IsFactoryEntry(name)
+                    if (info.Symbol is null && info.CandidateSymbols.IsEmpty && _t.ReactorApi.HookNotes.ContainsKey(name) && !IsFactoryEntry(name)
                         && Unbound(model, simple) && IsHookOwner(model.GetEnclosingSymbol(inv.SpanStart, ctx.CancellationToken)?.ContainingType))
                     {
-                        Report(ctx, Rules.NoIsotopeMember, location, args: ["Component", name, HookTail(name)]);
+                        Report(ctx, Rules.NoIsotopeMember, location, args: ["Component", name, _t.ReactorApi.HookNote(name)]);
                         return;
                     }
                     if (info.Symbol is null && (info.CandidateSymbols.IsEmpty && Unbound(model, simple) || NamesOnlyTypes(model, simple, info, ctx.CancellationToken)))

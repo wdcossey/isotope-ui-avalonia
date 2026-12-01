@@ -18,10 +18,11 @@ const modifierWords = '(?:(?:public|internal|private|protected|static|sealed|abs
 const token = new RegExp(
   `\\bnamespace\\s+[\\w.]+\\s*(?<nsEnd>[;{])`
   + `|(?<![:,]\\s*)(?<mods>\\b${modifierWords})(?<kind>class|struct|interface|enum|record(?:\\s+(?:class|struct))?)\\s+(?<name>[A-Za-z_]\\w*)`
+  + `|(?<dmods>\\b${modifierWords})delegate\\s+[^;(){}]*?\\b(?<dname>[A-Za-z_]\\w*)\\s*(?:<[^;(){}]*>)?\\s*\\(`
   + `|(?<brace>[{}])`, 'g');
 
 /**
- * The types a C# file declares and where their bodies are: [{ name, isPublic, partial, topLevel, start, end }]. `topLevel`:
+ * The types a C# file declares (delegates included) and where their bodies are: [{ name, isPublic, partial, topLevel, start, end }]. `topLevel`:
  * declared in a namespace (or none), not inside another type. `start`/`end`: the body's braces (-1 for a body-less
  * `record R(int A);`).
  */
@@ -51,6 +52,9 @@ export function parseTypes(text) {
         stack.push(type);
         token.lastIndex = type.start + 1;
       }
+    } else if (g.dname !== undefined) {
+      // A delegate type (not an anonymous method, `delegate (int x) { }`, which has no name before its parameters).
+      types.push({ name: g.dname, isPublic: /\bpublic\b/.test(g.dmods), partial: false, topLevel: stack.every(s => s === 'ns'), start: -1, end: -1 });
     } else if (g.brace === '{') stack.push('other');
     else {
       const top = stack.pop();
@@ -111,7 +115,7 @@ export function writeApiTable(existing, api) {
     const lines = [];
     let line = '';
     for (const n of names.map(x => JSON.stringify(x))) {
-      if (line && line.length + n.length + 2 > 116) {
+      if (line && line.length + n.length + 2 > 115) {
         lines.push(line + ',');
         line = '';
       }
