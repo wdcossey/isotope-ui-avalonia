@@ -36,6 +36,21 @@ coordinator merges (§5).
 - Review findings can be wrong; check each one against the code and upstream.
 - Never restore a file over uncommitted work. Commit first, then break things to prove the tests.
 - Build before testing. `--no-build` runs stale code.
+- **Build with warnings as errors, as CI does** (#213): a warning, in the library or in a test, fails CI on both
+  systems. Each shell call starts fresh, so an `export` is gone by the next call: put the properties on the same
+  command line as every `dotnet build` and `dotnet test` (environment variables, so a project's own settings still add
+  to them):
+
+  ```sh
+  cd <worktree> && TreatWarningsAsErrors=true WarningsNotAsErrors='NU1900;NU1901;NU1902;NU1903;NU1904' dotnet test tests/Isotope.UI.Avalonia.Tests
+  ```
+
+  In PowerShell, set `$env:TreatWarningsAsErrors='true'; $env:WarningsNotAsErrors='NU1900;NU1901;NU1902;NU1903;NU1904'`
+  in the same call. Switching the setting doesn't recompile what is up to date, so the first strict build after a plain
+  one needs `--no-incremental`, or it reports nothing. CI's packages job also builds the five packages in Release with
+  warnings as errors: when you change a packaged project (src/), run `node tools/packaging/pack.mjs --no-smoke
+  --warnings-as-errors --out <an empty folder on disk>` too. An xUnit analyzer warning in a new test (xUnit2031 in
+  #226) is the usual catch.
 - Before handing back: `git grep -n -I -E '^(<<<<<<<|>>>>>>>)'` prints nothing.
 
 ## Review
