@@ -10,14 +10,15 @@ import { PACKAGES, PUBLISHED } from '../lib/checks.mjs';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const read = (file) => readFileSync(path.join(REPO, file), 'utf8');
 
-// SemVer 2.0.0 precedence of two versions (no build metadata), as NuGet orders them: -1, 0 or 1.
+// SemVer 2.0.0 precedence of two versions (no build metadata), as NuGet orders them (labels case-insensitively): -1, 0
+// or 1.
 function compareVersions(a, b) {
   const split = (v) => { const i = v.indexOf('-'); return i < 0 ? [v, null] : [v.slice(0, i), v.slice(i + 1)]; };
   const [coreA, preA] = split(a), [coreB, preB] = split(b);
   const nums = (c) => c.split('.').map(Number);
   for (const [x, y] of nums(coreA).map((n, i) => [n, nums(coreB)[i]])) if (x !== y) return x < y ? -1 : 1;
   if (preA === null || preB === null) return preA === preB ? 0 : preA === null ? 1 : -1;
-  const idsA = preA.split('.'), idsB = preB.split('.');
+  const idsA = preA.toLowerCase().split('.'), idsB = preB.toLowerCase().split('.');
   for (let i = 0; i < Math.min(idsA.length, idsB.length); i++) {
     const x = idsA[i], y = idsB[i], nx = /^\d+$/.test(x), ny = /^\d+$/.test(y);
     if (x === y) continue;
@@ -39,7 +40,8 @@ test("release.yml publishes exactly the packages marked publish, each with its s
   const lists = [...workflow.matchAll(/^\s*PUBLISHED_PACKAGES:\s*(.+)$/gm)].map((m) => m[1].trim().split(/\s+/));
   assert.equal(lists.length, 1, 'release.yml sets PUBLISHED_PACKAGES once');
   assert.deepEqual(lists[0], PUBLISHED);
-  // The workflow pushes each package's .snupkg with it, and a published package's dependencies must be published too.
+  // The workflow pushes each package's .snupkg with it (checkPackages fails a pack whose spec has symbols and no
+  // .snupkg), and a published package's dependencies must be published too.
   for (const spec of PACKAGES.filter((s) => s.publish)) {
     assert.ok(spec.symbols, spec.id + ' has a symbols package');
     for (const dep of spec.dependsOn) assert.ok(PUBLISHED.includes(dep), spec.id + ' depends on ' + dep + ', which is not published');
@@ -54,6 +56,7 @@ test('the version comparison orders pre-releases as SemVer does', () => {
   assert.equal(compareVersions('0.1.0-alpha.9', '0.1.0-preview.1'), -1);
   assert.equal(compareVersions('0.1.0-preview.0.12', '0.1.0-alpha.1'), 1); // the default before #240
   assert.equal(compareVersions('0.1.0-rc.1', '0.1.0'), -1);
+  assert.equal(compareVersions('0.1.0-Alpha.1', '0.1.0-alpha.0.5'), 1);
   assert.equal(compareVersions('0.1.0', '0.1.1-alpha.0.1'), -1);
 });
 

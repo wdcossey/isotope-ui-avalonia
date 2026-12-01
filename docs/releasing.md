@@ -106,8 +106,8 @@ secrets or variables without the developer).
 
 ## Cutting a release
 
-1. Pick the version, e.g. `0.1.0-alpha.1`. Every release so far is `0.1.0-alpha.<n>`. One `v*` tag per commit:
-   MinVer takes a commit's highest tag, so the workflow refuses a commit with two.
+1. Pick the version: the first release is `0.1.0-alpha.1`, and the next ones `0.1.0-alpha.<n>`. One `v*` tag per
+   commit: MinVer takes a commit's highest tag, so the workflow refuses a commit with two.
 2. **The notes, through a PR before the tag**, so the tagged commit holds them: in `CHANGELOG.md`, the version's
    section gets what landed since it was written and the date in place of "(not released yet)" (the first alpha's
    section is written; a later release starts a new section at the top), and `docs/known-issues.md` follows the open
