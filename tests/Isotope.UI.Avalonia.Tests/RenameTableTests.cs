@@ -186,6 +186,88 @@ public class RenameTableTests
         }
     }
 
+    /// <summary>
+    /// The Isotope names that more than one Reactor name maps to, each with why: a reverse migration (Isotope to Reactor;
+    /// spike K, #163) can't rename these back by name alone, and has to report them or tell the cases apart. Keyed
+    /// "section: name" (a member as "members: Record.Member", by Isotope's record name: Reactor's records that became one
+    /// share their members' names).
+    /// </summary>
+    private static readonly Dictionary<string, string> KnownManyToOne = new()
+    {
+        ["types: ProgressBarElement"] = "Avalonia's core has no ring: Reactor's bar and ring are both a ProgressBar (#46, #142)",
+        ["types: ListBoxElement"] = "Reactor's ListBox, ListView and templated ListView are all Avalonia's ListBox (#46)",
+        ["types: ScrollViewerElement"] = "Reactor's ScrollViewer and ScrollView (WinUI's two scrollers) are both Avalonia's ScrollViewer (#46)",
+        ["factories: ProgressBar"] = "Reactor's Progress, and ProgressRing(value) (#142)",
+        ["factories: ProgressIndeterminate"] = "Reactor's ProgressIndeterminate (kept), and ProgressRing() (#142)",
+        ["factories: ListBox"] = "Reactor's ListBox and ListView are both Avalonia's ListBox (#46)",
+        ["factories: ScrollViewer"] = "Reactor's ScrollViewer and ScrollView are both Avalonia's ScrollViewer (#46; ScrollView's with { ... })",
+        ["modifiers: IsVisible"] = "Reactor's IsVisible, and a ring's IsActive and Active, which show or hide it (#142)",
+        ["modifiers: HorizontalAlignment"] = "Reactor's HorizontalAlignment and its shorthand HAlign",
+        ["modifiers: VerticalAlignment"] = "Reactor's VerticalAlignment and its shorthand VAlign",
+        ["modifiers: Header"] = "Reactor's Header, and an Expander's HeaderContent (an element header)",
+        ["modifiers: HelpText"] = "Reactor's HelpText and FullDescription (two automation properties; Avalonia has one)",
+        ["modifiers: OnHolding"] = "Reactor's OnHolding (WinUI's event) and OnLongPress (a gesture, a hand fix; #172)",
+        ["modifiers: OnPointerCaptureLost"] = "Reactor's OnPointerCaptureLost and OnPointerCanceled (Avalonia has no cancel; #172)",
+        ["modifiers: OnDoubleTapped"] = "Reactor's OnDoubleTapped and OnDoubleTap, its no-argument shorthand (#172)",
+        ["members: CommandBarButtonData.Icon"] = "Reactor's IconElement (renamed), and its Icon, a symbol name retyped to IconData (#147)",
+        ["members: CommandBarToggleButtonData.Icon"] = "Reactor's IconElement (renamed), and its Icon, a symbol name retyped to IconData (#147)",
+    };
+
+    [Fact]
+    public void Every_Isotope_name_comes_from_one_Reactor_name_or_is_a_known_many_to_one()
+    {
+        // Spike K (#163): renames.json reverses by name apart from the names above. A new entry that maps a second Reactor
+        // name to an Isotope name makes it ambiguous for a reverse: add it to KnownManyToOne, with why, so it is said, not
+        // silent. A Reactor type, factory or modifier with no entry keeps its name (the migration's tables list Reactor's:
+        // reactor-api.json's types and factories, reactor-modifiers.json), so it is a source too: Reactor has HAlign and
+        // HorizontalAlignment. Record members and parameters are checked among the table's entries only: no table here
+        // lists Reactor's. Member entries that are all shape changes are left out: a shape change is a hand fix either way,
+        // and the entries' notes already say how (Label and ContentElement are one Content). Proposed entries aren't in
+        // the code yet, so they are left out too.
+        var table = RenameTable.Load();
+        var tables = System.IO.Path.Combine(RenameTable.Root(), "src", "Isotope.UI.Migration", "Tables");
+        using var api = JsonDocument.Parse(File.ReadAllText(System.IO.Path.Combine(tables, "reactor-api.json")));
+        using var modifiers = JsonDocument.Parse(File.ReadAllText(System.IO.Path.Combine(tables, "reactor-modifiers.json")));
+        var reactorNames = new Dictionary<string, string[]>
+        {
+            ["types"] = api.RootElement.GetProperty("types").EnumerateArray().Select(t => t.GetString()!).ToArray(),
+            ["factories"] = api.RootElement.GetProperty("factories").EnumerateArray().Select(f => f.GetString()!).ToArray(),
+            ["modifiers"] = modifiers.RootElement.GetProperty("modifiers").EnumerateArray().Select(m => m.GetProperty("name").GetString()!).ToArray(),
+        };
+        Assert.All(reactorNames, n => Assert.True(n.Value.Length > 50, $"only {n.Value.Length} Reactor {n.Key} in the migration's tables"));
+
+        var names = new List<(string Key, string Reactor, bool Shape)>();
+        foreach (var (section, entries) in new[] { ("types", table.Types), ("factories", table.Factories), ("modifiers", table.Modifiers) })
+        {
+            var inCode = entries.Where(e => e.Status != "proposed").ToList();
+            foreach (var e in inCode.Where(e => e.Avalonia is not null))
+                names.Add((section + ": " + e.Avalonia, e.Reactor, false));
+            // A proposed rename's Reactor name is still in the code under its own name, so it counts as kept.
+            var listed = inCode.Select(e => e.Reactor).ToHashSet();
+            foreach (var same in reactorNames[section].Where(n => !listed.Contains(n)))
+                names.Add((section + ": " + same, same, false));
+        }
+        foreach (var m in table.Members.Where(m => m.Reactor is not null))
+            foreach (var avalonia in m.Avalonia)
+                names.Add(("members: " + table.IsotopeName(m.Record) + "." + avalonia, m.Reactor!, m.Kind == "shape"));
+        foreach (var p in table.Parameters.Where(p => p.Avalonia is not null))
+            names.Add(("parameters: " + p.Factory + "." + p.Avalonia, p.Reactor, false));
+
+        var several = names.GroupBy(n => n.Key).Where(g => g.Select(n => n.Reactor).Distinct().Count() > 1)
+            .ToDictionary(g => g.Key, g => (Reactors: string.Join(", ", g.Select(n => n.Reactor).Distinct()), AllShape: g.All(n => n.Shape)));
+        var problems = new List<string>();
+        foreach (var (key, (reactors, allShape)) in several.Where(m => !m.Value.AllShape && !KnownManyToOne.ContainsKey(m.Key)))
+            problems.Add($"{key} comes from {reactors}: a reverse can't tell which by name, so add it to KnownManyToOne with why");
+        foreach (var key in KnownManyToOne.Keys)
+        {
+            if (!several.TryGetValue(key, out var found))
+                problems.Add($"{key} is in KnownManyToOne but now comes from one Reactor name: take it out");
+            else if (found.AllShape)
+                problems.Add($"{key} is in KnownManyToOne but its entries are now all shape changes, which are left out: take it out");
+        }
+        Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
+
     [Fact]
     public void A_factory_mapped_by_argument_count_has_an_overload_for_each_count()
     {
