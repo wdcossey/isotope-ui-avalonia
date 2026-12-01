@@ -145,6 +145,26 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Window hooks (issue #232, 2026-12-01)
+
+- **What:** upstream's `UseOpenWindow`, `UseWindowDragMove`, `UseWindowAspectRatio` and `UseIsCovered` as our own tier 3
+  part of `RenderContext` (`Hosting/RenderContext.WindowHooks.cs`, plumbing in `Hosting/WindowHooks.cs`), with
+  `Component` forwarders, on Avalonia's API only (no OS conditionals). `UseOpenWindow(key, title, root | factory, width,
+  height)` returns Avalonia's `Window` through `IsotopeApp.OpenWindow` (new optional `key`; new `IsotopeApp.FindWindow`).
+  `UseWindowDragMove` hands the press being handled to `Window.BeginMoveDrag`. `UseWindowAspectRatio` is a per-window
+  stack (last mounted wins) that resizes the client area to the ratio when it applies, after each `WindowResizeReason.User`
+  resize (keeping the dimension the user changed), and when the window opens or returns to normal. `UseIsCovered` is
+  minimized or hidden.
+- **Differs from upstream:** no `WindowSpec` yet (title and size are parameters); the drag must start from a press
+  (upstream polls the cursor); the ratio is corrected after each resize rather than during the drag, applies at once,
+  and is the client area's; covered isn't z-order (Avalonia reports none; a platform service in the desktop package
+  could add it later). Desktop lifetimes only: elsewhere `UseOpenWindow` returns null and the others fall back.
+- **Measured:** library 2,038 → 2,066 on each framework (28 `WindowHooksTests`; 1,989 → 2,017 on the PR's base); each
+  new test but a no-throw smoke test went red under a deliberate break (30 breaks, by script). A user resize is
+  simulated through the headless window's internal `Resize(size, User)` by reflection.
+- **Hands-on:** #270, the real-window check (drag, resize under the lock, minimize, a second window).
+- **Samples baseline:** SAMPLES271
+
 ## Basic animation (issue #235, 2026-12-01)
 
 - **What:** spike L's design (`docs/spikes/L-animation.md`, section 5). `.Scale(uniform)` / `.Scale(x, y)`,
