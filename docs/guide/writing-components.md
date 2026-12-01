@@ -215,8 +215,9 @@ symbols, below): elsewhere the font is missing, so an app that runs there gives 
 Shortcuts work as WinUI's. A shortcut runs only while its control is on screen, and only when the focused control
 doesn't use the key: a focused text box (an auto-complete box's or a numeric up-down's too) keeps Copy, Paste, Undo,
 Select all and Delete, and the preset runs from anywhere else. A key the text box doesn't use, Ctrl+S, still reaches
-it. A shortcut clicks its control, so a toggle button's toggles it, and an explicit callback takes it over the command,
-as it takes a click. Inside a dialog, only the dialog's own shortcuts run.
+it, and a key that types a character there (a bare letter, Space) is the text box's. A shortcut clicks its control, so
+a toggle button's toggles it, and an explicit callback takes it over the command, as it takes a click. While a dialog
+is open, only the dialog's own shortcuts run.
 
 <!-- snippet: standard-command -->
 ```csharp

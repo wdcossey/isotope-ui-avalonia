@@ -209,6 +209,31 @@ public sealed class ShortcutRoutingTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_key_that_types_a_character_in_a_focused_text_box_is_the_box_s()
+    {
+        // Avalonia's text box takes a character as text input, after the key, so the key itself goes on unhandled; a
+        // shortcut on it still waits for a focus that doesn't type.
+        var log = new List<string>();
+        var host = new TestHost(() => VStack(
+            TextBox("", _ => { }),
+            TextBox("", _ => { }).Set(b => b.IsReadOnly = true),
+            Button(new Command { Label = "Next", Execute = () => log.Add("next"), Accelerator = new(Key.N, KeyModifiers.None) }),
+            Button(new Command { Label = "New", Execute = () => log.Add("new"), Accelerator = new(Key.N, KeyModifiers.Shift) })));
+        Show(host);
+        var boxes = host.All<AvTextBox>();
+        Focus(boxes[0]);
+        Press(host, PhysicalKey.N);
+        Press(host, PhysicalKey.N, RawInputModifiers.Shift);
+        Assert.Empty(log);
+
+        Focus(boxes[1]); // read-only: it types nothing
+        Press(host, PhysicalKey.N);
+        Focus(host.All<Button>()[0]);
+        Press(host, PhysicalKey.N, RawInputModifiers.Shift);
+        Assert.Equal(["next", "new"], log);
+    }
+
+    [AvaloniaFact]
     public void A_menu_bar_s_Copy_and_Paste_leave_a_focused_text_box_its_keys_and_run_from_elsewhere()
     {
         // The guide's editor: an Edit menu with the presets, beside a text box.

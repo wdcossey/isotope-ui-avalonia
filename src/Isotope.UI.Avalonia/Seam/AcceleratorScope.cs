@@ -4,6 +4,7 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
@@ -19,19 +20,23 @@ namespace Isotope.UI.Core;
 /// <c>HotKey</c> window-wide, through the logical tree, so a button in a tab that isn't selected or inside a hidden
 /// panel took the key, and the first registered won.</item>
 /// <item>After the focused control (#254): the key goes to the focused control first and bubbles up as Avalonia's
-/// <c>KeyDown</c>; an accelerator runs only when it reaches the <see cref="TopLevel"/> unhandled (after Avalonia's own
-/// handlers there, focus navigation and access keys), as WinUI runs an accelerator outside the key's route ("Input event priority" and "Resolving accelerators" in WinUI's keyboard
+/// <c>KeyDown</c>; an accelerator runs only when it reaches the <see cref="TopLevel"/> unhandled, as WinUI runs an
+/// accelerator outside the key's route ("Input event priority" and "Resolving accelerators" in WinUI's keyboard
 /// accelerator docs). So a focused text box keeps the keys it uses (Copy, Paste, Undo, Select all, Delete...) and a
-/// key it doesn't use still reaches the accelerator. Avalonia's hot keys are key bindings, which run before the
-/// focused control sees the key: they aren't used.</item>
+/// key it doesn't use still reaches the accelerator. A key that types a character in a focused, editable text box
+/// (a bare or Shift letter, a digit, Space) is its too, though Avalonia's text box takes the character as text input,
+/// after the key. Avalonia's hot keys are key bindings, which run before the focused control sees the key: they aren't
+/// used. On the top level, the handler is added when the first shortcut on it goes live, so it runs after the handlers
+/// it had then (Avalonia's own, focus navigation and access keys, are added when it is made) and before any added
+/// later.</item>
 /// <item>Through the control (#255): as WinUI, the control's automation pattern is invoked, Invoke first, then
 /// Toggle: a button's click, so a toggle button toggles, a split button runs its primary part and a menu item is
 /// chosen. Avalonia's hot key ran an <see cref="ICommandSource"/>'s command without its click.</item>
 /// </list>
 /// The first live, enabled control on the key's <see cref="TopLevel"/> whose shortcut matches runs, in the order the
-/// shortcuts went live. While the focus is in a dialog, only the dialog's shortcuts run: it runs them itself
-/// (<see cref="ContentDialogSurface"/>, with <see cref="TryRun(TopLevel, KeyEventArgs, Visual?)"/>), and the page's
-/// don't run behind it.
+/// shortcuts went live. While a dialog is open on the top level, only the dialog's shortcuts run: it runs them itself
+/// for the keys that reach it (<see cref="ContentDialogSurface"/>, with
+/// <see cref="TryRun(TopLevel, KeyEventArgs, Visual?)"/>), and the page's don't run behind it.
 /// </summary>
 internal static class AcceleratorScope
 {
@@ -104,13 +109,22 @@ internal static class AcceleratorScope
         top.AddHandler(InputElement.KeyDownEvent, OnUnhandledKeyDown, RoutingStrategies.Bubble);
     }
 
-    // A key that reached the top unhandled: no control on its way used it. A key a dialog passed on (an arrow, Tab) has
-    // had the dialog's shortcuts already: the page's don't run behind the dialog.
+    // A key that reached the top unhandled: no control on its way used it. While a dialog is open, only its shortcuts
+    // run (a key it passed on, an arrow or Tab, or one from a popup on the overlay layer): not the page's behind it.
     private static void OnUnhandledKeyDown(object? sender, KeyEventArgs e)
     {
-        if (sender is not TopLevel top || (e.Source as Visual)?.FindAncestorOfType<ContentDialogOverlay>(includeSelf: true) is not null) return;
-        TryRun(top, e, within: null);
+        if (sender is not TopLevel top || e.Handled || !AnyMatch(e)) return;
+        var dialog = OverlayLayer.GetOverlayLayer(top)?.Children.OfType<ContentDialogOverlay>().LastOrDefault();
+        TryRun(top, e, within: dialog);
     }
+
+    private static bool AnyMatch(KeyEventArgs e) => Live.Exists(c => c.GetValue(GestureProperty) is { } g && g.Matches(e));
+
+    // A key a focused, editable text box takes as a character: no Ctrl, Alt or Meta, and a printable symbol.
+    private static bool TypesText(KeyEventArgs e) =>
+        (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) == 0
+        && e.KeySymbol is { Length: > 0 } symbol && !char.IsControl(symbol[0])
+        && e.Source is TextBox { IsReadOnly: false };
 
     /// <summary>
     /// Runs the first live, enabled shortcut on <paramref name="top"/> that matches an unhandled key, among the controls
@@ -118,7 +132,7 @@ internal static class AcceleratorScope
     /// </summary>
     internal static bool TryRun(TopLevel top, KeyEventArgs e, Visual? within)
     {
-        if (e.Handled || !TryRun(top, gesture => gesture.Matches(e), within)) return false;
+        if (e.Handled || TypesText(e) || !TryRun(top, gesture => gesture.Matches(e), within)) return false;
         e.Handled = true;
         return true;
     }
