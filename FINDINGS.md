@@ -145,6 +145,26 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## UseMemoCells, UseMemoCellsByKey and UseMemoCellsByIndex (issue #233, 2026-12-01)
+
+- **Result:** upstream's `Hooks/UseMemoCells.cs` compiles on Avalonia as tier 2. The "theme layer" it waited for was
+  `ResourceOverrides.ThemeRefs` (#200) read by `ChildDiffHints.IsThemeSensitive`; `ChildReconciler`'s ChildDiffHint fast
+  path was already compiled. Upstream's UseMemoCellsTests (35), UseMemoCellsThemeSafetyTests (4),
+  ChildReconcilerStructuralSkipTests (10) and HookDelegateCachingTests' 3 memo-cells tests pass unchanged or through
+  rules. Library tests 2,086 → 2,146 per framework (2,069 → 2,129 on the PR's base: 52 upstream, 8 ours, each of ours
+  red under a deliberate break); upstream engine tests 646 → 698.
+- **Resource refresh, beyond upstream** (listed for the developer): a refresh pass (`Theme.NotifyResourcesChanged()`,
+  contrast or accent) renders past memoized components so a render-time token is resolved again; the cell-memo hooks
+  would have handed back cells holding the old brush, so the rule `memo-cells-resource-refresh` treats the pass as a
+  change of dependencies (`RenderContext.InResourceRefreshPass`). Upstream's hooks don't do this.
+- **Theme gate:** upstream returns a fresh array when a cell carries a ThemeRef override, because WinUI resolves it to a
+  concrete brush that a skipped subtree would keep. On Avalonia the override set re-resolves on a theme switch with no
+  render (ResourceOverrideTests), so the gate only costs a new array and a child walk here; kept to track upstream.
+- **Not in Isotope:** Reactor's `REACTOR_HOOKS_007` analyzer (missing dependencies); the guide and the hooks' XML docs
+  (rules `memo-cells-doc-*`) say to list dependencies by hand. UseMemoCellsByIndex's skip needs the hook's array to be the
+  panel's whole children with no null, `Empty()` or group cell; otherwise the panel walks every child (same result).
+- **Samples baseline:** SAMPLES277
+
 ## CommandHost: shortcuts scoped to a subtree (issue #205, 2026-12-01)
 
 - **What:** Reactor's `CommandHost(commands, child)`, with its name and shape (`CommandHostElement(Command[] Commands,
