@@ -145,6 +145,44 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## App and host API (issue #224, 2026-12-01)
+
+- **What:** `IsotopeApp.Windows` (the windows `IsotopeApp` opened that are still open, in order; a read-only
+  snapshot, readable from any thread) and `IsotopeApp.PrimaryWindow` (the first of them; when it closes the next takes
+  its place, as upstream's), both Avalonia's `Window`; `IsotopeHostControl.Reconciler` public, as upstream's.
+- **As upstream:** a window is listed once its `configure` has run and unlisted when it closes, before its host is
+  disposed; a failed open is unlisted, closed and disposed, and its own exception propagates.
+- **Not added:** `IsotopeWindow.Closed`: nothing creates an `IsotopeWindow` on Avalonia (a placeholder for the
+  vendored engine); a window's `Closed` is Avalonia's. Isotope's reconciler takes no registrations (upstream's
+  `RegisterType`): controls register by their descriptors. ISOMIG015's note no longer says one window per app.
+- **Left for after the alpha:** the migration still renames `ReactorWindow` to the placeholder `IsotopeWindow`, so
+  `ReactorWindow w = ReactorApp.PrimaryWindow;` becomes a type mismatch (migration frozen).
+- **Tests:** library 1,775 → 1,782 on each framework (7 new); 13 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #200): `host.Reconciler`, `PrimaryWindow` and `IsotopeApp.Windows` no
+  longer reported, so ISOMIG013 214 → 196, all diagnostics 1,036 → 1,018, compile errors after the fixes 2,710 → 2,699.
+
+## Per-control resource overrides (issue #200, 2026-12-01)
+
+- **What:** `.Resources(r => r.Set(key, value))`, Reactor's lightweight styling: the values go into the control's
+  Avalonia `Resources` on every render, a key a render drops is removed (only keys the overrides wrote, and only while
+  they still hold that value; a value they replaced comes back), and values set on a panel reach the controls inside.
+  Upstream's overloads with Avalonia's types, plus `Set(key, int)` (Avalonia's `FontWeight` is an enum, so `Set(key,
+  0)` was ambiguous).
+- **Tokens:** a `ThemeRef` resolves through Isotope's token map (the resources outside the control first, then the
+  built-in WinUI values) for the control's variant and contrast, again on a theme, contrast or resource change, with no
+  re-render. A token and a literal for one key: the token wins, as upstream's.
+- **Keys:** every key upstream's samples set (13 `Button*` keys, `ControlCornerRadius`, `TextControl*`,
+  `ContentControlThemeFontFamily`) has the same name in Avalonia's Fluent theme (checked against the strings in its
+  compiled assembly), so there is no key table; an unknown key is stored and changes nothing.
+- **Types:** Avalonia throws when a control reads a resource of the wrong type, so a number under a `Thickness` or
+  `CornerRadius` key is converted (upstream's `ButtonBorderThemeThickness` 3.0), and a brush or token under a `Color`
+  key becomes its colour; redone once the control is in the tree. Beyond upstream, which has no such check. An invalid
+  colour string throws `FormatException`, as Isotope's other colour overloads do (upstream stores a grey brush).
+- **Tests:** library 1,760 → 1,775 on each framework (15 new); 19 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, `measure-samples.mjs --check`, after #199): the 15 `.Resources` calls no
+  longer reported, so ISOMIG013 229 → 214, all diagnostics 1,051 → 1,036, files that build after the fixes 125 → 126,
+  compile errors 2,724 → 2,710.
+
 ## A subtree in another theme (issue #199, 2026-12-01)
 
 - **What:** `.RequestedThemeVariant(ThemeVariant)`, Avalonia's name for Reactor's `.RequestedTheme(ElementTheme)` (the

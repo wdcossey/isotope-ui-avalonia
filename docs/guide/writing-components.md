@@ -1049,6 +1049,16 @@ default title is "Isotope App", `configure` gets an `IsotopeHostControl` (Reacto
 `() => new WindowIcon(path)` (Reactor's `WindowIcon.FromPath(path)`). The `WindowSpec` overloads and the multi-window
 `Run(Action<ReactorAppContext>)` aren't here yet.
 
+`IsotopeApp.OpenWindow(title, root)` opens another window, with the same options. `IsotopeApp.Windows` lists the
+windows `IsotopeApp` opened that are still open, in the order they opened (a snapshot, readable from any thread), and
+`IsotopeApp.PrimaryWindow` is the first of them: the window `Run` opened, or once that closes the next one still open,
+as Reactor's. They are Avalonia's `Window`, as `UseWindow()` returns, so Reactor's `PrimaryWindow.NativeWindow` and
+`PrimaryWindow.Host.Window` are `PrimaryWindow` itself, and a window's `Closed`, `Activate()` and `Close()` are
+Avalonia's (Isotope's `IsotopeWindow` is never created). A window the app builds itself isn't listed; Avalonia's
+lifetime lists every window. A host's `Reconciler` is public, as Reactor's, so `configure: host => ...(host.Reconciler)`
+compiles; Isotope's reconciler takes no registrations, though: a control is registered once for every host, by its
+descriptor ([Writing controls](writing-controls.md)).
+
 The window's content is an `IsotopeHostControl` (`using Isotope.UI.Hosting;`), which can also hold a root component
 anywhere in an existing Avalonia layout. It renders on Avalonia's dispatcher: however many state changes arrive before
 a pass runs, the root renders once. Leaving the visual tree doesn't unmount it; `Dispose` does.
