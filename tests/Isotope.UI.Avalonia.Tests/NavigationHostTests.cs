@@ -571,8 +571,8 @@ public sealed class NavigationHostTests : IDisposable
                 A => Component(c => Tracked(c, "A", log, blockLeave: () => true)),
                 _ => Component(c => Tracked(c, "B", log)),
             }) with { Transition = NavigationTransition.None };
-            // Another layout: a new host is mounted before the old one is unmounted.
-            return wide ? HStack(navHost) : VStack(navHost);
+            // Another key (as another layout would): a new host is mounted before the old one is unmounted.
+            return wide ? navHost with { Key = "wide" } : navHost;
         }));
         wide = true;
         host.Render();
