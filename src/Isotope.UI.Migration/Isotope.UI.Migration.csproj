@@ -45,6 +45,7 @@
     <EmbeddedResource Include="Tables\reactor-controls.json" LogicalName="Isotope.UI.Migration.reactor-controls.json" />
     <EmbeddedResource Include="Tables\winui-symbols.json" LogicalName="Isotope.UI.Migration.winui-symbols.json" />
     <EmbeddedResource Include="Tables\reactor-modifiers.json" LogicalName="Isotope.UI.Migration.reactor-modifiers.json" />
+    <EmbeddedResource Include="Tables\reactor-api.json" LogicalName="Isotope.UI.Migration.reactor-api.json" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Isotope.UI.Migration.Tests" />

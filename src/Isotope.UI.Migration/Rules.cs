@@ -83,12 +83,16 @@ internal static class Rules
 
     public static readonly DiagnosticDescriptor SymbolIcon = Rule("ISOMIG017", "WinUI symbol icon",
         "Icon {0} {1} Windows' Segoe icon fonts: it is {2} in Isotope",
-        "A WinUI symbol as an icon is a FontIcon of the glyph WinUI draws, in WinUI's own icon fonts: the same on Windows; elsewhere the app brings a font with those code points (Tables/winui-symbols.json). It is a command bar item's icon given in a string literal as a symbol name (icon: \"Add\", #150) or as a glyph already (icon: \"\\uE710\", #158), or Reactor's SymbolIcon(\"Add\") or SymbolIcon(\"\\uE710\"), and SymbolIcon(Symbol.Add), which Reactor's factory doesn't take, where the code gives them as IconData (#158). Fix: rewrite it.");
+        "A WinUI symbol as an icon is a FontIcon of the glyph WinUI draws, in WinUI's own icon fonts: the same on Windows; elsewhere the app brings a font with those code points (Tables/winui-symbols.json). It is a command bar item's icon given in a string literal as a symbol name (icon: \"Add\", #150) or as a glyph already (icon: \"\\uE710\", #158), or Reactor's SymbolIcon(\"Add\") or SymbolIcon(\"\\uE710\"), and SymbolIcon(Symbol.Add), which Reactor's factory doesn't take, where the code gives them as IconData (#158), or the record form, new SymbolIconData(\"Add\") (#194). Fix: rewrite it.");
+
+    public static readonly DiagnosticDescriptor NoIsotopeType = Rule("ISOMIG018", "Reactor type not in Isotope",
+        "'{0}' is a Reactor type Isotope doesn't have{1}",
+        "A public type of Reactor's (Tables/reactor-api.json) that Isotope has no type of by that name, and that the rename and WinUI tables don't map (#194). No fix; the message says what to use where there is something.");
 
     public static readonly ImmutableArray<DiagnosticDescriptor> All = ImmutableArray.Create(
         ReactorNamespace, NoIsotopeNamespace, WinUIUsing, WinUIType, NoAvaloniaType, MemberRenamed, MemberShape,
         ParameterRenamed, NameRenamed, NameRemoved, WinUIOnlyControl, ControlNotPorted, NoIsotopeMember, WindowIcon, Startup,
-        WinUINotInTable, SymbolIcon);
+        WinUINotInTable, SymbolIcon, NoIsotopeType);
 
     /// <summary>The IDs whose diagnostics carry an edit.</summary>
     public static readonly ImmutableArray<string> Fixable = ImmutableArray.Create(

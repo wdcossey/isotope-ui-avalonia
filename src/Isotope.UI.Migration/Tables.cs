@@ -340,6 +340,45 @@ internal sealed class ReactorModifierTable
     }
 }
 
+/// <summary>
+/// Reactor's hooks and public types (<c>Tables/reactor-api.json</c>, #191, #194), from upstream's source, with a note for
+/// some of those Isotope lacks. The analyzer reports an unbound call of one of these hooks (ISOMIG013) and an unbound name of
+/// one of these types that Isotope has no type of (ISOMIG018); the MCP's lookup answers them.
+/// </summary>
+internal sealed class ReactorApiTable
+{
+    public HashSet<string> Hooks = new(StringComparer.Ordinal);
+    public HashSet<string> Types = new(StringComparer.Ordinal);
+    /// <summary>What to use instead of a hook Isotope lacks, by its name.</summary>
+    public Dictionary<string, string> HookNotes = new(StringComparer.Ordinal);
+    /// <summary>What to use instead of a type Isotope lacks, by its name.</summary>
+    public Dictionary<string, string> TypeNotes = new(StringComparer.Ordinal);
+
+    public static ReactorApiTable Parse(string json)
+    {
+        var root = RenameTable.Obj(Json.Parse(json), "reactor-api.json");
+        var t = new ReactorApiTable();
+        foreach (var (key, set) in new[] { ("hooks", t.Hooks), ("types", t.Types) })
+            foreach (var n in RenameTable.Arr(root, key))
+                if (n is not string name || name.Length == 0 || !set.Add(name))
+                    throw new FormatException("reactor-api.json: " + key + " lists each name once, as a string.");
+        var notes = RenameTable.Obj(root.TryGetValue("notes", out var o) ? o : null, "reactor-api.json notes");
+        foreach (var (key, into, names) in new[] { ("hooks", t.HookNotes, t.Hooks), ("types", t.TypeNotes, t.Types) })
+            foreach (var kv in RenameTable.Obj(notes.TryGetValue(key, out var n) ? n : null, "reactor-api.json notes." + key))
+            {
+                if (!names.Contains(kv.Key)) throw new FormatException("reactor-api.json: notes." + key + " has " + kv.Key + ", which " + key + " doesn't list.");
+                into[kv.Key] = kv.Value as string is { Length: > 0 } note ? note : throw new FormatException("reactor-api.json: notes." + key + "." + kv.Key + " is a note.");
+            }
+        return t;
+    }
+
+    /// <summary>The note for a hook, as a message's tail (": …"), or "" with none.</summary>
+    public string HookNote(string name) => HookNotes.TryGetValue(name, out var note) ? ": " + note : "";
+
+    /// <summary>The note for a type, as a message's tail (": …"), or "" with none.</summary>
+    public string TypeNote(string name) => TypeNotes.TryGetValue(name, out var note) ? ": " + note : "";
+}
+
 /// <summary>The tables the analyzer reads.</summary>
 internal sealed class MigrationTables
 {
@@ -348,10 +387,12 @@ internal sealed class MigrationTables
     public ControlTable Controls;
     public SymbolTable Symbols;
     public ReactorModifierTable ReactorModifiers;
+    public ReactorApiTable ReactorApi;
 
     public MigrationTables(RenameTable renames, WinUITable winui, ControlTable controls, SymbolTable? symbols = null,
-        ReactorModifierTable? reactorModifiers = null)
+        ReactorModifierTable? reactorModifiers = null, ReactorApiTable? reactorApi = null)
     {
+        ReactorApi = reactorApi ?? DefaultReactorApi;
         Renames = renames;
         WinUI = winui;
         Controls = controls;
@@ -362,9 +403,11 @@ internal sealed class MigrationTables
     static MigrationTables? _default;
     static SymbolTable? _symbols;
     static ReactorModifierTable? _reactorModifiers;
+    static ReactorApiTable? _reactorApi;
 
     static SymbolTable DefaultSymbols => _symbols ??= SymbolTable.Parse(Resource("winui-symbols.json"));
     static ReactorModifierTable DefaultReactorModifiers => _reactorModifiers ??= ReactorModifierTable.Parse(Resource("reactor-modifiers.json"));
+    static ReactorApiTable DefaultReactorApi => _reactorApi ??= ReactorApiTable.Parse(Resource("reactor-api.json"));
 
     /// <summary>The tables embedded in this assembly.</summary>
     public static MigrationTables Default => _default ??= new MigrationTables(

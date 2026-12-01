@@ -70,7 +70,9 @@ internal static class ReactorNames
             // Record.Member, or Factory.parameter.
             var owner = n[..dot].Split('.')[^1];
             var member = n[(dot + 1)..];
-            foreach (var m in tables.Renames.Members.Where(m => m.Record == owner && Names(m, member))) hits.Add(Member(m, tables));
+            // The record by Reactor's name, or by Isotope's (TabItemData.IsClosable is TabViewItemData's, #197).
+            var records = tables.Renames.Types.Where(t => t.Applied && t.Avalonia == owner).Select(t => t.Reactor).Append(owner).ToList();
+            foreach (var m in tables.Renames.Members.Where(m => records.Contains(m.Record) && Names(m, member))) hits.Add(Member(m, tables));
             // Reactor's factory name or Isotope's: the table names parameters by Isotope's factory (NumberBox.header is NumericUpDown's).
             // Every Isotope factory it maps to: ProgressRing is ProgressIndeterminate or ProgressBar by its argument count (#142).
             var isotopeFactories = tables.Renames.Factories.Where(f => f.Reactor == owner && f.Applied && f.Avalonia is not null).Select(f => f.Avalonia!).ToList();
@@ -203,6 +205,19 @@ internal static class ReactorNames
                 + "the migration reports each call for a hand fix (ISOMIG013). Look for the Avalonia property or event it set "
                 + "(search_api), and set it with .Set(c => ...) or a record member.");
         }
+        // One of Reactor's hooks or types that Isotope has nothing by that name for (#191, #194, from the migration's Reactor
+        // API table): a hook alone or on RenderContext or Component; a type alone, after a namespace, or with a member of it.
+        var last = trimmed.Split('.')[^1];
+        // Reactor's namespace, rewritten (Microsoft.UI.Reactor.Core.StandardCommand), doesn't answer the name.
+        var unanswered = hits.All(h => h.StartsWith("Namespace:", StringComparison.Ordinal));
+        if (unanswered && found.Count == 0 && modifierOwner is null or "RenderContext" or "Component" && tables.ReactorApi.Hooks.Contains(last))
+            hits.Add($"Hook: `{last}` is Reactor's hook, and Isotope doesn't have it{Tail(tables.ReactorApi.HookNote(last))} "
+                + "The migration reports each call (ISOMIG013).");
+        var reactorType = modifierOwner is not null && tables.ReactorApi.Types.Contains(modifierOwner) ? modifierOwner
+            : tables.ReactorApi.Types.Contains(last) ? last : null;
+        if (unanswered && reactorType is not null && catalog.Find(reactorType).All(e => e.Kind == ApiKind.Member))
+            hits.Add($"Type: `{reactorType}` is Reactor's type, and Isotope has none by that name{Tail(tables.ReactorApi.TypeNote(reactorType))} "
+                + "The migration reports each use (ISOMIG018).");
         var sb = new StringBuilder();
         if (hits.Count == 0 && same.Count == 0)
             return $"`{name.Trim()}` is not in the rename table or the migration's tables, and Isotope's API has nothing by that name. "
@@ -217,6 +232,9 @@ internal static class ReactorNames
         }
         return sb.ToString().TrimEnd();
     }
+
+    /// <summary>A table note's tail (": …") as a sentence's end; a period with none.</summary>
+    static string Tail(string note) => note.Length == 0 ? "." : note.EndsWith('.') ? note : note + ".";
 
     static string Name(string what, NameEntry e)
     {
