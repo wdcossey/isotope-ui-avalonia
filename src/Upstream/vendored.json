@@ -582,9 +582,10 @@
       "lastChanged": "dfd553ee3416d34aeadc991c88cf95b8e6f171cb",
       "transforms": [
         "winui-usings",
+        "ContextScope-PassTheme-default",
         "namespace-isotope"
       ],
-      "sha256": "0c7db72cbb334f85fb32b8c8a4a987416b8ff06a950dc28028e18443f1387332"
+      "sha256": "2d20a4e79324463a9a8b4af2df6c523314d5e55c1f211765de919548e092f73f"
     },
     {
       "path": "src/Reactor/Core/Diagnostics/AppliedModifierMap.Generated.cs",
@@ -1244,10 +1245,12 @@
         "winui-usings",
         "drop-ControlRegistry-RegisterDecorator",
         "drop-ControlRegistry-RegisterDecoratorForDerivedTypes",
+        "drop-ControlRegistry-s_hasDecoratorRegistrations",
+        "ControlRegistry-HasDecoratorRegistrations-false",
         "type-names-isotope",
         "namespace-isotope"
       ],
-      "sha256": "0cd3a125b5f0613e9fc52970241093ab8aecd889464edc30ffd8c046df32fec9"
+      "sha256": "4249eff9f5fbfd22ba3966b47b5560a1f6e3adc1a13058fa2cb62c9f924cae23"
     },
     {
       "path": "src/Reactor/Core/V1Protocol/Descriptor/ControlDescriptor.cs",
@@ -1260,10 +1263,11 @@
         "drop-ControlDescriptor-ReferenceUntyped",
         "drop-ControlDescriptor-ReferenceList",
         "drop-ControlDescriptor-Immediate",
+        "drop-ControlDescriptor-_referenceSlotCount",
         "type-names-isotope",
         "namespace-isotope"
       ],
-      "sha256": "70c992a0ff7e31ee6cc7c3fb122631fcb201d5c0cbdfa07573ef00dfe15b1cb2"
+      "sha256": "d2d379f9060b8bd578ea21c3f76f633228b13fe248496f3ffac103ce334ba502"
     },
     {
       "path": "src/Reactor/Core/V1Protocol/Descriptor/DescriptorHandler.cs",
