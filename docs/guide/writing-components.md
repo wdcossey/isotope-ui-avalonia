@@ -834,9 +834,11 @@ public static Element Booking(RenderContext ctx)
 ```
 
 > **Coming from Reactor?** `PasswordBox` keeps its name and builds a `TextBoxElement`: its `password` and
-> `onPasswordChanged` are `text` and `onTextChanged`. `CalendarView` is `Calendar`, and the calendars' `MinDate` and
+> `onPasswordChanged` are `text` and `onTextChanged`, and it has no eye button unless the `revealPasswordButton` class
+> is added (Reactor's default, `Peek`, had one). `CalendarView` is `Calendar`, and the calendars' `MinDate` and
 > `MaxDate` are `DisplayDateStart` and `DisplayDateEnd`, `DateFormat` is `CustomDateFormatString` (a .NET format
-> string), and `IsCalendarOpen` is `IsDropDownOpen`. A pips pager's `PreviousButtonVisibility` and
+> string), and `IsCalendarOpen` is `IsDropDownOpen`. A `CalendarDatePicker` doesn't highlight today unless
+> `.IsTodayHighlighted()` is set (Avalonia's default; Reactor's did). A pips pager's `PreviousButtonVisibility` and
 > `NextButtonVisibility` are Avalonia's booleans, and Avalonia shows both buttons where WinUI hid them. WinUI-only
 > members (`NumberOfWeeksInView`, `IsGroupLabelVisible`, `WrapMode`…) are reported by the migration.
 

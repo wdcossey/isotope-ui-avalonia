@@ -50,18 +50,20 @@ public partial record CalendarElement(
     protected internal override bool HasCallbacks => OnSelectedDatesChanged is not null;
 
     // Avalonia clears the selection when the mode changes, and keeps only one date in SingleDate mode: the mode is
-    // written before the dates. The display range is written as a pair, when either bound changes, through ClearValue
-    // for a null bound (Avalonia coerces a bound past the other, so their order doesn't matter).
+    // written before the dates. The display range goes after them, compared with the control's rather than the last
+    // render's: Avalonia moves a bound to take in a selected date (a date selected outside the range widens it, and a
+    // bound written past the selection is moved back to it), so a range written before the dates, or skipped because the
+    // element's didn't change, could keep a bound the app didn't ask for. A null bound is cleared.
     private static partial ControlDescriptor<CalendarElement, Calendar> Customize(ControlDescriptor<CalendarElement, Calendar> d)
         => d.OneWay<CalendarSelectionMode>(
                 get: static e => e.SelectionMode,
                 set: static (c, v) => c.SelectionMode = v)
             .Imperative(
-                mount:  static (c, e) => WriteRange(c, null, e),
-                update: static (c, o, n) => WriteRange(c, o, n))
-            .Imperative(
                 mount:  static (c, e) => WriteDates(c, null, e),
                 update: static (c, o, n) => WriteDates(c, o, n))
+            .Imperative(
+                mount:  static (c, e) => WriteRange(c, e),
+                update: static (c, o, n) => WriteRange(c, n))
             .HandCodedEvent<CalendarEventPayload, EventHandler<SelectionChangedEventArgs>>(
                 subscribe:       static (c, h) =>
                 {
@@ -80,15 +82,15 @@ public partial record CalendarElement(
                 payload.SelectedDatesChangedTrampoline = null;
             });
 
-    private static void WriteRange(Calendar c, CalendarElement? o, CalendarElement n)
+    private static void WriteRange(Calendar c, CalendarElement n)
     {
-        if (o is not null && o.DisplayDateStart == n.DisplayDateStart && o.DisplayDateEnd == n.DisplayDateEnd) return;
         WriteBound(c, Calendar.DisplayDateStartProperty, n.DisplayDateStart);
         WriteBound(c, Calendar.DisplayDateEndProperty, n.DisplayDateEnd);
     }
 
     private static void WriteBound(Calendar c, Avalonia.StyledProperty<DateTime?> property, DateTime? value)
     {
+        if (c.GetValue(property) == value) return;
         if (value is null) c.ClearValue(property);
         else c.SetValue(property, value);
     }
@@ -104,22 +106,23 @@ public partial record CalendarElement(
         // A calendar that selects nothing has no selection to write (Avalonia throws).
         if (n.SelectionMode != CalendarSelectionMode.None && !SameDates(c.SelectedDates, dates))
         {
+            // Days, without their time: Avalonia keeps a date as given, and steps a range a day at a time from its start.
             if (n.SelectionMode == CalendarSelectionMode.SingleDate || dates.Count == 0)
-                c.SelectedDate = dates.Count == 0 ? null : dates[0];
+                c.SelectedDate = dates.Count == 0 ? null : dates[0].Date;
             else
             {
                 c.SelectedDates.Clear();
                 if (n.SelectionMode == CalendarSelectionMode.SingleRange)
-                    c.SelectedDates.AddRange(dates.Min(), dates.Max()); // one range: each single add would start a new one
+                    c.SelectedDates.AddRange(dates.Min().Date, dates.Max().Date); // one range: each single add would start a new one
                 else
-                    foreach (var date in dates) c.SelectedDates.Add(date);
+                    foreach (var date in dates) c.SelectedDates.Add(date.Date);
             }
         }
         if (Reconciler.TryGetControlEventPayload<CalendarEventPayload>(c) is { } payload)
             payload.Dates = [.. c.SelectedDates];
     }
 
-    // By day, in order: Avalonia's selection holds dates without their time.
+    // By day, in order: the dates written are days, and the ones the user picks too.
     private static bool SameDates(IReadOnlyList<DateTime> a, IReadOnlyList<DateTime> b)
     {
         if (a.Count != b.Count) return false;
@@ -198,20 +201,20 @@ public partial record CalendarDatePickerElement(
 
     protected internal override bool HasCallbacks => OnSelectedDateChanged is not null;
 
-    // The range is written as Calendar's, and the format with its mode.
+    // The range is written after the date, as Calendar's, and the format with its mode.
     // Avalonia raises SelectedDateChanged from its template's calendar, posted (inside the write when the date is
     // cleared), and also for the date it is given before its template is applied, when it is: so, rather than upstream's armed echo (one write, one event), the date last
     // written or reported is kept, and an event that reads it back is dropped.
     private static partial ControlDescriptor<CalendarDatePickerElement, CalendarDatePicker> Customize(ControlDescriptor<CalendarDatePickerElement, CalendarDatePicker> d)
         => d.Imperative(
-                mount:  static (c, e) => WriteRange(c, null, e),
-                update: static (c, o, n) => WriteRange(c, o, n))
-            .Imperative(
                 mount:  static (c, e) => WriteFormat(c, null, e),
                 update: static (c, o, n) => WriteFormat(c, o, n))
             .Imperative(
                 mount:  static (c, e) => WriteDate(c, null, e),
                 update: static (c, o, n) => WriteDate(c, o, n))
+            .Imperative(
+                mount:  static (c, e) => WriteRange(c, e),
+                update: static (c, o, n) => WriteRange(c, n))
             .HandCodedEvent<CalendarDatePickerEventPayload, EventHandler<SelectionChangedEventArgs>>(
                 subscribe:       static (c, h) =>
                 {
@@ -253,15 +256,15 @@ public partial record CalendarDatePickerElement(
         (state.Element as CalendarDatePickerElement)?.OnSelectedDateChanged?.Invoke(date);
     };
 
-    private static void WriteRange(CalendarDatePicker c, CalendarDatePickerElement? o, CalendarDatePickerElement n)
+    private static void WriteRange(CalendarDatePicker c, CalendarDatePickerElement n)
     {
-        if (o is not null && o.DisplayDateStart == n.DisplayDateStart && o.DisplayDateEnd == n.DisplayDateEnd) return;
         WriteBound(c, CalendarDatePicker.DisplayDateStartProperty, n.DisplayDateStart);
         WriteBound(c, CalendarDatePicker.DisplayDateEndProperty, n.DisplayDateEnd);
     }
 
     private static void WriteBound(CalendarDatePicker c, Avalonia.StyledProperty<DateTime?> property, DateTime? value)
     {
+        if (c.GetValue(property) == value) return;
         if (value is null) c.ClearValue(property);
         else c.SetValue(property, value);
     }

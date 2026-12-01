@@ -42,17 +42,30 @@ public partial record PipsPagerElement(int NumberOfPages) : Element
 
     protected internal override bool HasCallbacks => OnSelectedPageIndexChanged is not null;
 
-    // The page count is written before the page, which Avalonia keeps within it. Avalonia raises SelectedIndexChanged
-    // inside the write; upstream's Controlled entry arms each value it writes and drops the event that reads it back.
+    // The page count is written before the page, which Avalonia keeps within it, except when it shrinks past the page the
+    // control shows while the element controls the page: Avalonia would clamp the page in the write and raise
+    // SelectedIndexChanged, which would reach the callback as the user's. Then the page goes first (within the old
+    // count) and the count after it. Avalonia raises SelectedIndexChanged inside the write; upstream's Controlled entry
+    // arms each value it writes and drops the event that reads it back.
     private static partial ControlDescriptor<PipsPagerElement, PipsPager> Customize(ControlDescriptor<PipsPagerElement, PipsPager> d)
-        => d.OneWay<int>(
-                get: static e => e.NumberOfPages,
-                set: static (c, v) => c.NumberOfPages = v)
+        => d.Imperative(
+                mount:  static (c, e) => c.NumberOfPages = e.NumberOfPages,
+                update: static (c, o, n) =>
+                {
+                    if (c.NumberOfPages != n.NumberOfPages && !(n.SelectedPageIndex.HasValue && n.NumberOfPages <= c.SelectedPageIndex))
+                        c.NumberOfPages = n.NumberOfPages;
+                })
             .Controlled<int, PipsPagerSelectedIndexChangedEventArgs>(
                 get:         static e => e.SelectedPageIndex,
                 set:         static (c, v) => c.SelectedPageIndex = v,
                 subscribe:   static (fe, h) => ((PipsPager)fe).SelectedIndexChanged += h,
                 unsubscribe: static (fe, h) => { },
                 callback:    static e => e.OnSelectedPageIndexChanged,
-                readBack:    static c => c.SelectedPageIndex);
+                readBack:    static c => c.SelectedPageIndex)
+            .Imperative(
+                mount:  static (c, e) => { },
+                update: static (c, o, n) =>
+                {
+                    if (c.NumberOfPages != n.NumberOfPages) c.NumberOfPages = n.NumberOfPages;
+                });
 }

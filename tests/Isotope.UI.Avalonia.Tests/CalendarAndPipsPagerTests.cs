@@ -211,6 +211,39 @@ public sealed class CalendarAndPipsPagerTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Dates_with_a_time_of_day_select_whole_days()
+    {
+        var host = new TestHost(() => Calendar([Day1.AddHours(14.5), Day2.AddHours(9)]).SelectionMode(CalendarSelectionMode.SingleRange));
+        var calendar = Assert.IsType<AvCalendar>(host.Root.Child);
+        Assert.Equal([Day1, Day1.AddDays(1), Day2], calendar.SelectedDates); // the range's last day too
+    }
+
+    [AvaloniaFact]
+    public void A_range_and_dates_moved_together_keep_the_range_asked_for()
+    {
+        // Avalonia moves a bound written past the selection back to it: the range goes after the dates.
+        var month = 1;
+        var host = new TestHost(() => Calendar([new DateTime(2026, month, 15)])
+            .DisplayDateStart(new DateTime(2026, month, 1)).DisplayDateEnd(new DateTime(2026, month, 28)));
+        var calendar = Assert.IsType<AvCalendar>(host.Root.Child);
+
+        month = 2;
+        host.Render();
+        Assert.Equal((new DateTime(2026, 2, 1), new DateTime(2026, 2, 28)), (calendar.DisplayDateStart!.Value, calendar.DisplayDateEnd!.Value));
+        Assert.Equal(new DateTime(2026, 2, 15), calendar.SelectedDate);
+
+        var pickerHost = new TestHost(() => CalendarDatePicker(new DateTime(2026, month, 15))
+            .DisplayDateStart(new DateTime(2026, month, 1)).DisplayDateEnd(new DateTime(2026, month, 28)));
+        var picker = Assert.IsType<AvCalendarDatePicker>(pickerHost.Root.Child);
+        Show(pickerHost);
+        month = 3;
+        pickerHost.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal((new DateTime(2026, 3, 1), new DateTime(2026, 3, 28), new DateTime(2026, 3, 15)),
+            (picker.DisplayDateStart!.Value, picker.DisplayDateEnd!.Value, picker.SelectedDate!.Value));
+    }
+
+    [AvaloniaFact]
     public void Calendar_range_and_first_day_are_written_and_cleared_when_left_out()
     {
         var set = true;
@@ -347,6 +380,29 @@ public sealed class CalendarAndPipsPagerTests : IDisposable
         host.Flush();
         Assert.Equal(0, pager.SelectedPageIndex);
         Assert.Equal([3], reported);
+    }
+
+    [AvaloniaFact]
+    public void A_page_count_shrinking_past_the_page_does_not_report_the_clamp()
+    {
+        // The state moves from page 7 of 10 to page 1 of 3 in one render: Avalonia would clamp page 7 when the count is
+        // written first, and the clamp would reach the callback as the user's.
+        var reported = new List<int>();
+        var (pages, page) = (10, 7);
+        var host = new TestHost(() => PipsPager(pages, page, reported.Add));
+        var pager = Assert.IsType<AvPipsPager>(host.Root.Child);
+        Show(host);
+
+        (pages, page) = (3, 1);
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal((3, 1), (pager.NumberOfPages, pager.SelectedPageIndex));
+        Assert.Empty(reported);
+
+        (pages, page) = (12, 9); // growing: the count first, so the page fits
+        host.Render();
+        Assert.Equal((12, 9), (pager.NumberOfPages, pager.SelectedPageIndex));
+        Assert.Empty(reported);
     }
 
     [AvaloniaFact]
