@@ -1255,11 +1255,18 @@ public static Element Quotes(RenderContext ctx, IReadOnlyList<StockPrice> quotes
 
 Two variants, as in Reactor. `UseMemoCellsByKey(items, keySelector, builder, dependencies...)` matches cells by key
 instead of position, so inserting, removing or reordering items rebuilds only the new ones (give the cells
-`.WithKey(...)` too, and the panel moves their controls rather than rewriting them). `UseMemoCellsByIndex(items,
-changedIndices, builder, dependencies...)` takes the indices that changed from the caller (a ticker that knows which
-rows ticked) and builds only those; the panel then visits only those cells. A cell that holds a theme token in its
-resource overrides (`.Resources(r => r.Set(key, Theme.*))`) makes the hooks return a new array each render, as
-Reactor's do, so the panel walks its children. Class components call the same hooks on `this`.
+`.WithKey(...)` too, and the panel moves their controls rather than rewriting them). A reused cell keeps what it was
+built with, so its builder shouldn't show the index it is given. `UseMemoCellsByIndex(items, changedIndices, builder,
+dependencies...)` takes the indices that changed from the caller (a ticker that knows which rows ticked) and builds only
+those; the panel then visits only those cells, when the array is the panel's whole children (`VStack(cells)`, not
+`VStack(header, ..cells)`) and no cell is `null`, `Empty()` or a group (the panel then takes a copy). Otherwise every
+child is walked, with the same result.
+
+A cell that holds a theme token in its resource overrides (`.Resources(r => r.Set(key, Theme.*))`) makes `UseMemoCells`
+return a new array, and `UseMemoCellsByIndex`'s panel walk every child, as Reactor's do. `Theme.NotifyResourcesChanged()`
+and a change of contrast or accent build every cell again, so a token a builder resolves (`ThemeRef.Resolve`,
+`ThemeResource.Brush`) is resolved again, as it is in a memoized component; bound tokens (`.Foreground(Theme.*)`) follow
+by themselves. Class components call the same hooks on `this`.
 
 ### UseCallback
 

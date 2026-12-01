@@ -1675,9 +1675,13 @@
       "tier": 2,
       "lastChanged": "96ccfc4b057c88ffe677f0d86ab084449d24243e",
       "transforms": [
+        "memo-cells-resource-refresh",
+        "memo-cells-doc-analyzer",
+        "memo-cells-doc-analyzer-param",
+        "memo-cells-doc-agents",
         "namespace-isotope"
       ],
-      "sha256": "6d4c4bab87c39200c4429e6d2c64038e96e2fabb60b38f9ddc2ad0e605cc73d2"
+      "sha256": "54e8024c0f02201e3a54d9be7174f89c13109642639f2f1229850112ff8c67b3"
     },
     {
       "path": "src/Reactor/Hooks/UseMutation.cs",
@@ -2038,7 +2042,7 @@
     },
     {
       "path": "tests/Reactor.Tests/HookDelegateCachingTests.cs",
-      "tier": 2,
+      "tier": 1,
       "lastChanged": "fbeb1d76655aa1d9c6580347e425f274527fd54a",
       "transforms": [
         "namespace-isotope"

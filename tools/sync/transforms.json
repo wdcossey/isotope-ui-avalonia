@@ -563,6 +563,42 @@
       ]
     },
     {
+      "id": "memo-cells-resource-refresh",
+      "find": "var depsChanged = prev is null \\|\\| !RenderContext\\.DepsEqual\\(prev\\.Deps, dependencies\\);",
+      "replace": "var depsChanged = prev is null || !RenderContext.DepsEqual(prev.Deps, dependencies) || ctx.InResourceRefreshPass;",
+      "why": "A resource-refresh pass (Theme.NotifyResourcesChanged(), a change of contrast or accent) renders the whole tree past memoized components so a token resolved at render time (ThemeRef.Resolve, ThemeResource.Brush) is resolved again; the cell-memo hooks would hand back cells holding the old values, so the pass counts as a change of dependencies and every cell is built again (#233; RenderContext.InResourceRefreshPass, Hosting/RenderContext.ResourceRefresh.cs).",
+      "files": [
+        "src/Reactor/Hooks/UseMemoCells.cs"
+      ]
+    },
+    {
+      "id": "memo-cells-doc-analyzer",
+      "find": "is caught at compile time by the(\\r?\\n)/// <c>REACTOR_HOOKS_007</c> Roslyn analyzer that ships with the framework\\.(\\r?\\n)/// Indirect captures through helper methods are a documented blind spot —(\\r?\\n)/// no static fix is available without whole-program analysis\\.",
+      "replace": "is not caught at compile time in$1/// Isotope: Reactor's <c>REACTOR_HOOKS_007</c> analyzer isn't part of it.$2/// List every value the builder captures that can change as a$3/// dependency.",
+      "why": "The hooks' docs ship in the package and IntelliSense shows them: Reactor's analyzers aren't vendored, so the remark says a missing dependency isn't caught (#233). Line count kept.",
+      "files": [
+        "src/Reactor/Hooks/UseMemoCells.cs"
+      ]
+    },
+    {
+      "id": "memo-cells-doc-analyzer-param",
+      "find": "/// Closure captures missing from the deps list are flagged by the(\\r?\\n\\s*)/// <c>REACTOR_HOOKS_007</c> analyzer\\.</param>",
+      "replace": "/// Every value it captures that can change must be a dependency: no$1/// analyzer checks it in Isotope.</param>",
+      "why": "As memo-cells-doc-analyzer, for the builder parameter's doc (#233).",
+      "files": [
+        "src/Reactor/Hooks/UseMemoCells.cs"
+      ]
+    },
+    {
+      "id": "memo-cells-doc-agents",
+      "find": "\\(React-style immutability — see(\\r?\\n\\s*)/// AGENTS\\.md \\\"Never mutate\\\"\\)\\.",
+      "replace": "(React-style immutability: never$1/// mutate it).",
+      "why": "The doc pointed at upstream's AGENTS.md, which isn't in the package or the repo (#233).",
+      "files": [
+        "src/Reactor/Hooks/UseMemoCells.cs"
+      ]
+    },
+    {
       "id": "winui-alias-panel",
       "find": "\\bWinUI\\.(Panel)\\b",
       "replace": "$1",

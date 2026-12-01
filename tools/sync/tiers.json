@@ -124,7 +124,7 @@
     {
       "path": "src/Reactor/Hooks/UseMemoCells.cs",
       "tier": 2,
-      "note": "#233: compiled as is (only the namespace rename); its theme check reads our ResourceOverrides.ThemeRefs through ChildDiffHints"
+      "note": "#233: compiled; a resource-refresh pass counts as a change of dependencies (memo-cells-resource-refresh), and the docs drop Reactor's analyzer and AGENTS.md (memo-cells-doc-*); its theme check reads our ResourceOverrides.ThemeRefs through ChildDiffHints"
     },
     {
       "path": "src/Reactor/Hooks/UseMutation.cs",
@@ -758,8 +758,8 @@
     },
     {
       "path": "tests/Reactor.Tests/HookDelegateCachingTests.cs",
-      "tier": 2,
-      "note": "#2: upstream's engine test, run on Avalonia by the library tests (its UseMemoCells tests run since #233)"
+      "tier": 1,
+      "note": "#2: upstream's engine test, compiles and passes unchanged on Avalonia (library tests); tier 1 since #233 ran its UseMemoCells tests"
     },
     {
       "path": "tests/Reactor.Tests/ChildReconcilerTests.cs",

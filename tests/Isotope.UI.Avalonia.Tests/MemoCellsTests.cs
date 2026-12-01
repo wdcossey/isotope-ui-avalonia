@@ -75,7 +75,7 @@ public class MemoCellsTests
     }
 
     [AvaloniaFact]
-    public void UseMemoCellsByIndex_applies_the_changed_cells_to_the_panel_and_leaves_the_others()
+    public void UseMemoCellsByIndex_builds_and_applies_only_the_changed_cells_and_the_others_keep_their_controls()
     {
         int[] prices = [10, 20, 30, 40, 50];
         int[] changed = [];

@@ -86,7 +86,7 @@ public class GuideExampleTests
     }
 
     [AvaloniaFact]
-    public void UseMemoCells_quotes_build_only_the_changed_row_until_the_currency_changes()
+    public void UseMemoCells_quotes_show_a_changed_quote_and_a_new_currency()
     {
         GuideExamples.StockPrice[] quotes = [new("AAA", 1m), new("BBB", 2m)];
         var currency = "USD";
