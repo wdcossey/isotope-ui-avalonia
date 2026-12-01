@@ -158,7 +158,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Left for after the alpha:** the migration still renames `ReactorWindow` to the placeholder `IsotopeWindow`, so
   `ReactorWindow w = ReactorApp.PrimaryWindow;` becomes a type mismatch (migration frozen).
 - **Tests:** library 1,775 → 1,782 on each framework (7 new); 13 deliberate breaks each turned a test red.
-- **Samples baseline:** SAMPLES224
+- **Samples baseline** (CI's samples job, after #200): `host.Reconciler`, `PrimaryWindow` and `IsotopeApp.Windows` no
+  longer reported, so ISOMIG013 214 → 196, all diagnostics 1,036 → 1,018, compile errors after the fixes 2,710 → 2,699.
 
 ## Per-control resource overrides (issue #200, 2026-12-01)
 
