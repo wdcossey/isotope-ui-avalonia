@@ -200,8 +200,8 @@ public partial record SliderElement(
     /// The step the value moves in (upstream's member, #223): above 0, a drag or a click on the track lands on a whole
     /// number of steps from <see cref="Minimum"/>, and an arrow key moves one step. 0 (the default), or a step that isn't a
     /// finite number, moves freely, as Avalonia's slider does; upstream's default is 1. Avalonia's slider has no step of its own: it snaps to its ticks
-    /// (IsSnapToTickEnabled), so the step is its TickFrequency, unless <see cref="TickFrequency"/> is set too, which then
-    /// wins, and its SmallChange.
+    /// (IsSnapToTickEnabled), so the step is its TickFrequency and its SmallChange. A <see cref="TickFrequency"/> set too
+    /// wins: the value then lands on the ticks, and an arrow key moves to the next tick.
     /// </summary>
     public double StepFrequency { get; init; }
 

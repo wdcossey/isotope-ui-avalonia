@@ -125,6 +125,21 @@ public sealed class CommonMemberTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_template_the_element_s_setters_give_the_control_is_shown_under_the_header()
+    {
+        var own = false;
+        var template = new FuncControlTemplate<AvSlider>((_, _) => new Border { Name = "OwnRoot" });
+        var host = new TestHost(() => own ? Slider(30, 0, 100).Header("Volume").Set(s => s.Template = template) : Slider(30, 0, 100).Header("Volume"));
+        Show(host);
+        var slider = host.All<AvSlider>().Single();
+
+        own = true;
+        Rerender(host);
+        Assert.Equal("Volume", HeaderOf(slider).Text);
+        Assert.Contains(slider.GetVisualDescendants(), v => v is Border { Name: "OwnRoot" });
+    }
+
+    [AvaloniaFact]
     public void A_slider_s_header_stays_when_its_orientation_changes_its_template()
     {
         var orientation = Orientation.Horizontal;
@@ -207,6 +222,8 @@ public sealed class CommonMemberTests : IDisposable
         ticks = 20;
         Rerender(host);
         Assert.Equal((true, 20.0, 5.0), (slider.IsSnapToTickEnabled, slider.TickFrequency, slider.SmallChange));
+        slider.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Right });
+        Assert.Equal(20, slider.Value); // the ticks win: the next tick, not one step
 
         (step, ticks) = (0, 0);
         Rerender(host);

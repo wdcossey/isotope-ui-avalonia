@@ -19,8 +19,8 @@ namespace Isotope.UI.Core;
 // The wrapping template is set at animation priority, above the theme's template and a local one, so the template under
 // it stays readable (GetBaseValue). A template the theme switches with a style (a vertical slider's) changes only that
 // base value, which raises no change event while the wrapping covers it, so a change of the control's properties or
-// classes checks it and builds the wrapping again around the new one; a style that switches it on an ancestor's class
-// alone isn't seen until then. The header has WinUI's colours (theme tokens) and names the control for assistive
+// classes, and each update of its element, checks it and builds the wrapping again around the new one; a style that
+// switches it on an ancestor's class alone isn't seen until then. The header has WinUI's colours (theme tokens) and names the control for assistive
 // technology (AutomationProperties.LabeledBy), as WinUI's does.
 internal static class ControlHeader
 {
@@ -57,9 +57,15 @@ internal static class ControlHeader
 
     /// <summary>
     /// Every update of the control: a resource-refresh pass (<c>Theme.NotifyResourcesChanged()</c>) resolves the header's
-    /// colour again, as it does an element's own theme bindings.
+    /// colour again, as it does an element's own theme bindings, and a template the element's setters gave the control
+    /// (<c>.Set(c => c.Template = ...)</c>, written after this) is wrapped once the update is over.
     /// </summary>
-    internal static void Refresh(TemplatedControl control) => control.GetValue(WrappingProperty)?.ApplyForeground(control);
+    internal static void Refresh(TemplatedControl control)
+    {
+        if (control.GetValue(WrappingProperty) is not { } wrapping) return;
+        wrapping.ApplyForeground(control);
+        wrapping.PostCheck();
+    }
 
     // WinUI's header colours (SliderHeaderForeground, ComboBoxHeaderForeground and their disabled ones), as theme tokens.
     private static readonly Dictionary<string, ThemeRef> s_enabled = new(StringComparer.Ordinal) { ["Foreground"] = new("TextFillColorPrimaryBrush") };
@@ -128,7 +134,10 @@ internal static class ControlHeader
 
         private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
         {
-            if (e.Property == TemplatedControl.TemplateProperty || _value is null) return;
+            // The changes that come many times a second (a drag, the pointer, layout) can't switch the template.
+            if (e.Property == TemplatedControl.TemplateProperty || e.Property == RangeBase.ValueProperty
+                || e.Property == Visual.BoundsProperty || e.Property == global::Avalonia.Input.InputElement.IsPointerOverProperty
+                || _value is null) return;
             var control = (TemplatedControl)sender!;
             if (e.Property == global::Avalonia.Input.InputElement.IsEffectivelyEnabledProperty) ApplyForeground(control);
             CheckBase(control);
@@ -136,9 +145,11 @@ internal static class ControlHeader
 
         // A class the control gains or loses can switch the template a style gives it, with no property change after.
         // Avalonia raises the collection's change before its styles see the class, so the check is posted, once.
-        private void OnClassesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        private void OnClassesChanged(object? sender, NotifyCollectionChangedEventArgs e) => PostCheck();
+
+        public void PostCheck()
         {
-            if (_checkPosted) return;
+            if (_checkPosted || _value is null) return;
             _checkPosted = true;
             Dispatcher.UIThread.Post(() =>
             {
