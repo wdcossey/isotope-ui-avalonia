@@ -49,7 +49,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   displays and DPI ([guide](docs/guide/platform-hooks.md)), Reactor's theme tokens (`Theme.*`, [guide](docs/guide/theme-tokens.md)), a subtree in another theme (`.RequestedThemeVariant(ThemeVariant.Dark)`), per-control resource overrides
   (`.Resources(r => r.Set("ButtonBackground", "#0078D4"))`), and its named text styles (`Title`, `Body`,
   `Caption`…, [guide](docs/guide/text-styles.md)).
-- **51 controls:** text, selectable text and image, with rich text (runs, spans and elements in the text); icons (shapes, font glyphs, bitmaps and images); rectangle, ellipse, line and path shapes; button,
+- **54 controls:** text, selectable text and image, with rich text (runs, spans and elements in the text); icons (shapes, font glyphs, bitmaps and images); rectangle, ellipse, line and path shapes; button,
   toggle, repeat and hyperlink buttons; check box, radio button, toggle switch; text box (with its selection: `SelectionStart`, `SelectionEnd`, `OnSelectionChanged`), numeric up-down, auto-complete
   box, combo box, list box (strings, elements or typed items), lazy stacks and a virtual list (only the rows in view are
   built and mounted), slider, progress; date and time pickers; tabs, menus, context menus and tooltips; flyouts (`Flyout`, `MenuFlyout`, `ContentFlyout`) and popups; a command bar and a command bar flyout; a dialog (`ContentDialog`, drawn inside the window); split view,
