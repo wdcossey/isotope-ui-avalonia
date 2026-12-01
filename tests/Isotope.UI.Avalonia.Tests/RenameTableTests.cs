@@ -169,7 +169,9 @@ public class RenameTableTests
             {
                 if (e.Avalonia is null)
                 {
-                    if (e.Status != "applied" || declared.Contains(e.Reactor) || e.Note is null)
+                    // Gone from the compiled code: a vendored file the library doesn't compile may still declare it
+                    // (BackdropKind, #174).
+                    if (e.Status != "applied" || present.Contains(e.Reactor) || e.Note is null)
                         problems.Add($"{section}: {e.Reactor} is removed, so it is applied, gone from the code, and says what replaces it (note)");
                 }
                 else if (e.Status == "applied" && (!declared.Contains(e.Avalonia) || declared.Contains(e.Reactor)))

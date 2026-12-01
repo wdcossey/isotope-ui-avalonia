@@ -23,6 +23,12 @@ What it changes:
 - WinUI types become Avalonia's: `Thickness`, `HorizontalAlignment`, `Colors`, `FontWeights` (Avalonia's
   `FontWeight`), `VirtualKey` (`Key`, with `Number1` as `D1`)…
   - The table is `src/Isotope.UI.Migration/Tables/winui-types.json`.
+  - A WinUI member used on the Avalonia type it became is renamed too, where Avalonia has it under another name: in a
+    handler, `e.OriginalSource` is `e.Source` and `e.Pointer.PointerDeviceType` is `e.Pointer.Type` (#174).
+  - A handler's parameter typed with WinUI's event args takes the args of the modifier or event it is given to:
+    `.OnPointerPressed((object s, PointerRoutedEventArgs e) => ...)` gets `PointerPressedEventArgs`, and
+    `b.PointerWheelChanged += (object s, PointerRoutedEventArgs e) => ...` gets `PointerWheelEventArgs`. Where nothing
+    says which (a method's parameter), it is the table's `PointerEventArgs`.
 - Element members and factory parameters take Avalonia's names: `Value` is `Text`, `label:` is `content:`.
   - The table is `tools/naming/renames.json`.
 - Factories, element types and modifiers take Avalonia's names: `TabView(Tab(...))` is `TabControl(TabItem(...))`,
@@ -68,9 +74,17 @@ What it reports, with no fix:
   `OnPointerCanceled` is `.OnPointerCaptureLost` and `OnDoubleTap` is `.OnDoubleTapped`, each with the table's note.
   Reactor's other input modifiers (`OnPointerPressed`, `OnTapped`, `OnRightTapped`, `OnKeyDown`, …) have Avalonia's event
   names already, so they stay; their handlers get Avalonia's event args, so a handler that reads a WinUI-only member of
-  the args is a compile error to fix by hand. `OnPreviewKeyDown`, `OnPreviewKeyUp` and `OnAccessKeyDisplayRequested`
-  have no modifier yet, and are reported with what to use.
+  the args is a compile error to fix by hand. `OnPreviewKeyDown`, `OnPreviewKeyUp`, `OnPan`, `OnPinch` and `OnRotate`
+  stay too (#180): they keep Reactor's names and shapes, with Avalonia's key args and Reactor's gesture types; `OnAccessKeyDisplayRequested` has no modifier,
+  and is reported with what to use. Drag and drop (`OnDragStart`, `OnDrop`, …) aren't in Isotope yet.
 - WinUI startup (an `Application` with `OnLaunched`, `ReactorApp.OpenWindow`, `WindowSpec`).
+- WinUI names Avalonia has no counterpart for, with what to use (#174): the keyboard's state
+  (`InputKeyboardSource.GetKeyStateForCurrentThread(...)`, `CoreVirtualKeyStates`: read `e.KeyModifiers` in the
+  handler), `LineStackingStrategy` (`LineHeight` alone), a control's `PointerCanceled` (`PointerCaptureLost`), the
+  window backdrops (`MicaBackdrop`, and Reactor's `.Backdrop(BackdropKind...)`: the window's `TransparencyLevelHint`),
+  and the members of WinUI's event args that Avalonia's lack (`e.KeyStatus`, `e.OriginalKey`, a tap's
+  `e.PointerDeviceType`, a character's `e.Character`, a point's `PointerId`). `PointerPoint` is a struct in Avalonia, so
+  a null check on one doesn't compile; the MCP's `map_reactor_name` says so, and the analyzer doesn't report it.
 
 The analyzer binds to Isotope's types, so it runs in the project *after* its references are switched to Isotope.
 
@@ -178,7 +192,7 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | | Before the fixes | After |
 |---|---|---|
 | Files that build | 51 of 358 | 122 of 358 |
-| Compile errors | 13,699 | 2,735 |
+| Compile errors | 13,699 | 2,739 |
 | Projects that build | 1 of 36 | 2 of 36 |
 | Files that built before the fixes and not after | | 0 |
 | Failed `dotnet format` runs | | 0 |
@@ -186,15 +200,15 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | Migration diagnostics left | Count |
 |---|---|
 | ISOMIG002 | 197 |
-| ISOMIG005 | 108 |
+| ISOMIG005 | 116 |
 | ISOMIG007 | 19 |
-| ISOMIG010 | 16 |
+| ISOMIG010 | 60 |
 | ISOMIG011 | 117 |
 | ISOMIG012 | 78 |
-| ISOMIG013 | 265 |
+| ISOMIG013 | 240 |
 | ISOMIG015 | 13 |
-| ISOMIG016 | 42 |
-| All | 855 |
+| ISOMIG016 | 38 |
+| All | 878 |
 <!-- end samples-baseline -->
 
 - The files that build before the fixes use no Reactor or WinUI names (the chat sample's model, for one).

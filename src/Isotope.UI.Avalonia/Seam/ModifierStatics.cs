@@ -5,14 +5,13 @@ namespace Isotope.UI.Core;
 // Reconciler's members, which the seam files call as before.
 
 /// <summary>
-/// Upstream's gesture and drag dispatch (src/Reactor/Core/GestureDispatch.cs). Its pan, pinch, rotate, long-press and drag
-/// recognizers are tier 3: none yet. The input-event modifiers (<c>.OnTapped</c>, <c>.OnHolding</c>, …, #172) aren't
-/// slots of these: their handlers compare by reference, so a render with a new one is updated, not skipped
-/// (Reconciler.InputEvents.cs).
+/// Upstream's gesture and drag dispatch (src/Reactor/Core/GestureDispatch.cs). The pan, pinch and rotate recognizers are
+/// ours (#180, Reconciler.Gestures.cs); drag and drop aren't on Avalonia yet, and a long press is <c>.OnHolding</c>.
+/// The input-event modifiers (<c>.OnTapped</c>, <c>.OnHolding</c>, …, #172) aren't slots of these.
 /// </summary>
 internal static class GestureDispatch
 {
-    /// <summary>Whether a modifier set has a pan, pinch, rotate, long-press, drag or drop slot. Not on Avalonia yet: never.</summary>
+    /// <summary>Whether a modifier set has a pan, pinch or rotate slot (drag and drop aren't on Avalonia yet).</summary>
     internal static bool HasGestureOrDragSlots(ElementModifiers? m) => Reconciler.HasGestureOrDragSlots(m);
 }
 

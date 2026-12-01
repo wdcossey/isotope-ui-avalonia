@@ -64,8 +64,38 @@ public class ReactorNameTests
     [InlineData("OnTapped", "modifier `static T ElementExtensions.OnTapped<T>(this T el, Action<object, TappedEventArgs> handler) where T : Element`")]
     [InlineData("OnLongPress", "Modifier: `OnLongPress` is `OnHolding` in Isotope. Avalonia's InputElement.Holding (#172)")]
     [InlineData("OnLongPress", "The migration leaves each call for a hand fix (ISOMIG007) instead of renaming it.")]
+    // #174: the names a port of upstream's minesweeper sample needed by hand, with what to use.
+    [InlineData("InputKeyboardSource", "WinUI type: `Microsoft.UI.Input.InputKeyboardSource` has no Avalonia counterpart. Avalonia has no query of the keyboard's state: read the modifier keys from the event's args")]
+    [InlineData("CoreVirtualKeyStates", "WinUI type: `Windows.UI.Core.CoreVirtualKeyStates` has no Avalonia counterpart. Avalonia has no query of the keyboard's state")]
+    [InlineData("LineStackingStrategy", "WinUI type: `Microsoft.UI.Xaml.LineStackingStrategy` has no Avalonia counterpart. Avalonia's TextBlock has no LineStackingStrategy: its LineHeight alone")]
+    [InlineData("LineStackingStrategy", "WinUI member: `Microsoft.UI.Xaml.Controls.TextBlock.LineStackingStrategy` has no Avalonia counterpart.")]
+    [InlineData("PointerCanceled", "WinUI member: `Microsoft.UI.Xaml.UIElement.PointerCanceled` has no Avalonia counterpart. Avalonia has no PointerCanceled: a cancelled pointer loses its capture, so handle PointerCaptureLost")]
+    [InlineData("OnPointerCanceled", "Modifier: `OnPointerCanceled` is `OnPointerCaptureLost` in Isotope.")]
+    [InlineData("KeyStatus", "WinUI member: `Microsoft.UI.Xaml.Input.KeyRoutedEventArgs.KeyStatus` has no Avalonia counterpart. Avalonia's KeyEventArgs has no KeyStatus")]
+    [InlineData("Microsoft.UI.Xaml.Input.KeyRoutedEventArgs.OriginalKey", "WinUI member: `Microsoft.UI.Xaml.Input.KeyRoutedEventArgs.OriginalKey` has no Avalonia counterpart. Avalonia's KeyEventArgs has no original key")]
+    [InlineData("PointerRoutedEventArgs", "WinUI type: `Microsoft.UI.Xaml.Input.PointerRoutedEventArgs` is `Avalonia.Input.PointerEventArgs` in Avalonia. Avalonia's pointer events have args of their own")]
+    [InlineData("TappedRoutedEventArgs", "WinUI type: `Microsoft.UI.Xaml.Input.TappedRoutedEventArgs` is `Avalonia.Input.TappedEventArgs` in Avalonia. Members renamed: `PointerDeviceType` is `(none)`. `PointerDeviceType`: Avalonia's TappedEventArgs has the Pointer")]
+    [InlineData("PointerPoint", "WinUI type: `Microsoft.UI.Input.PointerPoint` is `Avalonia.Input.PointerPoint` in Avalonia. A struct in Avalonia, a class in WinUI")]
+    [InlineData("Backdrop", "Modifier: `Backdrop` has no counterpart in Isotope. Isotope has no window backdrop modifier (#174)")]
+    [InlineData("BackdropKind", "Type: `BackdropKind` has no counterpart in Isotope. Isotope has no window backdrop modifier (#174)")]
+    [InlineData("MicaBackdrop", "WinUI type: `Microsoft.UI.Xaml.Media.MicaBackdrop` has no Avalonia counterpart. Set the window's TransparencyLevelHint to [WindowTransparencyLevel.Mica]")]
+    [InlineData("TitleBar", "set it on the Avalonia Window that UseWindow() returns, in an effect")]
+    // One of Reactor's modifiers Isotope has none of (#173's table).
+    [InlineData("Rotation", "Modifier: `Rotation` is Reactor's modifier (on any element), and Isotope has none by that name or another")]
+    [InlineData("TextBoxElement.PlaceholderText", "Same name")]
+    [InlineData("OriginalSource", "WinUI member: `Microsoft.UI.Xaml.RoutedEventArgs.OriginalSource` is `Avalonia.Interactivity.RoutedEventArgs.Source` in Avalonia.")]
     public void A_Reactor_name_maps_to_Isotopes(string reactor, string expected) =>
         Assert.Contains(expected, IsotopeTools.MapReactorName(reactor));
+
+    [Fact]
+    public void A_Reactor_modifier_s_name_on_another_owner_is_not_called_a_modifier()
+    {
+        // #174 review: SomeType.Rotation asks about a member of something else; AcceptsReturn is TextBoxElement's member.
+        Assert.DoesNotContain("Reactor's modifier", IsotopeTools.MapReactorName("Matrix.Rotation"));
+        Assert.DoesNotContain("Reactor's modifier", IsotopeTools.MapReactorName("AcceptsReturn"));
+        // An enum's members don't answer a bare name: Control isn't VirtualKey.Control.
+        Assert.DoesNotContain("VirtualKey.Control", IsotopeTools.MapReactorName("Control"));
+    }
 
     [Fact]
     public void A_name_the_table_does_not_rename_is_Isotopes_too()

@@ -145,6 +145,27 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## WinUI names from the minesweeper port in the migration (issue #174, 2026-12-01)
+
+- **Table notes** (`Tables/winui-types.json`, where a member can now carry its own note): the keyboard's state
+  (`InputKeyboardSource`, `CoreVirtualKeyStates`: read the event's `KeyModifiers`), `LineStackingStrategy` (`LineHeight`
+  alone), `PointerCanceled` (handle `PointerCaptureLost`), the window backdrops (`TransparencyLevelHint`), `PointerPoint`
+  (a struct in Avalonia: a null check doesn't compile; a note only, not detected), and the members of WinUI's input
+  event args (tapped, double-tapped, right-tapped, holding, character-received, key and pointer args).
+- **WinUI members on the Avalonia type they became** are renamed (ISOMIG004) or reported with their note (ISOMIG005):
+  a handler's `e.KeyStatus`, a `.Set` lambda's `tb.LineStackingStrategy`.
+- **Typed handlers:** a handler's WinUI args take the args of the modifier or event it is given to
+  (`.OnPointerPressed((object s, PointerRoutedEventArgs e) => …)` gets `PointerPressedEventArgs`, not
+  `PointerEventArgs`), for `+=`/`-=`, anonymous methods, renamed modifiers and nested lambdas, before the Reactor names
+  are migrated too.
+- **Removed entries:** Reactor's `Backdrop` and `BackdropKind` (ISOMIG010, pointing to `TransparencyLevelHint` through
+  `UseWindow()`); the TitleBar alternative shows the window title set from a component with `UseWindow()`.
+- **MCP:** `map_reactor_name` answers members and their notes, and Reactor's modifiers Isotope lacks (from #173's
+  table).
+- **Measured** (`measure-samples.mjs --jobs 2`, upstream 93ecabb7): ISOMIG005 108 → 116, ISOMIG010 16 → 60, ISOMIG013
+  265 → 245, ISOMIG016 42 → 38, all diagnostics 855 → 883; files that build and compile errors unchanged.
+- **Tests:** migration 111 → 118, MCP 81 → 100; each new test shown to fail with its behaviour broken.
+
 ## Chained modifiers in the migration (issue #173, 2026-12-01)
 
 - **The gap:** past the first modifier Isotope lacks, the rest of a fluent chain doesn't bind, so the compiler and
@@ -163,6 +184,47 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   resolve, so the gain is smaller than the 3x the issue measured before it.
 - **Tests:** migration 104 → 111, MCP 80 → 81, migration node tests 51 → 53; each new test shown to fail with its
   behaviour broken.
+
+## A reverse migration, Isotope to Reactor (issue #163, 2026-12-01)
+
+- **Recommendation: not now.** If it is wanted, build the name-only half first: a separate analyzer over the same tables
+  that renames back by binding where one Reactor name answers, and reports the rest. Report:
+  `docs/spikes/K-reverse-migration.md`; measured with the program in `spikes/K-reverse-migration/` (untested spike
+  code; its README gives the command behind each number).
+- **Names:** 133 of the 147 applied renames in `renames.json` map back to one Reactor name. The 14 that don't are
+  many-to-one names (`ProgressBar`, `ListBoxElement`, `IsVisible`…), rewrites with extra code (`ScrollView`'s `with`,
+  `IsActive`'s default argument) and 4 input modifiers whose handler changed. Also no reverse: 30 shape-changed members
+  and 21 removed names. Isotope adds 7 factories, 8 modifiers, 12 types and 17 record members that Reactor lacks.
+- **Round trip of upstream's samples** (`measure-samples.mjs --out`, then a token diff against the originals): the
+  forward migration made 1,160 substitutions: 438 reverse by name alone, 381 need binding, 341 came from several Reactor
+  names. It also inserted 2,467 tokens (mostly `ScrollView`'s `with`) and changed 2,530 usings. A name-only reverse by
+  syntax made 14 to 39 more of the 260 changed files identical to the original, and broke code where one name has two
+  meanings (`HorizontalAlignment` 143 wrong, `Key` 98 wrong): a reverse needs binding.
+- **Values:** 81 Avalonia types in Isotope's API; 34 map back to one WinUI type, 5 to several, 42 aren't in the table.
+- **Isotope's own code** (sample app, tests, devtools test app): 95% of 5,774 factory, modifier and type uses are
+  Reactor's names too or reverse one-to-one.
+- **Checking it:** a reverse tool's output builds only on Windows (`UseWinUI`). **Estimate** (not measured): about a
+  third more work on each migration change; the name-only half, a few days.
+
+## Gestures and key preview (issue #180, 2026-12-01)
+
+- **What:** `OnPan`, `OnPinch`, `OnRotate` with Reactor's shapes and types (`Isotope.UI.Input`, with Avalonia's
+  `Point`); `OnPreviewKeyDown`/`OnPreviewKeyUp` as tunnelling `KeyDown`/`KeyUp`; `.IsHoldWithMouseEnabled()` (Avalonia's
+  property name) for Reactor's `OnLongPress(enableMouseEmulation: true)`. Reactor's names stay where Avalonia has no
+  event by them; `OnPinch` keeps Reactor's gesture shape (phases) over Avalonia's `Pinch` event.
+- **How:** a pan is recognized from a pointer's own press, moves and release (mouse, touch or pen), beginning past
+  Avalonia's tap distance along its axis, capturing the pointer and marking its moves handled (a scroll viewer around
+  doesn't also scroll), its translation measured in the window. Pinch and rotate come from Avalonia's
+  `PinchGestureRecognizer` (two touch or pen contacts). Measured: Avalonia's `AngleDelta` is negative for a clockwise
+  turn, so the rotation is negated to WinUI's clockwise-positive. No inertia on Avalonia: `withInertia` is accepted and
+  does nothing.
+- **Mouse hold:** Avalonia reads `IsHoldWithMouseEnabled` on the pressed control only (it isn't inherited), so the
+  element sets it on the pressed control for that press and gives it back after.
+- **Not here:** drag and drop (#188).
+- **Samples baseline** (`measure-samples.mjs --jobs 2`, re-measured after #174 merged): ISOMIG013 245 → 240, all
+  diagnostics 883 → 878, compile errors 2,735 → 2,739 (more WinUI-only calls show once the chains resolve, as #173
+  expects); files that build unchanged (122).
+- **Tests:** library 1,671 → 1,691 on each framework; 24 deliberate breaks each turned their test red.
 
 ## No build warnings (issue #176, 2026-12-01)
 

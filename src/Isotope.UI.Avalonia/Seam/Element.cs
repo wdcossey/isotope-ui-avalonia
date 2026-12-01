@@ -261,8 +261,8 @@ public record MemoElement(Func<RenderContext, Element> RenderFunc, object?[]? De
 
 /// <summary>
 /// Modifiers applied to an element's control, with Avalonia value types: layout, text, tooltips, context menus,
-/// accessibility (#115), refs and lifecycle callbacks (#157) and input events (#172) so far; the rest of upstream's set
-/// (flyouts, pan, pinch and rotate gestures, drag and drop, animations, …) comes with the element vocabulary.
+/// accessibility (#115), refs and lifecycle callbacks (#157), input events (#172) and gestures (#180) so far; the rest of
+/// upstream's set (flyouts, drag and drop, animations, …) comes with the element vocabulary.
 /// </summary>
 public partial record ElementModifiers
 {
@@ -363,6 +363,12 @@ public partial record ElementModifiers
         OnGotFocus = other.OnGotFocus ?? OnGotFocus,
         OnLostFocus = other.OnLostFocus ?? OnLostFocus,
         OnSizeChanged = other.OnSizeChanged ?? OnSizeChanged,
+        OnPreviewKeyDown = other.OnPreviewKeyDown ?? OnPreviewKeyDown,
+        OnPreviewKeyUp = other.OnPreviewKeyUp ?? OnPreviewKeyUp,
+        Pan = other.Pan ?? Pan,
+        Pinch = other.Pinch ?? Pinch,
+        Rotate = other.Rotate ?? Rotate,
+        IsHoldWithMouseEnabled = other.IsHoldWithMouseEnabled ?? IsHoldWithMouseEnabled,
     };
 }
 
