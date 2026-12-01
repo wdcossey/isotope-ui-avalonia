@@ -145,6 +145,25 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## What blocks upstream's samples, and the plan to the alpha (2026-12-01)
+
+- **The developer's plan:** finish the core before more migration work, and release `0.1.0-alpha.1`
+  (`docs/roadmap.md`, milestone `v0.1.0-alpha.1`). The migration side is frozen; its tables follow the library.
+- **Measured** (`node tools/migration/measure-samples.mjs --out <folder> --jobs 2` at `UPSTREAM.lock`'s commit, then
+  each project's migration diagnostics left, grouped by name): of the 1,057 left, about 555 name something Isotope
+  lacks: members and modifiers 235, Reactor types 170, removed names 77, Reactor controls 73. WinUI-only controls
+  (117) and Reactor.Advanced (197) no library work removes.
+- **Most samples blocked** (projects, then uses): the window backdrop (9 projects, 44 uses; WinUI-only, reported),
+  `CommandHost` (5, 7), `.Resources` on a button (4, 14), the host control's `Reconciler` (4, 8),
+  `IsotopeApp.PrimaryWindow` (4, 7), ScrollViewer's scroll modes (3, 5), `.RequestedTheme` (3, 5),
+  `UseReducedMotion` (3, 4), `StandardCommand` (3, 17), `SubtleButton` (2, 16), `Validate` (2, 17), `Header` on
+  ComboBox and Slider (2, 5 each), the transforms and transitions (`Scale`, `Translation`, `Transition`, 2 each), the
+  shapes' `Fill` and `Stroke` (2), `GridView` (2, 6), `PasswordBox` (2, 4), and FlipView, ItemsView, UniformGrid,
+  MenuFlyout, WrapGrid, DropDownButton, SplitButton and Hyperlink (2 each).
+- **Isotope's surface against Reactor's:** 94 factories; of Reactor's controls Isotope lacks, 29 have an Avalonia
+  counterpart and 31 are WinUI-only (`reactor-controls.json`); 18 of Reactor's 52 hooks are missing (`reactor-api.json`'s
+  notes); Reactor's `Animation/` folder (12 files) has no counterpart.
+
 ## WinUI names from the minesweeper port in the migration (issue #174, 2026-12-01)
 
 - **Table notes** (`Tables/winui-types.json`, where a member can now carry its own note): the keyboard's state

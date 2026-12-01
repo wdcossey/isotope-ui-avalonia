@@ -11,7 +11,9 @@ The developer's plan (2026-12-01): finish the Reactor → Avalonia core before m
   and the MCP server stay unpublished until after.
 - **Version:** `0.1.0-alpha.1`, then `alpha.2`…; `preview` later.
 - **Real windows:** the sample app's checklist passes on Windows and Linux before the alpha; macOS (#62) after.
-- **Publishing** stays the developer's: the tag and the NuGet account (docs/releasing.md).
+- **Publishing** stays the developer's: the tag and the NuGet account (docs/releasing.md). **The tag waits for #240:**
+  today a `v*` tag publishes all five packages, and untagged builds are `0.1.0-preview.0.<height>` (MinVer's default in
+  `src/Directory.Build.props`), which NuGet orders above `0.1.0-alpha.1`; #240 changes both.
 
 ## Frozen until after the alpha
 
@@ -22,7 +24,8 @@ The developer's plan (2026-12-01): finish the Reactor → Avalonia core before m
 
 ## The work, in order
 
-What blocks upstream's samples most (the samples measurement, 2026-12-01) set the order within each area.
+What blocks upstream's samples most set the order within each area (measured: FINDINGS, "What blocks upstream's
+samples", 2026-12-01).
 
 ### A. Element basics
 
