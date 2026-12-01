@@ -24,11 +24,12 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
   (`UseOpenWindow`, `UseWindowDragMove`, `UseWindowAspectRatio`, `UseIsCovered`). Reactor's theme tokens (`Theme.*`)
   and named text styles, a subtree in another theme (`.RequestedThemeVariant(...)`) and per-control resource overrides
   (`.Resources(...)`).
-- **57 controls**, with Avalonia's names: text, selectable and rich text, images and icons; shapes (rectangle, ellipse,
+- **59 controls**, with Avalonia's names: text, selectable and rich text, images and icons; shapes (rectangle, ellipse,
   line, path); buttons (toggle, repeat, hyperlink, drop-down and split buttons); check box, radio button, toggle switch;
-  text box (with its selection, and as a password box), numeric up-down, auto-complete box, combo box, list box, lazy
+  text box (with its selection, and as a password box), numeric up-down, auto-complete box, combo box, list box (and as a
+  grid, `GridView`), a carousel (Reactor's FlipView), lazy
   stacks and a virtual list, slider, progress; date and time pickers, a calendar and a calendar date picker, a pips
-  pager; tabs, menus, context menus, tooltips, flyouts and popups; a dialog (`ContentDialog`); split view, expander,
+  pager; tabs, menus, context menus, tooltips, flyouts and popups; a dialog (`ContentDialog`); split view, refresh container, expander,
   border, scroll viewer, separator, tree view, viewbox; and stack, grid, uniform grid, wrap, canvas, relative and
   flexbox (`FlexPanel`, over Reactor's port of Yoga) layouts.
 - **Commands:** a command bar and its flyout, Reactor's preset commands (`StandardCommand.Copy`, `Save`…) with the

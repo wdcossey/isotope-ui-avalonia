@@ -145,6 +145,27 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Collections: carousel, refresh container, grid view (issue #229, 2026-12-01)
+
+- **What:** Reactor's FlipView is Avalonia's `Carousel(...)` (`CarouselElement`, `CarouselElement<T>`): every page
+  mounted up front through upstream's items host, keyed. `RefreshContainer(content, onRefreshRequested)` is Avalonia's.
+  `GridView(...)` keeps Reactor's name over a ListBox whose new `ItemsPanel` member is a WrapPanel (the #228 rule);
+  ItemsView is renamed to `ListBox(items, keySelector, itemTemplate)`. ItemsRepeater isn't ported: Avalonia's is the
+  separate Avalonia.Controls.ItemsRepeater package (12.0.0, 107,281-byte nupkg, Avalonia its only dependency; measured
+  from the NuGet API), not added (adding a package is the developer's call; the agent recommends leaving it out of
+  alpha.1).
+- **Found:** upstream's items host edits a plain list with RemoveAt and Insert, and Avalonia's carousel (always
+  selected) picks the first page when the shown one is taken out, so a keyed move jumped to page 0 unreported. An
+  uncontrolled carousel now shows the page shown before where it went (or the page now at its index) and reports the
+  new index; a controlled one shows the state's page; a negative controlled index is left to the control.
+  RefreshRequested bubbles, so a nested container's refresh reached the outer callback: only the container's own is
+  reported. The generator pairs an Action only with a RoutedEventArgs event, so OnRefreshRequested is hand-wired, and it
+  can't map ListBox.ItemsPanel (ISOTOPEGEN1001), so that is hand-written too. TabControl uses the same items host and
+  may jump the same way (#280).
+- **Tests:** library 2,146 → 2,165 on each framework (2,086 → 2,105 on the PR's base) (19 new), migration 131 → 132; 20 deliberate breaks, 19 turned a test
+  red (the value-diff and counter echo channels both suppress the carousel's synchronous echo).
+- **Samples baseline:** SAMPLES278
+
 ## Release configuration for the alpha (issue #240, 2026-12-01)
 
 - **Versions:** untagged builds are `0.1.0-alpha.0.<height>` (MinVer's default pre-release identifiers, in
