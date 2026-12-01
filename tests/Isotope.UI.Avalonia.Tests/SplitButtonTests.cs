@@ -228,14 +228,18 @@ public sealed class SplitButtonTests : IDisposable
     [AvaloniaFact]
     public void A_split_button_s_content_and_menu_are_written_when_they_change()
     {
-        var n = 1;
-        var host = new TestHost(() => SplitButton("Send " + n, null, MenuItems(MenuItem("Later " + n))));
+        var content = 1;
+        var menu = 1;
+        var host = new TestHost(() => SplitButton("Send " + content, null, MenuItems(MenuItem("Later " + menu))));
         var button = Assert.IsType<AvSplitButton>(host.Root.Child);
         var flyout = Assert.IsType<MenuFlyout>(button.Flyout);
 
-        n = 2;
+        content = 2;
         host.Render();
         Assert.Equal("Send 2", button.Content);
+
+        menu = 2; // the menu alone
+        host.Render();
         Assert.Same(flyout, button.Flyout);
         Assert.Equal("Later 2", Item(flyout, 0).Header);
     }
@@ -410,11 +414,14 @@ public sealed class SplitButtonTests : IDisposable
     [AvaloniaFact]
     public void An_unset_IsChecked_leaves_the_control_its_own_state()
     {
-        var host = new TestHost(() => ToggleSplitButton("Bold"));
+        var label = "Bold";
+        var host = new TestHost(() => ToggleSplitButton(label));
         var button = Assert.IsType<AvToggleSplitButton>(host.Root.Child);
         Click(host, Primary(host, button));
         Assert.True(button.IsChecked);
+        label = "Bold!"; // an update, not a skip
         host.Render();
+        Assert.Equal("Bold!", button.Content);
         Assert.True(button.IsChecked);
     }
 
