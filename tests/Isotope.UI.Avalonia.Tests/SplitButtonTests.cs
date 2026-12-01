@@ -567,7 +567,7 @@ public sealed class SplitButtonTests : IDisposable
         var log = new List<string>();
         var host = new TestHost(() => Component(ctx => SplitButtonExamples.MailToolbar(ctx, log.Add)));
         var sort = Assert.Single(host.All<AvDropDownButton>());
-        var send = Assert.Single(host.All<AvSplitButton>().Where(b => b is not AvToggleSplitButton));
+        var send = Assert.Single(host.All<AvSplitButton>(), b => b is not AvToggleSplitButton);
         var bold = Assert.Single(host.All<AvToggleSplitButton>());
 
         Click(host, sort);

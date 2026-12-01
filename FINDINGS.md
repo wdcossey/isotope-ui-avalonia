@@ -158,7 +158,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Found:** Avalonia's `HotKeyManager` runs an `ICommandSource`'s command directly, not its click, so a command's
   shortcut doesn't toggle a toggle button (#255).
 - **Tests:** library 1,871 → 1,898 on each framework (27 new); 27 deliberate breaks each turned a test red.
-- **Samples baseline:** SAMPLES226
+- **Samples baseline** (CI's samples job, after #227): ISOMIG012 52 → 45, ISOMIG007 20 → 21 (the drop-down's
+  `Flyout` is a menu, a shape change), all diagnostics 936 → 930, files that build after the fixes 134 → 137, compile
+  errors 2,623 → 2,617.
 
 ## Panels and shapes (issue #227, 2026-12-01)
 
