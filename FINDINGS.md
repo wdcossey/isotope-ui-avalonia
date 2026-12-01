@@ -368,7 +368,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   (`dotnet run`, no Node): it copies the project to a folder outside the repo (fetching a sample from upstream's public
   repository, a partial clone of that sample at `UPSTREAM.lock`'s commit), writes the Isotope project file, applies the
   fixes until a pass changes nothing, writes the report and builds. The hand fixes are the user's.
-- **Measured** (this container, warm caches, wall clock): minesweeper by `--sample` in 27 s, three fix passes (9, 2 and 0
+- **Measured** (Linux, warm caches, wall clock): minesweeper by `--sample` in 27 s, three fix passes (9, 2 and 0
   files changed, about 4 s each), leaving 13 migration diagnostics and 12 compile errors in 2 files, as the samples
   run counts it after #217. The same from the project file of a local copy. `--list-samples` lists 34 samples in 3 s.
   Not run on Windows or macOS here.
