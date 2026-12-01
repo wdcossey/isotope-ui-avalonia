@@ -23,6 +23,12 @@ What it changes:
 - WinUI types become Avalonia's: `Thickness`, `HorizontalAlignment`, `Colors`, `FontWeights` (Avalonia's
   `FontWeight`), `VirtualKey` (`Key`, with `Number1` as `D1`)…
   - The table is `src/Isotope.UI.Migration/Tables/winui-types.json`.
+  - A WinUI member used on the Avalonia type it became is renamed too, where Avalonia has it under another name: in a
+    handler, `e.OriginalSource` is `e.Source` and `e.Pointer.PointerDeviceType` is `e.Pointer.Type` (#174).
+  - A handler's parameter typed with WinUI's event args takes the args of the modifier or event it is given to:
+    `.OnPointerPressed((object s, PointerRoutedEventArgs e) => ...)` gets `PointerPressedEventArgs`, and
+    `b.PointerWheelChanged += (object s, PointerRoutedEventArgs e) => ...` gets `PointerWheelEventArgs`. Where nothing
+    says which (a method's parameter), it is the table's `PointerEventArgs`.
 - Element members and factory parameters take Avalonia's names: `Value` is `Text`, `label:` is `content:`.
   - The table is `tools/naming/renames.json`.
 - Factories, element types and modifiers take Avalonia's names: `TabView(Tab(...))` is `TabControl(TabItem(...))`,
@@ -71,6 +77,13 @@ What it reports, with no fix:
   the args is a compile error to fix by hand. `OnPreviewKeyDown`, `OnPreviewKeyUp` and `OnAccessKeyDisplayRequested`
   have no modifier yet, and are reported with what to use.
 - WinUI startup (an `Application` with `OnLaunched`, `ReactorApp.OpenWindow`, `WindowSpec`).
+- WinUI names Avalonia has no counterpart for, with what to use (#174): the keyboard's state
+  (`InputKeyboardSource.GetKeyStateForCurrentThread(...)`, `CoreVirtualKeyStates`: read `e.KeyModifiers` in the
+  handler), `LineStackingStrategy` (`LineHeight` alone), a control's `PointerCanceled` (`PointerCaptureLost`), the
+  window backdrops (`MicaBackdrop`, and Reactor's `.Backdrop(BackdropKind...)`: the window's `TransparencyLevelHint`),
+  and the members of WinUI's event args that Avalonia's lack (`e.KeyStatus`, `e.OriginalKey`, a tap's
+  `e.PointerDeviceType`, a character's `e.Character`, a point's `PointerId`). `PointerPoint` is a struct in Avalonia, so
+  a null check on one doesn't compile; the MCP's `map_reactor_name` says so, and the analyzer doesn't report it.
 
 The analyzer binds to Isotope's types, so it runs in the project *after* its references are switched to Isotope.
 
