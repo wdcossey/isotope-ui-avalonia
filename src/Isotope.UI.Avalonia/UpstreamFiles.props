@@ -60,6 +60,10 @@
     <!-- Element refs (#157): UseElementRef<T> and UseElementFocus, over our ElementRef and FocusManager (Seam/ElementRefs.cs). -->
     <Compile Include="$(UpstreamSrc)Hooks\UseElementRef.cs" Link="Upstream\Hooks\UseElementRef.cs" />
     <Compile Include="$(UpstreamSrc)Hooks\UseElementFocus.cs" Link="Upstream\Hooks\UseElementFocus.cs" />
+    <!-- Focus hooks (#230): UseFocus, a focus order over named fields, and UseFocusTrap, on Avalonia's LosingFocus (Tab
+         cycling from Seam/FocusTrapTabCycle.cs). -->
+    <Compile Include="$(UpstreamSrc)Hooks\UseFocus.cs" Link="Upstream\Hooks\UseFocus.cs" />
+    <Compile Include="$(UpstreamSrc)Hooks\UseFocusTrap.cs" Link="Upstream\Hooks\UseFocusTrap.cs" />
     <Compile Include="$(UpstreamSrc)Hooks\UseResource.cs" Link="Upstream\Hooks\UseResource.cs" />
     <Compile Include="$(UpstreamSrc)Hooks\UseMutation.cs" Link="Upstream\Hooks\UseMutation.cs" />
     <Compile Include="$(UpstreamSrc)Hooks\UseInfiniteResource.cs" Link="Upstream\Hooks\UseInfiniteResource.cs" />

@@ -339,7 +339,7 @@
     {"reactor": "GenerateReactorDescriptor", "avalonia": "GenerateIsotopeDescriptor", "status": "applied", "note": "Isotope isn't a Reactor library, so its public names that named Reactor take Isotope's prefix (#167, after #161): the attribute's short name, [GenerateIsotopeDescriptor(typeof(C))]."},
     {"reactor": "ElementRef", "avalonia": "ElementRef", "status": "kept", "note": "No Avalonia counterpart: Reactor's ref to a mounted control (#157), which holds an Avalonia Control; ElementRef<T> holds a T : Control."},
     {"reactor": "TypedElementRef", "avalonia": "TypedElementRef", "status": "kept", "note": "No Avalonia counterpart: Reactor's factory of typed element refs (#157)."},
-    {"reactor": "FocusManager", "avalonia": "FocusManager", "status": "kept", "note": "Reactor's focus through an element ref (#157), in Isotope.UI.Input; not Avalonia's Avalonia.Input.FocusManager, a window's focus state. It takes Avalonia's NavigationMethod for WinUI's FocusState: Programmatic is Unspecified, Keyboard is Tab, Pointer is Pointer."}
+    {"reactor": "FocusManager", "avalonia": "FocusManager", "status": "kept", "note": "Reactor's two, in the same namespaces: focus through an element ref (#157), in Isotope.UI.Input, which takes Avalonia's NavigationMethod for WinUI's FocusState (Programmatic is Unspecified, Keyboard is Tab, Pointer is Pointer); and UseFocus's focus order over named fields (#230), in Isotope.UI.Hooks. Neither is Avalonia's Avalonia.Input.FocusManager, a window's focus state."}
   ],
   "factories": [
     {"reactor": "TabView", "avalonia": "TabControl", "status": "applied", "note": "Avalonia's TabControl (#46)."},

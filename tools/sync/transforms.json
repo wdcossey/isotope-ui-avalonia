@@ -44,6 +44,18 @@
       ]
     },
     {
+      "id": "drop-test-UseFocus-touched",
+      "roslyn": {
+        "op": "drop-member",
+        "type": "UseFocusTests",
+        "member": "Focus_And_Blur_Marks_Field_Touched"
+      },
+      "why": "Reads Reactor's ValidationContext, which isn't in Isotope yet, and never touches UseFocus. The rest of upstream's UseFocus tests run on Avalonia (#230).",
+      "files": [
+        "tests/Reactor.Tests/UseFocusTests.cs"
+      ]
+    },
+    {
       "id": "drop-test-ErrorBoundary-RegisterType",
       "roslyn": {
         "op": "drop-member",
@@ -488,6 +500,24 @@
       ]
     },
     {
+      "id": "use-focus-usings",
+      "find": "using Microsoft\\.UI\\.Xaml\\.Controls;(\\r?\\n)(\\r?\\nnamespace Microsoft\\.UI\\.Reactor\\.Hooks;)",
+      "replace": "using Avalonia.Controls;$1using Avalonia.Input;$1$2",
+      "why": "UseFocus (#230) registers Avalonia's TextBox and NumericUpDown, holds them as Controls, and focuses them with NavigationMethod (focus-state-programmatic). The hooks' own FocusManager, declared in the file's namespace, wins over Avalonia.Input's. Before winui-usings, which would drop the import.",
+      "files": [
+        "src/Reactor/Hooks/UseFocus.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-usings",
+      "find": "using Microsoft\\.UI\\.Xaml\\.Input;(\\r?\\n)(\\r?\\nnamespace Microsoft\\.UI\\.Reactor\\.Hooks;)",
+      "replace": "using Avalonia.Input;$1using Avalonia.VisualTree;$1$2",
+      "why": "UseFocusTrap (#230) handles Avalonia's LosingFocus (FocusChangingEventArgs, in Avalonia.Input) and walks the visual tree (GetVisualParent). Before winui-usings, which would drop the import.",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
+      ]
+    },
+    {
       "id": "winui-usings",
       "find": "^using (?:WinUI = )?Microsoft\\.UI\\.(?:Xaml|Composition)(?:\\.[A-Za-z]+)*;\\r?$",
       "flags": "m",
@@ -601,7 +631,7 @@
       "id": "focus-state-programmatic",
       "find": "\\bFocusState\\.Programmatic\\b",
       "replace": "NavigationMethod.Unspecified",
-      "why": "WinUI's programmatic focus is Avalonia's NavigationMethod.Unspecified, what Focus() means with no method (#157). UseElementRef's is in its doc comment's example; UseFocus isn't compiled yet.",
+      "why": "WinUI's programmatic focus is Avalonia's NavigationMethod.Unspecified, what Focus() means with no method (#157). UseElementRef's is in its doc comment's example; UseFocus's focuses its fields (#230).",
       "files": [
         "src/Reactor/Hooks/UseElementFocus.cs",
         "src/Reactor/Hooks/UseElementRef.cs",
@@ -615,6 +645,87 @@
       "why": "WinUI's FocusState is Avalonia's NavigationMethod (#157): Isotope's FocusManager.Focus takes it, under upstream's parameter name.",
       "files": [
         "src/Reactor/Hooks/UseElementFocus.cs"
+      ]
+    },
+    {
+      "id": "use-focus-controls",
+      "find": "(?<=fe is |FocusWhenLoaded\\()Microsoft\\.UI\\.Xaml\\.Controls\\.(?=(?:TextBox|NumberBox|Control) (?:loaded|control)\\b)",
+      "replace": "",
+      "why": "WinUI's TextBox, NumberBox and Control, fully qualified in UseFocus (#230): the bare names are Avalonia's, from the Avalonia.Controls that use-focus-usings imports (NumberBox renamed by the next rule).",
+      "files": [
+        "src/Reactor/Hooks/UseFocus.cs"
+      ]
+    },
+    {
+      "id": "use-focus-numeric-up-down",
+      "find": "(?<=Registers this |public static |\\(this |fe is )NumberBox(?=(?:Element)? (?:with a FocusManager|Focus\\(|el,|loaded\\)))",
+      "replace": "NumericUpDown",
+      "why": "WinUI's NumberBox is Avalonia's NumericUpDown, and Reactor's NumberBoxElement Isotope's NumericUpDownElement (#46; tools/naming/renames.json): UseFocus's .Focus overload for it (#230).",
+      "files": [
+        "src/Reactor/Hooks/UseFocus.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-losing-focus-handler",
+      "find": "\\(UIElement sender, LosingFocusEventArgs args\\)",
+      "replace": "(object? sender, FocusChangingEventArgs args)",
+      "why": "WinUI's LosingFocus handler shape, as Avalonia's InputElement.LosingFocus declares it (#230): a bubbling event, raised before the focus moves, which a handler can cancel.",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-cancel",
+      "find": "\\bargs\\.Cancel = true;",
+      "replace": "args.TryCancel();",
+      "why": "Avalonia cancels a focus change with FocusChangingEventArgs.TryCancel() (#230); WinUI sets Cancel.",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-visibility",
+      "find": "\\b(\\w+)\\.Visibility != Visibility\\.Visible\\b",
+      "replace": "!$1.IsVisible",
+      "why": "WinUI's Visibility is Avalonia's IsVisible (#230).",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-xaml-root",
+      "find": "\\b(\\w+)\\.XamlRoot\\b",
+      "replace": "Avalonia.Controls.TopLevel.GetTopLevel($1)",
+      "why": "WinUI's XamlRoot, the root a control is shown in, is Avalonia's top level (#230). A popup (a flyout, a menu) is a top level of its own, so a trap lets the focus go into one it opens, as it does into another window.",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-visual-parent",
+      "find": "\\bMicrosoft\\.UI\\.Xaml\\.Media\\.VisualTreeHelper\\.GetParent\\((\\w+)\\)",
+      "replace": "($1 as Avalonia.Visual)?.GetVisualParent()",
+      "why": "WinUI's VisualTreeHelper.GetParent is Avalonia's GetVisualParent (Avalonia.VisualTree, which focus-trap-usings imports) (#230).",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-tab-cycle-on",
+      "find": "(_container\\.LosingFocus \\+= OnLosingFocus;)",
+      "replace": "$1 FocusTrapTabCycle.Begin(_container);",
+      "why": "Upstream's docs say Tab and Shift+Tab cycle inside an active trap, but its handler only cancels the move out, so the focus stops at the first or last control. Ours cycles (#230): while the trap is attached, its container's KeyboardNavigation.TabNavigation is Cycle (Seam/FocusTrapTabCycle.cs), as Isotope's ContentDialog keeps Tab in its card.",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-tab-cycle-off",
+      "find": "(_container\\.LosingFocus -= OnLosingFocus;)",
+      "replace": "$1 FocusTrapTabCycle.End(_container);",
+      "why": "The other half of focus-trap-tab-cycle-on (#230): when the trap detaches, its container's TabNavigation is put back as it was.",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
       ]
     },
     {
