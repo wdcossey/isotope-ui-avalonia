@@ -125,6 +125,19 @@ public partial record TextBoxElement(
     public int MaxLength { get; init; }
 
     /// <summary>
+    /// The character shown for each character typed, as Avalonia's <c>PasswordChar</c>, which makes the box a password box
+    /// (#228): Avalonia has no PasswordBox, and <c>PasswordBox(...)</c> is a text box with <c>'\u25CF'</c> here. Null (the
+    /// default) shows the text. Avalonia's password box doesn't copy or cut its text.
+    /// </summary>
+    public char? PasswordChar { get; init; }
+
+    /// <summary>
+    /// Whether a password box shows its text instead of <see cref="PasswordChar"/>, as Avalonia's <c>RevealPassword</c>
+    /// (#228); null (the default) leaves it to the control. Reactor's <c>PasswordRevealMode.Visible</c> is <c>true</c>.
+    /// </summary>
+    public bool? RevealPassword { get; init; }
+
+    /// <summary>
     /// Where the selection starts, as Avalonia's <c>SelectionStart</c>, or null (the default) to leave the selection to
     /// the user (#195). Alone, it puts the caret there; with <see cref="SelectionEnd"/>, it selects the text between them.
     /// The selection is written after the text, and only when it differs from the last render's, so a selection the user
