@@ -6,7 +6,7 @@ namespace Isotope.UI.Core;
 
 /// <summary>
 /// Upstream's gesture and drag dispatch (src/Reactor/Core/GestureDispatch.cs). The pan, pinch and rotate recognizers are
-/// ours (#180, Reconciler.InputEvents.cs); drag and drop aren't on Avalonia yet, and a long press is <c>.OnHolding</c>.
+/// ours (#180, Reconciler.Gestures.cs); drag and drop aren't on Avalonia yet, and a long press is <c>.OnHolding</c>.
 /// The input-event modifiers (<c>.OnTapped</c>, <c>.OnHolding</c>, …, #172) aren't slots of these.
 /// </summary>
 internal static class GestureDispatch

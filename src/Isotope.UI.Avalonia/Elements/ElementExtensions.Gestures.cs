@@ -52,7 +52,8 @@ public static partial class ElementExtensions
     /// <paramref name="onChanged"/>, and a contact going up (or lost) <paramref name="onEnded"/>.
     /// <see cref="PinchGesture.Scale"/> is the contacts' distance over theirs when the second came down. A mouse doesn't
     /// pinch. The latest render's handlers are the ones called.
-    /// <para>Reactor's name: Avalonia's event is <c>Pinch</c>, from a recognizer the element adds to its control. Avalonia
+    /// <para>Reactor's shape: Avalonia's event of this name, <c>Pinch</c>, gives a <c>PinchEventArgs</c> per change, from a
+    /// recognizer the element adds to its control; this keeps Reactor's gesture, with its phases, built on it. Avalonia
     /// ends a pinch the same way whether a contact went up or was lost, so <paramref name="onCancelled"/> is never called;
     /// it has no inertia, so <paramref name="withInertia"/> does nothing.</para>
     /// </summary>
@@ -124,7 +125,8 @@ public static partial class ElementExtensions
     /// Lets a mouse held still on the element hold, as a touch does: <see cref="OnHolding{T}"/> is then called for it
     /// (Avalonia's <c>InputElement.IsHoldWithMouseEnabled</c>, Reactor's <c>OnLongPress(enableMouseEmulation: true)</c>).
     /// Avalonia reads that property on the control the mouse presses, and doesn't pass it down, so here it holds for every
-    /// control inside the element, unless a control sets the property itself. The hold time is the platform's.
+    /// control inside the element too, unless a control sets the property itself: <c>.IsHoldWithMouseEnabled(false)</c> on
+    /// an element inside keeps its control out. The hold time is the platform's.
     /// </summary>
     /// <example><c>Border(card).IsHoldWithMouseEnabled().OnHolding((_, e) =&gt; showMenu())</c></example>
     public static T IsHoldWithMouseEnabled<T>(this T el, bool isHoldWithMouseEnabled = true) where T : Element =>

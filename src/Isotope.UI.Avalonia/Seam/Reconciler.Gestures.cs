@@ -111,6 +111,12 @@ internal sealed partial class InputEventHandlers
         private void OnMoved(object? sender, PointerEventArgs e)
         {
             if (!ReferenceEquals(e.Pointer, _pointer) || _config is not { } config) return;
+            // A press whose release went elsewhere (its capture was taken first): a move with the button up ends it.
+            if (!e.GetCurrentPoint(owner.Target).Properties.IsLeftButtonPressed)
+            {
+                Reset();
+                return;
+            }
             var position = e.GetPosition(owner.Target);
             // The translation is the window's: a handler that moves the element (a dragged card) doesn't move the origin.
             var raw = e.GetPosition(null) - _startInRoot;
@@ -128,8 +134,11 @@ internal sealed partial class InputEventHandlers
             _lastTime = e.Timestamp;
             if (!_began)
             {
-                var tapSize = Avalonia.VisualTree.VisualExtensions.GetPlatformSettings(owner.Target)?.GetTapSize(e.Pointer.Type).Width ?? 4;
-                if (Math.Sqrt(translation.X * translation.X + translation.Y * translation.Y) < Math.Max(config.MinimumDistance, tapSize))
+                // Out of Avalonia's tap rectangle first, as its taps are measured, so a move is a tap or a pan, never both;
+                // then the minimum distance along the pan's axis.
+                var tapSize = Avalonia.VisualTree.VisualExtensions.GetPlatformSettings(owner.Target)?.GetTapSize(e.Pointer.Type) ?? new Size(4, 4);
+                var length = Math.Sqrt(translation.X * translation.X + translation.Y * translation.Y);
+                if ((Math.Abs(raw.X) < tapSize.Width && Math.Abs(raw.Y) < tapSize.Height) || length == 0 || length < config.MinimumDistance)
                     return;
                 // Capture first: the capture the press gave the control inside is lost then, and that isn't this pan's.
                 e.Pointer.Capture(owner.Target);
@@ -142,7 +151,8 @@ internal sealed partial class InputEventHandlers
 
         private void OnReleased(object? sender, PointerReleasedEventArgs e)
         {
-            if (!ReferenceEquals(e.Pointer, _pointer)) return;
+            // The pan's own button: a mouse's other buttons going up don't end it.
+            if (!ReferenceEquals(e.Pointer, _pointer) || e.InitialPressMouseButton != MouseButton.Left) return;
             var began = _began;
             var ended = Snapshot(GesturePhase.Ended, default);
             Reset();
@@ -154,8 +164,16 @@ internal sealed partial class InputEventHandlers
 
         private void OnCaptureLost(object? sender, PointerCaptureLostEventArgs e)
         {
+            if (!ReferenceEquals(e.Pointer, _pointer)) return;
+            // Before the pan began: the press's capture went elsewhere (a recognizer, a popup), so its release may not come
+            // here; the press is forgotten.
+            if (!_began)
+            {
+                Reset();
+                return;
+            }
             // The control's own capture, lost while the pan is in progress (another control took the pointer).
-            if (!ReferenceEquals(e.Pointer, _pointer) || !_began || !ReferenceEquals(e.Source, owner.Target)) return;
+            if (!ReferenceEquals(e.Source, owner.Target)) return;
             var cancelled = Snapshot(GesturePhase.Cancelled, default);
             Reset();
             Dispatch(_config?.OnCancelled, cancelled);

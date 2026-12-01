@@ -64,10 +64,10 @@ public sealed class GestureTests : IDisposable
         var window = Show(host);
 
         window.MouseDown(On, MouseButton.Left);
-        window.MouseMove(new Point(62, 60)); // inside the tap distance: still a tap
+        window.MouseMove(new Point(62, 60), RawInputModifiers.LeftMouseButton); // inside the tap distance: still a tap
         Assert.Empty(log);
-        window.MouseMove(new Point(80, 60));
-        window.MouseMove(new Point(300, 70)); // outside the element: the pan has the pointer
+        window.MouseMove(new Point(80, 60), RawInputModifiers.LeftMouseButton);
+        window.MouseMove(new Point(300, 70), RawInputModifiers.LeftMouseButton); // outside the element: the pan has the pointer
         window.MouseUp(new Point(300, 70), MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
 
@@ -88,9 +88,9 @@ public sealed class GestureTests : IDisposable
         var window = Show(host);
 
         window.MouseDown(On, MouseButton.Left);
-        window.MouseMove(new Point(120, 80)); // 60 across, 20 down: the vertical part is under 30
+        window.MouseMove(new Point(120, 80), RawInputModifiers.LeftMouseButton); // 60 across, 20 down: the vertical part is under 30
         Assert.Empty(log);
-        window.MouseMove(new Point(120, 100));
+        window.MouseMove(new Point(120, 100), RawInputModifiers.LeftMouseButton);
         window.MouseUp(new Point(120, 100), MouseButton.Left);
 
         Assert.Equal(["Began 0,40 d0,0 at 110,90 from 50,50", "Changed 0,40 d0,20 at 110,90 from 50,50"], log);
@@ -132,7 +132,7 @@ public sealed class GestureTests : IDisposable
         var window = Show(host);
 
         window.MouseDown(On, MouseButton.Left);
-        window.MouseMove(new Point(80, 60));
+        window.MouseMove(new Point(80, 60), RawInputModifiers.LeftMouseButton);
         pointer!.Capture(host.All<AvBorder>().Last()); // the "other" border
         window.MouseUp(new Point(80, 60), MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
@@ -155,9 +155,9 @@ public sealed class GestureTests : IDisposable
         var window = Show(host);
 
         window.MouseDown(On, MouseButton.Left);
-        window.MouseMove(new Point(80, 60));
+        window.MouseMove(new Point(80, 60), RawInputModifiers.LeftMouseButton);
         host.Render();
-        window.MouseMove(new Point(350, 60)); // outside the element
+        window.MouseMove(new Point(350, 60), RawInputModifiers.LeftMouseButton); // outside the element
         window.MouseUp(new Point(350, 60), MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
 
@@ -183,15 +183,78 @@ public sealed class GestureTests : IDisposable
         n = 1;
         host.Render();
         window.MouseDown(On, MouseButton.Left);
-        window.MouseMove(new Point(80, 60));
+        window.MouseMove(new Point(80, 60), RawInputModifiers.LeftMouseButton);
         on = false;
         host.Render();
-        window.MouseMove(new Point(100, 60));
+        window.MouseMove(new Point(100, 60), RawInputModifiers.LeftMouseButton);
         window.MouseUp(new Point(100, 60), MouseButton.Left);
 
         Assert.Equal(["1 Changed"], log);
         Assert.Equal(4, subscribed);
         Assert.Null(Events(border));
+    }
+
+    [AvaloniaFact]
+    public void A_press_whose_capture_went_elsewhere_doesn_t_pan_on_hover_or_block_the_next_pan()
+    {
+        // The press's capture is taken before the pan begins, so its release goes to the other control (#180 review).
+        var log = new List<string>();
+        IPointer? pointer = null;
+        var host = new TestHost(() => HStack(
+            Target(Border(TextBlock("x")))
+                .OnPointerPressed((_, e) => pointer = e.Pointer)
+                .OnPan(onChanged: g => log.Add($"{g.Phase} {g.Translation.X}"), onBegan: g => log.Add(g.Phase.ToString())),
+            Border(TextBlock("other")).Background(Brushes.Gray)));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        pointer!.Capture(host.All<AvBorder>().Last());
+        window.MouseUp(On, MouseButton.Left);
+        window.MouseMove(new Point(100, 60)); // hovering, no button
+        Assert.Empty(log);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseMove(new Point(80, 60), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(new Point(80, 60), MouseButton.Left);
+        Assert.Equal(["Began", "Changed 20"], log);
+    }
+
+    [AvaloniaFact]
+    public void Another_mouse_button_going_up_doesn_t_end_a_pan()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(TextBlock("x")))
+            .OnPan(onChanged: g => log.Add($"{g.Phase} {g.Translation.X}"), onEnded: g => log.Add($"{g.Phase} {g.Translation.X}")));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseMove(new Point(80, 60), RawInputModifiers.LeftMouseButton);
+        window.MouseDown(new Point(80, 60), MouseButton.Right, RawInputModifiers.LeftMouseButton); // the left still held
+        window.MouseUp(new Point(80, 60), MouseButton.Right, RawInputModifiers.LeftMouseButton);
+        window.MouseMove(new Point(100, 60), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(new Point(100, 60), MouseButton.Left);
+
+        // The right button's press and release are moves of the held mouse to Avalonia (Changed with no translation).
+        Assert.Equal(["Changed 40", "Ended 40"], log.TakeLast(2));
+        Assert.Equal(["Ended 40"], log.Where(l => l.StartsWith("Ended", StringComparison.Ordinal)));
+    }
+
+    [AvaloniaFact]
+    public void A_move_inside_the_tap_rectangle_is_a_tap_not_a_pan()
+    {
+        // Diagonally 3.5 px each way: about 4.9 px, but inside Avalonia's tap rectangle, as its taps are measured.
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(TextBlock("x")))
+            .OnPan(onChanged: g => log.Add("pan"))
+            .OnTapped((_, _) => log.Add("tap")));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseMove(new Point(63.5, 63.5), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(new Point(63.5, 63.5), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["tap"], log);
     }
 
     // ── Pinch and rotate ──────────────────────────────────────────────────
@@ -259,11 +322,11 @@ public sealed class GestureTests : IDisposable
         var at = card.TranslatePoint(new Point(10, 10), window)!.Value;
 
         window.MouseDown(at, MouseButton.Left);
-        window.MouseMove(at + new Vector(40, 30));
+        window.MouseMove(at + new Vector(40, 30), RawInputModifiers.LeftMouseButton);
         host.Flush();
         Assert.Equal(new Thickness(40, 30, 0, 0), card.Margin);
         // The card moved under the pointer; the pan's translation is still from where it went down.
-        window.MouseMove(at + new Vector(60, 30));
+        window.MouseMove(at + new Vector(60, 30), RawInputModifiers.LeftMouseButton);
         host.Flush();
         Assert.Equal(new Thickness(60, 30, 0, 0), card.Margin);
         window.MouseUp(at + new Vector(60, 30), MouseButton.Left);
@@ -324,5 +387,25 @@ public sealed class GestureTests : IDisposable
 
         Assert.Equal(["Started Mouse", "Completed Mouse"], log);
         Assert.False(inner.IsSet(InputElement.IsHoldWithMouseEnabledProperty)); // given back after the press
+    }
+
+    [AvaloniaFact]
+    public void IsHoldWithMouseEnabled_false_keeps_an_element_inside_out_of_an_outer_mouse_hold()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(Border(TextBlock("x")).Background(Brushes.Gray).Width(40).Height(40)
+                .HorizontalAlignment(HorizontalAlignment.Left).VerticalAlignment(VerticalAlignment.Top)
+                .IsHoldWithMouseEnabled(false)))
+            .IsHoldWithMouseEnabled()
+            .OnHolding((_, e) => log.Add($"{e.HoldingState} {e.PointerType}")));
+        var window = Show(host);
+        var inner = host.All<AvBorder>()[1];
+
+        window.MouseDown(new Point(30, 30), MouseButton.Left); // on the inner border
+        WaitForHold(inner);
+        window.MouseUp(new Point(30, 30), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Empty(log);
     }
 }

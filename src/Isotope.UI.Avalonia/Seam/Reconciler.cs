@@ -780,6 +780,9 @@ public sealed partial class Reconciler
         // #26: the tooltip's placement (its text is written above) and the context menu.
         Set(control, ToolTip.PlacementProperty, oldM?.ToolTipPlacement, newM?.ToolTipPlacement);
         MenuItemsSync.ApplyContextFlyout(control, oldM?.ContextFlyout, newM?.ContextFlyout);
+        // #180: a mouse hold on the control itself, or not (false keeps an outer element's from it); the controls inside
+        // are its input events' (Reconciler.Gestures.cs).
+        Set(control, InputElement.IsHoldWithMouseEnabledProperty, oldM?.IsHoldWithMouseEnabled, newM?.IsHoldWithMouseEnabled);
     }
 
     // IsEnabled has two sources, the element's own (ButtonElement.IsEnabled) and the modifier: either one
