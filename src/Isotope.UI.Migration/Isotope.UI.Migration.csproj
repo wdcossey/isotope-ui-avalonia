@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The Reactor -> Isotope migration analyzer and code fixes (#33), run with `dotnet format analyzers` in a project
        whose references have been switched from Reactor to Isotope. It reads the rename table (tools/naming/renames.json,
-       #31) and its own tables (WinUI types, Reactor controls with no Isotope counterpart, WinUI's symbols) as embedded data. -->
+       #31) and its own tables (WinUI types, Reactor controls with no Isotope counterpart, WinUI's symbols, Reactor's modifiers) as embedded data. -->
   <PropertyGroup>
     <!-- Roslyn loads analyzers into the compiler and dotnet format, so netstandard2.0, as the generator project. -->
     <TargetFramework>netstandard2.0</TargetFramework>
@@ -44,11 +44,14 @@
     <EmbeddedResource Include="Tables\winui-types.json" LogicalName="Isotope.UI.Migration.winui-types.json" />
     <EmbeddedResource Include="Tables\reactor-controls.json" LogicalName="Isotope.UI.Migration.reactor-controls.json" />
     <EmbeddedResource Include="Tables\winui-symbols.json" LogicalName="Isotope.UI.Migration.winui-symbols.json" />
+    <EmbeddedResource Include="Tables\reactor-modifiers.json" LogicalName="Isotope.UI.Migration.reactor-modifiers.json" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Isotope.UI.Migration.Tests" />
     <!-- The MCP server (#60) runs the analyzer and its fixes, and reads these tables, as the tests do. -->
     <InternalsVisibleTo Include="Isotope.UI.Mcp" />
     <InternalsVisibleTo Include="Isotope.UI.Mcp.Tests" />
+    <!-- tools/migration/MigrationReport groups ISOMIG013's messages without the found-by-name suffix (#173). -->
+    <InternalsVisibleTo Include="MigrationReport" />
   </ItemGroup>
 </Project>

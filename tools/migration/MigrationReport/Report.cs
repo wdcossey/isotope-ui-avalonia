@@ -114,7 +114,8 @@ static class Report
             ["builds"] = process.ExitCode == 0,
             // Errors with no file under the project (a missing reference, a missing Main).
             ["otherErrors"] = Count(errors.Where(d => Relative(d) is null)),
-            ["migrationMessages"] = Messages(migration.Where(d => Relative(d) is not null).Select(d => d.Id + ": " + d.GetMessage(System.Globalization.CultureInfo.InvariantCulture))),
+            // A link found by name (#173) counts with the same member found by binding: the message without that suffix.
+            ["migrationMessages"] = Messages(migration.Where(d => Relative(d) is not null).Select(d => d.Id + ": " + d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Replace(Rules.FoundByName, ""))),
             ["errorMessages"] = Messages(underProject.Select(ErrorKey)),
         };
 
