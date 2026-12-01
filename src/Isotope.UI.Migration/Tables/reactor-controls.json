@@ -42,7 +42,6 @@
     {"factory": "Canvas", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: Canvas)."},
     {"factory": "CommandHost", "status": "not-ported", "alternative": "Not in Isotope yet: bind commands to buttons and menu items directly (Command overloads)."},
     {"factory": "ContentFlyout", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: Flyout)."},
-    {"factory": "DropDownButton", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: DropDownButton)."},
     {"factory": "FlipView", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: Carousel)."},
     {"factory": "Flyout", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: Flyout)."},
     {"factory": "GridView", "status": "not-ported", "alternative": "Not in Isotope yet: use a ListBox, or a WrapPanel of items."},
@@ -61,9 +60,7 @@
     {"factory": "Popup", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: Popup)."},
     {"factory": "RefreshContainer", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: RefreshContainer)."},
     {"factory": "RelativePanel", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: RelativePanel)."},
-    {"factory": "SplitButton", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: SplitButton)."},
     {"factory": "Thick", "status": "not-ported", "alternative": "Not in Isotope yet: use new Thickness(...) (Avalonia)."},
-    {"factory": "ToggleSplitButton", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: ToggleSplitButton)."},
     {"factory": "UniformGrid", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: UniformGrid)."},
     {"factory": "WrapGrid", "status": "not-ported", "alternative": "Not in Isotope yet: use WrapPanel."}
   ]
