@@ -17,6 +17,26 @@ public class InputEventMigrationTests
         """;
 
     [Fact]
+    public void Reactor_s_gesture_and_key_preview_modifiers_need_no_change()
+    {
+        // #180: Reactor's shapes, kept names.
+        const string reactor = Usings + """
+            static class C
+            {
+                public static Element Card(Action<double> move, Action<double> zoom, Action<double> turn, Action swallow) => Border(TextBlock("x"))
+                    .OnPan(onChanged: g => move(g.Translation.X), onEnded: _ => { }, minimumDistance: 10,
+                        axis: Isotope.UI.Input.PanAxis.Horizontal, withInertia: true)
+                    .OnPinch(onChanged: g => zoom(g.ScaleDelta), onEnded: _ => { })
+                    .OnRotate(onChanged: g => turn(g.AngleDelta))
+                    .OnPreviewKeyDown((_, e) => { swallow(); e.Handled = true; })
+                    .OnPreviewKeyUp((_, _) => { });
+            }
+            """;
+        Assert.Empty(Migrate.Analyze(reactor));
+        Assert.Empty(Migrate.Errors(reactor));
+    }
+
+    [Fact]
     public void Reactor_s_input_modifiers_with_Avalonia_s_event_names_need_no_change()
     {
         const string reactor = Usings + """
@@ -60,7 +80,6 @@ public class InputEventMigrationTests
     }
 
     [Theory]
-    [InlineData(".OnPreviewKeyDown((_, _) => flag())", "OnPreviewKeyDown", "RoutingStrategies.Tunnel")]
     [InlineData(".OnAccessKeyDisplayRequested((_, _) => flag())", "OnAccessKeyDisplayRequested", "Avalonia shows access keys itself")]
     public void An_input_modifier_Isotope_has_none_of_says_what_to_use(string call, string name, string noteText)
     {

@@ -92,10 +92,45 @@ public partial record ElementModifiers
     /// <summary>Called on Avalonia's <c>SizeChanged</c> of the control (<c>.OnSizeChanged(...)</c>).</summary>
     public Action<object, SizeChangedEventArgs>? OnSizeChanged { get => _onSizeChanged.Value; init => _onSizeChanged = new(value); }
 
-    /// <summary>Whether any input-event handler is set.</summary>
+    private readonly ByReference<Action<object, KeyEventArgs>> _onPreviewKeyDown;
+    private readonly ByReference<Action<object, KeyEventArgs>> _onPreviewKeyUp;
+    private readonly ByReference<Isotope.UI.Input.PanGestureConfig> _pan;
+    private readonly ByReference<Isotope.UI.Input.PinchGestureConfig> _pinch;
+    private readonly ByReference<Isotope.UI.Input.RotateGestureConfig> _rotate;
+
+    /// <summary>
+    /// Called on Avalonia's <c>KeyDown</c> in its tunnelling phase, before the focused control sees it
+    /// (<c>.OnPreviewKeyDown(...)</c>, #180).
+    /// </summary>
+    public Action<object, KeyEventArgs>? OnPreviewKeyDown { get => _onPreviewKeyDown.Value; init => _onPreviewKeyDown = new(value); }
+
+    /// <summary>
+    /// Called on Avalonia's <c>KeyUp</c> in its tunnelling phase, before the focused control sees it
+    /// (<c>.OnPreviewKeyUp(...)</c>, #180).
+    /// </summary>
+    public Action<object, KeyEventArgs>? OnPreviewKeyUp { get => _onPreviewKeyUp.Value; init => _onPreviewKeyUp = new(value); }
+
+    /// <summary>The element's pan gesture (<c>.OnPan(...)</c>, #180); compared by reference, as a handler is.</summary>
+    public Isotope.UI.Input.PanGestureConfig? Pan { get => _pan.Value; init => _pan = new(value); }
+
+    /// <summary>The element's pinch gesture (<c>.OnPinch(...)</c>, #180); compared by reference, as a handler is.</summary>
+    public Isotope.UI.Input.PinchGestureConfig? Pinch { get => _pinch.Value; init => _pinch = new(value); }
+
+    /// <summary>The element's rotate gesture (<c>.OnRotate(...)</c>, #180); compared by reference, as a handler is.</summary>
+    public Isotope.UI.Input.RotateGestureConfig? Rotate { get => _rotate.Value; init => _rotate = new(value); }
+
+    /// <summary>
+    /// Whether a mouse held still on the control or inside it holds (Avalonia's <c>InputElement.IsHoldWithMouseEnabled</c>,
+    /// for every control the mouse presses inside the element; <c>.IsHoldWithMouseEnabled(...)</c>, #180).
+    /// </summary>
+    public bool? IsHoldWithMouseEnabled { get; init; }
+
+    /// <summary>Whether any input-event handler is set, or a gesture, or a mouse hold.</summary>
     internal bool HasInputEventHandlers =>
         HasPointerEventHandlers || OnKeyDown is not null || OnKeyUp is not null || OnTextInput is not null
-        || OnGotFocus is not null || OnLostFocus is not null || OnSizeChanged is not null;
+        || OnGotFocus is not null || OnLostFocus is not null || OnSizeChanged is not null
+        || OnPreviewKeyDown is not null || OnPreviewKeyUp is not null
+        || Pan is not null || Pinch is not null || Rotate is not null || IsHoldWithMouseEnabled is true;
 
     /// <summary>Whether a pointer, tap or hold handler is set (upstream's HasAnyPointerHandler).</summary>
     internal bool HasPointerEventHandlers =>

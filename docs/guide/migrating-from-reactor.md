@@ -74,8 +74,9 @@ What it reports, with no fix:
   `OnPointerCanceled` is `.OnPointerCaptureLost` and `OnDoubleTap` is `.OnDoubleTapped`, each with the table's note.
   Reactor's other input modifiers (`OnPointerPressed`, `OnTapped`, `OnRightTapped`, `OnKeyDown`, …) have Avalonia's event
   names already, so they stay; their handlers get Avalonia's event args, so a handler that reads a WinUI-only member of
-  the args is a compile error to fix by hand. `OnPreviewKeyDown`, `OnPreviewKeyUp` and `OnAccessKeyDisplayRequested`
-  have no modifier yet, and are reported with what to use.
+  the args is a compile error to fix by hand. `OnPreviewKeyDown`, `OnPreviewKeyUp`, `OnPan`, `OnPinch` and `OnRotate`
+  stay too (#180): they keep Reactor's names and shapes, with Avalonia's key args and Reactor's gesture types; `OnAccessKeyDisplayRequested` has no modifier,
+  and is reported with what to use. Drag and drop (`OnDragStart`, `OnDrop`, …) aren't in Isotope yet.
 - WinUI startup (an `Application` with `OnLaunched`, `ReactorApp.OpenWindow`, `WindowSpec`).
 - WinUI names Avalonia has no counterpart for, with what to use (#174): the keyboard's state
   (`InputKeyboardSource.GetKeyStateForCurrentThread(...)`, `CoreVirtualKeyStates`: read `e.KeyModifiers` in the
@@ -191,7 +192,7 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | | Before the fixes | After |
 |---|---|---|
 | Files that build | 51 of 358 | 122 of 358 |
-| Compile errors | 13,699 | 2,735 |
+| Compile errors | 13,699 | 2,739 |
 | Projects that build | 1 of 36 | 2 of 36 |
 | Files that built before the fixes and not after | | 0 |
 | Failed `dotnet format` runs | | 0 |
@@ -204,10 +205,10 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | ISOMIG010 | 60 |
 | ISOMIG011 | 117 |
 | ISOMIG012 | 78 |
-| ISOMIG013 | 245 |
+| ISOMIG013 | 240 |
 | ISOMIG015 | 13 |
 | ISOMIG016 | 38 |
-| All | 883 |
+| All | 878 |
 <!-- end samples-baseline -->
 
 - The files that build before the fixes use no Reactor or WinUI names (the chat sample's model, for one).

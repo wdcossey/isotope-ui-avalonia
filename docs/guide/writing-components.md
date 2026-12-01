@@ -643,8 +643,37 @@ public static Element Composer(RenderContext ctx, Action<string> send)
 > (`Key.Enter`, `Key.D1`), and a tap's `e.KeyModifiers` takes the place of WinUI's key-state query. `OnLongPress` is
 > `.OnHolding` (its `e.HoldingState` is `Started` when Reactor's gesture began), `OnCharacterReceived` is `.OnTextInput`
 > (`e.Text` is a string), `OnPointerCanceled` is `.OnPointerCaptureLost`, and `OnDoubleTap` is `.OnDoubleTapped`: the
-> migration reports each for a hand fix (ISOMIG007). Pan, pinch, rotate, drag and drop, and the key preview events
-> aren't in Isotope yet.
+> migration reports each for a hand fix (ISOMIG007). Drag and drop aren't in Isotope yet.
+
+Gestures and key preview keep Reactor's names, since Avalonia has no events by them (#180): `.OnPan(...)`,
+`.OnPinch(...)` and `.OnRotate(...)` take Reactor's handlers, of a `PanGesture`, `PinchGesture` or `RotateGesture`
+(`using Isotope.UI.Input;`), called with the phases `Began`, `Changed`, `Ended`. A pan is any pointer (the mouse's main
+button, a touch, a pen) moved past the tap distance, captured until it goes up, with its `Translation` from where it went
+down; a pinch or a rotation is two touch or pen contacts, through Avalonia's `PinchGestureRecognizer`, its angle clockwise
+positive. Avalonia has no inertia, so `withInertia` does nothing. `.OnPreviewKeyDown(...)` and `.OnPreviewKeyUp(...)` get
+a key in its tunnelling phase, before the focused control does, and `.IsHoldWithMouseEnabled()` lets a mouse hold for
+`.OnHolding`, as Reactor's `OnLongPress(enableMouseEmulation: true)` did. Build a dragged position from the pan's total
+translation and where the last pan ended:
+
+<!-- snippet: gestures -->
+```csharp
+public static Element DraggableCard(RenderContext ctx)
+{
+    var (rest, setRest) = ctx.UseState(new Point(0, 0)); // where the last pan left the card
+    var (drag, setDrag) = ctx.UseState(new Point(0, 0)); // the pan in progress
+    return Border(TextBlock("Drag me"))
+        .Size(120, 80)
+        .Background(Brushes.SteelBlue)
+        .Margin(rest.X + drag.X, rest.Y + drag.Y, 0, 0)
+        .OnPan(
+            onChanged: g => setDrag(g.Translation),
+            onEnded: g =>
+            {
+                setRest(new Point(rest.X + g.Translation.X, rest.Y + g.Translation.Y));
+                setDrag(new Point(0, 0));
+            });
+}
+```
 
 More factories arrive with their controls. An app host that opens a window on a component is #16; the tests mount
 components with a test host.
