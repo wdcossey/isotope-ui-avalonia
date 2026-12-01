@@ -145,6 +145,25 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## A flaky UseResource test: a plain test bound a pool thread as the UI thread (issue #243, 2026-12-01)
+
+- **Cause:** Avalonia 12 binds `Dispatcher.UIThread` to the first thread that asks, and each headless test clears that
+  binding when it ends. A plain `[Fact]` that then makes an Avalonia object (`NavigationHostTests`' `CrossFade`) bound its
+  own thread-pool thread as the UI thread until the next headless test. A later plain test on that pool thread got a
+  queue from `DispatcherQueue.GetForCurrentThread()`; `UseResource(dispatcher: null)` captures it, as upstream's
+  `TryCaptureCurrentDispatcher` does, and posted its continuation into a queue nothing pumps: the 10 s timeout. When it
+  hit depended on xUnit v3's seeded order and on which pool thread ran the test, so load changed it. The library and the
+  seam were right.
+- **Fix (test project only):** an assembly-level `[ParkUIThread]` reads `Dispatcher.UIThread` from a dedicated
+  background thread before each test, so when nothing holds the binding the UI thread is a thread that runs no test.
+  Headless tests reset and rebind it as before.
+- **Measured:** with xUnit seed 1252376084 and the pair `NavigationHostTests.Transitions_map_to_Avalonias_page_transitions`
+  and `UseResourceTests.Null_Dispatcher_Runs_Continuation_Inline` on net9.0, 27 of 60 runs failed before the fix and 0
+  of 60 after (twice); 6 full net9.0 runs, 3 at a time, 0 failures. Library 2,066 → 2,068 (2 `UIThreadParkingTests`,
+  each red without the attribute).
+- **Not this cause:** `UseMutationThreadingTests.OnOptimistic_Crash_Aborts_Before_Mutator`'s rare failure is unobserved
+  faulted tasks leaked by tests that throw out of the dispatcher on purpose (#273).
+
 ## Window hooks (issue #232, 2026-12-01)
 
 - **What:** upstream's `UseOpenWindow`, `UseWindowDragMove`, `UseWindowAspectRatio` and `UseIsCovered` as our own tier 3
