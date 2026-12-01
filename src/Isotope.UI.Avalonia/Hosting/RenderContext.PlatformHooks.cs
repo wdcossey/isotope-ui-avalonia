@@ -42,6 +42,24 @@ public sealed partial class RenderContext
     public bool UseHighContrast() =>
         UsePlatformValue(PlatformReads.HighContrast, PlatformReads.SubscribeColorValues);
 
+    /// <summary>
+    /// Returns the high contrast scheme's name while the platform asks for high contrast (when <see cref="UseHighContrast"/>
+    /// is <c>true</c>), else <c>null</c>, and re-renders when it changes. On Windows it is the OS's name for the scheme.
+    /// Avalonia names no scheme, so on other platforms it is upstream's name for a dark or a light one, from the
+    /// platform's theme variant: <c>"High Contrast Black"</c> or <c>"High Contrast White"</c>.
+    /// </summary>
+    public string? UseHighContrastScheme() =>
+        UsePlatformValue(PlatformReads.HighContrastScheme, PlatformReads.SubscribeHighContrastScheme);
+
+    /// <summary>
+    /// Returns <c>true</c> when the user asked for less motion, and re-renders when that changes: skip entrance and exit
+    /// animations, and keep only short fades. Avalonia 12 doesn't report the preference, so Isotope reads it from the OS
+    /// where it can: on Windows, "Show animations" (Settings, Accessibility, Visual effects). Elsewhere it is
+    /// <c>false</c> (docs/guide/platform-hooks.md).
+    /// </summary>
+    public bool UseReducedMotion() =>
+        UsePlatformValue(PlatformReads.ReducedMotion, PlatformReads.SubscribeReducedMotion);
+
     // ── Window ──
 
     /// <summary>

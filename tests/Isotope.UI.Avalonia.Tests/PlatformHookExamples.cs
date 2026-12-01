@@ -1,5 +1,6 @@
 using Isotope.UI;
 using Isotope.UI.Core;
+using Isotope.UI.Hooks;
 using static Isotope.UI.Factories;
 
 namespace Isotope.UI.Avalonia.Tests;
@@ -33,6 +34,32 @@ internal static class PlatformHookExamples
         return VStack(
             TextBox(draft, setDraft),
             Button(draft == saved ? "Saved" : "Save", () => setSaved(draft)));
+    }
+    #endregion
+
+    #region platform-reduced-motion
+    public static Element Loading(RenderContext ctx)
+    {
+        // With less motion asked for, a still text says what the moving bar would.
+        return ctx.UseReducedMotion()
+            ? TextBlock("Loading...")
+            : ProgressIndeterminate();
+    }
+    #endregion
+
+    #region platform-announce
+    public static Element Inbox(RenderContext ctx)
+    {
+        var (count, setCount) = ctx.UseState(0);
+        var announce = ctx.UseAnnounce();
+        return VStack(
+            announce.Region,   // hidden: the live region screen readers read from
+            TextBlock($"{count} new"),
+            Button("Refresh", () =>
+            {
+                setCount(count + 1);
+                announce.Announce($"{count + 1} new messages");
+            }));
     }
     #endregion
 }

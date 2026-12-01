@@ -1,12 +1,13 @@
 using Avalonia.Controls;
+using Isotope.UI.Hooks;
 using Isotope.UI.Hosting;
 
 namespace Isotope.UI.Core;
 
 /// <summary>
-/// The platform hooks for class components: upstream's <c>Component</c> forwarders to the theme, window and display
-/// hooks, which tools/sync drops from the vendored <c>Component</c> with the hooks themselves (they are WinUI-typed).
-/// Each forwards to the Avalonia version on <see cref="RenderContext"/> (RenderContext.PlatformHooks.cs), with
+/// The platform hooks for class components: upstream's <c>Component</c> forwarders to the theme, accessibility, window
+/// and display hooks, which tools/sync drops from the vendored <c>Component</c> with the hooks themselves (they are
+/// WinUI-typed). Each forwards to the Avalonia version on <see cref="RenderContext"/> (RenderContext.PlatformHooks.cs), with
 /// upstream's names and Avalonia's value types. Tier 3. See docs/guide/platform-hooks.md.
 /// </summary>
 public abstract partial class Component
@@ -19,6 +20,15 @@ public abstract partial class Component
 
     /// <summary><c>true</c> when the platform asks for high contrast, as <see cref="RenderContext.UseHighContrast"/>.</summary>
     protected bool UseHighContrast() => Context.UseHighContrast();
+
+    /// <summary>The high contrast scheme's name, or <c>null</c>, as <see cref="RenderContext.UseHighContrastScheme"/>.</summary>
+    protected string? UseHighContrastScheme() => Context.UseHighContrastScheme();
+
+    /// <summary><c>true</c> when the user asked for less motion, as <see cref="RenderContext.UseReducedMotion"/>.</summary>
+    protected bool UseReducedMotion() => Context.UseReducedMotion();
+
+    /// <summary>A handle for screen reader announcements, as <see cref="UseAnnounceExtensions.UseAnnounce(RenderContext)"/>.</summary>
+    protected AnnounceHandle UseAnnounce() => Context.UseAnnounce();
 
     /// <summary>The window the host is in, or <c>null</c>, as <see cref="RenderContext.UseWindow"/>.</summary>
     protected Window? UseWindow() => Context.UseWindow();

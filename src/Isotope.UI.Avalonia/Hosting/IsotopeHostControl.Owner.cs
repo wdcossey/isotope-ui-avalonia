@@ -41,4 +41,10 @@ public sealed partial class IsotopeHostControl : IContentOwner
 
     /// <summary>Tests only: displays to report instead of the top level's screens (headless can't change them).</summary>
     internal IDisplaySource? DisplaysOverride { get; set; }
+
+    /// <summary>
+    /// Tests only: the accessibility preferences Avalonia doesn't report (reduced motion, the high contrast scheme's name)
+    /// to report instead of the OS's (headless has no OS to ask). Set it before the host is shown.
+    /// </summary>
+    internal IAccessibilityPreferences? AccessibilityOverride { get; set; }
 }

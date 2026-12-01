@@ -631,7 +631,7 @@ public sealed class PlatformHooksTests : IDisposable
     public static TheoryData<string> ValueHooks() =>
     [
         "UseColorScheme", "UseHighContrast", "UseWindow", "UseWindowSize", "UseBreakpoint", "UseWindowState", "UseIsActive",
-        "UseWindowPosition", "UseDpi", "UseDisplays",
+        "UseWindowPosition", "UseDpi", "UseDisplays", "UseReducedMotion", "UseHighContrastScheme",
     ];
 
     private static void Call(RenderContext ctx, string hook)
@@ -648,6 +648,8 @@ public sealed class PlatformHooksTests : IDisposable
             case "UseWindowPosition": ctx.UseWindowPosition(); break;
             case "UseDpi": ctx.UseDpi(); break;
             case "UseDisplays": ctx.UseDisplays(); break;
+            case "UseReducedMotion": ctx.UseReducedMotion(); break;
+            case "UseHighContrastScheme": ctx.UseHighContrastScheme(); break;
             case "UseClosingGuard": ctx.UseClosingGuard(() => true); break;
             default: throw new ArgumentException(hook);
         }

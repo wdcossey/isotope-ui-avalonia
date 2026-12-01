@@ -280,6 +280,42 @@ internal static class PlatformReads
         return null;
     }
 
+    // ── Accessibility preferences Avalonia doesn't report (#231) ──
+
+    public static bool ReducedMotion(PlatformView v) =>
+        v.Host?.AccessibilityOverride is { } fake ? fake.ReducedMotion : OsAccessibility.ReducedMotion();
+
+    // Upstream's names for Windows 10's two built-in schemes, for a platform that names none: Avalonia says only whether
+    // the high contrast theme is dark or light.
+    internal const string DarkSchemeStandIn = "High Contrast Black";
+    internal const string LightSchemeStandIn = "High Contrast White";
+
+    public static string? HighContrastScheme(PlatformView v)
+    {
+        // Null unless the platform asks for high contrast, as UseHighContrast reads it.
+        if (ColorValues(v) is not { ContrastPreference: ColorContrastPreference.High } values) return null;
+        var name = v.Host?.AccessibilityOverride is { } fake ? fake.HighContrastScheme : OsAccessibility.HighContrastScheme();
+        return name ?? (values.ThemeVariant == PlatformThemeVariant.Dark ? DarkSchemeStandIn : LightSchemeStandIn);
+    }
+
+    public static IDisposable? SubscribeReducedMotion(PlatformView v, Action changed) => SubscribePreferences(v, changed);
+
+    public static IDisposable? SubscribeHighContrastScheme(PlatformView v, Action changed) =>
+        Subscriptions.All(SubscribeColorValues(v, changed), SubscribePreferences(v, changed));
+
+    private static IDisposable? SubscribePreferences(PlatformView v, Action changed)
+    {
+        // App-wide, as the colour values: not watched by a detached host.
+        if (!v.MayWatchApp) return null;
+        if (v.Host?.AccessibilityOverride is { } fake)
+        {
+            void Handler(object? sender, EventArgs e) => changed();
+            return Subscriptions.Event(() => fake.Changed += Handler, () => fake.Changed -= Handler);
+        }
+        // Windows: the window's WM_SETTINGCHANGE. Elsewhere nothing is read, so nothing changes.
+        return OsAccessibility.SubscribeSettingChanges(v.TopLevel, changed);
+    }
+
     // ── Window ──
 
     public static (double Width, double Height) Size(TopLevel? topLevel) =>
