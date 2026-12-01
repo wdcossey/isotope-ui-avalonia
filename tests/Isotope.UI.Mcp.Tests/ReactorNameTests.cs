@@ -119,6 +119,10 @@ public class ReactorNameTests
         Assert.DoesNotContain("Reactor's type", IsotopeTools.MapReactorName("TextBoxElement"));
         // A hook's name on another owner isn't asked as a hook.
         Assert.DoesNotContain("Reactor's hook", IsotopeTools.MapReactorName("SomeService.UseIntl"));
+        // As the analyzer leaves them: renamed (ReactorApp is IsotopeApp), the hosting rules', Avalonia's (WindowState only
+        // misses a using), and another namespace's type of a Reactor type's name.
+        foreach (var name in new[] { "ReactorApp.Run", "ReactorHostControl.Root", "WindowIcon", "WindowState", "WindowState.Maximized", "Avalonia.Controls.Page.Content" })
+            Assert.DoesNotContain("Reactor's type", IsotopeTools.MapReactorName(name));
     }
 
     [Fact]

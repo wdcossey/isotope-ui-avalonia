@@ -59,6 +59,7 @@ test("the hooks are RenderContext's public Use* methods, Component's public or p
     {
         protected bool UseReducedMotion() => Context.UseReducedMotion();
         [Obsolete] public void UseAttributed() { }
+        [Obsolete(DiagnosticId = "R1")] public bool UseNamedArgument() => true;
     }
     public static class Hooks
     {
@@ -66,7 +67,7 @@ test("the hooks are RenderContext's public Use* methods, Component's public or p
         public static bool UseOther(this Window w) => false;
     }
     public sealed class Service { public void UseSomething() { } }`;
-  assert.deepEqual(parseHooks(source).sort(), ['UseAttributed', 'UseColorScheme', 'UseDevtools', 'UseIsDarkTheme', 'UseReducedMotion', 'UseState', 'UseWrapper']);
+  assert.deepEqual(parseHooks(source).sort(), ['UseAttributed', 'UseColorScheme', 'UseDevtools', 'UseIsDarkTheme', 'UseNamedArgument', 'UseReducedMotion', 'UseState', 'UseWrapper']);
 });
 
 test('a partial type is public when one of its parts is', () => {

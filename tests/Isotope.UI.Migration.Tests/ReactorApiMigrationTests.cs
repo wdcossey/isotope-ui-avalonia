@@ -77,6 +77,8 @@ public class ReactorApiMigrationTests
                     UseNotAHook();
                     return TextBlock("Hello");
                 }
+                // A static member can't call a component's hook.
+                static object Helper() => UseReducedMotion();
             }
             """;
         var described = Migrate.Analyze(reactor).Describe();
@@ -84,7 +86,7 @@ public class ReactorApiMigrationTests
         Assert.Contains(described, d => d.StartsWith("ISOMIG013: 'Component' has no member 'UseIntl' in Isotope: upstream's IntlAccessor isn't in Isotope", StringComparison.Ordinal));
         // Neither the app's own hook nor a name that isn't one of Reactor's.
         Assert.DoesNotContain(described, d => d.Contains("UseMine", StringComparison.Ordinal) || d.Contains("UseNotAHook", StringComparison.Ordinal)
-            || d.Contains("UseTrayIcon", StringComparison.Ordinal));
+            || d.Contains("UseTrayIcon", StringComparison.Ordinal) || d.Contains("'Component' has no member 'UseReducedMotion'", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -100,6 +102,9 @@ public class ReactorApiMigrationTests
                     return icon;
                 }
                 public static object Bar() => typeof(InfoBarElement);
+                // Generic, and after the namespace the migration rewrote.
+                public static object Repeater(ItemsRepeaterElement<int> r) => r;
+                public static object Paste() => Isotope.UI.Core.StandardCommand.Paste;
             }
             """;
         var described = Migrate.Analyze(reactor).Describe();
@@ -107,6 +112,8 @@ public class ReactorApiMigrationTests
         Assert.Contains(described, d => d.StartsWith("ISOMIG018: 'SymbolIconData' is a Reactor type Isotope doesn't have: WinUI's symbols are glyphs", StringComparison.Ordinal));
         // A type with no note says only what it is.
         Assert.Contains("ISOMIG018: 'InfoBarElement' is a Reactor type Isotope doesn't have", described);
+        Assert.Contains("ISOMIG018: 'ItemsRepeaterElement' is a Reactor type Isotope doesn't have", described);
+        Assert.Equal(2, described.Count(d => d.StartsWith("ISOMIG018: 'StandardCommand'", StringComparison.Ordinal)));
     }
 
     [Fact]

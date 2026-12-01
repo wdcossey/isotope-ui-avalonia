@@ -73,15 +73,16 @@ export function parseHooks(text) {
   const src = codeOnly(text);
   const types = parseTypes(text).filter(t => t.start >= 0);
   const found = new Set();
-  for (const m of src.matchAll(/\b(Use[A-Z]\w*)\s*(?:<[^;{}()=]*?>)?\s*\(/g)) {
+  for (const m of src.matchAll(/\b(Use[A-Z]\w*)\s*(?:<[^;{}=]*?>)?\s*\(/g)) {
     if (src[m.index - 1] === '.') continue; // a call: x.UseState(
     // The declaration before the name, from the last statement or brace: a call has none with an access modifier, or
     // follows an `=`/`=>` (an expression-bodied member's body).
     const before = src.slice(0, m.index);
     const from = Math.max(before.lastIndexOf(';'), before.lastIndexOf('{'), before.lastIndexOf('}'));
-    const declaration = before.slice(from + 1);
+    // Its attributes first: an attribute's named argument ([Obsolete(DiagnosticId = "X")]) is no body.
+    const declaration = before.slice(from + 1).replace(/^\s*(?:\[[^\]]*\]\s*)*/, '');
     if (declaration.includes('=')) continue;
-    const access = /^\s*(?:\[[^\]]*\]\s*)*(public|protected)\b/.exec(declaration)?.[1];
+    const access = /^(public|protected)\b/.exec(declaration)?.[1];
     if (!access) continue;
     const around = types.filter(t => t.start < m.index && m.index < t.end).sort((a, b) => b.start - a.start)[0];
     if (!around) continue;

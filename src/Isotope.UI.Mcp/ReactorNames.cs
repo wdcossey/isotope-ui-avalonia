@@ -211,8 +211,16 @@ internal static class ReactorNames
         if (unanswered && found.Count == 0 && modifierOwner is null or "RenderContext" or "Component" && tables.ReactorApi.Hooks.Contains(last))
             hits.Add($"Hook: `{last}` is Reactor's hook, and Isotope doesn't have it{Tail(tables.ReactorApi.HookNote(last))} "
                 + "The migration reports each call (ISOMIG013).");
-        var reactorType = modifierOwner is not null && tables.ReactorApi.Types.Contains(modifierOwner) ? modifierOwner
+        // Only a name that is Reactor's: alone, Type.Member, or under Reactor's namespace (not Avalonia.Controls.Page.Content).
+        var reactorName = trimmed.Split('.').Length <= 2 || Normalize(name).StartsWith(ReactorNamespace + ".", StringComparison.Ordinal);
+        var reactorType = !reactorName ? null
+            : modifierOwner is not null && tables.ReactorApi.Types.Contains(modifierOwner) ? modifierOwner
             : tables.ReactorApi.Types.Contains(last) ? last : null;
+        // As the analyzer leaves them: a type another table answers (ReactorApp is IsotopeApp), the hosting rules' types, and
+        // a name Avalonia has a type of (WindowState), which only misses a using.
+        if (reactorType is not null && (reactorType is "WindowIcon" or "WindowSpec" || tables.Renames.Types.Any(t => t.Reactor == reactorType)
+            || tables.WinUI.ByName.ContainsKey(reactorType) || AvaloniaTypeNames.Contains(reactorType)))
+            reactorType = null;
         if (unanswered && reactorType is not null && catalog.Find(reactorType).All(e => e.Kind == ApiKind.Member))
             hits.Add($"Type: `{reactorType}` is Reactor's type, and Isotope has none by that name{Tail(tables.ReactorApi.TypeNote(reactorType))} "
                 + "The migration reports each use (ISOMIG018).");
@@ -230,6 +238,18 @@ internal static class ReactorNames
         }
         return sb.ToString().TrimEnd();
     }
+
+    static HashSet<string>? s_avaloniaTypeNames;
+
+    /// <summary>The names of the public types of the Avalonia assemblies Isotope's library references.</summary>
+    static HashSet<string> AvaloniaTypeNames => s_avaloniaTypeNames ??= typeof(Isotope.UI.Factories).Assembly.GetReferencedAssemblies()
+        .Where(a => a.Name?.StartsWith("Avalonia", StringComparison.Ordinal) == true)
+        .SelectMany(a =>
+        {
+            try { return System.Reflection.Assembly.Load(a).GetExportedTypes(); }
+            catch (Exception e) when (e is System.IO.IOException or BadImageFormatException) { return []; }
+        })
+        .Select(t => t.Name.Split('`')[0]).ToHashSet(StringComparer.Ordinal);
 
     /// <summary>A table note's tail (": …") as a sentence's end; a period with none.</summary>
     static string Tail(string note) => note.Length == 0 ? "." : note.EndsWith('.') ? note : note + ".";
