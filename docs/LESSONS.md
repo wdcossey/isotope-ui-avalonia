@@ -207,6 +207,11 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   A test that needs `ClickCount` 2 clicks there. (2026-12-01)
 - **To act after Avalonia's gesture recognizer, subscribe to the public `RoutedEvent.RouteFinished`:** Avalonia raises
   Tapped, DoubleTapped and RightTapped from it, and subscribed first. (2026-12-01)
+- **Headless `MouseMove` carries button state only in its modifiers argument:** a drag passes
+  `RawInputModifiers.LeftMouseButton`. (2026-12-01)
+- **Avalonia reports a second mouse button's press or release, while one is held, as a pointer move,** not a press or
+  release. (2026-12-01)
+- **`PointerCaptureLost` is direct-routed:** an element doesn't hear that a control inside it lost capture. (2026-12-01)
 
 ## Git, GitHub and merging
 
