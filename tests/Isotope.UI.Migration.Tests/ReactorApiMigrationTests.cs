@@ -63,6 +63,8 @@ public class ReactorApiMigrationTests
                 // One of the app's own: it binds, so it isn't Reactor's.
                 public static bool UseMine(this RenderContext ctx) => true;
                 public static Element Mine(RenderContext ctx) => TextBlock(ctx.UseMine().ToString());
+                // Unbound outside a component: not a hook called on a component, so the compiler's to report.
+                public static object Loose() => UseTrayIcon();
             }
 
             sealed class Greeting : Component
@@ -79,7 +81,8 @@ public class ReactorApiMigrationTests
         Assert.Contains("ISOMIG013: 'RenderContext' has no member 'UseReducedMotion' in Isotope: Avalonia 12 exposes no reduced-motion preference (docs/guide/platform-hooks.md).", described);
         Assert.Contains(described, d => d.StartsWith("ISOMIG013: 'Component' has no member 'UseIntl' in Isotope: upstream's IntlAccessor isn't in Isotope", StringComparison.Ordinal));
         // Neither the app's own hook nor a name that isn't one of Reactor's.
-        Assert.DoesNotContain(described, d => d.Contains("UseMine", StringComparison.Ordinal) || d.Contains("UseNotAHook", StringComparison.Ordinal));
+        Assert.DoesNotContain(described, d => d.Contains("UseMine", StringComparison.Ordinal) || d.Contains("UseNotAHook", StringComparison.Ordinal)
+            || d.Contains("UseTrayIcon", StringComparison.Ordinal));
     }
 
     [Fact]

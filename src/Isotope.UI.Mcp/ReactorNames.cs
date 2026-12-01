@@ -70,9 +70,7 @@ internal static class ReactorNames
             // Record.Member, or Factory.parameter.
             var owner = n[..dot].Split('.')[^1];
             var member = n[(dot + 1)..];
-            // The record by Reactor's name, or by Isotope's (TabItemData.IsClosable is TabViewItemData's, #197).
-            var records = tables.Renames.Types.Where(t => t.Applied && t.Avalonia == owner).Select(t => t.Reactor).Append(owner).ToList();
-            foreach (var m in tables.Renames.Members.Where(m => records.Contains(m.Record) && Names(m, member))) hits.Add(Member(m, tables));
+            foreach (var m in tables.Renames.Members.Where(m => m.Record == owner && Names(m, member))) hits.Add(Member(m, tables));
             // Reactor's factory name or Isotope's: the table names parameters by Isotope's factory (NumberBox.header is NumericUpDown's).
             // Every Isotope factory it maps to: ProgressRing is ProgressIndeterminate or ProgressBar by its argument count (#142).
             var isotopeFactories = tables.Renames.Factories.Where(f => f.Reactor == owner && f.Applied && f.Avalonia is not null).Select(f => f.Avalonia!).ToList();
