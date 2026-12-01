@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Isotope.UI.Core.Diagnostics;
+using Avalonia.Threading;
 using Isotope.UI.Input;
 
 namespace Isotope.UI.Core;
@@ -88,7 +89,8 @@ internal sealed partial class InputEventHandlers
             _pressed = OnPressed;
             _moved = OnMoved;
             _released = OnReleased;
-            // Handled events too: a control inside that handles its press (a button) can still be dragged, as in WinUI.
+            // Handled events too, so a press the element's own control handles (a button's) still starts its drag; a press
+            // a control inside handles is that control's (OnPressed).
             owner.Subscribe(InputElement.PointerPressedEvent, _pressed, handledEventsToo: true);
             owner.Subscribe(InputElement.PointerMovedEvent, _moved, handledEventsToo: true);
             owner.Subscribe(InputElement.PointerReleasedEvent, _released, handledEventsToo: true);
@@ -112,7 +114,7 @@ internal sealed partial class InputEventHandlers
             // A press a control inside handled (a button, a slider's thumb, a text box's selection) is that control's: it
             // doesn't start a drag of the element.
             _press = null;
-            if (e.Handled || !e.GetCurrentPoint(owner.Target).Properties.IsLeftButtonPressed) return;
+            if ((e.Handled && !IsOwnControl(e.Source)) || !e.GetCurrentPoint(owner.Target).Properties.IsLeftButtonPressed) return;
             _press = e;
             _pressPoint = e.GetPosition(null);
         }
@@ -140,6 +142,14 @@ internal sealed partial class InputEventHandlers
         private void OnReleased(object? sender, PointerReleasedEventArgs e)
         {
             if (_press is { } press && ReferenceEquals(e.Pointer, press.Pointer)) _press = null;
+        }
+
+        // The element's own control, or a part of its template (a button's text).
+        private bool IsOwnControl(object? source)
+        {
+            for (var c = source as StyledElement; c is not null; c = c.TemplatedParent as StyledElement)
+                if (ReferenceEquals(c, owner.Sender) || ReferenceEquals(c, owner.Target)) return true;
+            return false;
         }
 
         // Async void, as an event handler is: OnEnd runs on the UI thread when the drag ends, and what it throws goes to
@@ -183,10 +193,12 @@ internal sealed partial class InputEventHandlers
         private static readonly ConditionalWeakTable<DragEventArgs, object> s_decided = new();
         private static readonly object s_marker = new();
 
+        // The operation the element that decided last chose for a drag, by its transfer: the drop's.
+        private static readonly ConditionalWeakTable<IDataTransfer, StrongBox<DragOperations>> s_lastDecided = new();
+
         private DropTargetConfig? _config;
         private EventHandler<DragEventArgs>? _enter, _over, _leave, _drop;
-        private bool _allowDropSet, _inside;
-        private DragOperations? _overAccepted;
+        private bool _allowDropSet, _inside, _leavePending;
 
         public void Set(DropTargetConfig config)
         {
@@ -212,7 +224,7 @@ internal sealed partial class InputEventHandlers
         {
             _config = null;
             _inside = false;
-            _overAccepted = null;
+            _leavePending = false;
             if (_enter is null) return;
             if (_allowDropSet) owner.Target.ClearValue(DragDrop.AllowDropProperty);
             _allowDropSet = false;
@@ -223,8 +235,10 @@ internal sealed partial class InputEventHandlers
             _enter = _over = _leave = _drop = null;
         }
 
-        private static bool CanTake(DropTargetConfig config, DragData data) =>
-            config.OnDrop is not null || (config.TypedDrop is not null && config.TypedFormatId is { } format && data.HasFormat(format));
+        private static bool CanTakeTyped(DropTargetConfig config, DragData data) =>
+            config.TypedDrop is not null && config.TypedFormatId is { } format && data.HasFormat(format);
+
+        private static bool CanTake(DropTargetConfig config, DragData data) => config.OnDrop is not null || CanTakeTyped(config, data);
 
         private DragTargetArgs Args(DragEventArgs e, DragData data, DragOperations allowed, DragOperations accepted) =>
             new(data, e.GetPosition((Visual)owner.Sender), allowed, e.KeyModifiers, e) { AcceptedOperation = accepted };
@@ -238,9 +252,13 @@ internal sealed partial class InputEventHandlers
 
         private void OnEnter(object? sender, DragEventArgs e)
         {
-            if (_inside) return; // from one control inside to another
+            if (_inside)
+            {
+                // From one control inside to another: the Leave just before wasn't the element's.
+                _leavePending = false;
+                return;
+            }
             _inside = true;
-            _overAccepted = null;
             Decide(e, _config?.OnDragEnter);
         }
 
@@ -269,7 +287,7 @@ internal sealed partial class InputEventHandlers
             }
             // An element inside decided first: its operation stands, though this one's handler ran.
             if (s_decided.TryGetValue(e, out _)) return;
-            _overAccepted = accepted;
+            s_lastDecided.AddOrUpdate(e.DataTransfer, new StrongBox<DragOperations>(accepted));
             e.DragEffects = (DragDropEffects)accepted;
             e.Handled = true;
             s_decided.AddOrUpdate(e, s_marker);
@@ -277,23 +295,26 @@ internal sealed partial class InputEventHandlers
 
         private void OnLeave(object? sender, DragEventArgs e)
         {
-            // Still over the element: the drag went from one control inside it to another.
-            if (owner.Target.Bounds.Size is var size && new Rect(size).Contains(e.GetPosition(owner.Target))) return;
-            if (!_inside) return;
-            _inside = false;
-            _overAccepted = null;
-            if (_config?.OnDragLeave is not { } handler) return;
-            var data = FromTransfer(e.DataTransfer);
-            var allowed = Allowed(e);
-            ReactorEventSource.Log.EventTrampolineDispatch("DragLeave");
-            handler(Args(e, data, allowed, DragOperations.None));
+            // Avalonia raises Leave on the control the drag leaves and Enter on the one it comes to, in the same turn: a
+            // Leave followed by an Enter for this element was a crossing inside it. So the Leave is decided after the turn.
+            if (!_inside || _leavePending) return;
+            _leavePending = true;
+            var args = Args(e, FromTransfer(e.DataTransfer), Allowed(e), DragOperations.None);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!_leavePending) return;
+                _leavePending = false;
+                _inside = false;
+                if (_config?.OnDragLeave is not { } handler) return;
+                ReactorEventSource.Log.EventTrampolineDispatch("DragLeave");
+                handler(args);
+            });
         }
 
         private void OnDrop(object? sender, DragEventArgs e)
         {
-            var overAccepted = _overAccepted;
             _inside = false;
-            _overAccepted = null;
+            _leavePending = false;
             if (_config is not { } config || s_decided.TryGetValue(e, out _)) return;
             var data = FromTransfer(e.DataTransfer);
             var allowed = Allowed(e);
@@ -303,13 +324,22 @@ internal sealed partial class InputEventHandlers
                 e.DragEffects = DragDropEffects.None;
                 return;
             }
-            var accepted = overAccepted ?? DragOperationNegotiation.Negotiate(allowed, config.AcceptedOperations);
-            var args = Args(e, data, allowed, accepted);
-            ReactorEventSource.Log.EventTrampolineDispatch("Drop");
-            (config.TypedDrop ?? config.OnDrop)!(args);
-            e.DragEffects = (DragDropEffects)args.AcceptedOperation;
             e.Handled = true;
             s_decided.AddOrUpdate(e, s_marker);
+            // The operation the cursor showed: what the element that decided Over chose, which may have refused it.
+            var accepted = s_lastDecided.TryGetValue(e.DataTransfer, out var decided)
+                ? decided.Value
+                : DragOperationNegotiation.Negotiate(allowed, config.AcceptedOperations);
+            if (accepted == DragOperations.None)
+            {
+                e.DragEffects = DragDropEffects.None;
+                return;
+            }
+            var args = Args(e, data, allowed, accepted);
+            ReactorEventSource.Log.EventTrampolineDispatch("Drop");
+            // The typed handler for its payload, the raw one for anything else.
+            (CanTakeTyped(config, data) ? config.TypedDrop : config.OnDrop)!(args);
+            e.DragEffects = (DragDropEffects)args.AcceptedOperation;
         }
     }
 }

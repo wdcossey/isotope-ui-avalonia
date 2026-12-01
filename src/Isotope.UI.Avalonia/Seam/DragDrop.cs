@@ -87,10 +87,18 @@ public sealed class DragData
 
     private bool TryGet<T>(string formatId, out T value)
     {
-        if (_formats.TryGetValue(formatId, out var get) && get() is T cast)
+        if (_formats.TryGetValue(formatId, out var get))
         {
-            value = cast;
-            return true;
+            switch (get())
+            {
+                case T cast:
+                    value = cast;
+                    return true;
+                // A null payload of a type that can be null is still the payload.
+                case null when default(T) is null:
+                    value = default!;
+                    return true;
+            }
         }
         value = default!;
         return false;
@@ -134,7 +142,7 @@ public sealed class DragTargetArgs
 
 /// <summary>The configuration of an element's drag source (<see cref="Core.ElementModifiers.DragSource"/>).</summary>
 /// <param name="GetData">Called when a drag starts, for its data; null declines the drag.</param>
-public sealed record DragSourceConfig(Func<DragData> GetData)
+public sealed record DragSourceConfig(Func<DragData?> GetData)
 {
     /// <summary>The operations the drag allows; null allows all.</summary>
     public DragOperations? AllowedOperations { get; init; }

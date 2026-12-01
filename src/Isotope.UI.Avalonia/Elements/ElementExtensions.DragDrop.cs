@@ -12,7 +12,8 @@ public static partial class ElementExtensions
 {
     /// <summary>
     /// Makes the element a drag source with a typed payload: a press (the mouse's main button, a touch, a pen) that moves
-    /// past Avalonia's tap distance starts a drag (a press a control inside handles, a button's or a slider's, doesn't),
+    /// past Avalonia's tap distance starts a drag (a press a control inside the element handles, a button's or a
+    /// slider's, doesn't; the element's own control's does),
     /// <paramref name="getPayload"/> gives its payload, which a target's
     /// <see cref="OnDrop{T, TPayload}(T, Action{TPayload}, DragOperations)"/> of the same type gets, and
     /// <paramref name="onEnd"/> is called when the drag ends, with the operation the target took (none: cancelled); it is
@@ -36,9 +37,10 @@ public static partial class ElementExtensions
 
     /// <summary>
     /// Makes the element a drag source whose data <paramref name="getData"/> builds: several formats, or text another app
-    /// can take. Otherwise as <see cref="OnDragStart{T, TPayload}(T, Func{TPayload}, DragOperations?, Action{DragEndContext}?)"/>.
+    /// can take; null declines the drag. Otherwise as
+    /// <see cref="OnDragStart{T, TPayload}(T, Func{TPayload}, DragOperations?, Action{DragEndContext}?)"/>.
     /// </summary>
-    public static T OnDragStart<T>(this T el, Func<DragData> getData, DragOperations? allowedOperations = null,
+    public static T OnDragStart<T>(this T el, Func<DragData?> getData, DragOperations? allowedOperations = null,
         Action<DragEndContext>? onEnd = null) where T : Element =>
         el.WithModifiers(m => m with
         {
@@ -52,20 +54,21 @@ public static partial class ElementExtensions
 
     /// <summary>
     /// Lets the element's drag start only when <paramref name="canDrag"/> returns true, asked as each drag would start.
-    /// Keeps the drag source the element has.
+    /// Keeps the drag source the element has; an element with no <c>.OnDragStart</c> starts no drag.
     /// <para>Reactor's name: Avalonia has no counterpart.</para>
     /// </summary>
     public static T DraggableWhen<T>(this T el, Func<bool> canDrag) where T : Element =>
         el.WithModifiers(m => m with
         {
-            DragSource = (m.DragSource ?? new DragSourceConfig(() => new DragData())) with { CanDrag = canDrag },
+            DragSource = (m.DragSource ?? new DragSourceConfig(() => null)) with { CanDrag = canDrag },
         });
 
     /// <summary>
     /// Makes the element a drop target for a typed payload: <paramref name="onDrop"/> gets the payload of a drag whose data
     /// has one of <typeparamref name="TPayload"/>; another drag isn't for it (an element around may take it, or it is
     /// refused). The operation is the best one the source allows and <paramref name="acceptedOps"/> accept: move, then
-    /// copy, then link. The element allows drops while it has a target (Avalonia's <c>DragDrop.AllowDrop</c>). The latest
+    /// copy, then link. An element has one typed drop: a second replaces the first. A raw
+    /// <see cref="OnDrop{T}(T, Action{DragTargetArgs}, DragOperations)"/> beside it gets the drags of other data. The element allows drops while it has a target (Avalonia's <c>DragDrop.AllowDrop</c>). The latest
     /// render's handler is the one called.
     /// <para>Avalonia's <c>Drop</c> event, with Reactor's typed payload.</para>
     /// </summary>

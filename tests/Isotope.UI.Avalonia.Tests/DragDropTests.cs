@@ -256,6 +256,69 @@ public sealed class DragDropTests : IDisposable
         Assert.Equal(DragDropEffects.Copy, drop());
     }
 
+    [AvaloniaFact]
+    public void A_leave_reported_inside_the_element_still_leaves_and_the_next_drag_enters()
+    {
+        // A cancelled drag (Escape) or one leaving the window can report its leave at a point over the element (#188 review).
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(TextBlock("x")))
+            .OnDragEnter(_ => log.Add("enter")).OnDragLeave(_ => log.Add("leave")).OnDrop(_ => { }));
+        var window = Show(host);
+        var data = Typed("x");
+
+        DragTo(window, On, data, DragDropEffects.Move, drop: false); // the leave at On, over the element
+        DragTo(window, On, data, DragDropEffects.Move, drop: false);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["enter", "leave", "enter", "leave"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_typed_and_a_raw_drop_on_one_element_each_get_their_drags()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(TextBlock("x")))
+            .OnDrop<BorderElement, int>(n => log.Add($"typed {n}"))
+            .OnDrop(a => log.Add($"raw {a.Data.TryGetText(out var t)} {t}")));
+        var window = Show(host);
+
+        DragTo(window, On, Typed(7), DragDropEffects.Copy);
+        var outside = new DataTransfer();
+        outside.Add(DataTransferItem.CreateText("hello"));
+        DragTo(window, On, outside, DragDropEffects.Copy);
+
+        Assert.Equal(["typed 7", "raw True hello"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_null_typed_payload_is_the_payload()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(TextBlock("x"))).OnDrop<BorderElement, string?>(n => log.Add($"got {n ?? "null"}")));
+        var window = Show(host);
+
+        DragTo(window, On, Typed<string?>(null), DragDropEffects.Move);
+
+        Assert.Equal(["got null"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_drop_over_an_element_that_refused_it_is_refused()
+    {
+        // A locked row refuses on Over inside a list that takes drops: the cursor showed no drop, so there is none.
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(Border(TextBlock("locked")).Background(Brushes.Gray)
+                .OnDragOver(a => a.AcceptedOperation = DragOperations.None)))
+            .OnDrop(_ => log.Add("list")));
+        var window = Show(host);
+        var drop = Effect(window, DragDrop.DropEvent);
+
+        DragTo(window, On, Typed("card"), DragDropEffects.Move);
+
+        Assert.Empty(log);
+        Assert.Equal(DragDropEffects.None, drop());
+    }
+
     // ── Sources ───────────────────────────────────────────────────────────
 
     private sealed record Started(IDataTransfer Data, DragDropEffects Allowed);
@@ -464,5 +527,28 @@ public sealed class DragDropTests : IDisposable
 
         Assert.Equal([new DragEndContext(DragOperations.None, true)], ends);
         Assert.IsType<InvalidOperationException>(error);
+    }
+
+    [AvaloniaFact]
+    public void A_button_s_own_press_starts_its_drag_and_DraggableWhen_alone_starts_none()
+    {
+        var started = FakeDrags(() => Task.FromResult(DragDropEffects.None));
+        var host = new TestHost(() => HStack(
+            Button("Card").Width(100).Height(100).OnDragStart(() => "card"),
+            Border(TextBlock("gate")).Width(100).Height(100).Background(Brushes.Transparent).DraggableWhen(() => true)));
+        var window = Show(host);
+        var button = host.All<global::Avalonia.Controls.Button>().Single();
+        var onButton = button.TranslatePoint(new Point(50, 50), window)!.Value;
+
+        window.MouseDown(onButton, MouseButton.Left);
+        window.MouseMove(onButton + new Vector(30, 0), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(onButton + new Vector(30, 0), MouseButton.Left);
+        Assert.Single(started);
+
+        var onGate = onButton + new Vector(100, 0);
+        window.MouseDown(onGate, MouseButton.Left);
+        window.MouseMove(onGate + new Vector(30, 0), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(onGate + new Vector(30, 0), MouseButton.Left);
+        Assert.Single(started);
     }
 }
