@@ -48,6 +48,9 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 
 - **Avalonia raises `TextBox.TextChanged` after the write, even outside a window.** A controlled write's echo arrives
   late, so each write needs its own suppression token, and headless tests pump the dispatcher. (2026-11-23)
+- **An Avalonia control can raise its change event posted, from its template, or again when the template is applied.**
+  An armed echo for one write and one event misses these: keep the value last written or reported and drop an event
+  that reads it back (CalendarDatePicker, #228). (2026-12-01)
 - **Rules for newly vendored files must come before broader existing rules.** The "matches an unlisted file" guard sees
   the text as transformed so far, so a broader rule that runs first can consume what a new file-specific rule expects.
   (2026-11-23)

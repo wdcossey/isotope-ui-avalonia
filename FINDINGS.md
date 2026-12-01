@@ -145,6 +145,28 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Password box, calendars and pips pager (issue #228, 2026-12-01)
+
+- **What:** `PasswordBox(text, onTextChanged, placeholderText)` keeps Reactor's name over Avalonia's TextBox with its
+  `PasswordChar` set (the developer's decision: a Reactor-named factory over the Avalonia control, preconfigured, as
+  VStack is); `TextBoxElement` gains `PasswordChar` and `RevealPassword`. Reactor's CalendarView is Avalonia's
+  `Calendar(selectedDates, onSelectedDatesChanged)`; `CalendarDatePicker(selectedDate, onSelectedDateChanged)` and
+  `PipsPager(numberOfPages, selectedPageIndex, onSelectedPageIndexChanged)` are Avalonia's (12.1.6 ships a PipsPager).
+  Avalonia's calendars take DateTime, not DateTimeOffset.
+- **Defaults kept from Avalonia** where Reactor's differ (the migration notes and the guide say so): a pips pager shows
+  its previous/next buttons, a picker doesn't highlight today, and `PasswordBox` has no reveal (eye) button unless the
+  Fluent theme's `revealPasswordButton` class is added (Reactor's default, Peek, had one).
+- **Found:** Avalonia's CalendarDatePicker raises SelectedDateChanged from its template's calendar: posted after a
+  write, inside it when the date is cleared, and again for the mount date when the template is applied. Upstream's
+  armed echo (one write, one event) can't follow that; the picker keeps the date last written or reported instead.
+  Avalonia's Calendar raises SelectedDatesChanged for each date, so one gesture is coalesced into one report; it moves
+  a display bound to take in a selected date, so the range is written after the dates. A PipsPager clamps its page
+  inside a NumberOfPages write and raises SelectedIndexChanged: a shrinking count goes after the element's page.
+  Clearing a CalendarDatePicker's FirstDayOfWeek gives Sunday, where a new picker has the culture's day.
+- **Tests:** library 1,989 → 2,017 on each framework (28 new), migration 130 → 131; 34 deliberate breaks, 31 turned a
+  test red, 3 showed orderings that don't matter on Avalonia (simplified).
+- **Samples baseline:** SAMPLES266
+
 ## Shortcuts after the focused control, through the control (issues #254 and #255, 2026-12-01)
 
 - **The bugs** (headless probes, #193 and #226): Isotope's shortcuts were Avalonia hot keys, key bindings on the
