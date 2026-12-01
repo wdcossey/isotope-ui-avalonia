@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -14,6 +15,7 @@ using AvDropDownButton = Avalonia.Controls.DropDownButton;
 using AvMenuItem = Avalonia.Controls.MenuItem;
 using AvSplitButton = Avalonia.Controls.SplitButton;
 using AvToggleSplitButton = Avalonia.Controls.ToggleSplitButton;
+using AvToolTip = Avalonia.Controls.ToolTip;
 
 namespace Isotope.UI.Avalonia.Tests;
 
@@ -130,15 +132,15 @@ public sealed class SplitButtonTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_menu_that_goes_is_taken_off_and_a_flyout_a_setter_wrote_is_left_alone()
+    public void A_menu_that_goes_is_taken_off_and_a_flyout_set_otherwise_is_left_alone()
     {
         var mode = 0;
         var theirs = new Flyout { Content = "theirs" };
         var host = new TestHost(() => mode switch
         {
             0 => DropDownButton("Pick", MenuItems(MenuItem("A"))),
-            1 => DropDownButton("Pick"),
-            _ => DropDownButton("Pick").Set(b => b.Flyout = theirs),
+            1 => DropDownButton("Pick " + mode),
+            _ => DropDownButton("Pick", MenuItems(MenuItem("A"))).Set(b => b.Flyout = theirs),
         });
         var button = Assert.IsType<AvDropDownButton>(host.Root.Child);
         Assert.IsType<MenuFlyout>(button.Flyout);
@@ -147,6 +149,12 @@ public sealed class SplitButtonTests : IDisposable
         host.Render();
         Assert.Null(button.Flyout);
 
+        // A flyout the app set on the control itself isn't the element's to clear.
+        button.Flyout = theirs;
+        host.Render();
+        Assert.Same(theirs, button.Flyout);
+
+        // A setter runs after the menu is written, so its flyout wins.
         mode = 2;
         host.Render();
         Assert.Same(theirs, button.Flyout);
@@ -215,6 +223,40 @@ public sealed class SplitButtonTests : IDisposable
 
         Click(host, Item(flyout, 0));
         Assert.Equal(["send", "later"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_split_button_s_content_and_menu_are_written_when_they_change()
+    {
+        var n = 1;
+        var host = new TestHost(() => SplitButton("Send " + n, null, MenuItems(MenuItem("Later " + n))));
+        var button = Assert.IsType<AvSplitButton>(host.Root.Child);
+        var flyout = Assert.IsType<MenuFlyout>(button.Flyout);
+
+        n = 2;
+        host.Render();
+        Assert.Equal("Send 2", button.Content);
+        Assert.Same(flyout, button.Flyout);
+        Assert.Equal("Later 2", Item(flyout, 0).Header);
+    }
+
+    [AvaloniaFact]
+    public void A_split_button_s_command_shortcut_runs_it_and_its_description_is_the_tooltip()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => SplitButton(new Command
+        {
+            Label = "Send", Execute = () => log.Add("send"), Description = "Send the mail", Accelerator = new(Key.Enter, KeyModifiers.Control),
+        }));
+        var button = Assert.IsType<AvSplitButton>(host.Root.Child);
+        Assert.Equal(new KeyGesture(Key.Enter, KeyModifiers.Control), AcceleratorScope.Get(button));
+        Assert.Equal("Send the mail", AvToolTip.GetTip(button));
+        Assert.Equal("Send the mail", AutomationProperties.GetHelpText(button));
+
+        Show(host);
+        TopLevel.GetTopLevel(button)!.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.Control);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(["send"], log);
     }
 
     [AvaloniaFact]
