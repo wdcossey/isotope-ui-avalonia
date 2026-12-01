@@ -4,7 +4,8 @@ Issue #163. Research only: nothing is built into the product. Measured 2026-12-0
 `4a1cdce` (after #174), upstream `93ecabb7` (UPSTREAM.lock), Avalonia 12.1.6. Measured numbers say how they were
 measured; judgements are marked [J]; estimates are marked as estimates.
 
-**How it was measured.** A throwaway program (not committed; Roslyn 5.12 and the library by project reference) read:
+**How it was measured.** The program in `spikes/K-reverse-migration/` (Roslyn 5.12 and the library by project
+reference; its README gives the command behind each table) read:
 
 - `tools/naming/renames.json`, `src/Isotope.UI.Migration/Tables/winui-types.json` and `reactor-modifiers.json` (#173);
 - upstream's `src/Reactor` and `src/Reactor.Wrappers.Abstractions` by syntax: its public type names, `Factories`
@@ -41,7 +42,7 @@ with its own small rule set, and say in its output what it leaves.** [J] Reasons
 
 **How:** `node tools/migration/measure-samples.mjs --out <folder> --jobs 2` migrated upstream's 36 sample projects
 (358 C# files) as CI does; its counts were the baseline's (122 of 358 files build after, 2,735 compile errors, 883
-migration diagnostics left). The throwaway program then compared each migrated file with upstream's original, token
+migration diagnostics left). The spike's program (`roundtrip`, then `reverse`) then compared each migrated file with upstream's original, token
 by token, using directives aside (LCS on tokens; a run of as many deletions as insertions counts as substitutions).
 
 **What the forward migration changed:**
