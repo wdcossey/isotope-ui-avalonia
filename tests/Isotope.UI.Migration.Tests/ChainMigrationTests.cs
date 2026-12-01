@@ -82,6 +82,20 @@ public class ChainMigrationTests
             }
             """;
         Assert.Equal([Message("Rotation", byName: false), "ISOMIG013: 'Element' has no member 'Scale' in Isotope"], Migrate.Analyze(binds).Describe());
+        // The app's own AsCard, overloaded and giving another type than it is called on, binds there too: the chain binds
+        // again from it, as what it gives, so nothing after it is reported on the Border.
+        const string other = Usings + """
+            static class Mine
+            {
+                public static Element AsCard<T>(this T el, double depth) where T : Element => el;
+                public static Element AsCard<T>(this T el, Avalonia.Thickness inset) where T : Element => el;
+            }
+            static class C
+            {
+                public static Element Cell() => Border(TextBlock("x")).Rotation(45).AsCard(2).TabIndex(1);
+            }
+            """;
+        Assert.Equal([Message("Rotation", byName: false), "ISOMIG013: 'Element' has no member 'TabIndex' in Isotope"], Migrate.Analyze(other).Describe());
         // Reactor's Semantics gives a SemanticElement, so what follows it isn't on the Border: left to the compiler.
         const string stop = Usings + """
             static class C

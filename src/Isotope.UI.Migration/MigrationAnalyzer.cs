@@ -424,10 +424,10 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
 
         /// <summary>
         /// The receiver type of an unresolved modifier chain: past each unresolved call (a.B().C()) to the first receiver
-        /// that resolves, or null. A call that binds ends the walk: past it the chain binds again (a single generic method
-        /// binds with its constraint as its T), and the bound rules see it. The walk also stops at one of Reactor's methods
-        /// that returns something else than the record it is called on (<c>Semantics</c>), since the links after it aren't
-        /// on that record (#173).
+        /// that resolves, or null. A call that binds ends the walk: past it the chain binds again (an app's own method,
+        /// overloaded or generic, binds past an unresolved link, the error type converting to its receiver's), and the
+        /// bound rules see it. The walk also stops at one of Reactor's methods that returns something else than the record
+        /// it is called on (<c>Semantics</c>), since the links after it aren't on that record (#173).
         /// </summary>
         ITypeSymbol? ChainReceiver(SemanticModel model, ExpressionSyntax e, System.Threading.CancellationToken ct)
         {

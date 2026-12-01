@@ -55,10 +55,12 @@ What it reports, with no fix:
 
 - WinUI-only controls (`TitleBar`, `NavigationView`, `InfoBar`…), with an alternative.
 - Reactor controls Isotope doesn't have yet (`src/Isotope.UI.Migration/Tables/reactor-controls.json`).
-- Members and modifiers Isotope lacks. In a fluent chain, nothing after the first missing modifier binds, so the
-  compiler reports only that one; the analyzer goes on by name (#173). Each later link that is one of Reactor's
+- Members and modifiers Isotope lacks. In a fluent chain, the links after the first missing modifier mostly don't
+  bind either, so the compiler reports only that one; the analyzer goes on by name (#173), until a link binds again
+  (then the bound rules take over) or may give another record. Each later link that is one of Reactor's
   modifiers for the element (`src/Isotope.UI.Migration/Tables/reactor-modifiers.json`, written from upstream's source by
-  `node tools/migration/reactor-modifiers.mjs`) and that nothing in scope answers is reported too, and its message says
+  `node tools/migration/reactor-modifiers.mjs`; when an upstream sync changes upstream's modifiers, the samples job's
+  node tests fail until it is run again) and that nothing in scope answers is reported too, and its message says
   it was found by name, not by binding. Any other name is left to the compiler, since it could be the app's own method;
   a renamed modifier is still renamed there.
 - Shape changes the table can't apply mechanically (`GridElement.Definition`), and the input-event modifiers whose Isotope

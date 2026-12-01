@@ -47,7 +47,8 @@ function constraint(clauses, parameter) {
   return bare(first);
 }
 
-const classDeclaration = /\b((?:(?:public|internal|private|protected|static|sealed|abstract|partial|file|unsafe|new)\s+)*)class\s+(\w+)[^{;]*\{/g;
+// Not the `class` of a constraint (`where T : class`, or after a comma), which may end its line.
+const classDeclaration = /(?<![:,]\s*)\b((?:(?:public|internal|private|protected|static|sealed|abstract|partial|file|unsafe|new)\s+)*)class\s+(\w+)[^{;]*\{/g;
 
 /** The names of the classes a file declares public: a partial part with no access modifier is public when another part is. */
 function publicClasses(src) {
