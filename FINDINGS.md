@@ -198,7 +198,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `PageSlide` (reversed going back); None and Connected swap at once (no shared-element animation). Headless,
   Avalonia's animation clock doesn't advance, so tests drive an internal `PageTransition` to completion.
 - **Samples baseline** (`measure-samples.mjs --check`): projects that build 2 → 3 (TransitionComparison.Reactor), files
-  122 → 124, compile errors 2,739 → 2,734, ISOMIG012 78 → 73 (before #192 merged; the combined counts are CI's).
+  122 → 124, compile errors 2,739 → 2,734, ISOMIG012 78 → 73; with #192, compile errors 2,733 (CI's samples job).
 - **Tests:** library +28 per framework (27 `NavigationHostTests`, a doc snippet), 1,722 after #192; every test fails
   under at least one of 27 deliberate breaks.
 
