@@ -214,7 +214,7 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | | Before the fixes | After |
 |---|---|---|
 | Files that build | 51 of 358 | 129 of 358 |
-| Compile errors | 13,699 | 2,651 |
+| Compile errors | 13,699 | 2,649 |
 | Projects that build | 1 of 36 | 3 of 36 |
 | Files that built before the fixes and not after | | 0 |
 | Failed `dotnet format` runs | | 0 |
@@ -223,15 +223,15 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 |---|---|
 | ISOMIG002 | 197 |
 | ISOMIG005 | 107 |
-| ISOMIG007 | 19 |
+| ISOMIG007 | 20 |
 | ISOMIG010 | 77 |
 | ISOMIG011 | 117 |
 | ISOMIG012 | 73 |
-| ISOMIG013 | 155 |
+| ISOMIG013 | 152 |
 | ISOMIG015 | 13 |
 | ISOMIG016 | 38 |
 | ISOMIG018 | 170 |
-| All | 966 |
+| All | 964 |
 <!-- end samples-baseline -->
 
 - The files that build before the fixes use no Reactor or WinUI names (the chat sample's model, for one).

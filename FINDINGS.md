@@ -157,7 +157,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   didn't ask for are (a shorter text moving the caret; Avalonia clearing the selection on lost focus, which WinUI
   doesn't: `.Set(tb => tb.ClearSelectionOnLostFocus = false)` keeps it, documented and tested).
 - **Tests:** library 1,795 → 1,809 on each framework (14 new); 16 deliberate breaks each turned a test red.
-- **Samples baseline:** SAMPLES195
+- **Samples baseline** (CI's samples job, after #223): ISOMIG013 155 → 152, ISOMIG007 19 → 20 (`SelectionLength`, left for
+  a hand fix on purpose), all diagnostics 966 → 964, compile errors after the fixes 2,651 → 2,649.
 
 ## Common members (issue #223, 2026-12-01)
 
