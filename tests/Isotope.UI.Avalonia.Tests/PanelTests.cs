@@ -1,7 +1,9 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Layout;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Isotope.UI.Core;
 using Xunit;
 using static Isotope.UI.Factories;
@@ -9,6 +11,7 @@ using AvCanvas = Avalonia.Controls.Canvas;
 using AvRelativePanel = Avalonia.Controls.RelativePanel;
 using AvRectangle = Avalonia.Controls.Shapes.Rectangle;
 using AvUniformGrid = Avalonia.Controls.Primitives.UniformGrid;
+using Point = Avalonia.Point;
 using Rect = Avalonia.Rect;
 
 namespace Isotope.UI.Avalonia.Tests;
@@ -308,6 +311,22 @@ public sealed class PanelTests : IDisposable
         Assert.Equal((48.0, 8.0), (Box(name).X, Box(name).Y));
         Assert.Equal((48.0, Box(name).Bottom), (Box(role).X, Box(role).Y));
         Assert.Equal(300.0, Box(follow).Right);
+    }
+
+    [AvaloniaFact]
+    public void A_uniform_grid_and_a_relative_panel_take_padding_and_a_border_as_Reactor_s_Grid_and_RelativePanel_do()
+    {
+        var host = Show(() => VStack(
+            UniformGrid(Orientation.Horizontal, Rectangle().Height(20), Rectangle().Height(20)).Padding(10).BorderThickness(2)
+                .BorderBrush("Gray").Width(124).HorizontalAlignment(HorizontalAlignment.Left),
+            RelativePanel(Rectangle().Size(20, 20).RelativePanel("a", alignRightWithPanel: true)).Padding(5).Width(100)
+                .HorizontalAlignment(HorizontalAlignment.Left)));
+        var rects = host.All<AvRectangle>();
+        Point At(Control c) => c.TranslatePoint(default, host.Root)!.Value;
+        // The grid's 100 DIPs inside its 2 DIP border and 10 DIP padding, in two cells of 50.
+        Assert.Equal((new Point(12, 12), new Point(62, 12), 50.0), (At(rects[0]), At(rects[1]), rects[0].Bounds.Width));
+        // The panel sits below the grid's 44 DIPs and VStack's 8 DIP spacing, its child inside its 5 DIP padding.
+        Assert.Equal(new Point(100 - 5 - 20, 44 + 8 + 5), At(rects[2]));
     }
 
     // ── Skipping ────────────────────────────────────────────────────

@@ -169,13 +169,16 @@ public partial record PathElement() : Element
     public double? StrokeMiterLimit { get; init; }
 
     /// <summary>
-    /// Which areas the fill covers, written onto the geometry (Avalonia's <c>Path</c> has no fill rule): a
-    /// <see cref="PathGeometry"/>, as upstream's. Null keeps the geometry's own, even-odd unless the markup starts with
-    /// <c>F1</c>.
+    /// Which areas the fill covers (Avalonia's <c>Path</c> has no fill rule: it is the geometry's), for the markup or for
+    /// a <see cref="PathGeometry"/> <see cref="Data"/>, which isn't changed: the path draws a copy of it with this rule.
+    /// Null keeps the geometry's own, even-odd unless the markup starts with <c>F1</c>.
     /// </summary>
     public FillRule? FillRule { get; init; }
 
-    /// <summary>A transform of the drawn path, around its centre (Avalonia's <c>RenderTransformOrigin</c>).</summary>
+    /// <summary>
+    /// A transform of the drawn path, around its centre: Avalonia's <c>RenderTransformOrigin</c> is the middle of the
+    /// box, where WinUI's is its top left corner (set <c>RenderTransformOrigin</c> with <c>.Set</c> for that).
+    /// </summary>
     public ITransform? RenderTransform { get; init; }
 
     internal Action<Path>[] Setters { get; init; } = [];
@@ -201,10 +204,22 @@ public partial record PathElement() : Element
                 dp:  Shape.StrokeDashArrayProperty,
                 comparer: ShapeStroke.DashesComparer.Instance);
 
+    // Unlike upstream's, the fill rule never changes the caller's Data: a geometry is often shared, and Avalonia doesn't
+    // draw a PathGeometry again when only its fill rule changes. Markup is parsed afresh, and a Data of another rule is
+    // drawn through a PathGeometry of its own over the same figures.
     private static void WriteData(Path c, PathElement e)
     {
-        var geometry = Parse(e.PathDataString) ?? e.Data;
-        if (e.FillRule is { } rule && geometry is PathGeometry pg && pg.FillRule != rule) pg.FillRule = rule;
+        Geometry? geometry = Parse(e.PathDataString);
+        if (geometry is PathGeometry parsed)
+        {
+            if (e.FillRule is { } rule) parsed.FillRule = rule;
+        }
+        else
+        {
+            geometry = e.Data;
+            if (e.FillRule is { } rule && geometry is PathGeometry pg && pg.FillRule != rule)
+                geometry = new PathGeometry { Figures = pg.Figures, FillRule = rule, Transform = pg.Transform };
+        }
         if (!ReferenceEquals(c.Data, geometry)) c.Data = geometry;
     }
 

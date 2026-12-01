@@ -16,7 +16,7 @@ internal static class PanelAndShapeExamples
     public static Element Chart(int[] values) =>
         Canvas(
             Line(0, 100, 200, 100).Stroke("Gray"),
-            Path2D("M " + string.Join(" L ", values.Select((v, i) => $"{i * 50} {100 - v}")))
+            Path2D("M " + string.Join(" L ", values.Select((v, i) => FormattableString.Invariant($"{i * 50} {100 - v}"))))
                 .Stroke("DodgerBlue").StrokeThickness(2),
             Group(values.Select((v, i) =>
                 (Element)Ellipse().Size(8, 8).Fill("DodgerBlue").CenterAt(i * 50, 100 - v)).ToArray()),

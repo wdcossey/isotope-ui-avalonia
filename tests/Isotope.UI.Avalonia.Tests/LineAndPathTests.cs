@@ -121,6 +121,28 @@ public sealed class LineAndPathTests
     }
 
     [AvaloniaFact]
+    public void A_fill_rule_draws_a_copy_of_a_shared_Data_and_never_changes_it()
+    {
+        // Avalonia doesn't draw a PathGeometry again when only its fill rule changes, and a geometry is often shared.
+        var shared = PathGeometry.Parse("M 0 0 L 10 0 L 10 10 Z");
+        FillRule? rule = FillRule.NonZero;
+        var host = new TestHost(() => Path2D(shared) with { FillRule = rule });
+        var path = Assert.IsType<AvPath>(host.Root.Child);
+        var drawn = Assert.IsType<PathGeometry>(path.Data);
+        Assert.NotSame(shared, drawn);
+        Assert.Equal((FillRule.NonZero, FillRule.EvenOdd, new Rect(0, 0, 10, 10)), (drawn.FillRule, shared.FillRule, drawn.Bounds));
+
+        rule = FillRule.EvenOdd; // the shared geometry's own
+        host.Render();
+        Assert.Same(shared, path.Data);
+
+        rule = null;
+        host.Render();
+        Assert.Same(shared, path.Data);
+        Assert.Equal(FillRule.EvenOdd, shared.FillRule);
+    }
+
+    [AvaloniaFact]
     public void A_path_s_stroke_members_mount_update_and_go_back_to_Avalonia_s_defaults()
     {
         var step = 0;

@@ -88,6 +88,6 @@ public static partial class ElementExtensions
     /// <summary>How far a miter corner may reach, in halves of the outline's width.</summary>
     public static PathElement StrokeMiterLimit(this PathElement el, double limit) => el with { StrokeMiterLimit = limit };
 
-    /// <summary>Which areas the fill covers, written onto the path's geometry when it is a <see cref="PathGeometry"/>.</summary>
+    /// <summary>Which areas the fill covers, for the path's markup or its <see cref="PathGeometry"/> (which isn't changed: the path draws a copy).</summary>
     public static PathElement FillRule(this PathElement el, FillRule rule) => el with { FillRule = rule };
 }

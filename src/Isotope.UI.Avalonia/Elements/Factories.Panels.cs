@@ -24,7 +24,8 @@ public static partial class Factories
     /// Children in equal cells along one line, as Reactor's <c>UniformGrid(orientation, items)</c>: one row of them,
     /// left to right, for <see cref="Orientation.Horizontal"/>, or one column, top to bottom, for
     /// <see cref="Orientation.Vertical"/>. Reactor builds a Grid of equal star tracks; this is Avalonia's uniform grid
-    /// with one row or one column, which divides the space the same way.
+    /// with one row or one column, which divides the space the same way, but for a hidden child, which gets no cell
+    /// (Reactor's Grid kept its track).
     /// </summary>
     public static UniformGridElement UniformGrid(Orientation orientation, params Element?[] children)
         => orientation == Orientation.Horizontal

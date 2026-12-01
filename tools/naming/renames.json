@@ -190,6 +190,7 @@
     {"record": "PathElement", "reactor": "StrokeStartLineCap", "avalonia": "StrokeLineCap", "kind": "shape", "note": "Avalonia's shapes have one cap for both ends of the stroke and its dashes (#227): StrokeStartLineCap, StrokeEndLineCap and StrokeDashCap are one StrokeLineCap."},
     {"record": "PathElement", "reactor": "StrokeEndLineCap", "avalonia": "StrokeLineCap", "kind": "shape", "note": "See StrokeStartLineCap."},
     {"record": "PathElement", "reactor": "StrokeDashCap", "avalonia": null, "kind": "removed", "note": "Avalonia's dashes take the stroke's StrokeLineCap (#227): set that."},
+    {"record": "PathElement", "reactor": "RenderTransform", "avalonia": "RenderTransform", "kind": "shape", "note": "Avalonia's ITransform, which turns the path around the middle of its box (Avalonia's RenderTransformOrigin), where WinUI's turns it around the top left corner (#227): set RenderTransformOrigin = RelativePoint.TopLeft with .Set for WinUI's."},
     {"record": "PathElement", "reactor": "StrokeDashArray", "avalonia": "StrokeDashArray", "kind": "shape", "note": "An IReadOnlyList<double> (a double[]), not WinUI's DoubleCollection (#227); the .StrokeDashArray(4, 2) modifier is unchanged."},
     {"record": "CanvasElement", "reactor": "Width", "avalonia": null, "kind": "removed", "note": "Use the .Width(...) modifier, as on any element (#227)."},
     {"record": "CanvasElement", "reactor": "Height", "avalonia": null, "kind": "removed", "note": "Use the .Height(...) modifier, as on any element (#227)."},

@@ -479,8 +479,9 @@ widths of the stroke), `.StrokeDashOffset(...)`, `.StrokeLineCap(...)`, and on a
 `.StrokeMiterLimit(...)` and `.FillRule(...)`. A line runs from one point to another in its own box. A path draws a
 `Geometry` (`Path2D(geometry)`, or its `Data` member) or path markup (`Path2D("M 0 0 L 40 0 L 20 30 Z")`, its
 `PathDataString`), which is parsed when the path mounts and again only when the string changes; markup Avalonia's parser
-rejects draws the `Data` instead, or nothing, and logs a warning. Build markup from numbers with the invariant culture
-(`FormattableString.Invariant($"M {x} {y}")`): under a culture with a decimal comma, `$"{0.5}"` is `0,5`.
+rejects draws the `Data` instead, or nothing, and logs a warning. Build markup from numbers with the invariant culture,
+as the chart below does: under a culture with a decimal comma, `$"{0.5}"` is `0,5`. A fill rule never changes a `Data`
+geometry you pass, which may be shared: the path draws a copy of it with that rule.
 
 `Canvas(...)` places each child at `.Canvas(left, top)`, in DIPs from its top left corner, and `.CenterAt(x, y)` centres
 a child on a point (`.Canvas(left, top, anchorX, anchorY)` takes another fraction of the child's own size off the
@@ -493,7 +494,7 @@ has no size of its own, so give it one:
 public static Element Chart(int[] values) =>
     Canvas(
         Line(0, 100, 200, 100).Stroke("Gray"),
-        Path2D("M " + string.Join(" L ", values.Select((v, i) => $"{i * 50} {100 - v}")))
+        Path2D("M " + string.Join(" L ", values.Select((v, i) => FormattableString.Invariant($"{i * 50} {100 - v}"))))
             .Stroke("DodgerBlue").StrokeThickness(2),
         Group(values.Select((v, i) =>
             (Element)Ellipse().Size(8, 8).Fill("DodgerBlue").CenterAt(i * 50, 100 - v)).ToArray()),
@@ -541,7 +542,9 @@ public static Element Toolbar() =>
 > start, end and dashes, where WinUI has three. A path's `StrokeDashArray` is a list of numbers, not a
 > `DoubleCollection`. A canvas's `Width`, `Height` and `Background` are the modifiers, as on any panel.
 > `UniformGrid(orientation, items)` builds a `UniformGridElement` (Avalonia's `UniformGrid`), not a `GridElement`; it
-> divides the space the same way. `WrapGrid` has no counterpart (Avalonia has no `VariableSizedWrapGrid`): use
+> divides the space the same way, except that a hidden child gets no cell (Reactor's Grid kept its track empty). A
+> path's `RenderTransform` turns around the middle of its box, Avalonia's `RenderTransformOrigin`, where WinUI's turns
+> around the top left corner. `WrapGrid` has no counterpart (Avalonia has no `VariableSizedWrapGrid`): use
 > `WrapPanel(...)`, whose `ItemWidth` and `ItemHeight` give every item the same cell. `InterspersedGrid` isn't here:
 > build its `Grid`, with a star track for each item and a fixed one for each separator.
 
