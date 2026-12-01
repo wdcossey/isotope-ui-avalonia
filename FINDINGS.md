@@ -145,6 +145,25 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Chained modifiers in the migration (issue #173, 2026-12-01)
+
+- **The gap:** past the first modifier Isotope lacks, the rest of a fluent chain doesn't bind, so the compiler and
+  ISOMIG013 saw only the first (found by the minesweeper migration, #177).
+- **The fix:** the analyzer keeps walking such a chain by syntax and reports, as ISOMIG013 with the suffix "found by
+  name, not by binding", each later link that is one of Reactor's modifiers for the element and that nothing in scope
+  answers. Names that are neither Reactor's nor Isotope's get nothing (they may be the app's own). The walk stops at a
+  link that binds again and past Reactor's six methods that return another type (`"chains": false`). Renamed and
+  removed modifiers in a chain keep ISOMIG009/010 and their fix, as before.
+- **New table:** `src/Isotope.UI.Migration/Tables/reactor-modifiers.json`, 416 names (154 on any element), every
+  public extension method on an element in upstream's `src/Reactor`, written by `node tools/migration/reactor-modifiers.mjs`
+  (`--check` compares). A node test checks it against `upstream/` at the `UPSTREAM.lock` baseline, so an upstream sync
+  that changes Reactor's modifiers fails the samples job until the script is run again.
+- **Measured** (`measure-samples.mjs --jobs 2 --write-baseline`, upstream 93ecabb7): ISOMIG013 237 → 265, all
+  migration diagnostics 827 → 855; every other count unchanged. #172 had already made the input-event modifiers
+  resolve, so the gain is smaller than the 3x the issue measured before it.
+- **Tests:** migration 104 → 111, MCP 80 → 81, migration node tests 51 → 53; each new test shown to fail with its
+  behaviour broken.
+
 ## Input-event modifiers (issue #172, 2026-12-01)
 
 - **What:** 17 modifiers on every element, named after Avalonia's events, taking Avalonia's args with upstream's shape

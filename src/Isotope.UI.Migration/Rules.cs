@@ -63,8 +63,11 @@ internal static class Rules
         "A Reactor factory Isotope doesn't have yet, although Avalonia has a counterpart. No fix.");
 
     public static readonly DiagnosticDescriptor NoIsotopeMember = Rule("ISOMIG013", "Reactor member with no Isotope counterpart",
-        "'{0}' has no member '{1}' in Isotope",
-        "A member or modifier of an Isotope type that Reactor has and Isotope doesn't (most are WinUI-only). No fix.");
+        "'{0}' has no member '{1}' in Isotope{2}",
+        "A member or modifier of an Isotope type that Reactor has and Isotope doesn't (most are WinUI-only). Past a link of a fluent chain that doesn't resolve, the later links mostly don't bind either (one that binds puts the chain back on the bound rules): such a later link is reported by name when it is one of Reactor's modifiers for the element (Tables/reactor-modifiers.json) and nothing of that name is in scope for it, and the message says so (#173). No fix.");
+
+    /// <summary>ISOMIG013's last argument for a link found by name past an unresolved one, not bound (#173).</summary>
+    public const string FoundByName = " (found by name, not by binding: an earlier link in the chain doesn't resolve)";
 
     public static readonly DiagnosticDescriptor WindowIcon = Rule("ISOMIG014", "Window icon",
         "Isotope's window icon is a factory, called when the window opens: '{0}' is '{1}'",
