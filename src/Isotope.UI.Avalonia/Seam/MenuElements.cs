@@ -8,7 +8,8 @@ using Isotope.UI.Wrappers;
 namespace Isotope.UI.Core;
 
 // Menus (#26): upstream's menu data records (MenuFlyoutItemBase and its kinds), a menu bar as an Avalonia Menu, and a
-// context menu as an Avalonia MenuFlyout on a control's ContextFlyout (the ContextFlyout modifier, Reactor's WithContextFlyout). The records
+// context menu as an Avalonia MenuFlyout on a control's ContextFlyout (the ContextFlyout modifier, Reactor's
+// WithContextFlyout, written with the other flyouts: FlyoutElements.cs, #225). The records
 // mirror upstream's, with Avalonia's member names (#31: an item's text is its Header); members with no Avalonia
 // counterpart yet (icons, access keys) aren't on them, and KeyboardAccelerators and Description keep Reactor's names. A menu item's keyboard accelerators and description came with #29. Menu items hold no elements, so they are Avalonia MenuItems built from
 // the data and updated in place by position (MenuItemsSync); a click reads the item's current data, so it calls the
@@ -56,8 +57,8 @@ public record RadioMenuFlyoutItemData(string Header, string GroupName, bool IsCh
 public record MenuBarItemData(string Header, MenuFlyoutItemBase[] Items);
 
 /// <summary>
-/// The menu a <c>.ContextFlyout(...)</c> modifier opens, as an Avalonia <see cref="Avalonia.Controls.MenuFlyout"/>.
-/// Not mounted on its own: it describes a flyout.
+/// The menu a <c>.ContextFlyout(...)</c> modifier opens (Reactor's MenuItems), as an Avalonia
+/// <see cref="Avalonia.Controls.MenuFlyout"/>. Not mounted on its own: it describes a flyout.
 /// </summary>
 public record MenuFlyoutContentElement(MenuFlyoutItemBase[] Items) : Element
 {
@@ -221,46 +222,5 @@ internal static class MenuItemsSync
                 r.OnClick?.Invoke();
                 break;
         }
-    }
-
-    // ── The context flyout modifier ─────────────────────────────────
-
-    private sealed class FlyoutOwner;
-
-    // Marks a MenuFlyout this modifier created, so one set by a setter or another source is never taken over.
-    private static readonly AttachedProperty<bool> OwnedFlyoutProperty =
-        AvaloniaProperty.RegisterAttached<FlyoutOwner, MenuFlyout, bool>("IsotopeOwnedFlyout");
-
-    // The flyout this modifier created for a control, reused when a setter has put another one in its place.
-    private static readonly AttachedProperty<MenuFlyout?> ControlFlyoutProperty =
-        AvaloniaProperty.RegisterAttached<FlyoutOwner, Control, MenuFlyout?>("IsotopeContextFlyout");
-
-    /// <summary>
-    /// Writes the <c>.ContextFlyout(...)</c> modifier: a MenuFlyout created once and updated in place, removed when
-    /// the modifier goes.
-    /// </summary>
-    internal static void ApplyContextFlyout(Control control, MenuFlyoutContentElement? oldMenu, MenuFlyoutContentElement? newMenu)
-    {
-        if (newMenu is null)
-        {
-            if (oldMenu is null) return;
-            if (control.ContextFlyout is MenuFlyout gone && gone.GetValue(OwnedFlyoutProperty))
-                control.ClearValue(Control.ContextFlyoutProperty);
-            control.ClearValue(ControlFlyoutProperty);
-            return;
-        }
-        if (ReferenceEquals(oldMenu, newMenu) && control.ContextFlyout is MenuFlyout same && same.GetValue(OwnedFlyoutProperty))
-            return;
-        if (control.GetValue(ControlFlyoutProperty) is not { } flyout)
-        {
-            flyout = new MenuFlyout();
-            flyout.SetValue(OwnedFlyoutProperty, true);
-            control.SetValue(ControlFlyoutProperty, flyout);
-        }
-        // As the other modifiers, it is written after the setters, so it wins over a flyout a setter assigned.
-        if (!ReferenceEquals(control.ContextFlyout, flyout)) control.ContextFlyout = flyout;
-        if (newMenu.Placement is { } placement) flyout.Placement = placement;
-        else flyout.ClearValue(Avalonia.Controls.Primitives.PopupFlyoutBase.PlacementProperty);
-        Sync(ItemsList.Of(flyout.Items), newMenu.Items);
     }
 }

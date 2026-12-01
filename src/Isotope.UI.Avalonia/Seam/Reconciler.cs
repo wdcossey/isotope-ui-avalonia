@@ -102,8 +102,8 @@ public sealed partial class Reconciler
                  child = parent, parent = DirtyPathParent(parent, out viaSideOwner))
             {
                 var edges = _dirtyPathChildren ??= new(ReferenceEqualityComparer.Instance);
-                // An element tooltip (#29) isn't a child of its owner, nor a dialog's body (#144) of its placeholder: the
-                // path goes on from the owner, with no edge.
+                // An element tooltip (#29) isn't a child of its owner, nor a dialog's body (#144) of its placeholder, nor a
+                // flyout's content (#225) of its control: the path goes on from the owner, with no edge.
                 if (!viaSideOwner) AddDirtyPathChild(edges, parent, child);
                 if (!path.Add(parent)) break; // the rest of the path is already recorded
             }
@@ -204,6 +204,8 @@ public sealed partial class Reconciler
             return true;
         if (OwnedDialogBodyOf(control) is { } body && HasConsumedContextChangedInSubtree(body)) // #144
             return true;
+        foreach (var content in OwnedFlyoutContentsOf(control)) // #225
+            if (HasConsumedContextChangedInSubtree(content)) return true;
         switch (control)
         {
             case Avalonia.Controls.Panel panel:
@@ -214,6 +216,8 @@ public sealed partial class Reconciler
                 return HasConsumedContextChangedInSubtree(child);
             case ContentControl { Content: Control content }:
                 return HasConsumedContextChangedInSubtree(content);
+            case Avalonia.Controls.Primitives.Popup { Child: { } popupChild }: // #225
+                return HasConsumedContextChangedInSubtree(popupChild);
             case TextBlock text: // #65: the controls in its inlines
                 var changed = false;
                 VisitInlineUI(text, child => changed = changed || HasConsumedContextChangedInSubtree(child));
@@ -264,9 +268,11 @@ public sealed partial class Reconciler
     {
         oldEl = Unwrap(oldEl, out var oldModifiers);
         newEl = Unwrap(newEl, out var newModifiers);
-        // #149: a command bar flyout is updated as itself, as upstream's decorator is: when its target can't be updated,
-        // UpdateChildTracked mounts the new target, with the last render's flyout for the one-shot IsOpen.
-        if (oldModifiers?.CommandBarFlyout is not null && newModifiers?.CommandBarFlyout is not null && oldEl.Key == newEl.Key)
+        // #149, #225: a flyout element (a command bar flyout, a flyout or a menu flyout) is updated as itself, as upstream's
+        // decorator is: when its target can't be updated, UpdateChildTracked mounts the new target, with the last render's
+        // flyout for the one-shot IsOpen.
+        if (DecoratorOf(oldModifiers) is { } oldDecorator && DecoratorOf(newModifiers) is { } newDecorator
+            && oldDecorator.GetType() == newDecorator.GetType() && oldEl.Key == newEl.Key)
             return true;
         return CanUpdateUnwrapped(oldEl, oldModifiers, newEl, newModifiers);
     }
@@ -428,7 +434,7 @@ public sealed partial class Reconciler
     /// <summary>Creates the Avalonia control tree for <paramref name="element"/>; null for an empty element.</summary>
     public UIElement? Mount(Element element, Action requestRerender)
     {
-        // #149: the flyout of the control this mount replaces, for this element's own control only.
+        // #149, #225: the flyout element of the control this mount replaces, for this element's own control only.
         var replacedFlyout = _replacedFlyout;
         _replacedFlyout = null;
         element = Unwrap(element, out var modifiers);
@@ -466,7 +472,8 @@ public sealed partial class Reconciler
                 {
                     ApplyModifiers(control, null, null, element, modifiers);
                     ApplyRichToolTip(control, null, element, null, modifiers, requestRerender);
-                    ApplyCommandBarFlyout(control, replacedFlyout, modifiers?.CommandBarFlyout, requestRerender);
+                    ApplyCommandBarFlyout(control, replacedFlyout as CommandBarFlyoutElement, modifiers?.CommandBarFlyout, requestRerender);
+                    ApplyFlyouts(control, replacedFlyout is CommandBarFlyoutElement ? null : replacedFlyout, null, modifiers, requestRerender);
                     ApplyEnabled(control, element, modifiers);
                     ApplyInputEventModifiers(control, modifiers); // #172
                     // #157: the ref, then .OnMount, last (Reconciler.Lifecycle.cs).
@@ -511,9 +518,9 @@ public sealed partial class Reconciler
         var newInner = Unwrap(newEl, out var newModifiers);
         if (!CanUpdateUnwrapped(oldInner, oldModifiers, newInner, newModifiers))
         {
-            // #149: a command bar flyout whose target can't be updated: the new target is mounted, and its flyout is
+            // #149, #225: a flyout element whose target can't be updated: the new target is mounted, and its flyout is
             // written against the last render's, so a flyout whose IsOpen didn't go from false to true isn't shown again.
-            _replacedFlyout = oldModifiers?.CommandBarFlyout;
+            _replacedFlyout = DecoratorOf(oldModifiers);
             return Mount(newEl, requestRerender);
         }
         int pushed = PushContext(newInner);
@@ -564,6 +571,8 @@ public sealed partial class Reconciler
                             ApplyModifiers(updated, null, null, newInner, newModifiers);
                             ApplyRichToolTip(updated, null, newInner, null, newModifiers, requestRerender);
                             ApplyCommandBarFlyout(updated, oldModifiers?.CommandBarFlyout, newModifiers?.CommandBarFlyout, requestRerender);
+                            // #225: a new control, with no flyouts yet: its context flyout is mounted afresh.
+                            ApplyFlyouts(updated, oldModifiers?.DecoratorFlyout, null, newModifiers, requestRerender);
                             ApplyEnabled(updated, newInner, newModifiers);
                             ApplyInputEventModifiers(updated, newModifiers); // #172
                             // #157: the handler mounted the new control through Mount, which wrote the element's own ref and
@@ -582,6 +591,7 @@ public sealed partial class Reconciler
             ApplyModifiers(control, oldInner, oldModifiers, newInner, newModifiers);
             ApplyRichToolTip(control, oldInner, newInner, oldModifiers, newModifiers, requestRerender);
             ApplyCommandBarFlyout(control, oldModifiers?.CommandBarFlyout, newModifiers?.CommandBarFlyout, requestRerender);
+            ApplyFlyouts(control, oldModifiers?.DecoratorFlyout, oldModifiers, newModifiers, requestRerender); // #225
             ApplyEnabled(control, newInner, newModifiers);
             ApplyInputEventModifiers(control, newModifiers); // #172
             ApplyLifecycleModifiers(control, oldModifiers, newModifiers, mounting: false); // #157
@@ -630,8 +640,9 @@ public sealed partial class Reconciler
     /// The element a (possibly nested) legacy <see cref="ModifiedElement"/> chain wraps, and the modifiers that
     /// apply to its control: each wrapper's, with inner ones winning, as upstream merges them. The result
     /// carries the outermost key and every wrapper's provided context values, since the child diff and the
-    /// context scope see the wrapper, not what it wraps. A <see cref="CommandBarFlyoutElement"/> in the chain (#149) is a
-    /// wrapper too: its target is the element, and the modifiers carry the flyout.
+    /// context scope see the wrapper, not what it wraps. A flyout element in the chain (a <see cref="CommandBarFlyoutElement"/>,
+    /// #149; a <see cref="FlyoutElement"/> or <see cref="MenuFlyoutElement"/>, #225) is a wrapper too: its target is the
+    /// element, and the modifiers carry the flyout.
     /// </summary>
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Element[], Element[]> s_flattened = new();
 
@@ -674,18 +685,18 @@ public sealed partial class Reconciler
 
     private static Element Unwrap(Element element, out ElementModifiers? modifiers)
     {
-        if (element is not (ModifiedElement or CommandBarFlyoutElement))
+        if (element is not ModifiedElement && !IsDecorator(element))
         {
             modifiers = element.Modifiers;
             return element;
         }
         var outerKey = element.Key;
         ElementModifiers? wrapped = null;
-        CommandBarFlyoutElement? flyout = null;
+        Element? flyout = null;
         Dictionary<ContextBase, object?>? provided = null;
         Dictionary<string, ThemeRef>? themeBindings = null;
         Isotope.UI.Elements.ResourceOverrides? resourceOverrides = null;
-        while (element is ModifiedElement or CommandBarFlyoutElement)
+        while (element is ModifiedElement || IsDecorator(element))
         {
             Element inner;
             if (element is ModifiedElement mod)
@@ -695,12 +706,11 @@ public sealed partial class Reconciler
             }
             else
             {
-                // #149: a command bar flyout wraps its target, which is mounted as itself; the flyout goes on the target's
+                // #149, #225: a flyout element wraps its target, which is mounted as itself; the flyout goes on the target's
                 // control with the modifiers. Of nested ones, the outermost is the flyout, as upstream's nested flyout
                 // decorators share a target and attach the outermost.
-                var cbf = (CommandBarFlyoutElement)element;
-                flyout ??= cbf;
-                inner = cbf.Target ?? throw new ArgumentException("A CommandBarFlyout's Target can't be null.", nameof(element));
+                flyout ??= element;
+                inner = TargetOf(element);
             }
             // The wrapper's own modifiers (set through WithModifiers) apply too. Upstream reads only
             // WrappedModifiers; dropping these silently would surprise.
@@ -716,7 +726,8 @@ public sealed partial class Reconciler
             element = inner;
         }
         modifiers = element.Modifiers is null ? wrapped : wrapped is null ? element.Modifiers : wrapped.Merge(element.Modifiers);
-        if (flyout is not null) modifiers = (modifiers ?? ElementModifiers.Empty) with { CommandBarFlyout = flyout };
+        if (flyout is CommandBarFlyoutElement cbf) modifiers = (modifiers ?? ElementModifiers.Empty) with { CommandBarFlyout = cbf };
+        else if (flyout is not null) modifiers = (modifiers ?? ElementModifiers.Empty) with { DecoratorFlyout = flyout };
         if (provided is not null) AddProvided(ref provided, element.ContextValues);
         // The outer key wins; with none, the inner element keeps its own (as upstream's wrapper-key rule does).
         var key = outerKey ?? element.Key;
@@ -787,9 +798,9 @@ public sealed partial class Reconciler
         SetRef(control, AutomationProperties.NameProperty, oldM?.AutomationName, newM?.AutomationName);
         // #115: the automation id, help text, landmark, live setting and accessibility view.
         ApplyAccessibilityModifiers(control, oldEl, oldM, newEl, newM);
-        // #26: the tooltip's placement (its text is written above) and the context menu.
+        // #26: the tooltip's placement (its text is written above). The context flyout is written with the other flyouts
+        // (ApplyFlyouts, #225), as its content may be elements.
         Set(control, ToolTip.PlacementProperty, oldM?.ToolTipPlacement, newM?.ToolTipPlacement);
-        MenuItemsSync.ApplyContextFlyout(control, oldM?.ContextFlyout, newM?.ContextFlyout);
         // #180: a mouse hold on the control itself, or not (false keeps an outer element's from it); the controls inside
         // are its input events' (Reconciler.Gestures.cs).
         Set(control, InputElement.IsHoldWithMouseEnabledProperty, oldM?.IsHoldWithMouseEnabled, newM?.IsHoldWithMouseEnabled);
@@ -1108,6 +1119,7 @@ public sealed partial class Reconciler
         }
         UnmountOwnedToolTip(control);
         CommandBarFlyoutSync.Release(this, control); // #149
+        FlyoutSlots.ReleaseAll(this, control); // #225
         // #49: a panel's chrome border holds the element's modifiers only; the panel inside it is the handler's.
         if (control is PanelChrome { Child: { } panel })
         {
@@ -1130,7 +1142,7 @@ public sealed partial class Reconciler
         UnmountChildren(control);
     }
 
-    // The generic walk over a control's children: a panel's, a decorator's child, a content control's content.
+    // The generic walk over a control's children: a panel's, a decorator's child, a content control's content, a popup's child.
     private void UnmountChildren(UIElement control)
     {
         switch (control)
@@ -1143,6 +1155,9 @@ public sealed partial class Reconciler
                 break;
             case ContentControl { Content: Control content }:
                 UnmountChild(content);
+                break;
+            case Avalonia.Controls.Primitives.Popup { Child: { } popupChild }: // #225
+                UnmountChild(popupChild);
                 break;
             // #65: the controls in a text block's inlines. Its handler's unmount hook tears them down; this walk reaches
             // them when that hook failed in an isolated teardown (RunIsolatedTeardown's recovery).
