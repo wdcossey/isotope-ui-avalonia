@@ -73,8 +73,7 @@ internal sealed class InputEventHandlers(Control target)
     private Slot<PointerEventArgs>? _pointerExited;
     private Slot<PointerCaptureLostEventArgs>? _pointerCaptureLost;
     private Slot<PointerWheelEventArgs>? _pointerWheelChanged;
-    private Slot<TappedEventArgs>? _tapped;
-    private Slot<TappedEventArgs>? _doubleTapped;
+    private TapSlot? _taps;
     private RightTapSlot? _rightTapped;
     private Slot<HoldingRoutedEventArgs>? _holding;
     private Slot<KeyEventArgs>? _keyDown;
@@ -98,30 +97,32 @@ internal sealed class InputEventHandlers(Control target)
         any |= Bind(ref _pointerExited, InputElement.PointerExitedEvent, m?.OnPointerExited);
         any |= Bind(ref _pointerCaptureLost, InputElement.PointerCaptureLostEvent, m?.OnPointerCaptureLost);
         any |= Bind(ref _pointerWheelChanged, InputElement.PointerWheelChangedEvent, m?.OnPointerWheelChanged);
-        any |= Bind(ref _tapped, InputElement.TappedEvent, m?.OnTapped);
-        any |= Bind(ref _doubleTapped, InputElement.DoubleTappedEvent, m?.OnDoubleTapped);
+        if (m?.OnTapped is not null || m?.OnDoubleTapped is not null) (_taps ??= new TapSlot(this)).Set(m.OnTapped, m.OnDoubleTapped);
+        else _taps?.Unsubscribe();
+        any |= m?.OnTapped is not null || m?.OnDoubleTapped is not null;
         if (m?.OnRightTapped is { } rightTapped) (_rightTapped ??= new RightTapSlot(this)).Set(rightTapped);
         else _rightTapped?.Unsubscribe();
         any |= m?.OnRightTapped is not null;
         any |= Bind(ref _holding, InputElement.HoldingEvent, m?.OnHolding);
         any |= Bind(ref _keyDown, InputElement.KeyDownEvent, m?.OnKeyDown);
         any |= Bind(ref _keyUp, InputElement.KeyUpEvent, m?.OnKeyUp);
-        any |= Bind(ref _textInput, InputElement.TextInputEvent, m?.OnTextInput);
+        // #181: text input a control handled too (a text box takes its own), as WinUI's CharacterReceived reaches it.
+        any |= Bind(ref _textInput, InputElement.TextInputEvent, m?.OnTextInput, handledEventsToo: true);
         any |= Bind(ref _gotFocus, InputElement.GotFocusEvent, m?.OnGotFocus);
         any |= Bind(ref _lostFocus, InputElement.LostFocusEvent, m?.OnLostFocus);
         any |= Bind(ref _sizeChanged, Control.SizeChangedEvent, m?.OnSizeChanged);
         HasSubscriptions = any;
     }
 
-    private bool Bind<TArgs>(ref Slot<TArgs>? slot, RoutedEvent<TArgs> routedEvent, Action<object, TArgs>? handler)
-        where TArgs : RoutedEventArgs
+    private bool Bind<TArgs>(ref Slot<TArgs>? slot, RoutedEvent<TArgs> routedEvent, Action<object, TArgs>? handler,
+        bool handledEventsToo = false) where TArgs : RoutedEventArgs
     {
         if (handler is null)
         {
             slot?.Unsubscribe();
             return false;
         }
-        (slot ??= new Slot<TArgs>(this, routedEvent)).Set(handler);
+        (slot ??= new Slot<TArgs>(this, routedEvent, handledEventsToo)).Set(handler);
         return true;
     }
 
@@ -136,7 +137,8 @@ internal sealed class InputEventHandlers(Control target)
     }
 
     /// <summary>One event's trampoline and the latest handler it calls.</summary>
-    private sealed class Slot<TArgs>(InputEventHandlers owner, RoutedEvent<TArgs> routedEvent) where TArgs : RoutedEventArgs
+    private sealed class Slot<TArgs>(InputEventHandlers owner, RoutedEvent<TArgs> routedEvent, bool handledEventsToo)
+        where TArgs : RoutedEventArgs
     {
         private Action<object, TArgs>? _current;
         private EventHandler<TArgs>? _trampoline;
@@ -150,7 +152,7 @@ internal sealed class InputEventHandlers(Control target)
                 ReactorEventSource.Log.EventTrampolineDispatch(routedEvent.Name);
                 _current?.Invoke(owner.Sender, e);
             };
-            owner.Subscribe(routedEvent, _trampoline);
+            owner.Subscribe(routedEvent, _trampoline, handledEventsToo);
         }
 
         public void Unsubscribe()
@@ -159,6 +161,119 @@ internal sealed class InputEventHandlers(Control target)
             if (_trampoline is null) return;
             owner.Target.RemoveHandler(routedEvent, _trampoline);
             _trampoline = null;
+        }
+    }
+
+    /// <summary>
+    /// <c>OnTapped</c> and <c>OnDoubleTapped</c> for a mouse (#181): a tap on each left click, and a double tap on the
+    /// second press of a double-click, each click recognised against its own press. Avalonia's own recognizer measures a
+    /// second click inside the double-click time against the first press, so when the first click replaced the control
+    /// under the pointer (a click that re-renders it), it raises neither Tapped nor DoubleTapped for the second; and it
+    /// raises no Tapped for the second click of a double-click. Here a double-click is a tap, a double tap, and a tap, in
+    /// that order, on whatever the clicks land on inside the element. Touch and pen keep Avalonia's Tapped and DoubleTapped.
+    /// As the right tap's, the events are shared by the elements nested in one another: a handled one stops the
+    /// OnTapped or OnDoubleTapped handlers of the elements around it.
+    /// </summary>
+    private sealed class TapSlot(InputEventHandlers owner)
+    {
+        // One recognised tap per release and one double tap per press, shared by every element on the route.
+        private static readonly ConditionalWeakTable<PointerReleasedEventArgs, TappedEventArgs> s_taps = new();
+        private static readonly ConditionalWeakTable<PointerPressedEventArgs, TappedEventArgs> s_doubleTaps = new();
+
+        private Action<object, TappedEventArgs>? _tapped, _doubleTapped;
+        private EventHandler<PointerPressedEventArgs>? _pressed;
+        private EventHandler<PointerReleasedEventArgs>? _released;
+        private EventHandler<TappedEventArgs>? _avaloniaTapped, _avaloniaDoubleTapped;
+        private IPointer? _pressPointer;
+        private Point _pressPoint;
+        // The last left press this element saw (for a double tap) and the last press and release it decided.
+        private (IPointer Pointer, int ClickCount)? _lastPress;
+        private (IPointer Pointer, ulong Timestamp)? _decidedPress, _decidedRelease;
+
+        public void Set(Action<object, TappedEventArgs>? tapped, Action<object, TappedEventArgs>? doubleTapped)
+        {
+            _tapped = tapped;
+            _doubleTapped = doubleTapped;
+            if (_pressed is not null) return;
+            _pressed = OnPressed;
+            _released = OnReleased;
+            _avaloniaTapped = OnAvaloniaTapped;
+            _avaloniaDoubleTapped = OnAvaloniaDoubleTapped;
+            // Handled presses and releases too, as Avalonia's recognizer sees them.
+            owner.Subscribe(InputElement.PointerPressedEvent, _pressed, handledEventsToo: true);
+            owner.Subscribe(InputElement.PointerReleasedEvent, _released, handledEventsToo: true);
+            owner.Subscribe(InputElement.TappedEvent, _avaloniaTapped);
+            owner.Subscribe(InputElement.DoubleTappedEvent, _avaloniaDoubleTapped);
+        }
+
+        public void Unsubscribe()
+        {
+            _tapped = _doubleTapped = null;
+            _pressPointer = null;
+            _lastPress = null;
+            _decidedPress = _decidedRelease = null;
+            if (_pressed is null) return;
+            owner.Target.RemoveHandler(InputElement.PointerPressedEvent, _pressed);
+            owner.Target.RemoveHandler(InputElement.PointerReleasedEvent, _released!);
+            owner.Target.RemoveHandler(InputElement.TappedEvent, _avaloniaTapped!);
+            owner.Target.RemoveHandler(InputElement.DoubleTappedEvent, _avaloniaDoubleTapped!);
+            _pressed = null;
+            _released = null;
+            _avaloniaTapped = _avaloniaDoubleTapped = null;
+        }
+
+        private void OnPressed(object? sender, PointerPressedEventArgs e)
+        {
+            if (e.Pointer.Type != PointerType.Mouse
+                || e.GetCurrentPoint(null).Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed) return;
+            _pressPointer = e.Pointer;
+            _pressPoint = e.GetPosition(null);
+            // The second press of a double-click (Avalonia's click count) whose first press this element saw. One whose
+            // first press it didn't see (the handler came with a render in between) is left to Avalonia's DoubleTapped.
+            var second = e.ClickCount % 2 == 0 && _lastPress is { } last && ReferenceEquals(last.Pointer, e.Pointer)
+                && last.ClickCount == e.ClickCount - 1;
+            if (second || e.ClickCount % 2 == 1) _decidedPress = (e.Pointer, e.Timestamp);
+            _lastPress = (e.Pointer, e.ClickCount);
+            if (!second) return;
+            var doubleTap = s_doubleTaps.GetValue(e, static p => new TappedEventArgs(InputElement.DoubleTappedEvent, p) { Source = p.Source });
+            if (doubleTap.Handled || _doubleTapped is not { } handler) return;
+            ReactorEventSource.Log.EventTrampolineDispatch(InputElement.DoubleTappedEvent.Name);
+            handler(owner.Sender, doubleTap);
+        }
+
+        private void OnReleased(object? sender, PointerReleasedEventArgs e)
+        {
+            if (e.Pointer.Type != PointerType.Mouse || e.InitialPressMouseButton != MouseButton.Left) return;
+            var pressed = _pressPointer;
+            _pressPointer = null;
+            // A release whose press this didn't see (the handler came with a render in between) is left to Avalonia's Tapped.
+            if (!ReferenceEquals(pressed, e.Pointer)) return;
+            _decidedRelease = (e.Pointer, e.Timestamp);
+            // Avalonia's tap distance: a release that moved further from its press is a drag, not a tap.
+            var tapSize = Avalonia.VisualTree.VisualExtensions.GetPlatformSettings(owner.Target)?.GetTapSize(e.Pointer.Type) ?? new Size(4, 4);
+            var tapRect = new Rect(_pressPoint, default(Size)).Inflate(new Thickness(tapSize.Width, tapSize.Height));
+            if (!tapRect.ContainsExclusive(e.GetPosition(null))) return;
+            var tap = s_taps.GetValue(e, static r => new TappedEventArgs(InputElement.TappedEvent, r) { Source = r.Source });
+            if (tap.Handled || _tapped is not { } handler) return;
+            ReactorEventSource.Log.EventTrampolineDispatch(InputElement.TappedEvent.Name);
+            handler(owner.Sender, tap);
+        }
+
+        private void OnAvaloniaTapped(object? sender, TappedEventArgs e)
+        {
+            // A mouse release decided above, tap or drag; a touch or pen tap is Avalonia's.
+            if (_decidedRelease is { } d && ReferenceEquals(d.Pointer, e.Pointer) && d.Timestamp == e.Timestamp) return;
+            if (_tapped is not { } handler) return;
+            ReactorEventSource.Log.EventTrampolineDispatch(InputElement.TappedEvent.Name);
+            handler(owner.Sender, e);
+        }
+
+        private void OnAvaloniaDoubleTapped(object? sender, TappedEventArgs e)
+        {
+            if (_decidedPress is { } d && ReferenceEquals(d.Pointer, e.Pointer) && d.Timestamp == e.Timestamp) return;
+            if (_doubleTapped is not { } handler) return;
+            ReactorEventSource.Log.EventTrampolineDispatch(InputElement.DoubleTappedEvent.Name);
+            handler(owner.Sender, e);
         }
     }
 

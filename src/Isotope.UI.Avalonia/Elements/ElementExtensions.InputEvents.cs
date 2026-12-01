@@ -73,21 +73,25 @@ public static partial class ElementExtensions
         el.WithModifiers(m => m with { OnPointerWheelChanged = handler });
 
     /// <summary>
-    /// Calls <paramref name="handler"/> on Avalonia's <c>Tapped</c>: a press and release of the left button (or a touch),
-    /// without moving, on the control or inside it. The second click of a double-click raises
-    /// <see cref="OnDoubleTapped{T}"/> instead, as in WinUI. The latest render's handler is the one called. Unlike Reactor's,
-    /// it doesn't make the control a tab stop: use a button, or add a key handler, when the tap is a command.
-    /// <para>As Avalonia's event: a second click inside the double-click time is measured against the first, so when the
-    /// first click replaced the control under the pointer (a re-render into another kind of element), the second raises
-    /// neither this nor <see cref="OnDoubleTapped{T}"/>. <see cref="OnRightTapped{T}"/> doesn't have that gap.</para>
+    /// Calls <paramref name="handler"/> on every left click on the control or inside it (a press and release without
+    /// moving), and on a touch or pen tap (Avalonia's <c>Tapped</c>). A double-click is a tap, an
+    /// <see cref="OnDoubleTapped{T}"/>, and a tap, in that order. The latest render's handler is the one called. Unlike
+    /// Reactor's, it doesn't make the control a tab stop: use a button, or add a key handler, when the tap is a command.
+    /// <para>This differs from Avalonia's raw <c>Tapped</c> event, which skips the second click of a double-click, and which
+    /// measures a second click inside the double-click time against the first: when the first click replaced the control
+    /// under the pointer (a re-render into another kind of element), Avalonia raises nothing for the second. Here each click
+    /// is measured against its own press. A handler that sets <c>e.Handled</c> stops the <c>OnTapped</c> handlers of the
+    /// elements around it.</para>
     /// </summary>
     /// <example><c>Border(TextBlock(label)).OnTapped((_, e) => select(e.KeyModifiers.HasFlag(KeyModifiers.Shift)))</c></example>
     public static T OnTapped<T>(this T el, Action<object, TappedEventArgs> handler) where T : Element =>
         el.WithModifiers(m => m with { OnTapped = handler });
 
     /// <summary>
-    /// Calls <paramref name="handler"/> on Avalonia's <c>DoubleTapped</c>: the second left-button press of a double-click on
-    /// the control or inside it. The latest render's handler is the one called.
+    /// Calls <paramref name="handler"/> on the second left-button press of a double-click on the control or inside it, and
+    /// on a touch or pen double tap (Avalonia's <c>DoubleTapped</c>). The latest render's handler is the one called.
+    /// Unlike Avalonia's raw <c>DoubleTapped</c>, it is raised when the first click replaced the control under the pointer
+    /// too (see <see cref="OnTapped{T}"/>), as long as both clicks are inside the element.
     /// </summary>
     public static T OnDoubleTapped<T>(this T el, Action<object, TappedEventArgs> handler) where T : Element =>
         el.WithModifiers(m => m with { OnDoubleTapped = handler });
@@ -138,8 +142,9 @@ public static partial class ElementExtensions
     /// <summary>
     /// Calls <paramref name="handler"/> on Avalonia's <c>TextInput</c>, when the keyboard types text while the control or one
     /// inside it has focus (<c>e.Text</c>, a string, where Reactor's <c>OnCharacterReceived</c> gave one character). The
-    /// latest render's handler is the one called. A text box takes its text input itself, so on a text box this isn't
-    /// called: use its <c>onTextChanged</c>.
+    /// latest render's handler is the one called. Unlike Avalonia's <c>TextInput</c> event, it is called for text a control
+    /// handled too (<c>e.Handled</c> is then set), so it is called on a text box, which takes its own text input, as WinUI's
+    /// <c>CharacterReceived</c> is.
     /// </summary>
     public static T OnTextInput<T>(this T el, Action<object, TextInputEventArgs> handler) where T : Element =>
         el.WithModifiers(m => m with { OnTextInput = handler });

@@ -585,8 +585,8 @@ Input events chain onto any element too, named after Avalonia's events: `.OnPoin
 sees that render's state with no ref: the control is subscribed once, and a render only swaps the handler. A handler the
 element drops is unsubscribed, and so is every handler when the control goes. The events of the controls inside reach
 it as Avalonia routes them (all but entering, leaving and size, which are the control's own), so `e.Handled` stops one
-there; and a control that handles an event itself doesn't pass it on (a button's press, a text box's arrows and typed
-text).
+there; and a control that handles an event itself doesn't pass it on (a button's press, a text box's arrows), except
+for typed text: `.OnTextInput` sees it even on a text box, as WinUI's `CharacterReceived` does.
 
 <!-- snippet: input-events -->
 ```csharp
@@ -610,10 +610,11 @@ public static Element Cell(RenderContext ctx)
 }
 ```
 
-`.OnRightTapped` is called on every right-click, as WinUI's `RightTapped` is. Avalonia's own `RightTapped` measures a
-second click inside the double-click time against the first, and raises nothing when the control under the pointer
-changed in between (the first click re-rendered it, as a flag does) or the pointer moved; here each click is measured
-on its own. `.OnHolding` is a touch or pen held still: a mouse doesn't hold, unless the control the pointer presses sets
+`.OnTapped` is called on every left click and `.OnRightTapped` on every right-click; a double-click is a tap, an
+`.OnDoubleTapped`, and a tap. Avalonia's own `Tapped`, `DoubleTapped` and `RightTapped` measure a second click inside
+the double-click time against the first, and raise nothing when the control under the pointer changed in between (the
+first click re-rendered it, as opening or flagging a cell does) or the pointer moved; Avalonia's `Tapped` also skips the
+second click of a double-click. Here each click is measured on its own. A touch or pen tap is Avalonia's. `.OnHolding` is a touch or pen held still: a mouse doesn't hold, unless the control the pointer presses sets
 Avalonia's `InputElement.IsHoldWithMouseEnabled`. A panel or border with no background isn't hit where it has no child,
 as in WinUI, so give it `.Background(Brushes.Transparent)`; a shape with a pointer handler and no fill gets a transparent
 one, as in Reactor. Keys reach the element with focus and the elements around it:
