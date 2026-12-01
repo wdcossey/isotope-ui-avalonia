@@ -91,6 +91,7 @@ public class ReactorNameTests
     [InlineData("StandardCommand", "Type: `StandardCommand` is Reactor's type, and Isotope has none by that name: isn't in Isotope yet (#193)")]
     [InlineData("StandardCommand.Copy", "Type: `StandardCommand` is Reactor's type, and Isotope has none by that name")]
     [InlineData("Microsoft.UI.Reactor.Core.SymbolIconData", "Type: `SymbolIconData` is Reactor's type, and Isotope has none by that name: WinUI's symbols are glyphs")]
+    [InlineData("FormatResult.Text", "Type: `FormatResult` is Reactor's type, and Isotope has none by that name")]
     [InlineData("InfoBarElement", "Type: `InfoBarElement` is Reactor's type, and Isotope has none by that name. The migration reports each use (ISOMIG018).")]
     // #197: by Reactor's record name or Isotope's.
     [InlineData("TabViewItemData.IsClosable", "Member: `TabViewItemData.IsClosable` has no counterpart in Isotope. Avalonia's TabItem has no close button")]
@@ -121,7 +122,7 @@ public class ReactorNameTests
         Assert.DoesNotContain("Reactor's hook", IsotopeTools.MapReactorName("SomeService.UseIntl"));
         // As the analyzer leaves them: renamed (ReactorApp is IsotopeApp), the hosting rules', Avalonia's (WindowState only
         // misses a using), and another namespace's type of a Reactor type's name.
-        foreach (var name in new[] { "ReactorApp.Run", "ReactorHostControl.Root", "WindowIcon", "WindowState", "WindowState.Maximized", "Avalonia.Controls.Page.Content" })
+        foreach (var name in new[] { "ReactorApp.Run", "ReactorHostControl.Root", "WindowIcon", "WindowSpec", "WindowState", "WindowState.Maximized", "Avalonia.Controls.Page.Content", "MyApp.Models.FormatResult.Text" })
             Assert.DoesNotContain("Reactor's type", IsotopeTools.MapReactorName(name));
     }
 
