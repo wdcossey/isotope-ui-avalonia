@@ -159,7 +159,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   parser rejects NaN, Infinity and 1e400 (measured headless). Reactor's `WrapGrid` is reported as WinUI-only (use
   WrapPanel); `InterspersedGrid` says how to build its Grid.
 - **Tests:** library 1,846 → 1,871 on each framework (25 new); 24 deliberate breaks each turned a test red.
-- **Samples baseline:** SAMPLES227
+- **Samples baseline** (CI's samples job, after #225): files that build after the fixes 131 → 134, compile errors
+  2,640 → 2,623, all diagnostics 955 → 936 (ISOMIG012 64 → 52, ISOMIG013 152 → 142; ISOMIG011 117 → 120, WrapGrid now
+  reported as WinUI-only).
 
 ## Flyouts and popups (issue #225, 2026-12-01)
 
