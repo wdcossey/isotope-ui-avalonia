@@ -70,10 +70,10 @@ public class WinUIInputMigrationTests
         Assert.Contains("k == Key.RightShift || k == Key.LeftCtrl", fixedText);
         Assert.DoesNotContain("Key.LeftShift", fixedText);
         Assert.DoesNotContain("Key.LeftAlt", fixedText);
-        // The three are left for the hand fix the report asks for (only LeftControl became LeftCtrl).
+        // The three are left as written, for the hand fix the report asks for (only LeftControl became LeftCtrl).
         Assert.Equal(1, System.Text.RegularExpressions.Regex.Count(fixedText, @"\bKey\.LeftCtrl\b"));
-        foreach (var key in new[] { "Shift;", "Control;", "Menu;" })
-            Assert.Contains("." + key, fixedText);
+        foreach (var line in new[] { "k == VirtualKey.Shift;", "k == VirtualKey.Control;", "k == VirtualKey.Menu;", "k == Windows.System.VirtualKey.Shift;" })
+            Assert.Contains(line, fixedText);
     }
 
     [Fact]
