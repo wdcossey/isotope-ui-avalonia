@@ -123,7 +123,10 @@ public sealed class ResourceOverrideTests : IDisposable
                 .Set("MyNumber", 2.5)
                 .Set("MyFlag", true)
                 .SetColor("MyColor", Colors.Orange)
-                .Set("SystemAccentColor", "#FF8000"))), ThemeVariant.Light);
+                .Set("SystemAccentColor", "#FF8000")
+                .Set("ButtonPadding", 0)),
+            Button("Token", () => { }).Resources(r => r.Set("SystemAccentColor", Theme.Ref("SystemAccentColorLight1")))),
+            ThemeVariant.Light);
         var buttons = m.All<Button>();
         // The Fluent theme's values are a Thickness and a CornerRadius: a number is that value on every side and corner.
         Assert.Equal(new Thickness(3), buttons[0].BorderThickness);
@@ -134,9 +137,25 @@ public sealed class ResourceOverrideTests : IDisposable
         Assert.Equal(2.5, buttons[1].Resources["MyNumber"]);
         Assert.Equal(true, buttons[1].Resources["MyFlag"]);
         Assert.Equal(Colors.Orange, buttons[1].Resources["MyColor"]);
-        // A colour string under a key whose theme value is a colour is that colour, not a brush.
+        // A whole number is a number too (a 0 isn't taken for a font weight).
+        Assert.Equal(new Thickness(0), buttons[1].Padding);
+        // A colour string, or a token, under a key whose theme value is a colour is that colour, not a brush.
         Assert.Equal(Color.Parse("#FF8000"), buttons[1].Resources["SystemAccentColor"]);
+        Assert.Equal(FluentColor(m.Window, "SystemAccentColorLight1", ThemeVariant.Light), buttons[2].Resources["SystemAccentColor"]);
     }
+
+    [AvaloniaFact]
+    public void A_number_is_converted_for_a_key_only_an_ancestor_defines_once_the_control_is_in_the_tree()
+    {
+        var m = Mount(_ => VStack(Button("Go", () => { }).Resources(r => r.Set("MyThickness", 8.0).Set("MyRadius", 2.0))),
+            ThemeVariant.Light, h =>
+            {
+                h.Resources["MyThickness"] = new Thickness(4);
+                h.Resources["MyRadius"] = new CornerRadius(1);
+            });
+        var button = m.First<Button>();
+        Assert.Equal(new Thickness(8), button.Resources["MyThickness"]);
+        Assert.Equal(new CornerRadius(2), button.Resources["MyRadius"]);    }
 
     [AvaloniaFact]
     public void Values_set_on_a_panel_reach_the_controls_inside_it()
@@ -189,6 +208,30 @@ public sealed class ResourceOverrideTests : IDisposable
         Assert.Empty(Reconciler.OverriddenResourceKeys(button));
         Assert.Equal(1.0, button.Resources["Mine"]);
         Assert.NotEqual(Hex(0xFFD13438), ColorOf(Drawn(button)));
+    }
+
+    [AvaloniaFact]
+    public void A_dropped_key_gets_back_the_value_it_held_before_the_overrides_wrote_it()
+    {
+        Action<int>? setStep = null;
+        var theirs = new ImmutableSolidColorBrush(Colors.Purple);
+        var m = Mount(ctx =>
+        {
+            var (step, set) = ctx.UseState(0);
+            setStep = set;
+            var button = Button("Go", () => { }).OnMount(c => c.Resources["ButtonBackground"] = theirs);
+            return step == 1 ? button.Resources(r => r.Set("ButtonBackground", "#0078D4")) : button;
+        }, ThemeVariant.Light);
+        var button = m.First<Button>();
+        Assert.Equal(Colors.Purple, ColorOf(Drawn(button)));
+
+        setStep!(1);
+        Pump();
+        Assert.Equal(Hex(0xFF0078D4), ColorOf(Drawn(button)));
+
+        setStep(2);
+        Pump();
+        Assert.Same(theirs, button.Resources["ButtonBackground"]);
     }
 
     [AvaloniaFact]
@@ -314,8 +357,9 @@ public sealed class ResourceOverrideTests : IDisposable
     public void Overrides_on_a_ModifiedElement_wrapper_reach_its_control_inner_ones_winning()
     {
         var inner = Button("Go", () => { }).Resources(r => r.Set("ButtonBackground", "#D13438"));
+        // The inner literal wins over the wrapper's token for its key, as it would over a literal.
         var wrapped = new ModifiedElement(inner, new ElementModifiers { Margin = new Thickness(4) })
-            .Resources(r => r.Set("ButtonBackground", "#0078D4").Set("ButtonForeground", "#FFFFFF"));
+            .Resources(r => r.Set("ButtonBackground", Theme.Accent).Set("ButtonForeground", "#FFFFFF"));
         var m = Mount(_ => wrapped, ThemeVariant.Light);
         var button = m.First<Button>();
         Assert.Equal(Hex(0xFFD13438), ColorOf(Drawn(button)));

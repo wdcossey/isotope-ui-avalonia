@@ -43,8 +43,15 @@ public sealed record ResourceOverrides(
         if (outer is null) return inner;
         if (inner is null) return outer;
         var literals = new Dictionary<string, object>(outer.Literals, StringComparer.Ordinal);
-        foreach (var (key, value) in inner.Literals) literals[key] = value;
         var themeRefs = new Dictionary<string, ThemeRef>(outer.ThemeRefs, StringComparer.Ordinal);
+        // An inner key replaces the outer one of either kind; the inner element's own literal and token for a key stay
+        // together, as its builder made them.
+        foreach (var key in inner.AllKeys)
+        {
+            literals.Remove(key);
+            themeRefs.Remove(key);
+        }
+        foreach (var (key, value) in inner.Literals) literals[key] = value;
         foreach (var (key, value) in inner.ThemeRefs) themeRefs[key] = value;
         return new ResourceOverrides(literals, themeRefs);
     }
@@ -113,6 +120,10 @@ public sealed class ResourceBuilder
     /// <summary>A number. Under a key whose theme value is a <see cref="Thickness"/> or a <see cref="CornerRadius"/>
     /// (<c>ButtonBorderThemeThickness</c>), it is that value on every side or corner.</summary>
     public ResourceBuilder Set(string key, double value) => Literal(key, value);
+
+    /// <summary>A whole number, stored as a <see cref="double"/> (<c>Set("ControlCornerRadius", 0)</c>): the same as the
+    /// <see cref="double"/> overload, which a 0 would otherwise share with <see cref="FontWeight"/>, an enum here.</summary>
+    public ResourceBuilder Set(string key, int value) => Literal(key, (double)value);
 
     /// <summary>A corner radius (<c>ControlCornerRadius</c>).</summary>
     public ResourceBuilder Set(string key, CornerRadius value) => Literal(key, value);

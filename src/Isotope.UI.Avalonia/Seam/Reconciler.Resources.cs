@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
@@ -40,11 +41,16 @@ public sealed partial class Reconciler
     {
         // Each key written, with the value written, so a key is removed only while it holds ours.
         private readonly Dictionary<string, object> _written = new(StringComparer.Ordinal);
-        // Each literal converted to the theme's type for its key (Coerce), by the value it was converted from.
+        // What a key held before these overrides first wrote it, put back when they drop it.
+        private readonly Dictionary<string, object?> _original = new(StringComparer.Ordinal);
+        // Each value converted to the theme's type for its key (TryCoerce), by the value it was converted from.
         private readonly Dictionary<string, (object Value, object Coerced)> _coerced = new(StringComparer.Ordinal);
         private ResourceOverrides? _overrides;
         private bool _hooked;
         private bool _writing;
+        // Whether a value waits for the control's attach to the logical tree (TryCoerce), and whether that is watched.
+        private bool _deferred;
+        private bool _watchingAttach;
         private IColorValuesSource? _colorValues;
 
         public IReadOnlyCollection<string> Keys => _written.Keys;
@@ -61,6 +67,7 @@ public sealed partial class Reconciler
         {
             if (_writing) return;
             _writing = true;
+            _deferred = false;
             try
             {
                 var overrides = _overrides;
@@ -69,19 +76,27 @@ public sealed partial class Reconciler
                         Remove(key);
                 if (overrides is null) return;
                 foreach (var (key, value) in overrides.Literals)
-                    if (!overrides.ThemeRefs.ContainsKey(key)) Put(key, Coerce(key, value));
+                    if (!overrides.ThemeRefs.ContainsKey(key)) PutValue(key, value);
                 // As upstream's: a token's brush; with none, the literal for that key, else nothing.
                 foreach (var (key, themeRef) in overrides.ThemeRefs)
                 {
-                    if (Resolve(themeRef) is { } brush) Put(key, brush);
-                    else if (overrides.Literals.TryGetValue(key, out var literal)) Put(key, Coerce(key, literal));
+                    if (Resolve(themeRef) is { } brush) PutValue(key, brush);
+                    else if (overrides.Literals.TryGetValue(key, out var literal)) PutValue(key, literal);
                     else Remove(key);
                 }
             }
             finally
             {
                 _writing = false;
+                WatchAttach(_deferred);
             }
+        }
+
+        // A value in the theme's type for its key; one that waits for the control to be in the tree is left for then.
+        private void PutValue(string key, object value)
+        {
+            if (TryCoerce(key, value, out var coerced)) Put(key, coerced);
+            else _deferred = true;
         }
 
         private void Put(string key, object value)
@@ -90,15 +105,20 @@ public sealed partial class Reconciler
             if (_written.ContainsKey(key) && resources.TryGetValue(key, out var current)
                 && ResourceOverrides.LiteralEquals(current, value))
                 return;
+            if (!_written.ContainsKey(key) && resources.TryGetValue(key, out var before)) _original[key] = before;
             resources[key] = value;
             _written[key] = value;
         }
 
+        // Puts back what the key held before, or removes it; a value other code wrote since stays.
         private void Remove(string key)
         {
             _coerced.Remove(key);
-            if (_written.Remove(key, out var ours) && control.Resources.TryGetValue(key, out var current) && ReferenceEquals(current, ours))
-                control.Resources.Remove(key);
+            bool hadOriginal = _original.Remove(key, out var original);
+            if (!_written.Remove(key, out var ours) || !control.Resources.TryGetValue(key, out var current) || !ReferenceEquals(current, ours))
+                return;
+            if (hadOriginal) control.Resources[key] = original;
+            else control.Resources.Remove(key);
         }
 
         // Where the control's theme finds a resource outside the control: its styling parent's resources and up, the
@@ -111,15 +131,25 @@ public sealed partial class Reconciler
 
         // A value of another type than the theme's for its key, which Avalonia can't convert: a number under a thickness
         // or a corner radius (upstream's samples set ButtonBorderThemeThickness to 3.0) is that value on every side or
-        // corner, and a solid brush under a colour is its colour. Avalonia throws when a control takes a resource of the
-        // wrong type, so a conversion found once is kept for that value, even when the lookup later fails (a control on
-        // its way out of the tree sees no theme).
-        private object Coerce(string key, object value)
+        // corner, and a solid brush (a token's included) under a colour is its colour. Avalonia throws when a control
+        // takes a resource of the wrong type, so:
+        // - a conversion found once is kept for that value, even when the lookup later fails (a control on its way out of
+        //   the tree sees no theme);
+        // - before the control is in the logical tree, where only the application's resources are found, a value whose
+        //   key they don't hold isn't written: false, and the control's attach writes it, converted for the resources
+        //   it then sees (a window's, an ancestor's).
+        private bool TryCoerce(string key, object value, out object coerced)
         {
-            if (value is not (double or ISolidColorBrush)) return value;
-            if (_coerced.TryGetValue(key, out var done) && ResourceOverrides.LiteralEquals(done.Value, value)) return done.Coerced;
-            if (OuterHost() is not { } host || !host.TryFindResource(key, control.ActualThemeVariant, out var theirs)) return value;
-            object coerced = (value, theirs) switch
+            coerced = value;
+            if (value is not (double or ISolidColorBrush)) return true;
+            if (_coerced.TryGetValue(key, out var done) && ResourceOverrides.LiteralEquals(done.Value, value))
+            {
+                coerced = done.Coerced;
+                return true;
+            }
+            if (OuterHost() is not { } host || !host.TryFindResource(key, control.ActualThemeVariant, out var theirs))
+                return ((ILogical)control).IsAttachedToLogicalTree;
+            coerced = (value, theirs) switch
             {
                 (double number, Thickness) => new Thickness(number),
                 (double number, CornerRadius) => new CornerRadius(number),
@@ -127,8 +157,18 @@ public sealed partial class Reconciler
                 _ => value,
             };
             _coerced[key] = (value, coerced);
-            return coerced;
+            return true;
         }
+
+        private void WatchAttach(bool on)
+        {
+            if (on == _watchingAttach) return;
+            _watchingAttach = on;
+            if (on) control.AttachedToLogicalTree += OnAttachedToLogicalTree;
+            else control.AttachedToLogicalTree -= OnAttachedToLogicalTree;
+        }
+
+        private void OnAttachedToLogicalTree(object? sender, LogicalTreeAttachmentEventArgs e) => Write();
 
         // The control's own events, which it alone holds; the platform's colour values only while the control is in a
         // visual tree, so an unmounted control isn't kept alive by them (as a theme binding does, Reconciler.Theme.cs).

@@ -109,15 +109,17 @@ public static Element BrandButtons(RenderContext ctx) =>
 - **Values:** a colour string (parsed with Avalonia's `Brush.Parse`) or an `IBrush`, a token, a number, a
   `CornerRadius`, a `Thickness`, a `FontWeight`, a `FontFamily`, a `bool`, a `GridLength`, or `SetColor(key, color)`
   for a resource that is a colour. A number under a key whose theme value is a thickness or a corner radius is that
-  value on every side or corner (`ButtonBorderThemeThickness`, `ControlCornerRadius`), and a colour string under a
-  key whose theme value is a colour is that colour (`SystemAccentColor`): Avalonia doesn't convert them, and a control
-  given a resource of the wrong type throws.
+  value on every side or corner (`ButtonBorderThemeThickness`, `ControlCornerRadius`), and a colour string or a token
+  under a key whose theme value is a colour is that colour (`SystemAccentColor`): Avalonia doesn't convert them, and a
+  control given a resource of the wrong type throws. The theme's value is looked up outside the control, so a key only
+  a window or a panel defines is converted once the control is in it.
 - **A token** is resolved as a bound token is, from the resources outside the control and then the built-in values,
   for the control's theme variant and contrast preference. It is resolved again when they change, with no re-render. A
   key given a token and a literal takes the token's brush, and the literal while the token resolves to nothing.
 - **Every render** writes the values, so a value from state follows it, and a key the render no longer sets is removed.
   Only keys the overrides wrote are removed, and only while they still hold the value written: a resource your own code
-  set stays. Calling `.Resources` again on the same element replaces its overrides.
+  set since stays, and one the overrides replaced comes back. Calling `.Resources` again on the same element replaces
+  its overrides.
 - **The keys are Avalonia's theme's.** Avalonia's Fluent theme names the controls' resources as WinUI does for the keys
   upstream's samples set (`ButtonBackground`, `ButtonBackgroundPointerOver`, `ButtonBorderBrush`, `ButtonForeground`…,
   `ButtonBorderThemeThickness`, `ControlCornerRadius`, `TextControlForeground`), so Reactor code keeps its keys. For
