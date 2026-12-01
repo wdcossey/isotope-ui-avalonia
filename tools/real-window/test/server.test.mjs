@@ -186,12 +186,27 @@ test('the page carries its stylesheet under the same CSP, by the response\'s non
   assert.equal(styles[0][1], ` nonce="${nonce}"`);
   assert.equal(styles[0][2], readFileSync(new URL('../lib/checklist.css', import.meta.url), 'utf8'));
   assert.match(STYLE, /--background:/);
-  // Nothing the CSP would block or that would fetch: no style attribute, link, src or href; no url(), @import or web
-  // font; no address at all outside comments.
-  assert.doesNotMatch(r.text, /\sstyle=|<link|\s(src|srcset|href|action|formaction|poster|data)=/i);
-  const code = r.text.replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.doesNotMatch(code, /url\(|@import|@font-face|https?:|\/\/[a-z0-9]/i);
+  assertFetchesNothing(r.text, nonce);
 }));
+
+// Nothing the CSP would block or that would fetch: no style attribute, link, src or href; no url(), @import or web
+// font; no address at all outside comments. The nonce is left out first: it is base64, so it can hold "//" and a letter
+// (ESh//Bykw… failed CI once, #211).
+function assertFetchesNothing(html, nonce) {
+  const page = html.replaceAll(`nonce="${nonce}"`, 'nonce=""');
+  assert.doesNotMatch(page, /\sstyle=|<link|\s(src|srcset|href|action|formaction|poster|data)=/i);
+  const code = page.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(code, /url\(|@import|@font-face|https?:|\/\/[a-z0-9]/i);
+}
+
+test('a nonce with "//" in it is no address: the page still fetches nothing (#211)', () => {
+  const nonce = 'ESh//Bykwtze4nyyI6Pu3g==';
+  const html = renderPage({ title: 'T', items: parseChecklist(TEXT).items, results: emptyResults('c.md'), token: TOKEN, nonce });
+  assert.ok(html.includes(`<style nonce="${nonce}">`) && html.includes(`<script nonce="${nonce}">`));
+  assertFetchesNothing(html, nonce);
+  // And the check still finds an address that isn't the nonce.
+  assert.throws(() => assertFetchesNothing(html.replace('</main>', '<p>//example</p></main>'), nonce));
+});
 
 // The palette is our own (developer, 2026-11-26): nothing is copied from a third party, so the stylesheet needs no
 // licence notice, and none may creep in (a notice names its author, which the repo's no-names rule forbids).
