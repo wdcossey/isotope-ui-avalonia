@@ -339,14 +339,21 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   (`ControlDescriptor._referenceSlotCount`, `ControlRegistry.s_hasDecoratorRegistrations`, so the descriptor runtime has
   15 member drops), and `ContextScope.PassTheme`, which starts at `ElementTheme.Default` (upstream's default) now that
   our alias makes the type Avalonia's `ThemeVariant` class.
-- Not done (CI and `Directory.Build.props` are the developer's): `TreatWarningsAsErrors` for our own projects.
+- Not done here (CI and `Directory.Build.props` are the developer's): `TreatWarningsAsErrors` for our own projects;
+  since done in CI, #213 below.
+
 ## Warnings fail CI (issue #213, 2026-12-01)
 
-- **What:** CI's library job (every project of ours, Debug: the sample app, and through the test projects the library,
-  desktop, devtools, generators, migration tool and MCP server) and the pack step of `tools/packaging/pack.mjs` (the
-  five packages, Release; so a release too) treat warnings as errors. NuGet's audit of dependencies (NU1900 to NU1904)
-  stays a warning, as in the package smoke test, so a newly published advisory can't fail CI with no change here.
-  Spikes, the vendored Yoga tests and the samples migration (upstream's code, migrated) are left as they were.
+- **What:** CI treats warnings as errors in the library job (Debug builds of every project of ours: the sample app,
+  and through the test projects the library, desktop, devtools, generators, migration tool and MCP server) and in the
+  packages job's pack step (`tools/packaging/pack.mjs --warnings-as-errors`: the five packages, Release). NuGet's audit
+  of dependencies (NU1900 to NU1904) stays a warning, as in the package smoke test, so a newly published advisory
+  can't fail CI with no change here; NuGet's other restore and pack warnings (NU1603, NU5104 for a stable package on
+  a prerelease dependency…) fail CI, as intended. Spikes, the vendored Yoga tests and the samples migration
+  (upstream's code, migrated) are left as they were. Not checked: Release builds of the tests and sample app.
+- **A release isn't strict:** release.yml runs pack.mjs without the flag. global.json rolls forward to the runner's
+  latest SDK feature band, so a newer SDK can add a warning with no change in the repo: that fails CI, to be fixed in a
+  PR, but can't stop a tagged release.
 - **Fixed first** (measured: each of the five projects built `--no-incremental`, and each package packed in Release,
   warnings listed): four warnings, one migration-tool CS8604 (in the netstandard2.0 analyzer `string.IsNullOrEmpty`
   carries no null annotation) and three in the tests (two xUnit2017, one xUnit1051).

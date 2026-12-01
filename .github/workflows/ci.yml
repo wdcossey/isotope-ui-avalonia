@@ -99,11 +99,13 @@ jobs:
     runs-on: ${{ matrix.os }} # GitHub-hosted only (public repo; CLAUDE.md)
     timeout-minutes: 20
     env:
-      # A build warning fails this job (#213). This job builds every project of ours (the sample app, and through the
-      # test projects the library, desktop, devtools, generators, migration tool and MCP server, Debug). MSBuild reads
-      # these as properties, so a project's own $(WarningsNotAsErrors) still adds to them. NuGet's audit of
-      # dependencies stays a warning, as in the package smoke test: an advisory published for a dependency (NU1901 to
-      # NU1904), or the audit data not being reachable (NU1900), can't fail CI with no change here.
+      # A build warning fails this job (#213). It builds every project of ours in Debug (the sample app, and through the
+      # test projects the library, desktop, devtools, generators, migration tool and MCP server); the packages job
+      # builds the five packages in Release. MSBuild reads these as properties, so a project's own
+      # $(WarningsNotAsErrors) still adds to them. NuGet's audit of dependencies stays a warning, as in the package
+      # smoke test: an advisory published for a dependency (NU1901 to NU1904), or the audit data not being reachable
+      # (NU1900), can't fail CI with no change here. A newer SDK on the runner (global.json rolls forward to the latest
+      # feature band) can still add a warning: fix it in a PR.
       TreatWarningsAsErrors: 'true'
       WarningsNotAsErrors: NU1900;NU1901;NU1902;NU1903;NU1904
     steps:
@@ -269,7 +271,8 @@ jobs:
 
       - name: Pack, check the packages, and run the consumer smoke test against them
         shell: bash
-        run: node tools/packaging/pack.mjs --out "$RUNNER_TEMP/packages"
+        # --warnings-as-errors: a warning in a Release build or pack of the five packages fails this step (#213).
+        run: node tools/packaging/pack.mjs --out "$RUNNER_TEMP/packages" --warnings-as-errors
 
       - name: Spike J, a third-party control library on the packed packages (#75)
         # Builds a library outside the repo's build against the packages above only, and runs its tests and probes on
