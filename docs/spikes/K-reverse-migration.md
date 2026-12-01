@@ -27,6 +27,10 @@ with its own small rule set, and say in its output what it leaves.** [J] Reasons
 - **Values and Isotope's own API don't.** 30 record members changed shape (merged, split, retyped), 9 members and 9
   modifiers were removed (nothing to reverse to), and Isotope adds 7 factories, 8 modifiers, 12 types and 17 record
   members Reactor lacks. Each is a hand fix the other way.
+- **A reverse needs binding, as the forward tool does.** A round trip of upstream's samples (358 files): the forward
+  migration made 1,160 token substitutions; a reverse by name could recover 438 of them, binding another 381; 341 came
+  from several Reactor names. Done by syntax alone, a name-only reverse made 14 more files identical to the original
+  and broke others (`HorizontalAlignment`, the modifier and WinUI's enum, share a name).
 - **It can't be checked here.** Reactor's apps target `net10.0-windows10.0.22621.0` with `UseWinUI`: a reverse output
   only builds on Windows with the Windows App SDK. The forward tool is measured on Linux in CI (`samples` job); a
   reverse one would need a Windows job, or would ship unmeasured.
@@ -35,7 +39,56 @@ with its own small rule set, and say in its output what it leaves.** [J] Reasons
 
 ## 1. A round trip of upstream's samples
 
-**Not measured yet:** the forward run of upstream's samples (`measure-samples.mjs --out`) that this section diffs against the originals was still running when this was written.
+**How:** `node tools/migration/measure-samples.mjs --out <folder> --jobs 2` migrated upstream's 36 sample projects
+(358 C# files) as CI does; its counts were the baseline's (122 of 358 files build after, 2,735 compile errors, 883
+migration diagnostics left). The throwaway program then compared each migrated file with upstream's original, token
+by token, using directives aside (LCS on tokens; a run of as many deletions as insertions counts as substitutions).
+
+**What the forward migration changed:**
+
+- 294 of 358 files changed; 98 are token-identical to the original once usings are set aside.
+- Using directives: 1,383 removed, 1,147 added (Reactor's and WinUI's namespaces for Isotope's and Avalonia's).
+- 1,160 token substitutions (84 distinct), 2,467 tokens inserted and 658 deleted. The insertions are mostly Reactor's
+  `ScrollView(x)` written as `(ScrollViewer(x) with { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled })`
+  (139 calls), and qualified Avalonia names.
+- The commonest substitutions: `VAlign` → `VerticalAlignment` 142, `HAlign` → `HorizontalAlignment` 133, the
+  namespace segments `Microsoft`/`Windows` → `Avalonia` 173 and `Microsoft` → `Isotope` 43, `ReactorApp` →
+  `IsotopeApp` 47, `FullDescription` → `HelpText` 46, `VirtualKey` → `Key` 33, `columns`/`rows` →
+  `columnDefinitions`/`rowDefinitions` 27 each, `FrameworkElement` → `Control` 25.
+
+**By what a reverse needs, for those 1,160 substitutions** (each Isotope name looked up in the tables and the corpus
+for the Reactor names that became it) [J for the split of the second row]:
+
+| A reverse rewrites it | Substitutions | Rules it came from |
+|---|---|---|
+| By name: one Reactor name became it, and Reactor has no name like it | 438 | ISOMIG006, 008, 009 (renames), ISOMIG004 (WinUI types) |
+| By binding: one Reactor name became it, but Reactor also has the name (`HorizontalAlignment` is the modifier and WinUI's enum; `HelpText`, `Key`, `LandmarkType`) | 381 | ISOMIG009, ISOMIG004 |
+| By context or by hand: several Reactor names became it (`Avalonia` ← `Microsoft`, `Windows` 173; `Control` ← `UIElement`, `FrameworkElement` 39; `content` ← `label`, `header`, `child` 21; `ListBox`, `ProgressBar`, `IsVisible`…) | 341 | ISOMIG001, 003, 004, 006, 009 |
+
+Plus the 2,467 inserted tokens, which need a rule per pattern (ScrollView's `with`, ProgressRing's arguments, the
+FontIcon glyphs), and the 2,530 using directives, which need the namespace tables backwards.
+
+**A name-only reverse by syntax, measured** (every identifier in the migrated files rewritten back where the tables
+give one Reactor name, `Isotope.UI` written back as `Microsoft.UI.Reactor`, then compared with the originals again):
+
+| Reverse | Names rewritten | Files identical to the original | Substitutions left | Inserted left | Deleted left |
+|---|---|---|---|---|---|
+| None (the forward migration's output) | 0 | 98 | 1,160 | 2,467 | 658 |
+| Names with one Reactor source and no Reactor name of their own (66 names) | 335 | 112 | 884 | 2,459 | 564 |
+| … and names Reactor also has, back to the renamed one (87 names) | 1,382 | 137 | 947 | 2,316 | 421 |
+| … and the WinUI table's one-to-one types too (148 names) | 4,960 | 125 | 957 | 2,315 | 420 |
+
+- **By syntax, a reverse gets back 14 to 39 of the 260 files the migration changed, and breaks code as it goes.**
+  Rewriting `HorizontalAlignment` back to `HAlign` also rewrote WinUI's enum in `.HAlign(HorizontalAlignment.Center)`
+  (143 wrong); rewriting `Key` to `VirtualKey` hit `Key` properties (98 wrong). The same name means two things, and
+  only binding tells them apart, as the forward tool does.
+- **With binding, an upper bound** [J]: the first two rows of the table above, 819 of 1,160 substitutions (71%), and
+  none of the inserted patterns or usings without rules of their own. Not measured: a binding reverse would have to be
+  built, and its output (Reactor code) only builds on Windows.
+- **Values:** the value types in this corpus (WinUI's `Thickness`, `Brush`, `FontWeights`, `VirtualKey`, the enums)
+  went to Avalonia's by ISOMIG004 under the same or a table name, and come back by the same rows (the third row of the
+  reverse table shows that by syntax it does more harm than good). Values inside a `.Set(c => ...)` lambda (Avalonia's
+  control members) weren't in the forward run: the samples have none, as Reactor's code doesn't use them.
 
 ### Isotope's own code, by name
 
@@ -124,11 +177,11 @@ or modifier counted where it is called. Record members (initializers, `with`) ar
   1,556 lines and lost 109. The forward tool has 118 tests.
 - **Cost of a second direction** (estimates):
   - Each new rename entry: nothing for a plain one-to-one rename; a reverse test per many-to-one, shape or `with`
-    entry (about 1 in 3 of the entries added since #31, by the counts above).
+    entry: today 44 of the 177 rename and shape entries (25%), counted above.
   - Each new Isotope-only API (`OnIsOpenChanged`, `MountAllItems`): a reverse "no Reactor counterpart" entry, which
     the forward tables don't hold today; `renames.json`'s `isotope-only` kind (2 entries) covers record members only.
   - Each forward rule that rewrites syntax (ScrollView's `with`, ProgressRing's arguments, the typed handlers of #174,
-    the FontIcon glyphs of #150/#158): a reverse rule that recognises the pattern, about as large as the forward one.
+    the FontIcon glyphs of #150/#158): a reverse rule that recognises the pattern, about as large as the forward one [J].
   - Measuring it: a Windows CI job building upstream's samples after a round trip, where the forward job runs on
     Ubuntu in about 16 minutes.
   - Overall: about a third more work on each migration change, and a first build of the name-only half of a few days
