@@ -326,8 +326,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Choices confirmed by the developer (2026-12-01), all as built:** `OnPinch` keeps Reactor's shape (noted in
   CLAUDE.md as the naming rule's exception); `withInertia` and a pinch's or rotation's `onCancelled` are accepted and
   ignored, not reported; a pan never begins before Avalonia's tap distance, even with `minimumDistance: 0`; pans work
-  with the mouse as well as touch and pen; the mouse hold sets Avalonia's property on the pressed control for one
-  press and gives it back.
+  with the mouse's main button as well as touch and pen; the mouse hold sets Avalonia's property on the pressed
+  control for one press and gives it back, unless that control sets it itself.
 - **Samples baseline** (`measure-samples.mjs --jobs 2`, re-measured after #174 merged): ISOMIG013 245 → 240, all
   diagnostics 883 → 878, compile errors 2,735 → 2,739 (more WinUI-only calls show once the chains resolve, as #173
   expects); files that build unchanged (122).
@@ -387,7 +387,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   --jobs 2`): ISOMIG013 253 → 237, ISOMIG007 14 → 19, diagnostics 838 → 827, files that build 121 → 122, compile errors
   2,735 both (#173's chain undercount still hides most calls).
 - **Tests:** library 1,632 → 1,655 on each framework (13 skipped), migration 97 → 104, MCP 77 → 80; 28 deliberate
-  breaks each turned their test red. Left for later: drag and drop, pan/pinch/rotate, key preview (#180).
+  breaks each turned their test red. Left for later: drag and drop, pan/pinch/rotate, key preview (#180; since built, see "Gestures and key
+  preview").
 - **#181:** library tests 1,655 → 1,671 on each framework; 19 deliberate breaks of the final code each turned their
   test red; samples baseline unchanged.
 
