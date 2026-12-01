@@ -34,14 +34,6 @@ namespace Isotope.UI
     internal enum AppMemoryUsageLevel { Low, Medium, High, OverLimit }
 }
 
-namespace Isotope.UI.Elements
-{
-    /// <summary>Per-control resource overrides. Tier 3: recorded on elements, not applied on Avalonia yet.</summary>
-    public sealed record ResourceOverrides(
-        IReadOnlyDictionary<string, object> Literals,
-        IReadOnlyDictionary<string, ThemeRef> ThemeRefs);
-}
-
 namespace Isotope.UI.Animation
 {
     /// <summary>Tier 3 placeholder for an element's enter/exit transition. Nothing can create one yet.</summary>
