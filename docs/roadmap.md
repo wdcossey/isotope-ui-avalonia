@@ -46,7 +46,7 @@ samples", 2026-12-01).
 
 ### C. Commands
 
-- #193 StandardCommand (done), #205 CommandHost
+- #193 StandardCommand (done), #205 CommandHost (done; a host's shortcut runs while the focus is inside it, nearest host first)
 
 ### D. Hooks
 

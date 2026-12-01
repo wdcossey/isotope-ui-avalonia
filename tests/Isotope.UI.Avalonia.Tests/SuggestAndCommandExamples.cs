@@ -54,6 +54,21 @@ internal static class SuggestAndCommandExamples
             TextBlock(text));
     }
     #endregion
+
+    #region command-host
+    public static Element MailAndCalendar(RenderContext ctx)
+    {
+        var (refreshed, setRefreshed) = ctx.UseState("nothing");
+        // F5 refreshes the pane that holds the focus.
+        Command Refresh(string pane) =>
+            new() { Label = "Refresh", Execute = () => setRefreshed(pane), Accelerator = new(Key.F5, KeyModifiers.None) };
+        return VStack(
+            HStack(
+                CommandHost([Refresh("mail")], TextBox(placeholderText: "Search mail")),
+                CommandHost([Refresh("calendar")], TextBox(placeholderText: "Search events"))),
+            TextBlock($"Refreshed: {refreshed}"));
+    }
+    #endregion
 }
 
 public sealed class SuggestAndCommandExampleTests : IDisposable
@@ -160,5 +175,25 @@ public sealed class SuggestAndCommandExampleTests : IDisposable
         window.KeyPressQwerty(PhysicalKey.S, RawInputModifiers.Control);
         Settle(host);
         Assert.Equal(1, saved);
+    }
+
+    [AvaloniaFact]
+    public void MailAndCalendar_refreshes_the_pane_that_holds_the_focus()
+    {
+        var host = new TestHost(() => Component(SuggestAndCommandExamples.MailAndCalendar));
+        var window = Show(host);
+        var (mail, calendar) = (host.All<TextBox>()[0], host.All<TextBox>()[1]);
+
+        window.KeyPressQwerty(PhysicalKey.F5, RawInputModifiers.None);
+        Settle(host);
+        Assert.Equal("Refreshed: nothing", host.Texts()[^1]);
+        Assert.True(calendar.Focus());
+        window.KeyPressQwerty(PhysicalKey.F5, RawInputModifiers.None);
+        Settle(host);
+        Assert.Equal("Refreshed: calendar", host.Texts()[^1]);
+        Assert.True(mail.Focus());
+        window.KeyPressQwerty(PhysicalKey.F5, RawInputModifiers.None);
+        Settle(host);
+        Assert.Equal("Refreshed: mail", host.Texts()[^1]);
     }
 }

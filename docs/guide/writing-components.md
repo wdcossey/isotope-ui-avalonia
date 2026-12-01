@@ -83,6 +83,7 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `SplitView(pane, content)` | `SplitViewElement` | `SplitView` (open by default, as Reactor's) |
 | `MenuBar(Menu(header, items...), ...)` | `MenuElement` | `Menu` (items: `MenuItem(header, onClick)` or `MenuItem(command)`, `ToggleMenuItem`, `RadioMenuItem`, `MenuSubItem`, `MenuSeparator()`) |
 | `CommandBar(primaryCommands, secondaryCommands)` | `CommandBarElement` | `CommandBar` (items: `CommandBarButton(label, onClick, icon)` or `CommandBarButton(command)`, `CommandBarToggleButton`, `CommandBarSeparator()`; see command bars below) |
+| `CommandHost(commands, child)` | `CommandHostElement` | `Decorator` (the commands' shortcuts run while the focus is inside the child; see commands below) |
 | `ContentDialog(title, content, primaryButtonText)` | `ContentDialogElement` | none: Isotope's own dialog, drawn inside the window over the page (see dialogs below) |
 | `Flyout(target, content)`, `MenuFlyout(target, items...)` | `FlyoutElement`, `MenuFlyoutElement` | `Flyout`, `MenuFlyout` on the target's control (a button's `Flyout`, else its attached flyout; see flyouts below) |
 | `ContentFlyout(content, placement)` | `ContentFlyoutElement` | `Flyout`, for `.ContextFlyout(...)` and a drop-down or split button's `flyout` (see flyouts below) |
@@ -241,11 +242,36 @@ public static Element Editor(RenderContext ctx, Action save)
 }
 ```
 
+`CommandHost(commands, child)` scopes shortcuts to part of the page: a command's `Accelerator` runs it only while the
+focus is inside `child`, so two panes can each have their own F5. The host draws nothing (it is an Avalonia
+`Decorator`) and runs the command itself. With hosts inside hosts, the one nearest the focus goes first; a host's
+shortcut goes before a button's on the same key; and a command that is disabled, or has nothing to run, leaves the key to
+the next host or button. The rules above hold: a focused text box keeps its keys, and while a dialog is open only a host
+inside the dialog runs. A flyout's content isn't inside the host it was opened from.
+
+<!-- snippet: command-host -->
+```csharp
+public static Element MailAndCalendar(RenderContext ctx)
+{
+    var (refreshed, setRefreshed) = ctx.UseState("nothing");
+    // F5 refreshes the pane that holds the focus.
+    Command Refresh(string pane) =>
+        new() { Label = "Refresh", Execute = () => setRefreshed(pane), Accelerator = new(Key.F5, KeyModifiers.None) };
+    return VStack(
+        HStack(
+            CommandHost([Refresh("mail")], TextBox(placeholderText: "Search mail")),
+            CommandHost([Refresh("calendar")], TextBox(placeholderText: "Search events"))),
+        TextBlock($"Refreshed: {refreshed}"));
+}
+```
+
 > **Coming from Reactor?** `AutoCompleteBox` (Reactor's `AutoSuggestBox`) has no `Header` or `QueryIcon` here, a command's `AccessKey` is written only on a
 > command bar button, for assistive technology (Avalonia's access keys come from an underscore in the content), and menu items have no icons yet: a command's `Icon`
 > is drawn on a command bar button only, not on a menu item or a button. A click on a
 > suggestion doesn't submit the query. `StandardCommand` keeps its members; its shortcuts are Ctrl on Windows and Linux,
 > as Reactor's, and Cmd on macOS, and its icons are `FontIconData` glyphs (Isotope has no `SymbolIconData`).
+> `CommandHost` keeps Reactor's shape; a command it can't run (disabled, or with no action) lets the key go on where
+> Reactor's takes it, an `ExecuteAsync` runs too, and a host's shortcut goes before a button's on the same key.
 
 Text is styled with upstream's modifiers, which take Avalonia's value types: `.FontSize(20)`, `.Bold()`,
 `.SemiBold()`, `.FontWeight(FontWeight.Light)`, `.FontStyle(FontStyle.Italic)`, `.FontFamily("Consolas")`,

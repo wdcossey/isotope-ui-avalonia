@@ -32,10 +32,13 @@ namespace Isotope.UI.Core;
 /// <item>Through the control (#255): as WinUI, the control's automation pattern is invoked, Invoke first, then
 /// Toggle: a button's click, so a toggle button toggles, a split button runs its primary part and a menu item is
 /// chosen. Avalonia's hot key ran an <see cref="ICommandSource"/>'s command without its click.</item>
+/// <item>Scoped to a subtree by a command host (#205, upstream's <c>CommandHost</c>): a host's commands run only while
+/// the focus is inside it (upstream's check), and before any other shortcut, the host nearest the focus first.</item>
 /// </list>
-/// The first live, enabled control on the key's <see cref="TopLevel"/> whose shortcut matches runs, in the order the
-/// shortcuts went live. While a dialog is open on the top level, only the dialog's shortcuts run: it runs them itself
-/// for the keys that reach it (<see cref="ContentDialogSurface"/>, with
+/// The first enabled command of a host around the focus whose shortcut matches runs, nearest host first; else the first
+/// live, enabled control on the key's <see cref="TopLevel"/> whose shortcut matches, in the order the shortcuts went
+/// live. While a dialog is open on the top level, only the dialog's shortcuts run, and a host's only when the host is
+/// inside the dialog: it runs them itself for the keys that reach it (<see cref="ContentDialogSurface"/>, with
 /// <see cref="TryRun(TopLevel, KeyEventArgs, Visual?)"/>), and the page's don't run behind it.
 /// </summary>
 internal static class AcceleratorScope
@@ -65,6 +68,45 @@ internal static class AcceleratorScope
 
     /// <summary>The shortcut a control carries, live or not.</summary>
     internal static KeyGesture? Get(Control control) => control.GetValue(GestureProperty);
+
+    // A command host's commands (#205), the current render's.
+    private static readonly AttachedProperty<Command[]?> HostCommandsProperty =
+        AvaloniaProperty.RegisterAttached<ScopeOwner, Control, Command[]?>("IsotopeCommandHost");
+
+    /// <summary>
+    /// Makes <paramref name="host"/> a command host with <paramref name="commands"/> (each render's): their shortcuts run
+    /// while the focus is inside it. Nothing is kept for a host but this value on the control: a key finds the hosts around
+    /// the focus by walking up from it.
+    /// </summary>
+    internal static void SetHost(Control host, Command[]? commands)
+    {
+        if (host.GetValue(HostCommandsProperty) is null)
+            host.AttachedToVisualTree += (_, _) => HookHost(host, TopLevel.GetTopLevel(host));
+        host.SetValue(HostCommandsProperty, commands ?? []);
+        HookHost(host, TopLevel.GetTopLevel(host));
+    }
+
+    // The top level's handler is added when a host with a shortcut is first in it, as for a live shortcut.
+    private static void HookHost(Control host, TopLevel? top)
+    {
+        if (host.GetValue(HostCommandsProperty) is { } commands && Array.Exists(commands, c => c?.Accelerator is not null)) Hook(top);
+    }
+
+    // The commands of the hosts around the focus, nearest host first, along the visual tree (as upstream's check, so a
+    // popup's content, in its own visual tree, isn't inside the host it was opened from); only the hosts inside
+    // `within` when it is given (a dialog's).
+    private static IEnumerable<Command> HostCommandsAround(Visual? focus, Visual? within)
+    {
+        for (var v = focus; v is not null && !ReferenceEquals(v, within); v = v.GetVisualParent())
+            if (v is Control c && c.GetValue(HostCommandsProperty) is { } commands && (within is null || within.IsVisualAncestorOf(c)))
+                foreach (var command in commands)
+                    if (command is not null) yield return command;
+    }
+
+    // The command a host runs for a gesture: enabled, with something to run, and the gesture its shortcut.
+    private static bool Runs(Command command, Func<KeyGesture, bool> matches) =>
+        command.IsEnabled && CommandBindings.Gesture(command.Accelerator) is { } gesture && matches(gesture)
+        && CommandBindings.Invokable(command) is not null;
 
     /// <summary>
     /// What must be on screen for a control's shortcut to fire: the control, or for an item of a menu bar the bar itself,
@@ -118,7 +160,9 @@ internal static class AcceleratorScope
         TryRun(top, e, within: dialog);
     }
 
-    private static bool AnyMatch(KeyEventArgs e) => Live.Exists(c => c.GetValue(GestureProperty) is { } g && g.Matches(e));
+    private static bool AnyMatch(KeyEventArgs e) =>
+        Live.Exists(c => c.GetValue(GestureProperty) is { } g && g.Matches(e))
+        || HostCommandsAround(e.Source as Visual, within: null).Any(c => Runs(c, g => g.Matches(e)));
 
     // A key a focused, editable text box takes as a character: no Ctrl, Alt or Meta, and a printable symbol.
     private static bool TypesText(KeyEventArgs e) =>
@@ -127,19 +171,32 @@ internal static class AcceleratorScope
         && e.Source is TextBox { IsReadOnly: false };
 
     /// <summary>
-    /// Runs the first live, enabled shortcut on <paramref name="top"/> that matches an unhandled key, among the controls
-    /// inside <paramref name="within"/> when it is given (a dialog's), and marks the key handled if one ran.
+    /// Runs the first shortcut that matches an unhandled key: a command of a host around the key's source (the focused
+    /// element), nearest host first, else a live, enabled control's on <paramref name="top"/>; among the hosts and
+    /// controls inside <paramref name="within"/> when it is given (a dialog's). Marks the key handled if one ran.
     /// </summary>
     internal static bool TryRun(TopLevel top, KeyEventArgs e, Visual? within)
     {
-        if (e.Handled || TypesText(e) || !TryRun(top, gesture => gesture.Matches(e), within)) return false;
+        if (e.Handled || TypesText(e) || !TryRun(top, gesture => gesture.Matches(e), within, e.Source as Visual)) return false;
         e.Handled = true;
         return true;
     }
 
-    /// <summary>The same, for a gesture that matches (a key binding's, which has no key event to give).</summary>
-    internal static bool TryRun(TopLevel top, Func<KeyGesture, bool> matches, Visual? within)
+    /// <summary>
+    /// The same, for a gesture that matches (a key binding's, which has no key event to give), with the hosts around the
+    /// top level's focused element.
+    /// </summary>
+    internal static bool TryRun(TopLevel top, Func<KeyGesture, bool> matches, Visual? within) =>
+        TryRun(top, matches, within, top.FocusManager?.GetFocusedElement() as Visual);
+
+    private static bool TryRun(TopLevel top, Func<KeyGesture, bool> matches, Visual? within, Visual? focus)
     {
+        foreach (var command in HostCommandsAround(focus, within))
+            if (Runs(command, matches))
+            {
+                CommandBindings.Invoke(command);
+                return true;
+            }
         // Most keys match nothing (each letter typed): the list is copied only for one that does, as running it may
         // change the list.
         if (!Live.Exists(c => c.GetValue(GestureProperty) is { } g && matches(g))) return false;
