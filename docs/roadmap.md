@@ -1,0 +1,72 @@
+# Roadmap: the first alpha
+
+The developer's plan (2026-12-01): finish the Reactor → Avalonia core before more migration work, and release a first
+`-alpha` package. The milestone **v0.1.0-alpha.1** holds an issue per item below; pick work from it first.
+
+## What the alpha is
+
+- **A usable core for new apps:** Isotope's element model, the controls Avalonia has, commands, the common hooks, and
+  basic animation. The API may still change; the alpha's notes say what works and what doesn't.
+- **Packages:** `Isotope.UI.Avalonia`, `Isotope.UI.Avalonia.Desktop` and `Isotope.UI.Devtools`. The migration analyzer
+  and the MCP server stay unpublished until after.
+- **Version:** `0.1.0-alpha.1`, then `alpha.2`…; `preview` later.
+- **Real windows:** the sample app's checklist passes on Windows and Linux before the alpha; macOS (#62) after.
+- **Publishing** stays the developer's: the tag and the NuGet account (docs/releasing.md).
+
+## Frozen until after the alpha
+
+- **Migration tooling:** no new work. Its tables follow only when a library feature lands (renames.json,
+  reactor-controls.json), and CI's samples job stays as a regression gate. The migrate-reactor tool (#221) is parked
+  as draft PR #222.
+- **Upstream's samples** never come into the repo (CLAUDE.md).
+
+## The work, in order
+
+What blocks upstream's samples most (the samples measurement, 2026-12-01) set the order within each area.
+
+### A. Element basics
+
+- #200 per-control resources (`.Resources(...)`), #199 per-subtree theme (`.RequestedTheme(...)`)
+- #195 TextBox selection
+- #223 common members: `Header` on Slider and ComboBox, TextBox `TextWrapping`, Slider `StepFrequency`, scroll
+  modes, `SubtleButton`
+- #224 app and host API: `IsotopeApp.PrimaryWindow`, `IsotopeHostControl.Reconciler`, `IsotopeWindow.Closed`
+
+### B. Controls Avalonia has
+
+- #225 Flyout, ContentFlyout, MenuFlyout, Popup
+- #226 DropDownButton, SplitButton, ToggleSplitButton
+- #227 Canvas, UniformGrid, RelativePanel, Line, Path
+- #228 PasswordBox, Calendar (CalendarView, CalendarDatePicker), PipsPager
+- #229 Carousel (FlipView), RefreshContainer, GridView/ItemsView/ItemsRepeater
+
+### C. Commands
+
+- #193 StandardCommand, #205 CommandHost
+
+### D. Hooks
+
+- #230 UseFocus, UseFocusTrap
+- #231 UseReducedMotion, UseHighContrastScheme, UseAnnounce
+- #232 UseOpenWindow, UseWindowDragMove, UseWindowAspectRatio, UseIsCovered
+- #233 UseMemoCells and its variants
+
+### E. Animation (basic)
+
+- #234 spike: how Reactor's animation maps onto Avalonia's
+- #235 Opacity, Scale, Translation and Rotation, and their transitions. Layout animation, springs and interaction
+  states come after the alpha.
+
+### Readiness and release
+
+- #236 a public API snapshot test
+- #237 docs pass, and the README's status
+- #238 the sample app shows each area
+- #239 real-window checklist runs on Windows and Linux
+- #240 release config: `-alpha` versions, the three packages, known issues and a CHANGELOG
+
+## After the alpha
+
+Forms and validation (#201), localization (`UseIntl`, `LocaleProvider`), PropertyGrid, masked text, the tray icon,
+the rest of Reactor's animation, macOS's run (#62), the migration tooling again (#221/#222), and what the alpha's users
+report.
