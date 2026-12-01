@@ -23,7 +23,7 @@ public class ReactorNameTests
     [InlineData("ProgressRing", "Factory: `ProgressRing` with 1 argument is `ProgressBar` in Isotope. With a value")]
     [InlineData("ProgressRingElement", "Type: `ProgressRingElement` is `ProgressBarElement` in Isotope.")]
     [InlineData("IsActive", "Modifier: `IsActive` (on `ProgressRingElement`) is `IsVisible` in Isotope.")]
-    [InlineData("RelativePanel", "Factory: `RelativePanel` has no Isotope factory yet.")]
+    [InlineData("Pivot", "Factory: `Pivot` has no Isotope factory yet.")]
     [InlineData("ContentDialog", "Factory: `ContentDialog` keeps Reactor's name in Isotope.")]
     [InlineData("Microsoft.UI.Xaml.Controls.ContentDialogResult", "WinUI type: `Microsoft.UI.Xaml.Controls.ContentDialogResult` is `Isotope.UI.Core.ContentDialogResult`")]
     // #147: the command bar's items take the names of Avalonia's controls; CommandBar keeps its own.

@@ -66,6 +66,7 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `Image(source)` | `ImageElement` | `Image` (a file path, `file://` or `avares://` URI) |
 | `Icon(PathIcon(data))`, `Icon(FontIcon(glyph))`, `Icon(BitmapIcon(source))`, `Icon(ImageIcon(source))` | `IconElement` | `PathIcon`, a `TextBlock`, a bitmap icon or an `Image`, from the data (see icons below) |
 | `Rectangle()`, `Ellipse()` | `RectangleElement`, `EllipseElement` | `Rectangle`, `Ellipse` (Avalonia's shapes: `Fill`, `Stroke`, `StrokeThickness`; a rectangle's `RadiusX` and `RadiusY`) |
+| `Line(startX, startY, endX, endY)`, `Line(startPoint, endPoint)`, `Path2D(data)` | `LineElement`, `PathElement` | `Line`, `Path` (a path's `Data` is a `Geometry`, or path markup; see panels and shapes below) |
 | `Border(child)` | `BorderElement` | `Border` |
 | `ScrollViewer(content)` | `ScrollViewerElement` | `ScrollViewer` (Reactor's `ScrollView` is one with `HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled`, content as wide as the view; the migration writes it) |
 | `Viewbox(child)` | `ViewboxElement` | `Viewbox` |
@@ -79,6 +80,7 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `Separator()` | `SeparatorElement` | `Separator` (Avalonia-only, so Avalonia's name) |
 | `Grid(columnDefinitions, rowDefinitions, ...)` | `GridElement` | `Grid` (tracks are `GridSize.Auto`, `GridSize.Star(weight)`, `GridSize.Px(size)`) |
 | `WrapPanel(...)` | `WrapPanelElement` | `WrapPanel` (Avalonia-only, so Avalonia's name) |
+| `Canvas(...)`, `UniformGrid(...)`, `UniformGrid(orientation, ...)`, `RelativePanel(...)` | `CanvasElement`, `UniformGridElement`, `RelativePanelElement` | `Canvas`, `UniformGrid`, `RelativePanel` (see panels and shapes below) |
 | `VStack(...)`, `HStack(...)`, `VStack(spacing, ...)`, `HStack(spacing, ...)` | `StackPanelElement` | `StackPanel` |
 | `Flex(...)`, `Flex(direction, ...)`, `FlexRow(...)`, `FlexColumn(...)` | `FlexElement` | `FlexPanel` (flexbox) |
 | `Component(render)`, `RenderEachTime(render)` | `FuncElement` | a function component |
@@ -119,8 +121,9 @@ pane and content are reconciled in place, so a component inside keeps its state.
 Inside a `Grid`, `.Grid(row: 1, column: 0, columnSpan: 2)` sets a child's cell. With the factories imported, a bare
 `Grid`, `Border` or `ScrollViewer` names the factory, so Avalonia's attached-property calls need the type in full
 (`Avalonia.Controls.Grid.GetRow(...)`) or an alias. The same goes for `Menu`, `MenuItem`, `SplitView`, `Separator`, `Viewbox`, `TreeView`,
-`TreeViewItem`, `TabControl`, `TabItem`, `NumericUpDown`, `AutoCompleteBox` and `ProgressBar`, and, with
-`Avalonia.Controls.Shapes` imported, `Rectangle` and `Ellipse`. A type still names
+`TreeViewItem`, `TabControl`, `TabItem`, `NumericUpDown`, `AutoCompleteBox`, `ProgressBar`, `Canvas`, `RelativePanel` and
+`UniformGrid` (with `Avalonia.Controls.Primitives` imported), and, with `Avalonia.Controls.Shapes` imported, `Rectangle`,
+`Ellipse` and `Line`. A type still names
 Avalonia's control: `new TabControl()`, `typeof(ProgressBar)` and a variable's type are unaffected.
 
 Modifiers and keys chain onto any element: `.Margin(...)` (uniform, horizontal and vertical, per side or a
@@ -130,7 +133,8 @@ modifiers below), `.ToolTip(text)` (or
 `.ToolTip(text, placement)`), `.WithToolTip(element)` (any element as the tooltip; a component inside keeps its
 state), `.ContextFlyout(MenuItems(...))` (a context menu, as an Avalonia `MenuFlyout`) and
 `.WithKey(...)`. Inside
-a `Flex` container, `.Flex(grow: 1, ...)` sets a child's flex data. Container settings that have no factory parameter
+a `Flex` container, `.Flex(grow: 1, ...)` sets a child's flex data, and inside a `Canvas` or a `RelativePanel`,
+`.Canvas(left, top)` and `.RelativePanel(name, ...)` place a child (see panels and shapes below). Container settings that have no factory parameter
 are set with `with`: `FlexRow(...) with { ColumnGap = 8 }`.
 
 An auto-complete box reports what the user types to `onTextChanged`, a suggestion they pick to `OnSuggestionChosen`,
@@ -468,6 +472,78 @@ public static Element Legend(string label, string color) =>
 > `Region` is the nearest). `.SubtleButton()` isn't here: the Fluent theme has no subtle button. A `.Set` action gets
 > the Avalonia control, so WinUI members in it need Avalonia's (`TextWrapping` and `HorizontalScrollBarVisibility` are the
 > same; `RadiusX` too). `.PlaceholderText(...)` works on a text box, a combo box and a numeric box, as in Reactor.
+
+`Line(...)` and `Path2D(...)` draw lines and any geometry, with the same `.Fill(...)`, `.Stroke(...)` and
+`.StrokeThickness(...)` as the other shapes, and Avalonia's stroke members: `.StrokeDashArray(4, 2)` (dashes and gaps, in
+widths of the stroke), `.StrokeDashOffset(...)`, `.StrokeLineCap(...)`, and on a path `.StrokeJoin(...)`,
+`.StrokeMiterLimit(...)` and `.FillRule(...)`. A line runs from one point to another in its own box. A path draws a
+`Geometry` (`Path2D(geometry)`, or its `Data` member) or path markup (`Path2D("M 0 0 L 40 0 L 20 30 Z")`, its
+`PathDataString`), which is parsed when the path mounts and again only when the string changes; markup Avalonia's parser
+rejects draws the `Data` instead, or nothing, and logs a warning. Build markup from numbers with the invariant culture
+(`FormattableString.Invariant($"M {x} {y}")`): under a culture with a decimal comma, `$"{0.5}"` is `0,5`.
+
+`Canvas(...)` places each child at `.Canvas(left, top)`, in DIPs from its top left corner, and `.CenterAt(x, y)` centres
+a child on a point (`.Canvas(left, top, anchorX, anchorY)` takes another fraction of the child's own size off the
+point, so a chart's labels and points need no known size). A child with no position sits at the top left, and a canvas
+has no size of its own, so give it one:
+
+<!-- snippet: canvas -->
+```csharp
+// A line chart of values from 0 to 100, one every 50 DIPs.
+public static Element Chart(int[] values) =>
+    Canvas(
+        Line(0, 100, 200, 100).Stroke("Gray"),
+        Path2D("M " + string.Join(" L ", values.Select((v, i) => $"{i * 50} {100 - v}")))
+            .Stroke("DodgerBlue").StrokeThickness(2),
+        Group(values.Select((v, i) =>
+            (Element)Ellipse().Size(8, 8).Fill("DodgerBlue").CenterAt(i * 50, 100 - v)).ToArray()),
+        TextBlock("Sales").Canvas(left: 4, top: 4))
+    .Size(200, 110);
+```
+
+`RelativePanel(...)` places children against the panel and each other: `.RelativePanel(name, ...)` names a child and
+says where it goes, beside a sibling (`rightOf`, `below`, `leftOf`, `above`), aligned with one (`alignTopWith`,
+`alignHorizontalCenterWith`, …) or with the panel (`alignLeftWithPanel`, `alignVerticalCenterWithPanel`, …). A name
+that no child of the same panel has is ignored. `UniformGrid(...)` puts its children in equal cells, row by row; its
+`Rows` and `Columns` fix the counts (0 chooses them), and `FirstColumn`, `RowSpacing` and `ColumnSpacing` are
+Avalonia's. `UniformGrid(orientation, ...)` is one row or one column of them:
+
+<!-- snippet: relative-panel -->
+```csharp
+public static Element ProfileCard(string name, string role) =>
+    RelativePanel(
+        Ellipse().Size(48, 48).Fill("SlateBlue")
+            .RelativePanel("avatar", alignLeftWithPanel: true, alignVerticalCenterWithPanel: true),
+        TextBlock(name).SemiBold()
+            .RelativePanel("name", rightOf: "avatar", alignTopWith: "avatar"),
+        TextBlock(role)
+            .RelativePanel("role", rightOf: "avatar", below: "name"),
+        Button("Follow")
+            .RelativePanel("follow", alignRightWithPanel: true, alignVerticalCenterWithPanel: true))
+    .Height(64);
+```
+
+<!-- snippet: uniform-grid -->
+```csharp
+public static Element Keypad(Action<string> onKey) =>
+    UniformGrid(
+        "123456789*0#".Select(c => (Element)Button(c.ToString(), () => onKey(c.ToString()))).ToArray())
+    with { Columns = 3, RowSpacing = 4, ColumnSpacing = 4 };
+
+public static Element Toolbar() =>
+    UniformGrid(Orientation.Horizontal, Button("Cut"), Button("Copy"), Button("Paste"));
+```
+
+> **Coming from Reactor?** `Path2D` keeps Reactor's name: a `Path` factory would hide `System.IO.Path`, which C#
+> projects import by default, so `Path.Combine(...)` would fail to compile in every file that imports the factories.
+> A line's `X1`, `Y1`, `X2` and `Y2` are Avalonia's `StartPoint` and `EndPoint` (`Line(x1, y1, x2, y2)` still takes the
+> four numbers), `.StrokeLineJoin(...)` is `.StrokeJoin(...)`, and Avalonia has one `.StrokeLineCap(...)` for a stroke's
+> start, end and dashes, where WinUI has three. A path's `StrokeDashArray` is a list of numbers, not a
+> `DoubleCollection`. A canvas's `Width`, `Height` and `Background` are the modifiers, as on any panel.
+> `UniformGrid(orientation, items)` builds a `UniformGridElement` (Avalonia's `UniformGrid`), not a `GridElement`; it
+> divides the space the same way. `WrapGrid` has no counterpart (Avalonia has no `VariableSizedWrapGrid`): use
+> `WrapPanel(...)`, whose `ItemWidth` and `ItemHeight` give every item the same cell. `InterspersedGrid` isn't here:
+> build its `Grid`, with a star track for each item and a fixed one for each separator.
 
 `ContentDialog(title, content, primaryButtonText)` is a modal dialog, Isotope's own (Avalonia's core has none), drawn
 inside the window over the dimmed page, which takes no pointer or keyboard input while it is open. It is shown from
