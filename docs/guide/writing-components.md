@@ -980,8 +980,10 @@ public static Element Greeters(RenderContext ctx) => VStack(
 A ref to the control an element mounts as, for what the elements don't cover: focusing a text box, reading a control's
 size. `.Ref(ref)` attaches it to an element; the ref holds the control while it is mounted, moves to a control that
 replaces it, and is null before and after. `FocusManager.Focus(ref)` (in `Isotope.UI.Input`, with `Isotope.UI.Hooks` for
-the hooks) focuses it, and takes Avalonia's `NavigationMethod` where Reactor's took WinUI's `FocusState`. Avalonia has a
-`FocusManager` too, in `Avalonia.Input`: a file that imports both writes `Isotope.UI.Input.FocusManager`.
+the hooks) focuses it, and takes Avalonia's `NavigationMethod` where Reactor's took WinUI's `FocusState`. Two other
+namespaces have a `FocusManager`, as Reactor's: `Isotope.UI.Hooks` (the one `UseFocus` returns,
+[platform hooks](platform-hooks.md#focus)) and Avalonia's `Avalonia.Input`. A file that imports one of them as well
+names this one with an alias, as this page's examples do: `using FocusManager = Isotope.UI.Input.FocusManager;`.
 
 <!-- snippet: use-element-ref -->
 ```csharp
@@ -1001,7 +1003,8 @@ public static Element SearchBox(RenderContext ctx)
 
 A component's effects run after its render and before what it rendered mounts, as Reactor's do, so on the first render an
 effect sees the ref still null. To focus a control as it appears, use `ctx.UseElementFocus()`: it returns a ref and a
-`RequestFocus` that focuses it once the render is applied, and an effect may call it.
+`RequestFocus` that focuses it once the render is applied, and an effect may call it. For a form's focus order, and to
+keep the focus inside a dialog, see `UseFocus` and `UseFocusTrap` ([platform hooks](platform-hooks.md#focus)).
 
 `.OnMount(action)` runs once with the control when it mounts, after its children and before it is put in its parent, so
 it isn't in a window yet (no focus, no size there); `.OnUnmount(action)` runs once when it goes (removed, replaced by
