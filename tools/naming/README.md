@@ -30,6 +30,16 @@ A name that doesn't follow them has a `kept` entry that says why: Avalonia has n
 or the developer chose to keep it (`VStack` and `HStack`, Reactor's shortcuts for a `StackPanel`).
 `RenameTableTests` checks every record and factory against these rules.
 
+**One Reactor name for each Isotope name** (spike K, #163; #215): a reverse migration (Isotope to Reactor) could rename
+each Isotope name back by name, except the ones that several Reactor names map to: `ProgressBar` is Reactor's
+`Progress` and `ProgressRing(value)`, and `HorizontalAlignment` is Reactor's `HorizontalAlignment` and its shorthand
+`HAlign`. `RenameTableTests` lists those, each with why, and fails when an entry adds another without listing it, or
+when a listed one comes from one Reactor name again. A Reactor type, factory or modifier with no entry here keeps its
+name, so it counts as a source too: the migration's tables list Reactor's (`src/Isotope.UI.Migration/Tables`:
+`reactor-api.json`'s types and factories, `reactor-modifiers.json`). Record members and parameters are compared among
+the table's entries only, since no table here lists Reactor's. Member entries that are all `shape` changes are left out
+(`Label` and `ContentElement` are one `Content`): a shape change is a hand fix either way.
+
 ## Format
 
 `version` is 1. The sections:

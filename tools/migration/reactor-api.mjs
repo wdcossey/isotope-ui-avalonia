@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes the hooks and types of the migration's Reactor API table (src/Isotope.UI.Migration/Tables/reactor-api.json,
+// Writes the hooks, types and factories of the migration's Reactor API table (src/Isotope.UI.Migration/Tables/reactor-api.json,
 // #191, #194) from upstream's src/Reactor, in the upstream/ cache at the commit in UPSTREAM.lock. The table's other keys
 // (its notes) are kept.
 //
@@ -25,7 +25,7 @@ if (problem) fail(problem);
 const api = readReactorApi(path.join(repo, 'upstream', 'src', 'Reactor'));
 const text = fs.readFileSync(tableFile, 'utf8');
 const written = writeApiTable(JSON.parse(text), api);
-console.log(`${api.hooks.length} hooks, ${api.types.length} public types`);
+console.log(`${api.hooks.length} hooks, ${api.types.length} public types, ${api.factories.length} factories`);
 if (check) {
   if (written !== text.replace(/\r\n/g, '\n')) fail('the table differs from upstream: run without --check and review the diff');
   console.log('the table matches upstream');
