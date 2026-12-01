@@ -199,6 +199,10 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   copy `Isotope.UI.Avalonia.Generators.dll` over one. (2026-11-26)
 - **A CPU-bound machine measures faster with fewer projects at once.** Each msbuild build and compile already uses more
   than one processor; on 4, 2 at once beat 4 by a third. (2026-11-26)
+- **Headless Avalonia: `Dispatcher.UIThread.RunJobs()` doesn't fire DispatcherTimers** (a hold, a delay). Run
+  `Dispatcher.UIThread.MainLoop(new CancellationTokenSource(duration).Token)` to let them fire. (2026-12-01)
+- **A fresh-clone run plus `measure-samples.mjs` output can fill a small in-memory temp folder.** Put clones and sample
+  outputs on disk, and delete each run's output before the next. (2026-12-01)
 
 ## Git, GitHub and merging
 

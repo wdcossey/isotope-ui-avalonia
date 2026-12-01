@@ -145,6 +145,33 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Input-event modifiers (issue #172, 2026-12-01)
+
+- **What:** 17 modifiers on every element, named after Avalonia's events, taking Avalonia's args with upstream's shape
+  (`Action<object, TArgs>`, the sender being the element's control): pointer pressed, released, moved, entered, exited,
+  capture lost and wheel; tapped, double-tapped, right-tapped and holding; key down and up; text input; got and lost
+  focus; size changed. Found missing by the minesweeper migration (#177).
+- **How:** upstream's trampoline. One subscription per event per control calls the latest render's handler, and
+  handlers compare by reference, so a new closure updates rather than skips. Unlike upstream, a dropped handler is
+  unsubscribed, and so is every handler on unmount (owned by the reconciler that applied them). Panels in a chrome
+  border take input on their padding; a shape with a pointer handler and no fill gets a transparent fill, as upstream's.
+- **Right taps:** Avalonia 12.1.6's recognizer measures a second click inside the double-click time against the first
+  press, so a fast second right-click on a control the first click replaced raises nothing (a headless test shows
+  Avalonia's raw `RightTapped` once for two clicks). `OnRightTapped` recognises each right-button press and release on
+  its own, so it fires on every click, as WinUI's does. `OnTapped`/`OnDoubleTapped` keep Avalonia's behaviour (the same
+  gap for left clicks; documented).
+- **Holding:** touch and pen only by default, as WinUI's and Reactor's `OnLongPress`. Headless, a DispatcherTimer
+  fires only inside `Dispatcher.UIThread.MainLoop(token)`, not `RunJobs()` (LESSONS).
+- **Event semantics are Avalonia's CLR events** (bubbling, handled events not seen): `OnTextInput` on a TextBox never
+  fires (the TextBox handles it), and `OnKeyDown` on a TextBox gets letters and Enter but not the arrows.
+- **Migration:** `OnLongPress`, `OnCharacterReceived`, `OnPointerCanceled` and `OnDoubleTap` are ISOMIG007 hand fixes
+  (a new `shape` flag in `renames.json`: reported with a note, never renamed); key preview and access-key display are
+  removed entries (ISOMIG010). The MCP's `map_reactor_name` answers them. Samples baseline (`measure-samples.mjs
+  --jobs 2`): ISOMIG013 253 → 237, ISOMIG007 14 → 19, diagnostics 838 → 827, files that build 121 → 122, compile errors
+  2,735 both (#173's chain undercount still hides most calls).
+- **Tests:** library 1,632 → 1,655 on each framework (13 skipped), migration 97 → 104, MCP 77 → 80; 28 deliberate
+  breaks each turned their test red. Left for later: drag and drop, pan/pinch/rotate, key preview (#180).
+
 ## A Reactor sample migrated end to end: minesweeper (issue #177, 2026-11-30)
 
 - **Why minesweeper:** of upstream's 36 sample projects (`measure-samples.mjs`, per project), it has the most files
