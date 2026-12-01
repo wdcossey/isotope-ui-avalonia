@@ -38,7 +38,6 @@
     {"factory": "XamlHost", "status": "winui-only", "alternative": "WinUI XAML interop: Avalonia has no WinUI XAML. Port the XAML to elements, or host an Avalonia control."},
     {"factory": "XamlPage", "status": "winui-only", "alternative": "WinUI XAML interop: Avalonia has no WinUI XAML. Port the XAML to elements."},
     {"factory": "AcrylicBrush", "status": "winui-only", "alternative": "Avalonia's acrylic is a window backdrop (TransparencyLevelHint), not a brush."},
-    {"factory": "CommandHost", "status": "not-ported", "alternative": "Not in Isotope yet: bind commands to buttons and menu items directly (Command overloads)."},
     {"factory": "FlipView", "status": "not-ported", "alternative": "Not in Isotope yet (Avalonia: Carousel)."},
     {"factory": "GridView", "status": "not-ported", "alternative": "Not in Isotope yet: use a ListBox, or a WrapPanel of items."},
     {"factory": "Hyperlink", "status": "not-ported", "alternative": "Not in Isotope yet: Avalonia's text has no hyperlink inline. Use a HyperlinkButton, or InlineUIContainer(HyperlinkButton(...)) in rich text."},

@@ -54,7 +54,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   toggle, repeat and hyperlink buttons, drop-down and split buttons; check box, radio button, toggle switch; text box (with its selection: `SelectionStart`, `SelectionEnd`, `OnSelectionChanged`, and as a password box: `PasswordBox(...)`), numeric up-down, auto-complete
   box, combo box, list box (strings, elements or typed items), lazy stacks and a virtual list (only the rows in view are
   built and mounted), slider, progress; date and time pickers, a calendar and a calendar date picker, a pips pager; tabs, menus, context menus and tooltips; flyouts (`Flyout`, `MenuFlyout`, `ContentFlyout`) and popups; a command bar and a command bar flyout, and Reactor's preset commands (`StandardCommand.Copy`, `Save`…, with the
-  platform's shortcuts: Cmd on macOS); a dialog (`ContentDialog`, drawn inside the window); split view,
+  platform's shortcuts: Cmd on macOS) and shortcuts scoped to a part of the UI (`CommandHost`); a dialog (`ContentDialog`, drawn inside the window); split view,
   expander, border, scroll viewer, separator, tree view, viewbox; and stack, grid, uniform grid, wrap, canvas, relative and flexbox layouts (`FlexPanel`,
   over Reactor's port of Yoga).
 - **Controls from other libraries:** an Avalonia control library adds element records, factories and modifiers for its
@@ -77,7 +77,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   ([guide](docs/guide/devtools.md)).
 - **Navigation:** `NavigationHost` renders a `UseNavigation` stack's current route, with a page cache, transitions and
   lifecycle callbacks ([guide](docs/guide/navigation.md)).
-- **Tests:** 2,069 headless library tests, 646 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
+- **Tests:** 2,086 headless library tests, 646 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
 
 Not there yet: more controls (grid views, flip views…), tracked from what the migration tool finds missing in
 upstream's samples (#35); the rest of Reactor's animation (layout animation, springs, enter and exit transitions…); and published packages (they build and are checked on every push;
@@ -158,7 +158,7 @@ Besides the .NET SDK and git: Node.js 20 or later for `tools/`.
 git clone https://github.com/microsoft/microsoft-ui-reactor upstream
 git -C upstream checkout "$(sed -n 's/^baseline=\([0-9a-f]*\).*/\1/p' UPSTREAM.lock)"
 
-dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (2069 tests on each of net9.0, net10.0, net11.0; no upstream/)
+dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (2086 tests on each of net9.0, net10.0, net11.0; no upstream/)
 dotnet test tests/Isotope.UI.Migration.Tests             # the migration analyzer (131 tests)
 dotnet test tests/Isotope.UI.Mcp.Tests                   # the MCP server (112 tests)
 dotnet test tests/Isotope.UI.Devtools.Tests              # the devtools (35 tests on each of net9.0, net10.0, net11.0)
