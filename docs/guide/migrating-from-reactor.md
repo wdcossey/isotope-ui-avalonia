@@ -17,7 +17,7 @@ What it changes:
   `[GenerateReactorDescriptor(...)]` and `[GenerateReactorWrapper(...)]` are `[GenerateIsotopeDescriptor(...)]` and
   `[GenerateIsotopeWrapper(...)]`.
   - Isotope's windows are Avalonia's `Window` (#224): `IsotopeApp.PrimaryWindow`, `IsotopeApp.Windows`,
-    `IsotopeApp.OpenWindow` and `UseWindow()` return one, and nothing creates an `IsotopeWindow`. So Reactor's
+    `IsotopeApp.OpenWindow`, `IsotopeApp.FindWindow`, `UseOpenWindow` and `UseWindow()` return one, and nothing creates an `IsotopeWindow`. So Reactor's
     `PrimaryWindow.NativeWindow` and `PrimaryWindow.Host.Window` are the window itself, and a window's `Closed`,
     `Activate()` and `Close()` are Avalonia's. The tool doesn't rewrite these; the compiler reports what is left.
     `IsotopeHostControl.Reconciler` is there, as `configure: host => ...(host.Reconciler)` needs, but takes no

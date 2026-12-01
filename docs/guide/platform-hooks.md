@@ -1,7 +1,8 @@
 # Platform hooks
 
-Hooks that read the platform a component runs on: its theme, its window and its displays; and the [focus](#focus) hooks,
-which move the keyboard focus. They keep Microsoft.UI.Reactor's names, return Avalonia's types, and work wherever
+Hooks that read the platform a component runs on: its theme, its window and its displays; the window hooks that
+[open more windows](#more-windows) and [move and shape them](#window-chrome); and the [focus](#focus) hooks, which move
+the keyboard focus. They keep Microsoft.UI.Reactor's names, return Avalonia's types, and work wherever
 Avalonia runs (nothing here is Windows-only). Each one is a method of `RenderContext`, called at the top of a component
 like any other hook, and a protected method of `Component` with the same name, for class components (as upstream's).
 The focus hooks are extension methods instead, as upstream's: import `Isotope.UI.Hooks`, and in a class component write
@@ -37,11 +38,15 @@ Every code block on this page is a region of the test project, run by `PlatformH
 | `UseDpi()` | 96 x the top level's `RenderScaling` | the scaling changes | 96 |
 | `UseDisplays()` | the top level's screens, as `DisplayInfo` snapshots (`Id`, `IsPrimary`, `BoundsDip`, `WorkAreaDip`, `Dpi`) | a display changes | empty |
 | `UseClosingGuard(canClose)` | nothing: while mounted, a `canClose` that returns `false` (or throws) cancels the window's close | | no-op |
+| `UseIsCovered()` | `true` while the window is minimized or hidden | that changes | `false` |
+| `UseWindowDragMove()` | a callback (the same on every render) that starts moving the window from the press being handled | | a callback that does nothing |
+| `UseWindowAspectRatio(widthOverHeight)` | nothing: while mounted, the window's client area keeps the ratio | | no-op |
+| `UseOpenWindow(key, title, root, width, height)` | the Avalonia `Window` keyed by `key`, opened if none is open | | see [below](#more-windows) |
 
 The "window" is the host's top level; for a host in a popup (a flyout, a tooltip), the window that opened the popup.
 On mobile and in the browser, where the top level is a single view and not a
 `Window`, the size, breakpoint and DPI hooks still work, `UseWindow` returns `null`, and the state, activation,
-position and closing hooks return their fallbacks.
+position, closing and other window hooks return their fallbacks (`UseOpenWindow` returns `null` and opens nothing).
 
 ## A layout that adapts
 
@@ -77,6 +82,73 @@ public static Element Editor(RenderContext ctx)
         Button(draft == saved ? "Saved" : "Save", () => setSaved(draft)));
 }
 ```
+
+## More windows
+
+`UseOpenWindow` keeps a window open while the component that calls it is mounted. The window is
+`IsotopeApp.OpenWindow`'s (its content an `IsotopeHostControl` rendering `root`, listed in `IsotopeApp.Windows`), keyed
+by a `WindowKey` (a string will do): renders with the same key get the same `Window`, and if a window with that key is
+already open, from this component or elsewhere (`IsotopeApp.OpenWindow(..., key: ...)`, `IsotopeApp.FindWindow(key)`),
+that one is used. As Reactor's:
+
+- the window **stays open when the component unmounts**; close it in an effect's cleanup for the other behaviour;
+- a window the user closed **opens again at the component's next render**;
+- a new key opens (or finds) another window and leaves the first one open;
+- a title or size that changes between renders is applied to the window; `root` is read only when the window opens.
+
+`root` is a render function, or a factory of a `Component` (`() => new SettingsPage()`). The window's root is a host
+of its own: it doesn't see the caller's state, so share state through a store both read (for example
+`UseExternalStore`).
+
+It returns `null`, and opens nothing, before the UI thread's queue is known (a test with no host), under an application
+lifetime that isn't a desktop one (mobile, the browser), and when the platform can't open a window.
+
+<!-- snippet: platform-open-window -->
+```csharp
+public static Element Inspector(RenderContext ctx)
+{
+    // While this component is mounted, the window keyed "inspector" is open: renders reuse it.
+    var inspector = ctx.UseOpenWindow("inspector", "Inspector", _ => TextBlock("Details"), width: 320, height: 240);
+    // It would outlive the component; this closes it when the component goes.
+    ctx.UseEffect(() => () => inspector?.Close(), inspector);
+    return TextBlock(inspector is null ? "No window" : $"{inspector.Title} is open");
+}
+```
+
+## Window chrome
+
+- **`UseWindowDragMove()`** returns a callback to call from a pointer-pressed handler (`.OnPointerPressed(...)`) while
+  the left button is down: it hands that press to Avalonia's `Window.BeginMoveDrag`, so the platform's own move loop runs,
+  as it does for the title bar (with its snapping). Called at any other time (no press being handled, another button,
+  or outside a window) it does nothing. A `Button`'s click comes on release, too late: use a press.
+- **`UseWindowAspectRatio(widthOverHeight)`** keeps the window's client area at the ratio while the component is mounted:
+  it resizes the window when the lock applies (keeping its width) and after each resize the user makes (keeping the
+  dimension the user changed more). Several hooks on one window stack: the last mounted (or whose ratio changed last)
+  wins, and unmounting restores the one before; `null` lifts the lock while it is the last. A maximized, minimized or
+  full-screen window, and one sized to its content, are left alone; `MinWidth`, `MaxHeight`… win over the ratio. A
+  ratio that isn't finite and greater than 0 throws `ArgumentOutOfRangeException`.
+- **`UseIsCovered()`** is `true` while the window certainly shows nothing: minimized, or hidden. Avalonia reports no
+  z-order or occlusion, so a window behind other windows reads as not covered: like Reactor's, a hint for pausing work
+  nobody can see, not pixel-accurate occlusion.
+
+<!-- snippet: platform-window-chrome -->
+```csharp
+public static Element Player(RenderContext ctx)
+{
+    var drag = ctx.UseWindowDragMove();   // moves the window from a press, as its title bar does
+    ctx.UseWindowAspectRatio(16.0 / 9.0); // the window keeps the video's shape while mounted
+    var covered = ctx.UseIsCovered();     // minimized or hidden: nothing to draw
+    return VStack(
+        Border(TextBlock("Now playing"))
+            .Background(Theme.CardBackground)
+            .OnPointerPressed((_, _) => drag()),
+        TextBlock(covered ? "Paused while hidden" : "Playing"));
+}
+```
+
+On the headless platform (tests, and the devtools): `UseOpenWindow` opens headless windows; `UseWindowDragMove`'s
+callback starts nothing (headless has no move loop); `UseWindowAspectRatio` resizes the window as above; `UseIsCovered`
+follows minimized and hidden. The feel of a real drag and of a resize under the lock is for a real window to show.
 
 ## Focus
 
@@ -175,6 +247,19 @@ What differs from upstream's hooks:
 - **`UseWindow`** follows the host, so it takes hook slots like the others (upstream's is a plain read, with no slot).
 - **`UseClosingGuard`** keeps one registration while mounted and asks the latest render's predicate (upstream
   re-registers when the predicate changes).
+- **`UseOpenWindow`** returns Avalonia's `Window` (upstream: `ReactorWindow`) and takes the title, the root and the size
+  as parameters: Isotope has no `WindowSpec` yet. It opens nothing under a lifetime that isn't a desktop one (upstream
+  has only desktop windows).
+- **`UseWindowDragMove`** starts the platform's move loop from the press being handled (Avalonia's `BeginMoveDrag`), so
+  call it from a pointer-pressed handler; upstream polls the cursor until the left button is released, so it can also be
+  started outside a press, and it has no snapping.
+- **`UseWindowAspectRatio`** corrects the size after each user resize (Avalonia has no hook into the drag itself, where
+  upstream constrains it), so the edge can be seen to settle; it also sizes the window to the ratio as the lock applies
+  (upstream waits for the next drag), and the ratio is the client area's (upstream's default is the whole window's).
+  A bad ratio throws during the render (upstream: from the effect, in a window), and a window the user can't resize
+  (`CanResize = false`) takes the lock without complaint (upstream throws for `NoResize`).
+- **`UseIsCovered`** reads minimized or hidden (upstream: Windows' z-order changes, so a window another one moved above
+  reads as covered there and not here).
 - **`UseFocusTrap`** cycles Tab and Shift+Tab inside an active trap, as upstream's docs say; upstream's only refuses the
   move out, so the focus stops at the first or last control. A popup that is a top level of its own (on desktop) is
   outside the trap's reach, as another window is in upstream's.
@@ -185,7 +270,5 @@ Not on Avalonia (yet):
 - `UseReducedMotion` and `UseHighContrastScheme`: Avalonia 12 exposes neither a reduced-motion preference nor the high
   contrast scheme's name.
 - `UseIntl`: upstream's `IntlAccessor` isn't vendored.
-- `UseWindowAspectRatio`, `UseIsCovered`: no Avalonia API. `UseWindowDragMove`: Avalonia's `BeginMoveDrag` needs the
-  pointer event, so it would take a different shape.
-- `UseSystemBackButton` (Avalonia has `TopLevel.BackRequested`), `UseOpenWindow`, `UseTrayIcon` (Avalonia has
-  `TrayIcon`) and the file pickers (Avalonia has `StorageProvider`): later issues.
+- `UseSystemBackButton` (Avalonia has `TopLevel.BackRequested`), `UseTrayIcon` (Avalonia has `TrayIcon`) and the file
+  pickers (Avalonia has `StorageProvider`): later issues.

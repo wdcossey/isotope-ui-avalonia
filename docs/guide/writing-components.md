@@ -1285,8 +1285,9 @@ public static Element NameField(RenderContext ctx, Action<string> log)
 
 The theme, the window and the displays, with Reactor's names: `UseColorScheme`, `UseIsDarkTheme`, `UseHighContrast`,
 `UseWindow`, `UseWindowSize`, `UseBreakpoint`, `UseWindowState`, `UseIsActive`, `UseWindowPosition`, `UseDpi`,
-`UseDisplays` and `UseClosingGuard`. Each reads its value during the render and re-renders the component when it
-changes. See [Platform hooks](platform-hooks.md) for what each returns, examples, and what differs from Reactor.
+`UseDisplays`, `UseClosingGuard` and `UseIsCovered`. Each reads its value during the render and re-renders the component
+when it changes. `UseOpenWindow`, `UseWindowDragMove` and `UseWindowAspectRatio` open, move and shape windows. See
+[Platform hooks](platform-hooks.md) for what each returns, examples, and what differs from Reactor.
 
 ## Running an app
 
@@ -1335,7 +1336,9 @@ default title is "Isotope App", `configure` gets an `IsotopeHostControl` (Reacto
 `() => new WindowIcon(path)` (Reactor's `WindowIcon.FromPath(path)`). The `WindowSpec` overloads and the multi-window
 `Run(Action<ReactorAppContext>)` aren't here yet.
 
-`IsotopeApp.OpenWindow(title, root)` opens another window, with the same options. `IsotopeApp.Windows` lists the
+`IsotopeApp.OpenWindow(title, root)` opens another window, with the same options and an optional `key`, which
+`IsotopeApp.FindWindow(key)` finds it by while it is open (Reactor's `WindowSpec.Key` and `FindWindow`); a component
+keeps one open with [`UseOpenWindow`](platform-hooks.md#more-windows). `IsotopeApp.Windows` lists the
 windows `IsotopeApp` opened that are still open, in the order they opened (a snapshot, readable from any thread), and
 `IsotopeApp.PrimaryWindow` is the first of them: the window `Run` opened, or once that closes the next one still open,
 as Reactor's. They are Avalonia's `Window`, as `UseWindow()` returns, so Reactor's `PrimaryWindow.NativeWindow` and

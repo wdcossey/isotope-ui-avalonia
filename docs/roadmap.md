@@ -52,7 +52,8 @@ samples", 2026-12-01).
 
 - #230 UseFocus, UseFocusTrap (done; Tab cycles inside an active trap)
 - #231 UseReducedMotion, UseHighContrastScheme, UseAnnounce
-- #232 UseOpenWindow, UseWindowDragMove, UseWindowAspectRatio, UseIsCovered
+- #232 UseOpenWindow, UseWindowDragMove, UseWindowAspectRatio, UseIsCovered (done; on Avalonia's API only: the drag is
+  `BeginMoveDrag` from a press, the ratio is kept after each user resize, covered means minimized or hidden)
 - #233 UseMemoCells and its variants
 
 ### E. Animation (basic)

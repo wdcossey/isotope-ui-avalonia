@@ -38,6 +38,31 @@ internal static class PlatformHookExamples
     }
     #endregion
 
+    #region platform-open-window
+    public static Element Inspector(RenderContext ctx)
+    {
+        // While this component is mounted, the window keyed "inspector" is open: renders reuse it.
+        var inspector = ctx.UseOpenWindow("inspector", "Inspector", _ => TextBlock("Details"), width: 320, height: 240);
+        // It would outlive the component; this closes it when the component goes.
+        ctx.UseEffect(() => () => inspector?.Close(), inspector);
+        return TextBlock(inspector is null ? "No window" : $"{inspector.Title} is open");
+    }
+    #endregion
+
+    #region platform-window-chrome
+    public static Element Player(RenderContext ctx)
+    {
+        var drag = ctx.UseWindowDragMove();   // moves the window from a press, as its title bar does
+        ctx.UseWindowAspectRatio(16.0 / 9.0); // the window keeps the video's shape while mounted
+        var covered = ctx.UseIsCovered();     // minimized or hidden: nothing to draw
+        return VStack(
+            Border(TextBlock("Now playing"))
+                .Background(Theme.CardBackground)
+                .OnPointerPressed((_, _) => drag()),
+            TextBlock(covered ? "Paused while hidden" : "Playing"));
+    }
+    #endregion
+
     #region platform-focus-form
     public static Element SignUp(RenderContext ctx)
     {
