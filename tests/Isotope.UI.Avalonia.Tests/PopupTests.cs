@@ -136,20 +136,29 @@ public sealed class PopupTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void The_app_closing_it_raises_OnClosed()
+    public void The_app_opening_and_closing_it_raises_the_render_s_own_OnOpened_and_OnClosed()
     {
         var log = new List<string>();
-        var open = true;
-        var host = new TestHost(() => VStack(Popup(TextBlock("hello"), open, () => log.Add("closed"))));
+        var open = false;
+        var n = 0;
+        var host = new TestHost(() =>
+        {
+            var current = n;
+            return VStack(Popup(TextBlock("hello"), open, () => log.Add("closed " + current)).Opened(() => log.Add("opened " + current)));
+        });
         Show(host);
         var popup = host.All<Popup>().Single();
+
+        (open, n) = (true, 1);
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
         Assert.True(popup.IsOpen);
 
-        open = false;
+        (open, n) = (false, 2);
         host.Render();
         Dispatcher.UIThread.RunJobs();
         Assert.False(popup.IsOpen);
-        Assert.Equal(["closed"], log);
+        Assert.Equal(["opened 1", "closed 2"], log);
     }
 
     [AvaloniaFact]

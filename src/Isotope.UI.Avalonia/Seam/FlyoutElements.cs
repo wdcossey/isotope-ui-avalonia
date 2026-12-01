@@ -49,7 +49,7 @@ public record FlyoutElement(Element Target, Element Content) : Element
 
     /// <summary>
     /// Raised when the flyout has closed: the user closed it, or a setter did. Not when it goes because its element or its
-    /// target was unmounted.
+    /// target was unmounted, or another kind of flyout (a menu flyout) took its place, as upstream's.
     /// </summary>
     public Action? OnClosed { get; init; }
 
@@ -158,8 +158,9 @@ internal static class FlyoutSlots
     /// <summary>
     /// Makes the flyout <paramref name="newSpec"/> describes the content of <paramref name="control"/>'s
     /// <paramref name="slot"/>: made on first use, updated in place, and taken off when <paramref name="newSpec"/> is null.
-    /// <paramref name="oldSpec"/> is the element the slot was last written with (for a replaced target, the last render's),
-    /// for the content's diff and the one-shot <see cref="FlyoutElement.IsOpen"/>.
+    /// <paramref name="oldSpec"/> is the last render's element (for a replaced target, the replaced one's), for the one-shot
+    /// <see cref="FlyoutElement.IsOpen"/>; the content is diffed against what the slot holds, which a mount of the same
+    /// control may have written already (a handler that replaced its control).
     /// </summary>
     internal static void Apply(Reconciler reconciler, Control control, Slot slot, Element? oldSpec, Element? newSpec, Action requestRerender)
     {
@@ -177,8 +178,10 @@ internal static class FlyoutSlots
             Release(reconciler, control, slot);
             installed = null;
         }
+        // What the slot was last written with, for the content's diff and the placements to clear.
+        var previous = installed?.Current ?? oldSpec;
         // The same menu again, still in its slot: nothing to write (the context menu's skip, #26).
-        if (installed is not null && menu && ReferenceEquals(oldSpec, newSpec) && newSpec is MenuFlyoutContentElement
+        if (installed is not null && menu && ReferenceEquals(previous, newSpec) && newSpec is MenuFlyoutContentElement
             && ReferenceEquals(SlotFlyout(control, slot), installed.Flyout))
             return;
         if (menu)
@@ -206,7 +209,7 @@ internal static class FlyoutSlots
             else
             {
                 // Nothing to diff the content against when the last element was another kind's (or there was none).
-                var oldContent = installed.Content is not null && oldSpec is not null && !IsMenu(oldSpec) ? ContentOf(oldSpec) : null;
+                var oldContent = installed.Content is not null && previous is not null && !IsMenu(previous) ? ContentOf(previous) : null;
                 var next = reconciler.ReconcileFlyoutContent(control, oldContent, newContent, installed.Content, requestRerender);
                 if (!ReferenceEquals(next, installed.Content))
                 {
@@ -225,13 +228,13 @@ internal static class FlyoutSlots
                 if (popup.Placement != placement) popup.Placement = placement;
             }
             // Cleared only when the last render set it, so a placement a setter writes isn't cleared and written again.
-            else if (PlacementOf(oldSpec) is not null) popup.ClearValue(PopupFlyoutBase.PlacementProperty);
+            else if (PlacementOf(previous) is not null) popup.ClearValue(PopupFlyoutBase.PlacementProperty);
             var showMode = (newSpec as FlyoutElement)?.ShowMode;
             if (showMode is { } mode)
             {
                 if (popup.ShowMode != mode) popup.ShowMode = mode;
             }
-            else if ((oldSpec as FlyoutElement)?.ShowMode is not null) popup.ClearValue(PopupFlyoutBase.ShowModeProperty);
+            else if ((previous as FlyoutElement)?.ShowMode is not null) popup.ClearValue(PopupFlyoutBase.ShowModeProperty);
         }
         switch (newSpec)
         {

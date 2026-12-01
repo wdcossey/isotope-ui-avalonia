@@ -58,18 +58,20 @@ public partial record PopupElement(Element Child) : Element
 
     protected internal override bool HasCallbacks => OnOpened is not null || OnClosed is not null;
 
-    // Set while the popup is mounted: an unmounted popup closes as it leaves the tree, and that close isn't the app's.
-    // Registered at the first mount (on the UI thread), not when a record is made, which may be on another thread.
+    // The element the popup is being rendered with, written before the members (this entry is the descriptor's first),
+    // so the Opened and Closed that an IsOpen write raises call this render's callbacks; null once it is unmounted, as
+    // an unmounted popup closes when it leaves the tree, and that close isn't the app's. Registered at the first mount
+    // (on the UI thread), not when a record is made, which may be on another thread.
     private sealed class Owner;
 
-    private static class Mounted
+    private static class Current
     {
-        static Mounted() { } // no beforefieldinit: registered at the first read, never earlier
-        internal static readonly AttachedProperty<bool> Property =
-            AvaloniaProperty.RegisterAttached<Owner, Popup, bool>("IsotopePopupMounted");
+        static Current() { } // no beforefieldinit: registered at the first read, never earlier
+        internal static readonly AttachedProperty<PopupElement?> Property =
+            AvaloniaProperty.RegisterAttached<Owner, Popup, PopupElement?>("IsotopePopupElement");
     }
 
-    private static AttachedProperty<bool> MountedProperty => Mounted.Property;
+    private static PopupElement? CurrentOf(Popup popup) => popup.GetValue(Current.Property);
 
     private static partial ControlDescriptor<PopupElement, Popup> Customize(ControlDescriptor<PopupElement, Popup> d) =>
         d.ImperativeBridged(
@@ -79,32 +81,25 @@ public partial record PopupElement(Element Child) : Element
                 // popup's, below it with the left edges aligned. Written first, so a setter's own placement wins.
                 c.PlacementTarget = c;
                 c.Placement = PlacementMode.BottomEdgeAlignedLeft;
-                c.SetValue(MountedProperty, true);
-                // Through the element the popup was last rendered with, so the current render's callbacks are called.
-                c.Opened += static (s, _) =>
-                {
-                    if (s is Popup p && p.GetValue(MountedProperty)) (Reconciler.GetElementTag(p) as PopupElement)?.OnOpened?.Invoke();
-                };
+                c.SetValue(Current.Property, e);
+                c.Opened += static (s, _) => (s is Popup p ? CurrentOf(p) : null)?.OnOpened?.Invoke();
                 c.Closed += static (s, _) =>
                 {
-                    if (s is not Popup p || !p.GetValue(MountedProperty)) return;
+                    if (s is not Popup p || CurrentOf(p) is not { } current) return;
                     if (FlyoutSlots.IsInTree(p))
                     {
-                        (Reconciler.GetElementTag(p) as PopupElement)?.OnClosed?.Invoke();
+                        current.OnClosed?.Invoke();
                         return;
                     }
                     // Avalonia closes it when it leaves the tree, which a render that removes it does before it unmounts
                     // it: raised after that render, through the element current then, unless it unmounted it.
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        if (p.GetValue(MountedProperty)) (Reconciler.GetElementTag(p) as PopupElement)?.OnClosed?.Invoke();
-                    });
+                    Dispatcher.UIThread.Post(() => CurrentOf(p)?.OnClosed?.Invoke());
                 };
             },
-            update: static (ctx, c, oldEl, newEl) => { },
+            update: static (ctx, c, oldEl, newEl) => c.SetValue(Current.Property, newEl),
             unmount: static (ctx, c) =>
             {
-                c.SetValue(MountedProperty, false);
+                c.ClearValue(Current.Property);
                 if (c.IsOpen) c.IsOpen = false;
             });
 }

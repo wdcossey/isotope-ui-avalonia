@@ -571,7 +571,7 @@ public sealed partial class Reconciler
                             ApplyModifiers(updated, null, null, newInner, newModifiers);
                             ApplyRichToolTip(updated, null, newInner, null, newModifiers, requestRerender);
                             ApplyCommandBarFlyout(updated, oldModifiers?.CommandBarFlyout, newModifiers?.CommandBarFlyout, requestRerender);
-                            // #225: a new control, with no flyouts yet: its context flyout is mounted afresh.
+                            // #225: the flyouts on the new control, diffed against what its mount wrote.
                             ApplyFlyouts(updated, oldModifiers?.DecoratorFlyout, null, newModifiers, requestRerender);
                             ApplyEnabled(updated, newInner, newModifiers);
                             ApplyInputEventModifiers(updated, newModifiers); // #172
