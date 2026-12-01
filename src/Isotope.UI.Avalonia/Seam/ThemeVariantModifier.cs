@@ -24,7 +24,8 @@ public sealed partial class Reconciler
     /// adds itself as an owner of it: the control is then the scope of its subtree, and its own resources, theme
     /// dictionaries and bound tokens resolve for the variant. So there is no scope control around it, and adding or
     /// removing the modifier on a later render writes or clears the property on the same control, which stays mounted.
-    /// <see cref="ThemeVariant.Default"/> clears the control's own variant, so it inherits its parent's again.
+    /// <see cref="ThemeVariant.Default"/> is written as itself, which Avalonia reads as "inherit": the control's actual
+    /// variant is its parent's again. Only a modifier taken off clears the property.
     /// </summary>
     private static void ApplyRequestedThemeVariant(UIElement control, ElementModifiers? oldM, ElementModifiers? newM)
         => SetRef(control, ThemeVariantScope.RequestedThemeVariantProperty, oldM?.RequestedThemeVariant, newM?.RequestedThemeVariant);

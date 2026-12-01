@@ -79,7 +79,8 @@ public static Element Sidebar(RenderContext ctx)
   controls: nothing is mounted again, and their state stays.
 - The theme hooks don't see it: `UseColorScheme()` and `UseIsDarkTheme()` in a component inside report the host's
   theme, as upstream's report the app's. So a token read in a render (`ThemeRef.Resolve(key, dark)`, below) is the
-  host's theme's; inside a subtree with its own variant, use a bound token.
+  host's theme's, and a `ThemeResource` value ([below](#other-theme-resources)) the app's; inside a subtree with its
+  own variant, use a bound token.
 
 ## Reading a token in a render
 
