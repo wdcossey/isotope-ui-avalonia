@@ -156,7 +156,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   takes Copy, Paste, Undo, Select all and Delete from a focused text box (headless probe); WinUI lets the text box go
   first. #254, in the alpha milestone; the guide says to use `with { Accelerator = null }` until then.
 - **Tests:** library 1,898 → 1,919 on each framework (21 new); 6 deliberate breaks each turned a test red.
-- **Samples baseline:** SAMPLES193
+- **Samples baseline** (CI's samples job, after #226): ISOMIG018 170 → 152 (StandardCommand no longer reported), all
+  diagnostics 930 → 912, compile errors after the fixes 2,617 → 2,599.
 
 ## Drop-down and split buttons (issue #226, 2026-12-01)
 
