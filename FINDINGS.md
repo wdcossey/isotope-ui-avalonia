@@ -372,7 +372,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - `map_reactor_name` answers `VirtualKey.Control` and a bare `Shift` with the note; a bare `Control` or `Menu` still
   doesn't answer with the key (it asks about the control).
 - **Tests:** migration 128 → 129 (fails with the old table); the MCP test gains two asserts.
-- **Samples baseline:** SAMPLES217
+- **Samples baseline** (CI's samples job, `measure-samples.mjs --check`): minesweeper's two key checks are reported now
+  and left for the hand fix, so ISOMIG005 116 → 118, all diagnostics 1,055 → 1,057, compile errors after the fixes
+  2,726 → 2,728; files and projects that build unchanged.
 
 ## Warnings fail CI (issue #213, 2026-12-01)
 
