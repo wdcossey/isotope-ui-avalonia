@@ -774,8 +774,8 @@ public sealed class SplitButtonTests : IDisposable
         Assert.True(flyout.IsOpen);
         var panel = Assert.IsType<StackPanel>(flyout.Content);
         var slider = Assert.IsType<Slider>(panel.Children[0]);
-        var actualSize = Assert.IsType<CheckBox>(panel.Children[1]);
-        Assert.True(actualSize.IsChecked);
+        var actualSize = Assert.IsType<AvButton>(panel.Children[1]);
+        Assert.False(actualSize.IsEnabled);
 
         slider.Value = 200; // as dragging does
         Dispatcher.UIThread.RunJobs();
@@ -783,12 +783,13 @@ public sealed class SplitButtonTests : IDisposable
         Assert.Equal("Zoom 200%", button.Content);
         Assert.True(flyout.IsOpen); // the open flyout follows the state
         Assert.Same(slider, panel.Children[0]);
-        Assert.False(actualSize.IsChecked);
+        Assert.True(actualSize.IsEnabled);
 
         Click(host, actualSize);
         host.Flush();
         Assert.Equal("Zoom 100%", button.Content);
         Assert.Equal(100, slider.Value);
+        Assert.False(actualSize.IsEnabled);
 
         flyout.Hide();
         Dispatcher.UIThread.RunJobs();

@@ -756,9 +756,9 @@ writes doesn't come back through it), and left out, the control owns it. The fly
 flyout's: a menu, `MenuItems(...)` (an Avalonia `MenuFlyout`), or a flyout of elements, `ContentFlyout(...)` (an
 Avalonia `Flyout`; any other element is a flyout's content too). It is the button's `Flyout`, made once and updated in
 place, so an open flyout follows the state and an item calls the current render's callback; `MenuItems(placement, ...)`
-and `ContentFlyout(content, placement)` set where it opens. A flyout that `.Set(...)` puts there wins and stays until
-something clears it; one that a `Flyout(...)` or `CommandBarFlyout(...)` around the button puts there wins too, and the
-button's own is back when that wrapper goes. A split button
+and `ContentFlyout(content, placement)` set where it opens. A flyout that `.Set(...)` or a `Flyout(...)` or
+`CommandBarFlyout(...)` around the button puts there wins; the button's own is back as soon as the `Flyout` is emptied
+(when that wrapper goes, say), and a setter's flyout stays until then. A split button
 takes a command too, `SplitButton(command, flyout)` or `.Command(command)`: the primary part runs it (a toggle split
 button runs it on each toggle), the whole button, its arrow too, is disabled while it can't run, as Avalonia's is, and the
 button's own callback, when set, wins.
@@ -789,7 +789,7 @@ public static Element ZoomButton(RenderContext ctx, Action<int> zoom)
     return SplitButton($"Zoom {percent}%", () => zoom(percent), ContentFlyout(
         VStack(
             Slider(percent, 25, 400, v => setPercent((int)v)),
-            CheckBox(percent == 100, on => { if (on) setPercent(100); }, "Actual size"))));
+            Button("Actual size", () => setPercent(100)).IsEnabled(percent != 100))));
 }
 ```
 

@@ -29,7 +29,7 @@ internal static class SplitButtonExamples
         return SplitButton($"Zoom {percent}%", () => zoom(percent), ContentFlyout(
             VStack(
                 Slider(percent, 25, 400, v => setPercent((int)v)),
-                CheckBox(percent == 100, on => { if (on) setPercent(100); }, "Actual size"))));
+                Button("Actual size", () => setPercent(100)).IsEnabled(percent != 100))));
     }
     #endregion
 }

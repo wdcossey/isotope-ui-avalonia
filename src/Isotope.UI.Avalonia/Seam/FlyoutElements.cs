@@ -105,7 +105,8 @@ internal static class FlyoutSlots
         /// A drop-down or split button's own <c>Flyout</c>, from its element's <c>Flyout</c> (#256): the same Avalonia
         /// property as the attached slot's on that button, which a flyout element around the button, a command bar flyout
         /// or a setter writes after it and so wins. It takes another flyout's place only when it comes and that flyout isn't
-        /// open, and goes back in as soon as the property is emptied (#226).
+        /// open, and goes back in as soon as the property is emptied (#226). As in the other slots, a switch between a menu
+        /// and a flyout of elements makes a new flyout, so an open one closes (upstream's makes a new one too).
         /// </summary>
         Own,
     }
@@ -216,9 +217,10 @@ internal static class FlyoutSlots
         }
         // What the slot was last written with, for the content's diff and the placements to clear.
         var previous = installed?.Current ?? oldSpec;
-        // The same menu again, still in its slot: nothing to write (the context menu's skip, #26).
+        // The same menu again, still in its slot (or, for a button's own, out of it while another flyout holds it, which
+        // the watch fills when it is emptied): nothing to write (the context menu's skip, #26).
         if (installed is not null && menu && ReferenceEquals(previous, newSpec) && newSpec is MenuFlyoutContentElement
-            && ReferenceEquals(SlotFlyout(control, slot), installed.Flyout))
+            && (slot == Slot.Own || ReferenceEquals(SlotFlyout(control, slot), installed.Flyout)))
             return;
         if (menu)
         {
@@ -328,7 +330,8 @@ internal static class FlyoutSlots
     /// <summary>Takes all of <paramref name="control"/>'s flyouts off, when it is unmounted.</summary>
     internal static void ReleaseAll(Reconciler reconciler, Control control)
     {
-        // A button's own first, so that releasing the attached slot's, which shares its property, doesn't put it back.
+        // A button's own first, so that releasing the attached slot's, which shares its property, doesn't put it back (the
+        // reconciler releases a command bar flyout after this, for the same reason).
         Release(reconciler, control, Slot.Own);
         Release(reconciler, control, Slot.Attached);
         Release(reconciler, control, Slot.Context);
