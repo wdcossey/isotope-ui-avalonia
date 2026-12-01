@@ -361,6 +361,18 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Not done here (CI and `Directory.Build.props` are the developer's): `TreatWarningsAsErrors` for our own projects;
   since done in CI, #213 below.
 
+## A tool to migrate a project or sample on your own copy (issue #221, 2026-12-01)
+
+- **The decision** (the developer): nothing of upstream's comes into the repo, migrated or not (CLAUDE.md). A user
+  migrates a sample, or their own Reactor app, with `tools/migrate-reactor/migrate-reactor.cs`, a .NET file-based app
+  (`dotnet run`, no Node): it copies the project to a folder outside the repo (fetching a sample from upstream's public
+  repository, a partial clone of that sample at `UPSTREAM.lock`'s commit), writes the Isotope project file, applies the
+  fixes until a pass changes nothing, writes the report and builds. The hand fixes are the user's.
+- **Measured** (this container, warm caches, wall clock): minesweeper by `--sample` in 27 s, three fix passes (9, 2 and 0
+  files changed, about 4 s each), leaving 13 migration diagnostics and 12 compile errors in 2 files, as the samples
+  run counts it after #217. The same from the project file of a local copy. `--list-samples` lists 34 samples in 3 s.
+  Not run on Windows or macOS here.
+
 ## Either-side keys reported, not renamed to the left (issue #217, 2026-12-01)
 
 - WinUI's `VirtualKey.Shift`, `Control` and `Menu` mean either side; the WinUI table renamed them to Avalonia's
@@ -505,8 +517,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   Release build with 0 warnings. Played headless through the devtools: flood fill, flags and ?, the timer, a lost game,
   the overlays, the Custom board's validation and Expert's scaling work. It found #217 (VirtualKey.Shift, Control and
   Menu mean either side, now reported) and #218 (a null check on a PointerPoint, a struct in Avalonia, is a bare
-  CS0173). Whether the port goes in the repo (a plain copy, or regenerated from upstream with a checked-in patch and a
-  CI check) is the developer's call.
+  CS0173). The port doesn't come into the repo: the developer's decision is that nothing of upstream's does
+  (2026-12-01), and `tools/migrate-reactor` (#221) does these steps on a user's own copy.
 
 ## Call sites on the devtools' tree (issue #155, 2026-11-30)
 

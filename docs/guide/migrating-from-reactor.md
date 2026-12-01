@@ -101,6 +101,17 @@ The analyzer binds to Isotope's types, so it runs in the project *after* its ref
 
 ## Steps
 
+`tools/migrate-reactor` runs steps 1 to 3 for you, on a copy (#221). It takes a Reactor project of your own, or one of
+upstream's samples, which it fetches from upstream's public repository into the folder you name:
+
+```sh
+dotnet run tools/migrate-reactor/migrate-reactor.cs -- path/to/MyApp.csproj --out ../myapp-isotope
+dotnet run tools/migrate-reactor/migrate-reactor.cs -- --list-samples
+dotnet run tools/migrate-reactor/migrate-reactor.cs -- --sample minesweeper --out ../minesweeper-isotope
+```
+
+The hand fixes are yours (step 4 and on). By hand, the steps are:
+
 1. **The project file.**
    - Set the target framework to `net10.0` or `net11.0` (`net9.0` works too, with `<LangVersion>14</LangVersion>`).
    - Remove `UseWinUI`, `WindowsPackageType`, `Platforms`, `TargetPlatformMinVersion` and
