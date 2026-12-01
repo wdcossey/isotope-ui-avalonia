@@ -325,7 +325,8 @@ internal sealed class ContentDialogSurface
     };
 
     // Esc closes the dialog (WinUI's None) and Enter presses the default button, when nothing inside took the key (a
-    // focused button takes Enter itself, a multi-line text box its new line). Every other key that reaches the overlay
+    // focused button takes Enter itself, a multi-line text box its new line). A shortcut of a control inside the dialog
+    // runs first, as WinUI's (#254). Every other key that reaches the overlay
     // stops there, so the window's shortcuts behind it don't run, except Tab, which the window's keyboard navigation
     // moves the focus with (inside the card, where it cycles). With the focus on the overlay itself (a click on the
     // card's title or the dimmed page, or nothing in the card to focus), Tab moves it into the card, or stays: the
@@ -333,6 +334,7 @@ internal sealed class ContentDialogSurface
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled) return;
+        if (_topLevel is { } top && AcceleratorScope.TryRun(top, e, within: Overlay)) return;
         if (e.Key == Key.Tab)
         {
             if (!ReferenceEquals(e.Source, Overlay)) return;
@@ -473,7 +475,8 @@ internal sealed class ContentDialogSurface
     // the key goes to the controls, whether or not they take it. A dialog's focus is inside it, and the window is above
     // it, so each gesture bound above the dialog when it opens is bound on the dialog too, to nothing: the dialog's binding
     // comes first and takes the key, and the page's shortcuts don't run while it is open. A bare Esc or Enter bound there
-    // does what it does in the dialog instead (Enter then presses the focused button, as it would have).
+    // does what it does in the dialog instead (Enter then presses the focused button, as it would have). Isotope's own
+    // shortcuts aren't key bindings (AcceleratorScope): OnKeyDown runs the dialog's and stops the page's.
     private void ShadowKeyBindings()
     {
         Overlay.KeyBindings.Clear();
@@ -494,6 +497,8 @@ internal sealed class ContentDialogSurface
 
         public void Execute(object? parameter)
         {
+            // A shortcut inside the dialog on the same gesture runs instead (AcceleratorScope, #254).
+            if (surface._topLevel is { } top && AcceleratorScope.TryRun(top, gesture.Equals, surface.Overlay)) return;
             if (gesture.KeyModifiers != KeyModifiers.None) return;
             if (gesture.Key == Key.Escape) surface.PressEscape();
             else if (gesture.Key == Key.Enter)

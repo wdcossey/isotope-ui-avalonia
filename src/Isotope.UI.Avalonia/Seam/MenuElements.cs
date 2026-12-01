@@ -24,10 +24,11 @@ public record MenuFlyoutItemData(string Header, Action? OnClick = null) : MenuFl
     public bool IsEnabled { get; init; } = true;
 
     /// <summary>
-    /// Keyboard shortcuts that choose the item (upstream's member, #29). The first is shown beside the item and is
-    /// Avalonia's <c>HotKey</c>, active while the item is on screen: a menu bar's items while the bar is shown (not in a
-    /// tab that isn't selected, nor a hidden panel, #196), a context menu's only while it is open. Avalonia takes one
-    /// shortcut per item, so the others aren't bound.
+    /// Keyboard shortcuts that choose the item (upstream's member, #29). The first is shown beside the item and is its
+    /// shortcut, active while the item is on screen: a menu bar's items while the bar is shown (not in a tab that isn't
+    /// selected, nor a hidden panel, #196), a context menu's only while it is open. As WinUI's, it runs when the focused
+    /// control doesn't use the key: a text box keeps its Copy and Paste (#254). One shortcut is bound per item, so the
+    /// others aren't.
     /// </summary>
     public KeyboardAcceleratorData[]? KeyboardAccelerators { get; init; }
 

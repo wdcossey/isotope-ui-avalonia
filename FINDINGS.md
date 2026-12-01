@@ -145,6 +145,47 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Shortcuts after the focused control, through the control (issues #254 and #255, 2026-12-01)
+
+- **The bugs** (headless probes, #193 and #226): Isotope's shortcuts were Avalonia hot keys, key bindings on the
+  TopLevel that run before the focused control's KeyDown, so a preset's Copy, Paste, Undo, Select all or Delete took
+  a focused text box's keys; and a hot key runs an `ICommandSource`'s command without its click, so a toggle's shortcut
+  didn't toggle and a ToggleSplitButton with a callback and a command did nothing.
+- **WinUI's rules** (Microsoft Learn, "Keyboard accelerators"; upstream adds a `KeyboardAccelerator` and gets them):
+  KeyDown bubbles from the focused element, an accelerator outside its route runs only if the key is unhandled at the
+  root, and it invokes the control's automation pattern (Invoke, then Toggle).
+- **The fix:** `AcceleratorScope` writes no `HotKey`. It keeps the live shortcuts (#196) and runs one when KeyDown
+  reaches the TopLevel unhandled (a handler added when the first shortcut there goes live, after Avalonia's own),
+  through the control's automation peer. A key that types a character in a focused, editable text box doesn't run a
+  shortcut. While a dialog is open, only its shortcuts run (from its key handler and its shadow bindings); before, a
+  shortcut inside a dialog did nothing. The automation accelerator key is `AutomationProperties.AcceleratorKey`. The
+  guide's `with { Accelerator = null }` is gone. The text box's own keys come from Avalonia's
+  `PlatformHotkeyConfiguration`, with no OS conditionals.
+- **Left as is:** focus in a windowed popup reaches no page shortcut (as before; WinUI would run them); two shortcuts on
+  one gesture run in the order they went live (#196), not nearest the focus; a window `KeyBinding` on a dialog
+  shortcut's gesture runs it before the dialog's focused text box; app `window.KeyDown` handlers added before the first
+  shortcut goes live run before it.
+- **Tests:** library 1,960 → 1,989 on each framework (26 `ShortcutRoutingTests`, 3 `ContentDialogTests`); 13
+  deliberate breaks each turned tests red.
+- **Samples baseline:** unchanged (CI's samples job).
+
+## Any flyout on the drop-down and split buttons (issue #256, 2026-12-01)
+
+- **What:** `DropDownButton`, `SplitButton` and `ToggleSplitButton` take any flyout element as upstream's do (`Flyout` is
+  `Element?` again): `MenuItems(...)`, `ContentFlyout(...)`, or any element as a flyout's content (a `Flyout(...)` or
+  `MenuFlyout(...)` element there is content mounted as itself, as in the context slot and upstream's
+  `CreateFlyoutFromElement`). The three `Flyout` shape entries left `renames.json`.
+- **How:** a third flyout slot, the button's own (`FlyoutSlots.Slot.Own`, its own attached property), written from the
+  descriptor, so a setter, a flyout element or a command bar flyout around the button writes after it and wins. #226's
+  rules hold: it takes another flyout's place only when it comes and that one isn't open (Avalonia hides an open flyout
+  when the slot changes), and goes back in as soon as the slot is emptied. Its content is in `OwnedFlyoutContentsOf`, so
+  the dirty path and the context check reach it; on unmount the flyout slots are released before a command bar flyout.
+  A switch between a menu and a flyout of elements makes a new flyout, so an open one closes (upstream's makes a new one
+  too).
+- **Tests:** library 1,952 → 1,960 on each framework (8 new); 9 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job): ISOMIG007 21 → 20 (FlyoutDemo's `SplitButton(..., ContentFlyout(...))` no
+  longer reported as changed shape), all diagnostics 906 → 905.
+
 ## Animation on Avalonia: spike L (issue #234, 2026-12-01)
 
 - **Recommendation for the alpha (#235), accepted by the developer (2026-12-01): Avalonia's property transitions, one
@@ -201,27 +242,10 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   Fluent Icons glyph (`FontIconData`, a Windows font, as Isotope's other WinUI symbols).
 - **Found:** like every Isotope shortcut (an Avalonia hot key, run before the focused control's KeyDown), a preset
   takes Copy, Paste, Undo, Select all and Delete from a focused text box (headless probe); WinUI lets the text box go
-  first. #254, in the alpha milestone; the guide says to use `with { Accelerator = null }` until then.
+  first. #254 fixed it; until then the guide said to use `with { Accelerator = null }`.
 - **Tests:** library 1,898 → 1,919 on each framework (21 new); 6 deliberate breaks each turned a test red.
 - **Samples baseline** (CI's samples job, after #226): ISOMIG018 170 → 152 (StandardCommand no longer reported), all
   diagnostics 930 → 912, compile errors after the fixes 2,617 → 2,599.
-
-## Any flyout on the drop-down and split buttons (issue #256, 2026-12-01)
-
-- **What:** `DropDownButton`, `SplitButton` and `ToggleSplitButton` take any flyout element as upstream's do (`Flyout` is
-  `Element?` again): `MenuItems(...)`, `ContentFlyout(...)`, or any element as a flyout's content (a `Flyout(...)` or
-  `MenuFlyout(...)` element there is content mounted as itself, as in the context slot and upstream's
-  `CreateFlyoutFromElement`). The three `Flyout` shape entries left `renames.json`.
-- **How:** a third flyout slot, the button's own (`FlyoutSlots.Slot.Own`, its own attached property), written from the
-  descriptor, so a setter, a flyout element or a command bar flyout around the button writes after it and wins. #226's
-  rules hold: it takes another flyout's place only when it comes and that one isn't open (Avalonia hides an open flyout
-  when the slot changes), and goes back in as soon as the slot is emptied. Its content is in `OwnedFlyoutContentsOf`, so
-  the dirty path and the context check reach it; on unmount the flyout slots are released before a command bar flyout.
-  A switch between a menu and a flyout of elements makes a new flyout, so an open one closes (upstream's makes a new one
-  too).
-- **Tests:** library 1,952 → 1,960 on each framework (8 new); 9 deliberate breaks each turned a test red.
-- **Samples baseline** (CI's samples job): ISOMIG007 21 → 20 (FlyoutDemo's `SplitButton(..., ContentFlyout(...))` no
-  longer reported as changed shape), all diagnostics 906 → 905.
 
 ## Drop-down and split buttons (issue #226, 2026-12-01)
 
@@ -234,7 +258,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   place; it never replaces an open flyout and goes back when the slot is emptied). Any flyout (`ContentFlyout`, #225)
   came with #256.
 - **Found:** Avalonia's `HotKeyManager` runs an `ICommandSource`'s command directly, not its click, so a command's
-  shortcut doesn't toggle a toggle button (#255).
+  shortcut doesn't toggle a toggle button (#255, fixed).
 - **Tests:** library 1,871 → 1,898 on each framework (27 new); 27 deliberate breaks each turned a test red.
 - **Samples baseline** (CI's samples job, after #227): ISOMIG012 52 → 45, ISOMIG007 20 → 21 (the drop-down's
   `Flyout` is a menu, a shape change), all diagnostics 936 → 930, files that build after the fixes 134 → 137, compile

@@ -30,10 +30,10 @@ public record CommandBarButtonData(string Label, Action? OnClick = null, IconDat
     public bool IsEnabled { get; init; } = true;
 
     /// <summary>
-    /// Keyboard shortcuts that click the button (upstream's member). The first is the button's Avalonia <c>HotKey</c>,
-    /// active while the button is on screen (#196): not in a tab that isn't selected or a hidden panel; a secondary
-    /// command's, or one moved to the overflow menu, only while that menu is open. Avalonia takes one shortcut per button,
-    /// so the others aren't bound.
+    /// Keyboard shortcuts that click the button (upstream's member). The first is the button's shortcut, active while the
+    /// button is on screen (#196): not in a tab that isn't selected or a hidden panel; a secondary command's, or one moved
+    /// to the overflow menu, only while that menu is open. As WinUI's, it runs when the focused control doesn't use the
+    /// key (#254). One shortcut is bound per button, so the others aren't.
     /// </summary>
     public KeyboardAcceleratorData[]? KeyboardAccelerators { get; init; }
 
@@ -315,7 +315,7 @@ internal static class CommandBarItemsSync
         }
     }
 
-    // The first accelerator is the button's HotKey, written when it changes, as a menu item's, and live only while the
+    // The first accelerator is the button's shortcut, written when it changes, as a menu item's, and live only while the
     // button is on screen (#196, AcceleratorScope).
     private static void WriteShortcut(CommandBarButton b, CommandBarButtonData? old, CommandBarButtonData d)
     {
