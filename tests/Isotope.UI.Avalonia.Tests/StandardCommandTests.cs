@@ -168,6 +168,13 @@ public sealed class StandardCommandTests : IDisposable
             Assert.Equal(new KeyboardAcceleratorData(Key.C, KeyModifiers.Meta), StandardCommand.Copy(() => Task.CompletedTask).Accelerator);
             Assert.Equal(new KeyboardAcceleratorData(Key.Z, KeyModifiers.Meta | KeyModifiers.Shift), StandardCommand.Redo(() => { }).Accelerator);
             Assert.Equal(new KeyboardAcceleratorData(Key.Delete), StandardCommand.Delete(() => { }).Accelerator);
+            // Off the UI thread the app isn't read (as elsewhere in the library): the guess, Cmd on macOS, Ctrl elsewhere.
+            // A thread of its own: a waited-on Task.Run can run inline on this thread.
+            Command? offThread = null;
+            var thread = new Thread(() => offThread = StandardCommand.Save(() => { }));
+            thread.Start();
+            thread.Join();
+            Assert.Equal(new KeyboardAcceleratorData(Key.S, OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control), offThread!.Accelerator);
 
             var log = new List<string>();
             var host = new TestHost(() => VStack(

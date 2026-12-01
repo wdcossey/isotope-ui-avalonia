@@ -1,6 +1,6 @@
-using Avalonia;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Isotope.UI.Hosting;
 
 namespace Isotope.UI.Core;
 
@@ -11,14 +11,15 @@ namespace Isotope.UI.Core;
 /// <summary>
 /// The preset commands' shortcuts on the running platform: the command modifier of Avalonia's
 /// <see cref="PlatformHotkeyConfiguration"/>, which its own text box shortcuts use: Ctrl on Windows and Linux, Cmd
-/// (<see cref="KeyModifiers.Meta"/>) on macOS. Before Avalonia is set up there is none: then it is Cmd on macOS and Ctrl
-/// elsewhere.
+/// (<see cref="KeyModifiers.Meta"/>) on macOS. Before Avalonia is set up, or off the UI thread (a preset made by a
+/// background task), the app isn't read (PlatformView.App, as elsewhere in the library): then it is Cmd on macOS and Ctrl
+/// elsewhere, as Avalonia's own platforms set it.
 /// </summary>
 internal static class StandardCommandKeys
 {
     /// <summary>Upstream's Ctrl: the platform's command modifier, read on each call (a preset is made in a render).</summary>
     internal static KeyModifiers CommandModifiers =>
-        CommandModifiersOf(Application.Current?.PlatformSettings?.HotkeyConfiguration, OperatingSystem.IsMacOS());
+        CommandModifiersOf(PlatformView.App?.PlatformSettings?.HotkeyConfiguration, OperatingSystem.IsMacOS());
 
     /// <summary>Upstream's Ctrl+Y, or Shift+Cmd+Z where the command modifier is Cmd (macOS's Redo).</summary>
     internal static KeyboardAcceleratorData Redo => RedoFor(CommandModifiers);
