@@ -376,6 +376,21 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   and left for the hand fix, so ISOMIG005 116 → 118, all diagnostics 1,055 → 1,057, compile errors after the fixes
   2,726 → 2,728; files and projects that build unchanged.
 
+## Two flaky CI tests (issue #211, 2026-12-01)
+
+- **Upstream's `UseResourceThreadingTests.No_Dispatcher_Still_Updates_State_Via_Inline_Path`** (library, ubuntu; failed
+  twice in a day with no related change): it waits 20 x 10 ms for a render that a thread-pool continuation runs, and on
+  a busy runner (test classes run in parallel) 200 ms was sometimes too short. Read from the code, not reproduced
+  locally. The vendored test now waits up to 5 s (transform rule `test-UseResourceThreading-inline-wait`; the file
+  moves to tier 2), and the same wait in `UseResourceTests.Async_Completion_Transitions_Loading_To_Data_Across_Renders`
+  too (`test-UseResource-async-wait`). The loop still ends at the first render. Left as upstream's: waits that check
+  nothing happens (a slow runner makes them pass), and `PendingTests`' and `UseCommandTests`' short waits, which wait
+  on other mechanisms and haven't failed. Checked: the two classes (25 tests) passed 20 runs of 20 on net9.0.
+- **The checklist page's CSP test** (packages, Windows): not a Windows or line-ending problem. The page's nonce is 16
+  random bytes in base64, and the failing run's (`ESh//Bykw…`) held "//" and a letter, which the "no address" check
+  matched; about one run in 300, on any OS. The check now leaves the nonce out, and a new test renders the page with
+  that nonce (it fails without the fix). Real-window tool tests 52 → 53; the CSP tests passed 20 runs of 20.
+
 ## Warnings fail CI (issue #213, 2026-12-01)
 
 - **What:** CI treats warnings as errors in the library job (Debug builds of every project of ours: the sample app,
