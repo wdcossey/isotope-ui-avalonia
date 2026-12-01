@@ -26,11 +26,11 @@ public class ChainMigrationTests
         const string reactor = Usings + """
             static class C
             {
-                public static Element Cell() => Border(TextBlock("x")).Rotation(45).Scale(2).TabIndex(1).Padding(4);
+                public static Element Cell() => Border(TextBlock("x")).CenterPoint(45).Stagger(2).TabIndex(1).Padding(4);
             }
             """;
         // The first by binding, as before; the two after it by name. Padding is Isotope's: nothing for it.
-        Assert.Equal([Message("Rotation", byName: false), Message("Scale", byName: true), Message("TabIndex", byName: true)],
+        Assert.Equal([Message("CenterPoint", byName: false), Message("Stagger", byName: true), Message("TabIndex", byName: true)],
             Migrate.Analyze(reactor).Describe());
         // The compiler still sees only the first.
         Assert.Single(Migrate.Errors(reactor));
@@ -43,31 +43,31 @@ public class ChainMigrationTests
             static class Mine
             {
                 public static T Tilt<T>(this T el, double angle) where T : Element => el;
-                public static BorderElement Scale(this BorderElement el, double by) => el;
+                public static BorderElement Stagger(this BorderElement el, double by) => el;
             }
             static class C
             {
-                public static Element Cell() => Border(TextBlock("x")).Rotation(45).NoSuchThing().PaneTitle("x").Scale(2).Tilt(3).TabIndex(1);
+                public static Element Cell() => Border(TextBlock("x")).CenterPoint(45).NoSuchThing().PaneTitle("x").Stagger(2).Tilt(3).TabIndex(1);
             }
             """;
         // NoSuchThing is nobody's modifier (it may be an app's method not written yet) and PaneTitle is Reactor's for a
-        // NavigationView, not a Border: both the compiler's, once Rotation is fixed. Scale is the app's own (and Reactor's
+        // NavigationView, not a Border: both the compiler's, once CenterPoint is fixed. Stagger is the app's own (and Reactor's
         // name): in scope, so it isn't reported, and the chain binds again past it (the compiler takes its return type),
         // so TabIndex, Reactor's and nobody's here, is reported as a bound member. Tilt, the app's own too, binds.
-        Assert.Equal([Message("Rotation", byName: false), Message("TabIndex", byName: false)], Migrate.Analyze(reactor).Describe());
+        Assert.Equal([Message("CenterPoint", byName: false), Message("TabIndex", byName: false)], Migrate.Analyze(reactor).Describe());
     }
 
     [Fact]
     public void The_walk_goes_past_what_doesn_t_bind_and_stops_where_Reactor_s_method_gives_another_record()
     {
-        // Margin and Padding, Isotope's, don't bind past Rotation (several overloads), and nothing reports them: in scope.
+        // Margin and Padding, Isotope's, don't bind past CenterPoint (several overloads), and nothing reports them: in scope.
         const string past = Usings + """
             static class C
             {
-                public static Element Cell() => Border(TextBlock("x")).Rotation(45).Margin(4).Scale(2).Padding(2).TabIndex(1);
+                public static Element Cell() => Border(TextBlock("x")).CenterPoint(45).Margin(4).Stagger(2).Padding(2).TabIndex(1);
             }
             """;
-        Assert.Equal([Message("Rotation", byName: false), Message("Scale", byName: true), Message("TabIndex", byName: true)],
+        Assert.Equal([Message("CenterPoint", byName: false), Message("Stagger", byName: true), Message("TabIndex", byName: true)],
             Migrate.Analyze(past).Describe());
         // A single generic method (the app's Tilt<T>) binds there, with its constraint as its T: the chain binds again
         // from it, as an Element, and the bound rule reports what follows, once.
@@ -78,10 +78,10 @@ public class ChainMigrationTests
             }
             static class C
             {
-                public static Element Cell() => Border(TextBlock("x")).Rotation(45).Tilt(3).Scale(2);
+                public static Element Cell() => Border(TextBlock("x")).CenterPoint(45).Tilt(3).Stagger(2);
             }
             """;
-        Assert.Equal([Message("Rotation", byName: false), "ISOMIG013: 'Element' has no member 'Scale' in Isotope"], Migrate.Analyze(binds).Describe());
+        Assert.Equal([Message("CenterPoint", byName: false), "ISOMIG013: 'Element' has no member 'Stagger' in Isotope"], Migrate.Analyze(binds).Describe());
         // The app's own AsCard, overloaded and giving another type than it is called on, binds there too: the chain binds
         // again from it, as what it gives, so nothing after it is reported on the Border.
         const string other = Usings + """
@@ -92,18 +92,18 @@ public class ChainMigrationTests
             }
             static class C
             {
-                public static Element Cell() => Border(TextBlock("x")).Rotation(45).AsCard(2).TabIndex(1);
+                public static Element Cell() => Border(TextBlock("x")).CenterPoint(45).AsCard(2).TabIndex(1);
             }
             """;
-        Assert.Equal([Message("Rotation", byName: false), "ISOMIG013: 'Element' has no member 'TabIndex' in Isotope"], Migrate.Analyze(other).Describe());
+        Assert.Equal([Message("CenterPoint", byName: false), "ISOMIG013: 'Element' has no member 'TabIndex' in Isotope"], Migrate.Analyze(other).Describe());
         // Reactor's Semantics gives a SemanticElement, so what follows it isn't on the Border: left to the compiler.
         const string stop = Usings + """
             static class C
             {
-                public static Element Cell() => Border(TextBlock("x")).Rotation(45).Semantics("button").Scale(2);
+                public static Element Cell() => Border(TextBlock("x")).CenterPoint(45).Semantics("button").Stagger(2);
             }
             """;
-        Assert.Equal([Message("Rotation", byName: false), Message("Semantics", byName: true)], Migrate.Analyze(stop).Describe());
+        Assert.Equal([Message("CenterPoint", byName: false), Message("Semantics", byName: true)], Migrate.Analyze(stop).Describe());
     }
 
     [Fact]
@@ -113,11 +113,11 @@ public class ChainMigrationTests
         const string reactor = Usings + """
             static class C
             {
-                public static Element Box() => TextBox("x").Rotation(45).MaxLength(10);
+                public static Element Box() => TextBox("x").CenterPoint(45).MaxLength(10);
             }
             """;
         Assert.Equal([
-            "ISOMIG013: 'TextBoxElement' has no member 'Rotation' in Isotope",
+            "ISOMIG013: 'TextBoxElement' has no member 'CenterPoint' in Isotope",
             "ISOMIG013: 'TextBoxElement' has no member 'MaxLength' in Isotope" + Rules.FoundByName,
         ], Migrate.Analyze(reactor).Describe());
     }
@@ -128,15 +128,15 @@ public class ChainMigrationTests
         const string reactor = Usings + """
             static class C
             {
-                public static Element Cell() => Border(TextBlock("x")).Rotation(45).HAlign(Avalonia.Layout.HorizontalAlignment.Center).Scale(2);
+                public static Element Cell() => Border(TextBlock("x")).CenterPoint(45).HAlign(Avalonia.Layout.HorizontalAlignment.Center).Stagger(2);
             }
             """;
         Assert.Equal([
-            Message("Rotation", byName: false),
+            Message("CenterPoint", byName: false),
             "ISOMIG009: Modifier 'HAlign' is 'HorizontalAlignment' in Isotope",
-            Message("Scale", byName: true),
+            Message("Stagger", byName: true),
         ], Migrate.Analyze(reactor).Describe());
-        Assert.Contains(".Rotation(45).HorizontalAlignment(Avalonia.Layout.HorizontalAlignment.Center).Scale(2)", Migrate.Fix(reactor));
+        Assert.Contains(".CenterPoint(45).HorizontalAlignment(Avalonia.Layout.HorizontalAlignment.Center).Stagger(2)", Migrate.Fix(reactor));
     }
 
     [Fact]

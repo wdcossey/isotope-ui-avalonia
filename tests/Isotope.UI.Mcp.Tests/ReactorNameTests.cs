@@ -81,7 +81,7 @@ public class ReactorNameTests
     [InlineData("MicaBackdrop", "WinUI type: `Microsoft.UI.Xaml.Media.MicaBackdrop` has no Avalonia counterpart. Set the window's TransparencyLevelHint to [WindowTransparencyLevel.Mica]")]
     [InlineData("TitleBar", "set it on the Avalonia Window that UseWindow() returns, in an effect")]
     // One of Reactor's modifiers Isotope has none of (#173's table).
-    [InlineData("Rotation", "Modifier: `Rotation` is Reactor's modifier (on any element), and Isotope has none by that name or another")]
+    [InlineData("CenterPoint", "Modifier: `CenterPoint` is Reactor's modifier (on any element), and Isotope has none by that name or another")]
     [InlineData("TextBoxElement.PlaceholderText", "Same name")]
     [InlineData("OriginalSource", "WinUI member: `Microsoft.UI.Xaml.RoutedEventArgs.OriginalSource` is `Avalonia.Interactivity.RoutedEventArgs.Source` in Avalonia.")]
     // #191, #194: Reactor's hooks and types Isotope lacks, from the migration's Reactor API table, with its notes.

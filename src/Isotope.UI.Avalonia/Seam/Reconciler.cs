@@ -401,6 +401,15 @@ public sealed partial class Reconciler
 
         /// <summary>The control's input-event subscriptions (#172), while its element has a handler.</summary>
         internal InputEventHandlers? InputEvents;
+
+        /// <summary>The transforms of the element's scale, rotation and translation (#235), while it has one.</summary>
+        internal VisualChannels? Transforms;
+
+        /// <summary>The element's declared opacity transition (#235), merged with the theme's on each attach.</summary>
+        internal Avalonia.Animation.DoubleTransition? OpacityTransition;
+
+        /// <summary>Whether the control's attach event merges <see cref="OpacityTransition"/> again.</summary>
+        internal bool OpacityTransitionHooked;
     }
 
     internal sealed class ReactorAttached : AvaloniaObject
@@ -507,8 +516,8 @@ public sealed partial class Reconciler
     /// returns null, or returns a new control when it had to build one (the caller unmounts the old control,
     /// unless <paramref name="unmountedByUpdate"/>, and puts the new one in its slot).
     /// </summary>
-    // childIndex: upstream passes the child's new panel index for a parent .Stagger() (upstream 561c5573). Animations
-    // aren't on Avalonia yet, so it is accepted for parity and unused.
+    // childIndex: upstream passes the child's new panel index for a parent .Stagger() (upstream 561c5573). Stagger isn't
+    // on Avalonia yet (#235 brought the basic transitions only), so it is accepted for parity and unused.
     internal UIElement? UpdateChildTracked(Element oldEl, Element newEl, UIElement control, Action requestRerender,
         out bool unmountedByUpdate, int childIndex = -1)
     {
@@ -797,7 +806,8 @@ public sealed partial class Reconciler
         Set(control, Layoutable.HeightProperty, oldM?.Height, newM?.Height);
         Set(control, Layoutable.HorizontalAlignmentProperty, oldM?.HorizontalAlignment, newM?.HorizontalAlignment);
         Set(control, Layoutable.VerticalAlignmentProperty, oldM?.VerticalAlignment, newM?.VerticalAlignment);
-        Set(control, Visual.OpacityProperty, oldM?.Opacity, newM?.Opacity);
+        // #235: the opacity, the transform channels, their pivot and their transitions (Reconciler.Animation.cs).
+        ApplyVisualModifiers(control, newEl, oldM, newM);
         SetRef(control, AutomationProperties.NameProperty, oldM?.AutomationName, newM?.AutomationName);
         // #115: the automation id, help text, landmark, live setting and accessibility view.
         ApplyAccessibilityModifiers(control, oldEl, oldM, newEl, newM);

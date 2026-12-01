@@ -59,6 +59,9 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   over Reactor's port of Yoga).
 - **Controls from other libraries:** an Avalonia control library adds element records, factories and modifiers for its
   own controls, and the generator in Isotope's package does the rest ([guide](docs/guide/writing-controls.md)).
+- **Animation:** `.Opacity`, `.Scale`, `.Rotation` and `.Translation`, and a transition for each
+  (`.OpacityTransition()`…) that animates a change from one render to the next, through Avalonia's property transitions
+  ([guide](docs/guide/animation.md)).
 - **Function and class components**, keyed lists (reorders move controls instead of rebuilding them), and **error
   boundaries** ([guide](docs/guide/error-boundaries.md)).
 - **A one-line app startup**, `IsotopeApp.Run<TRoot>(title, width, height)`, and a sample app
@@ -77,7 +80,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
 - **Tests:** 1,989 headless library tests, 646 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
 
 Not there yet: more controls (grid views, flip views…), tracked from what the migration tool finds missing in
-upstream's samples (#35); animation; and published packages (they build and are checked on every push;
+upstream's samples (#35); the rest of Reactor's animation (layout animation, springs, enter and exit transitions…); and published packages (they build and are checked on every push;
 [releasing](docs/releasing.md)).
 
 ## Try it
@@ -137,7 +140,7 @@ Upstream gets several commits a day. The approach, measured in four spikes (see 
 | `tests/Isotope.UI.Migration.Tests/` | Tests of the migration's rules, compiled against the library |
 | `tests/Isotope.UI.Mcp.Tests/` | Tests of each MCP tool in process, and of the built tool over stdio with the SDK's client |
 | `tests/Isotope.UI.Devtools.Tests/`, `tests/Isotope.UI.Devtools.TestApp/` | Tests of each devtools tool in a headless window, and a test app started with the flag and driven over stdio |
-| `docs/guide/` | Writing components, writing controls, platform hooks, theme tokens, text styles, error boundaries, navigation, migrating from Reactor, devtools for agents: all from tested code |
+| `docs/guide/` | Writing components, writing controls, platform hooks, theme tokens, text styles, error boundaries, navigation, animation, migrating from Reactor, devtools for agents: all from tested code |
 | `FINDINGS.md`, `docs/spikes/`, `spikes/` | Research notes and the spikes behind the design |
 | `docs/sync/` | Sync reports (what changed upstream, and the tier 3 PRs to port) |
 | `tools/sync/` | Vendor and regenerate (`node tools/sync/sync.mjs --help`), and the weekly sync job's glue |

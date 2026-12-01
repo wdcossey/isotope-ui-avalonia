@@ -70,14 +70,14 @@ public class ControlAndHostingTests
                 public static Element[] Render() =>
                 [
                     TextBox() with { Header = "Name" },
-                    TextBlock("x").Rotation(1),
+                    TextBlock("x").CenterPoint(1),
                 ];
                 public static object? Icons => ReactorApp.TrayIcons;
             }
             """;
         Assert.Equal([
             "ISOMIG013: 'TextBoxElement' has no member 'Header' in Isotope",
-            "ISOMIG013: 'TextBlockElement' has no member 'Rotation' in Isotope",
+            "ISOMIG013: 'TextBlockElement' has no member 'CenterPoint' in Isotope",
             "ISOMIG009: Type 'ReactorApp' is 'IsotopeApp' in Isotope",
         ], Migrate.Analyze(reactor).Describe());
         // Once the type is renamed (#161), its member Isotope lacks is reported.
@@ -90,10 +90,10 @@ public class ControlAndHostingTests
         const string reactor = Usings + """
             static class Modifiers
             {
-                public static T Glass<T>(this T el) where T : Element => el.Rotation(1);
+                public static T Glass<T>(this T el) where T : Element => el.CenterPoint(1);
             }
             """;
-        Assert.Equal(["ISOMIG013: 'Element' has no member 'Rotation' in Isotope"], Migrate.Analyze(reactor).Describe());
+        Assert.Equal(["ISOMIG013: 'Element' has no member 'CenterPoint' in Isotope"], Migrate.Analyze(reactor).Describe());
     }
 
     [Fact]
