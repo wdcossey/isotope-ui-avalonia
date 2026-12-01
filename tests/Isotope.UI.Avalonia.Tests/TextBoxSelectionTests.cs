@@ -32,7 +32,7 @@ public sealed class TextBoxSelectionTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Selection_is_written_at_the_mount_after_the_text()
+    public void Selection_is_written_at_the_mount()
     {
         var host = new TestHost(() => new TextBoxElement("hello world") { SelectionStart = 6, SelectionEnd = 11 });
         var box = host.All<TextBox>()[0];
@@ -178,11 +178,14 @@ public sealed class TextBoxSelectionTests : IDisposable
         var texts = new List<string>();
         var selections = new List<(string, int, int)>();
         Action? cut = null;
+        Action? paste = null;
         var host = new TestHost(() => Component(ctx =>
         {
             var (text, setText) = ctx.UseState("hello world");
             var (caret, setCaret) = ctx.UseState<int?>(null);
             cut = () => { setText("hello"); setCaret(5); };
+            // A caret past the old text's end: written before the text, Avalonia would clamp it, then move it back.
+            paste = () => { setText("hello there"); setCaret(11); };
             return new TextBoxElement(text, v => { texts.Add(v); setText(v); })
             {
                 SelectionStart = caret,
@@ -199,6 +202,12 @@ public sealed class TextBoxSelectionTests : IDisposable
 
         Assert.Equal("hello", box.Text);
         Assert.Equal((5, 5), (box.SelectionStart, box.SelectionEnd));
+
+        paste!();
+        Pump(host);
+
+        Assert.Equal("hello there", box.Text);
+        Assert.Equal((11, 11), (box.SelectionStart, box.SelectionEnd));
         Assert.Empty(texts);
         Assert.Empty(selections);
     }
