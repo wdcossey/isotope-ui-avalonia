@@ -446,7 +446,8 @@ the Fluent class keeps its own accent (`#0078D7` with white text in both).
 
 Reactor's common members that Avalonia's controls lack are here with Reactor's names (#223). `.Header("Volume")` on a
 slider or a combo box shows the text above it, inside the control, as WinUI's header: the control's template is shown
-under a text block, so the control's size, margin and alignment include the header. `.StepFrequency(5)` moves a slider's
+under a text block, so the control's size, margin and alignment include the header; it has WinUI's header colours and
+names the control for screen readers, unless the app gave it a label (`AutomationProperties.LabeledBy`). `.StepFrequency(5)` moves a slider's
 value in steps of 5 from its minimum, for a drag, a click on the track and the arrow keys: Avalonia's slider snaps to its
 ticks, so the step is its `TickFrequency` (unless the element sets one, which then wins) and its `SmallChange`; with no
 step (0, the default) the value moves freely, as Avalonia's does, where Reactor's default step is 1. A scroll viewer's

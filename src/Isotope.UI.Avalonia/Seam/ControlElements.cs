@@ -198,8 +198,8 @@ public partial record SliderElement(
 
     /// <summary>
     /// The step the value moves in (upstream's member, #223): above 0, a drag or a click on the track lands on a whole
-    /// number of steps from <see cref="Minimum"/>, and an arrow key moves one step. 0 (the default) moves freely, as
-    /// Avalonia's slider does; upstream's default is 1. Avalonia's slider has no step of its own: it snaps to its ticks
+    /// number of steps from <see cref="Minimum"/>, and an arrow key moves one step. 0 (the default), or a step that isn't a
+    /// finite number, moves freely, as Avalonia's slider does; upstream's default is 1. Avalonia's slider has no step of its own: it snaps to its ticks
     /// (IsSnapToTickEnabled), so the step is its TickFrequency, unless <see cref="TickFrequency"/> is set too, which then
     /// wins, and its SmallChange.
     /// </summary>
@@ -233,17 +233,21 @@ public partial record SliderElement(
                 set:               static (c, v) => c.Maximum = v,
                 coercesController: static (c, newMax) => c.Value > newMax)
             .OneWay<double>(
-                get:  static e => e.TickFrequency > 0 || e.StepFrequency <= 0 ? e.TickFrequency : e.StepFrequency,
+                get:  static e => e.TickFrequency > 0 || !e.HasStep ? e.TickFrequency : e.StepFrequency,
                 set:  static (c, v) => c.TickFrequency = v)
             .OneWay<bool>(
-                get:  static e => e.StepFrequency > 0 ? true : Optional<bool>.Unset,
+                get:  static e => e.HasStep ? true : Optional<bool>.Unset,
                 set:  static (c, v) => c.IsSnapToTickEnabled = v,
                 dp:   Slider.IsSnapToTickEnabledProperty)
             .OneWay<double>(
-                get:  static e => e.StepFrequency > 0 ? e.StepFrequency : Optional<double>.Unset,
+                get:  static e => e.HasStep ? e.StepFrequency : Optional<double>.Unset,
                 set:  static (c, v) => c.SmallChange = v,
                 dp:   RangeBase.SmallChangeProperty)
             .OneWay<string?>(
                 get:  static e => e.Header,
-                set:  static (c, v) => ControlHeader.Set(c, v, HeaderMargin));
+                set:  static (c, v) => ControlHeader.Set(c, v, HeaderMargin))
+            .Imperative(mount: static (_, _) => { }, update: static (c, _, _) => ControlHeader.Refresh(c));
+
+    // A step that isn't a positive, finite number is none (an infinite one would make Avalonia's snapping NaN).
+    private bool HasStep => StepFrequency > 0 && double.IsFinite(StepFrequency);
 }

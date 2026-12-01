@@ -108,7 +108,8 @@ public partial record ComboBoxElement(
             // #223: the header wraps the box's template (ControlHeader).
             .OneWay<string?>(
                 get: static e => e.Header,
-                set: static (c, v) => ControlHeader.Set(c, v, HeaderMargin));
+                set: static (c, v) => ControlHeader.Set(c, v, HeaderMargin))
+            .Imperative(mount: static (_, _) => { }, update: static (c, _, _) => ControlHeader.Refresh(c));
 }
 
 /// <summary>

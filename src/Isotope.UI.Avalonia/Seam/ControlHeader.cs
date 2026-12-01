@@ -1,9 +1,12 @@
+using System.Collections.Specialized;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Media;
+using Avalonia.Threading;
 
 namespace Isotope.UI.Core;
 
@@ -15,8 +18,10 @@ namespace Isotope.UI.Core;
 //
 // The wrapping template is set at animation priority, above the theme's template and a local one, so the template under
 // it stays readable (GetBaseValue). A template the theme switches with a style (a vertical slider's) changes only that
-// base value, which raises no change event while the wrapping covers it, so every change of the control's properties
-// checks it and builds the wrapping again around the new one.
+// base value, which raises no change event while the wrapping covers it, so a change of the control's properties or
+// classes checks it and builds the wrapping again around the new one; a style that switches it on an ancestor's class
+// alone isn't seen until then. The header has WinUI's colours (theme tokens) and names the control for assistive
+// technology (AutomationProperties.LabeledBy), as WinUI's does.
 internal static class ControlHeader
 {
     private sealed class Owner;
@@ -50,17 +55,35 @@ internal static class ControlHeader
     /// <summary>Tests only: the header's text block, once the control's template shows it; else null.</summary>
     internal static TextBlock? HeaderOf(TemplatedControl control) => control.GetValue(WrappingProperty)?.Header;
 
+    /// <summary>
+    /// Every update of the control: a resource-refresh pass (<c>Theme.NotifyResourcesChanged()</c>) resolves the header's
+    /// colour again, as it does an element's own theme bindings.
+    /// </summary>
+    internal static void Refresh(TemplatedControl control) => control.GetValue(WrappingProperty)?.ApplyForeground(control);
+
+    // WinUI's header colours (SliderHeaderForeground, ComboBoxHeaderForeground and their disabled ones), as theme tokens.
+    private static readonly Dictionary<string, ThemeRef> s_enabled = new(StringComparer.Ordinal) { ["Foreground"] = new("TextFillColorPrimaryBrush") };
+    private static readonly Dictionary<string, ThemeRef> s_disabled = new(StringComparer.Ordinal) { ["Foreground"] = new("TextFillColorDisabledBrush") };
+
     private sealed class Wrapping(string text, Thickness margin)
     {
         private IDisposable? _value;    // the wrapping template, set at animation priority
         private IControlTemplate? _base; // the template it wraps
+        private bool _labels;           // whether the control's AutomationProperties.LabeledBy is this header
+        private TemplatedControl? _control;
+        private bool _checkPosted;
 
         /// <summary>The header's text block in the template built last.</summary>
         public TextBlock? Header { get; private set; }
 
         public void Apply(TemplatedControl control)
         {
-            if (_value is null) control.PropertyChanged += OnPropertyChanged;
+            if (_value is null)
+            {
+                _control = control;
+                control.PropertyChanged += OnPropertyChanged;
+                control.Classes.CollectionChanged += OnClassesChanged;
+            }
             _value?.Dispose();
             _base = BaseTemplate(control);
             _value = control.SetValue(TemplatedControl.TemplateProperty, new Template(this, _base), BindingPriority.Animation);
@@ -75,8 +98,28 @@ internal static class ControlHeader
         public void Remove(TemplatedControl control)
         {
             control.PropertyChanged -= OnPropertyChanged;
+            control.Classes.CollectionChanged -= OnClassesChanged;
             _value?.Dispose();
             _value = null;
+            _control = null;
+            Release(control);
+        }
+
+        /// <summary>The header's colour, WinUI's: the primary text colour, or the disabled one while the control is.</summary>
+        public void ApplyForeground(TemplatedControl control)
+        {
+            if (Header is { } header)
+                Reconciler.ApplyThemeBindings(header, control, control.IsEffectivelyEnabled ? s_enabled : s_disabled);
+        }
+
+        // Ends the last header's colour and its label for the control (a header built again, or taken away).
+        private void Release(TemplatedControl control)
+        {
+            if (Header is not { } header) return;
+            Reconciler.ReleaseThemeBindings(header);
+            if (_labels && ReferenceEquals(AutomationProperties.GetLabeledBy(control), header))
+                control.ClearValue(AutomationProperties.LabeledByProperty);
+            _labels = false;
             Header = null;
         }
 
@@ -87,15 +130,44 @@ internal static class ControlHeader
         {
             if (e.Property == TemplatedControl.TemplateProperty || _value is null) return;
             var control = (TemplatedControl)sender!;
+            if (e.Property == global::Avalonia.Input.InputElement.IsEffectivelyEnabledProperty) ApplyForeground(control);
+            CheckBase(control);
+        }
+
+        // A class the control gains or loses can switch the template a style gives it, with no property change after.
+        // Avalonia raises the collection's change before its styles see the class, so the check is posted, once.
+        private void OnClassesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (_checkPosted) return;
+            _checkPosted = true;
+            Dispatcher.UIThread.Post(() =>
+            {
+                _checkPosted = false;
+                if (_value is not null && _control is { } control) CheckBase(control);
+            });
+        }
+
+        private void CheckBase(TemplatedControl control)
+        {
             if (!ReferenceEquals(BaseTemplate(control), _base)) Apply(control);
         }
 
         private Control Build(TemplatedControl control, IControlTemplate? wrapped, out INameScope scope)
         {
+            Release(control);
             var built = wrapped?.Build(control);
             scope = built?.NameScope ?? new NameScope();
-            var header = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Margin = margin };
+            // Not hit-testable, as WinUI's header: a press or the pointer over it isn't on the control (a combo box would
+            // open, and show its pointer-over fill).
+            var header = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Margin = margin, IsHitTestVisible = false };
             Header = header;
+            ApplyForeground(control);
+            // As WinUI's, the header names the control for assistive technology, unless the app gave it a label.
+            if (!control.IsSet(AutomationProperties.LabeledByProperty))
+            {
+                AutomationProperties.SetLabeledBy(control, header);
+                _labels = true;
+            }
             var grid = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
             grid.Children.Add(header);
             if (built?.Result is { } rest)

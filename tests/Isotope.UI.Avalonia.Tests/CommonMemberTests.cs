@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -80,6 +81,10 @@ public sealed class CommonMemberTests : IDisposable
         var track = slider.GetVisualDescendants().OfType<Track>().Single();
         Assert.True(Top(text, slider) + text.Bounds.Height <= Top(track, slider), "the header is above the track");
         Assert.True(text.Bounds.Height > 0);
+        // WinUI's header: the primary text colour (not the slider's own foreground), not hit-testable, and the slider's label.
+        Assert.Equal(Token("TextFillColorPrimaryBrush", slider), ColorOf(text.Foreground));
+        Assert.False(text.IsHitTestVisible);
+        Assert.Same(text, global::Avalonia.Automation.AutomationProperties.GetLabeledBy(slider));
 
         header = "Level";
         Rerender(host);
@@ -87,11 +92,36 @@ public sealed class CommonMemberTests : IDisposable
         Assert.Same(text, HeaderOf(slider));
         Assert.Equal("Level", text.Text);
 
+        slider.IsEnabled = false;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(Token("TextFillColorDisabledBrush", slider), ColorOf(text.Foreground));
+
         header = null;
         Rerender(host);
         Assert.Null(ControlHeader.HeaderOf(slider));
         Assert.DoesNotContain("Level", Texts(slider));
         Assert.Single(slider.GetVisualDescendants().OfType<Track>());
+        Assert.Null(global::Avalonia.Automation.AutomationProperties.GetLabeledBy(slider));
+    }
+
+    [AvaloniaFact]
+    public void A_header_keeps_a_label_the_app_gave_and_follows_a_class_that_switches_the_template()
+    {
+        var label = new AvTextBlock { Text = "Loudness" };
+        var compact = new FuncControlTemplate<AvSlider>((_, _) => new Border { Name = "CompactRoot" });
+        var host = new TestHost(() => Slider(30, 0, 100).Header("Volume")
+            .Set(s => global::Avalonia.Automation.AutomationProperties.SetLabeledBy(s, label)));
+        var window = Show(host);
+        window.Styles.Add(new Style(x => x.OfType<AvSlider>().Class("compact")) { Setters = { new Setter(TemplatedControl.TemplateProperty, compact) } });
+        Dispatcher.UIThread.RunJobs();
+        var slider = host.All<AvSlider>().Single();
+        Assert.Same(label, global::Avalonia.Automation.AutomationProperties.GetLabeledBy(slider));
+
+        slider.Classes.Add("compact"); // a style gives the slider another template, with no property change after
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Volume", HeaderOf(slider).Text);
+        Assert.Contains(slider.GetVisualDescendants(), v => v is Border { Name: "CompactRoot" });
+        Assert.Empty(slider.GetVisualDescendants().OfType<Track>());
     }
 
     [AvaloniaFact]
@@ -124,6 +154,13 @@ public sealed class CommonMemberTests : IDisposable
         Assert.Equal("Colour", text.Text);
         var box = combo.GetVisualDescendants().OfType<Border>().First(b => b.Name == "Background"); // the Fluent box
         Assert.True(Top(text, combo) + text.Bounds.Height <= Top(box, combo), "the header is above the box");
+
+        var window = TopLevel.GetTopLevel(combo)!;
+        var onHeader = text.TranslatePoint(new Point(4, text.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(onHeader, MouseButton.Left);
+        window.MouseUp(onHeader, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(combo.IsDropDownOpen, "a click on the header isn't on the box");
 
         combo.SelectedIndex = 1; // as the user's pick does
         Dispatcher.UIThread.RunJobs();
@@ -176,6 +213,10 @@ public sealed class CommonMemberTests : IDisposable
         Assert.Equal((false, 0.0, 1.0), (slider.IsSnapToTickEnabled, slider.TickFrequency, slider.SmallChange));
         Assert.False(slider.IsSet(AvSlider.IsSnapToTickEnabledProperty));
         Assert.False(slider.IsSet(RangeBase.SmallChangeProperty));
+
+        step = double.PositiveInfinity; // not a step: an infinite one would make Avalonia's snapping NaN
+        Rerender(host);
+        Assert.Equal((false, 0.0, 1.0), (slider.IsSnapToTickEnabled, slider.TickFrequency, slider.SmallChange));
     }
 
     [AvaloniaFact]

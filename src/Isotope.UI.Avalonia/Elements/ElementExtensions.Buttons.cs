@@ -35,7 +35,8 @@ public static partial class ElementExtensions
     /// The subtle button, for a secondary action that shouldn't stand out (WinUI's SubtleButtonStyle, #223):
     /// <c>Button("Cancel", onCancel).SubtleButton()</c>. It has no fill or border until the pointer is over it, then the
     /// theme's subtle fills, from brushes set on the button itself (Avalonia's Fluent theme has no subtle class), which
-    /// follow the theme variant, the app's resources and the contrast preference. It replaces an accent look named before.
+    /// follow the theme variant, the app's resources and the contrast preference. As the accent brushes do, they cover a
+    /// background or foreground the element sets itself, in every state. It replaces an accent look named before.
     /// </summary>
     public static ButtonElement SubtleButton(this ButtonElement el) =>
         el.Subtle && el.Accent is null ? el : el with { Subtle = true, Accent = null };
