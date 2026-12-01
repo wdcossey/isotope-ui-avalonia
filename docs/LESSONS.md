@@ -392,6 +392,10 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 - **Avalonia hides an open flyout when a button's `Flyout` changes:** a slot written on every update closes another
   writer's open flyout, so write it only when it changes (#226, 2026-12-01).
 
+- **A private-use glyph can be written out as an invisible character:** a file-writing step may turn a `\uE710`
+  escape into the literal character, which reads as nothing in source and docs. After writing glyphs, check with
+  `grep -P '[\x{E000}-\x{F8FF}]'` and put the escapes back (#193, 2026-12-01).
+
 ## Working with the developer
 
 - **Push back with evidence** before building, then follow the answer.
