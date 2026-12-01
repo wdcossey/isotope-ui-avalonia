@@ -385,6 +385,13 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   (`ShallowEquals`, `ModifiersEqual`). Make each render differ (a counter in a text), and prove the test fails with the
   behaviour broken (#225, 2026-12-01).
 
+- **A record's static field that reads an Avalonia property runs that control's static constructor** when the first
+  record is made, which may be off the UI thread (`OffThreadElementTests` fails): keep such arrays in a nested static
+  class that only the reconcile reads (#227, 2026-12-01).
+
+- **Avalonia hides an open flyout when a button's `Flyout` changes:** a slot written on every update closes another
+  writer's open flyout, so write it only when it changes (#226, 2026-12-01).
+
 ## Working with the developer
 
 - **Push back with evidence** before building, then follow the answer.

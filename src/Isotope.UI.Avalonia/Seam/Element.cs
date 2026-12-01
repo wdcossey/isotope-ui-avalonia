@@ -158,6 +158,18 @@ public abstract record Element
                 && ReferenceEquals(x.Setters, y.Setters),
             (EllipseElement x, EllipseElement y) => Equals(x.Fill, y.Fill) && Equals(x.Stroke, y.Stroke)
                 && x.StrokeThickness == y.StrokeThickness && ReferenceEquals(x.Setters, y.Setters),
+            // #227: as upstream's arms for its chart primitives, over the members here. A path's geometry compares by its
+            // markup and its Data instance, as upstream's; dash patterns by their numbers, so one built each render can
+            // still be skipped.
+            (LineElement x, LineElement y) => x.StartPoint == y.StartPoint && x.EndPoint == y.EndPoint && Equals(x.Stroke, y.Stroke)
+                && x.StrokeThickness == y.StrokeThickness && ShapeStroke.SameDashes(x.StrokeDashArray, y.StrokeDashArray)
+                && x.StrokeDashOffset == y.StrokeDashOffset && x.StrokeLineCap == y.StrokeLineCap && ReferenceEquals(x.Setters, y.Setters),
+            (PathElement x, PathElement y) => string.Equals(x.PathDataString, y.PathDataString, StringComparison.Ordinal)
+                && ReferenceEquals(x.Data, y.Data) && Equals(x.Fill, y.Fill) && Equals(x.Stroke, y.Stroke)
+                && x.StrokeThickness == y.StrokeThickness && ShapeStroke.SameDashes(x.StrokeDashArray, y.StrokeDashArray)
+                && x.StrokeDashOffset == y.StrokeDashOffset && x.StrokeLineCap == y.StrokeLineCap && x.StrokeJoin == y.StrokeJoin
+                && x.StrokeMiterLimit == y.StrokeMiterLimit && x.FillRule == y.FillRule
+                && ReferenceEquals(x.RenderTransform, y.RenderTransform) && ReferenceEquals(x.Setters, y.Setters),
             // #91: an icon's data is a value (a record of strings, a URI as written, a font family and numbers).
             (IconElement x, IconElement y) => IconElement.SameData(x.Data, y.Data),
             (BorderElement x, BorderElement y) => Equals(x.Background, y.Background) && Equals(x.BorderBrush, y.BorderBrush)
@@ -167,6 +179,13 @@ public abstract record Element
                 && GridElement.TracksEqual(x.ColumnDefinitions, y.ColumnDefinitions)
                 && GridElement.TracksEqual(x.RowDefinitions, y.RowDefinitions) && ReferenceEquals(x.Children, y.Children)
                 && ReferenceEquals(x.Setters, y.Setters),
+            // #227: the panels, as upstream's Canvas and RelativePanel arms; the children's positions are their attached data,
+            // which the shared checks compare.
+            (CanvasElement x, CanvasElement y) => ReferenceEquals(x.Children, y.Children) && ReferenceEquals(x.Setters, y.Setters),
+            (UniformGridElement x, UniformGridElement y) => x.Rows == y.Rows && x.Columns == y.Columns && x.FirstColumn == y.FirstColumn
+                && x.RowSpacing == y.RowSpacing && x.ColumnSpacing == y.ColumnSpacing && ReferenceEquals(x.Children, y.Children)
+                && ReferenceEquals(x.Setters, y.Setters),
+            (RelativePanelElement x, RelativePanelElement y) => ReferenceEquals(x.Children, y.Children) && ReferenceEquals(x.Setters, y.Setters),
             (ScrollViewerElement x, ScrollViewerElement y) => x.HorizontalScrollBarVisibility == y.HorizontalScrollBarVisibility
                 && x.VerticalScrollBarVisibility == y.VerticalScrollBarVisibility && x.HorizontalScrollMode == y.HorizontalScrollMode
                 && x.VerticalScrollMode == y.VerticalScrollMode && ReferenceEquals(x.Content, y.Content)
@@ -183,6 +202,15 @@ public abstract record Element
             (HyperlinkButtonElement x, HyperlinkButtonElement y) => SameTextContent(x.Content, y.Content) && x.NavigateUri == y.NavigateUri
                 && ReferenceEquals(x.Setters, y.Setters)
                 && CommandBindings.CommandsEqual(x.Command, y.Command) && (x.OnClick is null) == (y.OnClick is null),
+            // #226: as upstream's arms for the split buttons (it has none for DropDownButton, which always updates): the menu
+            // compares by reference, as upstream's flyout does, so a new menu element is synced.
+            (SplitButtonElement x, SplitButtonElement y) => SameTextContent(x.Content, y.Content) && ReferenceEquals(x.Flyout, y.Flyout)
+                && ReferenceEquals(x.Setters, y.Setters)
+                && CommandBindings.CommandsEqual(x.Command, y.Command) && (x.OnClick is null) == (y.OnClick is null),
+            (ToggleSplitButtonElement x, ToggleSplitButtonElement y) => SameTextContent(x.Content, y.Content) && x.IsChecked.Equals(y.IsChecked)
+                && ReferenceEquals(x.Flyout, y.Flyout) && ReferenceEquals(x.Setters, y.Setters)
+                && CommandBindings.CommandsEqual(x.Command, y.Command)
+                && (x.OnIsCheckedChanged is null) == (y.OnIsCheckedChanged is null),
             (NumericUpDownElement x, NumericUpDownElement y) => x.Value.Equals(y.Value) && x.Minimum == y.Minimum && x.Maximum == y.Maximum
                 && x.Increment == y.Increment && x.PlaceholderText == y.PlaceholderText && x.FormatString == y.FormatString
                 && x.ShowButtonSpinner == y.ShowButtonSpinner && ReferenceEquals(x.Setters, y.Setters),
