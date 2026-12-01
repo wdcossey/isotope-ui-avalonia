@@ -78,9 +78,12 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   set it run in a non-parallel collection. (2026-11-23) The whole assembly now runs one test at a time (#105). Each such
   test still restores it (below).
 
-- **An exception escaping an Avalonia dispatcher job also faults the job's task, which nothing observes.** Collected
-  later, it failed upstream's `UseResourceThreadingTests`, which count unobserved task exceptions. A test that lets one
-  escape forces a collection while it runs alone. (2026-11-23)
+- **An exception escaping an Avalonia dispatcher job also faults the job's task, which nothing observes.** Avalonia's
+  `DispatcherOperation.InvokeCore` creates the task in its `catch`, faults it and rethrows out of `RunJobs`; collected
+  later, it fails upstream's tests that count unobserved task exceptions (`UseResourceThreadingTests`,
+  `UseMutationThreadingTests`). A throwing `async void` does the same, because its exception is posted to the
+  dispatcher (the drag source's start, #273). A test that lets one escape calls `UnobservedTasks.Surface()` before it
+  ends. (2026-11-23; 2026-12-01)
 
 - **A deliberate break that doesn't compile proves nothing:** with TreatWarningsAsErrors, `if (false)` fails the build
   and every test with it. Break with a condition the compiler can't fold. (2026-11-24)

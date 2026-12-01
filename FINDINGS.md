@@ -145,6 +145,24 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Unobserved faulted tasks from tests that throw out of the dispatcher (issue #273, 2026-12-01)
+
+- **Cause:** in Avalonia 12, when a posted job throws, `DispatcherOperation.InvokeCore` creates the operation's task in
+  its `catch`, faults it and rethrows out of `RunJobs` (Avalonia.Base 12.1.6, decompiled). Nothing holds that task, so
+  when a GC collects it the runtime raises `TaskScheduler.UnobservedTaskException` in whatever test is running then. A
+  throwing `async void` (the drag source's `Start`) does the same through the dispatcher's synchronization context.
+  Upstream's `UseMutationThreadingTests.OnOptimistic_Crash_Aborts_Before_Mutator` counts every such exception, so it
+  failed when `DragDropTests.A_drag_the_platform_fails_ends_cancelled_and_the_error_goes_on` ran before it. That drag
+  test was the only one whose task outlived it (a temporary hook forcing a GC after every test of a full net10.0 run
+  found no other). A real app that handles `Dispatcher.UnhandledException` gets the same `UnobservedTaskException` noise:
+  Avalonia's behaviour, not the library's.
+- **Fix (test project only):** `UnobservedTasks.Surface()` (collect and wait for finalizers) replaces four inline loops,
+  and the drag test calls it too. Upstream's check is unchanged. A GC after every test was ruled out: it added 70 s of
+  GC to a ~2-minute net10.0 run.
+- **Measured:** the pair, filtered with `dotnet test --filter` on net10.0, failed 10 of 20 runs before the fix, 0 of 20
+  after, and 6 of 10 with `Surface()` emptied. Library tests 2,068 → 2,069 (`UnobservedTasksTests`, red with
+  `Surface()` emptied).
+
 ## A flaky UseResource test: a plain test bound a pool thread as the UI thread (issue #243, 2026-12-01)
 
 - **Cause:** Avalonia 12 binds `Dispatcher.UIThread` to the first thread that asks, and each headless test clears that
@@ -162,7 +180,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   of 60 after (twice); 6 full net9.0 runs, 3 at a time, 0 failures. Library 2,066 → 2,068 (2 `UIThreadParkingTests`,
   each red without the attribute).
 - **Not this cause:** `UseMutationThreadingTests.OnOptimistic_Crash_Aborts_Before_Mutator`'s rare failure is unobserved
-  faulted tasks leaked by tests that throw out of the dispatcher on purpose (#273).
+  faulted tasks leaked by tests that throw out of the dispatcher on purpose (#273, above).
 
 ## Window hooks (issue #232, 2026-12-01)
 
