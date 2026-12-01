@@ -12,11 +12,19 @@ namespace Isotope.UI.Core;
 // changes), the new page mounted or taken back from the cache, onNavigatingTo on it, the transition, then onNavigatedTo
 // on the new page and onNavigatedFrom on the old one, and the old page cached or unmounted.
 //
-// Where ours differs: transitions are Avalonia page transitions on the pages' NavigationHostPage, and connected
-// (shared-element) animations aren't played (the pages swap as for NavigationTransition.None); a page put back from the
-// cache is brought up to date with the state its components changed while it was cached; a page whose onNavigatingTo
-// cancels goes back to the cache it came from, and the host keeps showing the page it had until the next navigation
-// (upstream's tried the cancelled route again on every render).
+// Where ours differs:
+// - transitions are Avalonia page transitions on the pages' NavigationHostPage, and connected (shared-element)
+//   animations aren't played;
+// - a page put back from the cache is reconciled with the route map's element for its route, as an in-place update is
+//   (upstream's does that only for a connected animation), and renders through its components after a resource refresh
+//   it missed while cached;
+// - a page whose onNavigatingTo cancels goes back to the cache it came from, and the host keeps showing the page it had
+//   until the next navigation (upstream's tried the cancelled route again on every render);
+// - the host's own settings (transition, cache) apply to the navigation of the render that changes them;
+// - a host that lets go of a handle (unmounted, or given another) clears only its own lifecycle guard, not the stack's
+//   other delegates, which belong to the component that owns the stack (and a new host over the same stack has
+//   already set its guard: the reconciler mounts a replacement before it unmounts the old control);
+// - a host given another handle drops the old stack's cached pages and pending navigation.
 public sealed partial class Reconciler
 {
     /// <summary>A mounted navigation host: its route, its pages, its cache and the transition playing.</summary>
@@ -38,6 +46,10 @@ public sealed partial class Reconciler
         public Action? RequestRerender { get; set; }
         /// <summary>Attached to the handle's RouteChanged.</summary>
         public Action? RouteChangedHandler { get; set; }
+        /// <summary>The lifecycle guard this host gave the handle.</summary>
+        public Action<NavigatingFromContext>? LifecycleGuard { get; set; }
+        /// <summary>The resource-refresh count when each cached page was cached (by its control).</summary>
+        public Dictionary<UIElement, long> CachedAtRefresh { get; } = new(ReferenceEqualityComparer.Instance);
         /// <summary>Navigation mode recorded by the lifecycle guard before the stack changed.</summary>
         public NavigationMode? PendingNavigationMode { get; set; }
         /// <summary>The route the lifecycle guard saw left.</summary>
@@ -61,10 +73,12 @@ public sealed partial class Reconciler
     }
 
     /// <summary>A transition playing between two pages, and what finishing it does (once).</summary>
-    internal sealed class PageTransitionRun(CancellationTokenSource cancel, Action<bool> complete)
+    internal sealed class PageTransitionRun(CancellationTokenSource cancel, Action<bool> complete, Action arrive)
     {
         public CancellationTokenSource Cancel { get; } = cancel;
         public Action<bool> Complete { get; } = complete;
+        /// <summary>onNavigatedTo on its destination: for an interrupted run whose destination stays shown after all.</summary>
+        public Action Arrive { get; } = arrive;
         public bool Done { get; set; }
     }
 
@@ -101,7 +115,7 @@ public sealed partial class Reconciler
             CacheMode = element.CacheMode,
         };
         if (element.CacheMode != NavigationCacheMode.Disabled)
-            node.Cache = NewNavigationCache(element.CacheSize);
+            node.Cache = NewNavigationCache(node, element.CacheSize);
         AttachNavigationHandle(node, handle);
         _navigationHostNodes[panel] = node;
         return panel;
@@ -117,21 +131,18 @@ public sealed partial class Reconciler
         node.RequestRerender = requestRerender;
         if (!ReferenceEquals(node.Handle, handle))
         {
-            // Another navigation stack: the host follows it, and the old one's delegates go.
+            // Another navigation stack: the host follows it. The old one's guard goes, and so do its cached pages and
+            // the navigation its guard recorded, which aren't the new stack's.
             DetachNavigationHandle(node);
             node.Handle = handle;
             node.RejectedAt = -1;
+            node.PendingNavigationMode = null;
+            node.PendingPreviousRoute = null;
+            node.Cache?.Clear();
             AttachNavigationHandle(node, handle);
         }
 
-        var currentRoute = handle.CurrentRoute;
-        bool rejected = node.RejectedAt == node.Navigations;
-        if (rejected || (Equals(currentRoute, node.LastRenderedRoute) && node.CurrentChildElement is not null))
-            UpdateCurrentPage(node, panel, rejected ? node.LastRenderedRoute : currentRoute, requestRerender);
-        else
-            ChangeRoute(node, panel, handle, currentRoute, requestRerender);
-
-        // The host's own properties.
+        // The host's own settings first: a render that changes them and navigates applies them to its navigation.
         node.HostTransition = newEl.Transition;
         node.PageTransition = newEl.PageTransition;
         if (node.CacheMode != newEl.CacheMode)
@@ -143,10 +154,17 @@ public sealed partial class Reconciler
                 node.Cache = null;
             }
             else if (newEl.CacheMode != NavigationCacheMode.Disabled && node.Cache is null)
-                node.Cache = NewNavigationCache(newEl.CacheSize);
+                node.Cache = NewNavigationCache(node, newEl.CacheSize);
         }
         if (node.Cache is not null)
             node.Cache.MaxSize = newEl.CacheSize;
+
+        var currentRoute = handle.CurrentRoute;
+        bool rejected = node.RejectedAt == node.Navigations;
+        if (rejected || (Equals(currentRoute, node.LastRenderedRoute) && node.CurrentChildElement is not null))
+            UpdateCurrentPage(node, panel, rejected ? node.LastRenderedRoute : currentRoute, requestRerender);
+        else
+            ChangeRoute(node, panel, handle, currentRoute, requestRerender);
     }
 
     /// <summary>
@@ -172,7 +190,12 @@ public sealed partial class Reconciler
                 UnmountChild(child);
     }
 
-    private NavigationCache NewNavigationCache(int size) => new(size, UnmountChild);
+    // An evicted page (or one the cache lets go when it is emptied) is unmounted.
+    private NavigationCache NewNavigationCache(NavigationHostNode node, int size) => new(size, page =>
+    {
+        node.CachedAtRefresh.Remove(page);
+        UnmountChild(page);
+    });
 
     private void AttachNavigationHandle(NavigationHostNode node, INavigationHandle handle)
     {
@@ -188,7 +211,8 @@ public sealed partial class Reconciler
 
         // onNavigatingFrom on the page shown, before the stack changes; the mode and the route left are kept for the
         // callbacks that follow the swap.
-        handle.LifecycleGuard = ctx =>
+        // One delegate for both, so DetachNavigationHandle can tell its own.
+        Action<NavigatingFromContext> guard = ctx =>
         {
             if (node.Disposed) return;
             InvokeNavigatingFrom(node.CurrentChildControl, ctx);
@@ -198,14 +222,20 @@ public sealed partial class Reconciler
                 node.PendingPreviousRoute = ctx.Route;
             }
         };
+        handle.LifecycleGuard = guard;
+        node.LifecycleGuard = guard;
     }
 
+    // Only what this host attached goes: the stack's OnChanged and Guard are its owner's, and its lifecycle guard may
+    // already be another host's (see the file's header).
     private static void DetachNavigationHandle(NavigationHostNode node)
     {
         if (node.RouteChangedHandler is not null)
             node.Handle.RouteChanged -= node.RouteChangedHandler;
         node.RouteChangedHandler = null;
-        node.Handle.Detach();
+        if (node.LifecycleGuard is not null && ReferenceEquals(node.Handle.LifecycleGuard, node.LifecycleGuard))
+            node.Handle.LifecycleGuard = null;
+        node.LifecycleGuard = null;
     }
 
     private static NavigationHostPage AddPage(NavigationHostPanel panel, UIElement control)
@@ -249,6 +279,9 @@ public sealed partial class Reconciler
     private void ChangeRoute(NavigationHostNode node, NavigationHostPanel panel, INavigationHandle handle, object currentRoute,
         Action requestRerender)
     {
+        // The navigations so far: a callback below that navigates again (a redirect) counts one more, which a cancel
+        // here mustn't swallow.
+        var navigations = node.Navigations;
         // This navigation's options, consumed first, so a callback that navigates keeps its own for the next render.
         var pendingMode = node.PendingNavigationMode;
         var pendingPreviousRoute = node.PendingPreviousRoute;
@@ -260,7 +293,8 @@ public sealed partial class Reconciler
 
         // A transition still playing ends now: the page it was leaving goes (cached or unmounted) with its
         // onNavigatedFrom; its destination, which this navigation leaves, gets no onNavigatedTo.
-        if (node.ActiveTransition is { } interrupted)
+        var interrupted = node.ActiveTransition;
+        if (interrupted is not null)
         {
             FinishTransition(node, interrupted, wasInterrupted: true);
             if (node.CurrentPage is { } shown)
@@ -285,15 +319,28 @@ public sealed partial class Reconciler
         {
             node.Cache.Remove(currentRoute);
             wasCacheHit = true;
-            newChildElement = cached.LastElement;
             newChildControl = cached.MountedControl;
-            // Its components that changed state while it was cached render now (an unchanged element skips the rest).
-            if (newChildElement is not null && newChildControl is not null
-                && UpdateChildTracked(newChildElement, newChildElement, newChildControl, requestRerender, out bool unmountedByUpdate) is { } swapped)
+            newChildElement = node.RouteMap(currentRoute);
+            node.CachedAtRefresh.Remove(newChildControl, out var cachedAtRefresh);
+            // Reconciled with the route's element now, as an in-place update is: the page keeps its controls and state,
+            // and shows what the route map gives today. A resource refresh it missed while cached renders it through.
+            bool refresh = cachedAtRefresh != ResourceRefreshPasses && !_resourceRefreshActive;
+            if (refresh) _resourceRefreshActive = true;
+            try
             {
-                if (!unmountedByUpdate) UnmountChild(newChildControl);
-                newChildControl = swapped;
+                if (cached.LastElement is { } lastElement
+                    && UpdateChildTracked(lastElement, newChildElement, newChildControl, requestRerender, out bool unmountedByUpdate) is { } swapped)
+                {
+                    if (!unmountedByUpdate) UnmountChild(newChildControl);
+                    newChildControl = swapped;
+                }
             }
+            finally
+            {
+                if (refresh) _resourceRefreshActive = false;
+            }
+            cached.MountedControl = newChildControl;
+            cached.LastElement = newChildElement;
         }
         else
         {
@@ -306,12 +353,14 @@ public sealed partial class Reconciler
         {
             if (wasCacheHit)
             {
-                cached.MountedControl = newChildControl!;
                 node.Cache!.Add(currentRoute, cached);
+                node.CachedAtRefresh[cached.MountedControl] = ResourceRefreshPasses;
             }
             else if (newChildControl is not null)
                 UnmountChild(newChildControl);
-            node.RejectedAt = node.Navigations;
+            node.RejectedAt = navigations;
+            // The destination of a transition this navigation interrupted stays shown after all: it has arrived.
+            interrupted?.Arrive();
             return;
         }
 
@@ -350,6 +399,10 @@ public sealed partial class Reconciler
         {
             panel.ClipToBounds = clipped;
             Complete(wasInterrupted);
+        }, () =>
+        {
+            if (!node.Disposed && ReferenceEquals(node.CurrentChildControl, newChildControl))
+                InvokePostNavigationLifecycle(newChildControl, null, currentRoute, pendingPreviousRoute, mode);
         });
         node.ActiveTransition = run;
         Task playing;
@@ -389,6 +442,7 @@ public sealed partial class Reconciler
         if (oldControl is null || ReferenceEquals(oldControl, node.CurrentChildControl)) return;
         if (node.Cache is not null && oldRoute is not null)
         {
+            node.CachedAtRefresh[oldControl] = ResourceRefreshPasses;
             node.Cache.Add(oldRoute, new CachedPage
             {
                 MountedControl = oldControl,

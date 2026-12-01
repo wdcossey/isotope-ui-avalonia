@@ -528,6 +528,191 @@ public sealed class NavigationHostTests : IDisposable
         Assert.False(host.All<NavigationHostPanel>().Single().ClipToBounds);
     }
 
+    [AvaloniaFact]
+    public void A_destination_that_cancels_and_redirects_is_left_for_the_redirect()
+    {
+        NavigationHandle<R>? nav = null;
+        var log = new List<string>();
+        var host = new TestHost(() => Component(ctx =>
+        {
+            nav = ctx.UseNavigation<R>(new A());
+            return NavigationHost(nav, route => route switch
+            {
+                A => Component(c => Tracked(c, "A", log)),
+                B => Component(c =>
+                {
+                    c.UseNavigationLifecycle(onNavigatingTo: e =>
+                    {
+                        e.Cancel();
+                        nav!.Navigate(new C());
+                    });
+                    return TextBlock("B");
+                }),
+                _ => Component(c => Tracked(c, "C", log)),
+            }) with { Transition = NavigationTransition.None };
+        }));
+        nav!.Navigate(new B());
+        host.Flush();
+        Assert.Equal(["C"], Texts(host));
+        Assert.Contains("C navigatedTo Push", log);
+    }
+
+    [AvaloniaFact]
+    public void A_host_mounted_again_over_the_same_handle_keeps_its_lifecycle_guard()
+    {
+        NavigationHandle<R>? nav = null;
+        var log = new List<string>();
+        bool wide = false;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            nav = ctx.UseNavigation<R>(new A());
+            var navHost = NavigationHost(nav, route => route switch
+            {
+                A => Component(c => Tracked(c, "A", log, blockLeave: () => true)),
+                _ => Component(c => Tracked(c, "B", log)),
+            }) with { Transition = NavigationTransition.None };
+            // Another layout: a new host is mounted before the old one is unmounted.
+            return wide ? HStack(navHost) : VStack(navHost);
+        }));
+        wide = true;
+        host.Render();
+        Assert.Equal(1, host.Reconciler.NavigationHostNodeCount);
+        Assert.NotNull(((INavigationHandle)nav!).LifecycleGuard);
+        Assert.False(nav.Navigate(new B())); // A's guard still runs
+        host.Flush();
+        Assert.Equal(["A"], Texts(host));
+    }
+
+    [AvaloniaFact]
+    public void A_render_that_changes_the_hosts_settings_and_navigates_applies_them_to_that_navigation()
+    {
+        NavigationHandle<R>? nav = null;
+        var log = new List<string>();
+        var cacheMode = NavigationCacheMode.Disabled;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            nav = ctx.UseNavigation<R>(new A());
+            return NavigationHost(nav, route => route switch
+            {
+                A => Component(c => Page(c, "A", log)),
+                _ => Component(c => Page(c, "B", log)),
+            }) with { Transition = NavigationTransition.None, CacheMode = cacheMode };
+        }));
+        cacheMode = NavigationCacheMode.Enabled;
+        nav!.Navigate(new B());
+        host.Flush();
+        Assert.DoesNotContain("unmount A", log); // cached, not unmounted
+    }
+
+    [AvaloniaFact]
+    public void A_page_from_the_cache_is_updated_with_the_route_maps_element()
+    {
+        NavigationHandle<R>? nav = null;
+        var label = "first";
+        var log = new List<string>();
+        var host = new TestHost(() => Component(ctx =>
+        {
+            nav = ctx.UseNavigation<R>(new A());
+            return NavigationHost(nav, route => route switch
+            {
+                A => Component(c => VStack(Component(p => Page(p, "A", log)), TextBlock(label))),
+                _ => TextBlock("B"),
+            }) with { Transition = NavigationTransition.None, CacheMode = NavigationCacheMode.Enabled };
+        }));
+        nav!.Navigate(new B());
+        host.Flush();
+        label = "second";
+        nav.GoBack();
+        host.Flush();
+        Assert.Equal(["A:0", "second"], Texts(host));
+        Assert.Equal(["mount A"], log); // the same page: its component wasn't mounted again
+    }
+
+    [AvaloniaFact]
+    public void A_page_from_the_cache_renders_through_after_a_resource_refresh_it_missed()
+    {
+        NavigationHandle<R>? nav = null;
+        int memoRenders = 0;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            nav = ctx.UseNavigation<R>(new A());
+            return NavigationHost(nav, route => route switch
+            {
+                A => Component(c => Memo(_ =>
+                {
+                    memoRenders++;
+                    return TextBlock("A");
+                })),
+                _ => TextBlock("B"),
+            }) with { Transition = NavigationTransition.None, CacheMode = NavigationCacheMode.Enabled };
+        }));
+        nav!.Navigate(new B());
+        host.Flush();
+        Assert.Equal(1, memoRenders);
+        // Theme.NotifyResourcesChanged()'s pass, as the real host runs it: the cached page isn't in it.
+        host.Reconciler.RequestResourceRefresh();
+        host.Reconciler.BeginResourceRefreshPass();
+        host.Render();
+        host.Reconciler.EndResourceRefreshPass(reconciled: true);
+        nav.GoBack();
+        host.Flush();
+        Assert.Equal(2, memoRenders); // the memo, unchanged, renders again on the way back
+
+        nav.Navigate(new B());
+        host.Flush();
+        nav.GoBack();
+        host.Flush();
+        Assert.Equal(2, memoRenders); // no refresh missed this time
+    }
+
+    [AvaloniaFact]
+    public void A_host_given_another_handle_drops_the_old_stacks_cached_pages()
+    {
+        var log = new List<string>();
+        NavigationHandle<R>? a = null;
+        bool useB = false;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            a = ctx.UseNavigation<R>(new A());
+            var b = ctx.UseNavigation<R>(new B());
+            return NavigationHost(useB ? b : a, route => route switch
+            {
+                A => Component(c => Page(c, "A", log)),
+                _ => Component(c => Page(c, "B", log)),
+            }) with { Transition = NavigationTransition.None, CacheMode = NavigationCacheMode.Enabled };
+        }));
+        a!.Navigate(new B());
+        host.Flush();
+        useB = true;
+        host.Render();
+        Assert.Contains("unmount A", log);
+    }
+
+    [AvaloniaFact]
+    public void An_interrupted_destination_that_stays_shown_gets_its_onNavigatedTo()
+    {
+        NavigationHandle<R>? nav = null;
+        var log = new List<string>();
+        var held = new HeldTransition();
+        var host = new TestHost(() => Component(ctx =>
+        {
+            nav = ctx.UseNavigation<R>(new A());
+            return NavigationHost(nav, route => route switch
+            {
+                A => Component(c => Tracked(c, "A", log)),
+                B => Component(c => Tracked(c, "B", log)),
+                _ => Component(c => Tracked(c, "C", log, blockEnter: () => true)),
+            }) with { PageTransition = held };
+        }));
+        _windows.Add(Show(host));
+        nav!.Navigate(new B());
+        host.Flush();
+        nav.Navigate(new C());
+        host.Flush();
+        Assert.Equal(["B"], Texts(host));
+        Assert.Equal(["C navigatingTo Push", "B navigatedTo Push"], log.TakeLast(2));
+    }
+
     private static void Click(TestHost host, string label)
     {
         var button = host.All<global::Avalonia.Controls.Button>().First(b => Equals(b.Content, label));

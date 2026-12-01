@@ -77,16 +77,22 @@ public static Element InboxPage(RenderContext ctx)
 ## The page cache
 
 `CacheMode` keeps the pages the host leaves, with their controls and their components' state. When a page's route
-comes back, the page comes back as it was. Its components don't render again, unless their state changed while it was
-cached.
+comes back, the page comes back with them, and is updated with the route map's element for the route, as a render
+updates the page shown in place.
 
 - `NavigationCacheMode.Disabled` (the default): a page left is unmounted.
 - `NavigationCacheMode.Enabled`: up to `CacheSize` pages (10 by default) are kept. The least recently used page goes
   first, and is unmounted when it goes.
 - `NavigationCacheMode.Required`: pages are kept and never evicted.
 
-A cached page is still mounted: its effects keep running. Setting `CacheMode` back to `Disabled` empties the cache and
-unmounts the pages in it. Unmounting the host unmounts its cached pages too.
+A cached page is still mounted: its effects keep running. These empty the cache and unmount the pages in it:
+
+- setting `CacheMode` back to `Disabled`;
+- giving the host another navigation handle;
+- unmounting the host.
+
+A render that changes the host's `CacheMode`, `CacheSize` or `Transition` and navigates applies them to that
+navigation.
 
 ## Lifecycle callbacks
 
@@ -123,7 +129,9 @@ public static Element ComposePage(RenderContext ctx)
 - **A navigation during a transition ends it.** The page it was leaving goes at once, with its `onNavigatedFrom`. Its
   destination, which the new navigation leaves, gets no `onNavigatedTo`.
 - **When `onNavigatingTo` cancels,** the stack has already moved to the new route, as in Reactor. The host keeps
-  showing the page it had, and doesn't try the cancelled page again until the next navigation.
+  showing the page it had, and doesn't try the cancelled page again until the next navigation. A callback can
+  navigate elsewhere as it cancels (a redirect): the host follows that navigation. When the cancelled navigation
+  interrupted a transition, the page that stays gets its `onNavigatedTo` then.
 - **Unmounting the host** runs no lifecycle callbacks. Its pages' effect cleanups run.
 
 ## Transitions
@@ -150,10 +158,16 @@ it plays, and the page leaving takes no input. Avalonia's page transitions play 
   as it fades in, a drill-in scales it, and a spring slide follows spring physics. Avalonia's `CrossFade` and
   `PageSlide` are the nearest it has, as in the table above. Reactor's slide distance (`Distance`) isn't used:
   `PageSlide` moves a whole page.
-- **Connected (shared-element) animations aren't played.** `Connected(key)` and `NavigateOptions.ConnectedAnimationKey`
-  swap the pages as `None` does.
-- **A page put back from the cache shows the state it changed while cached.** Reactor's restores the page as it was
-  left.
+- **Connected (shared-element) animations aren't played.** `Connected(key)` swaps the pages as `None` does. A
+  navigation's `NavigateOptions.ConnectedAnimationKey` is ignored: its transition plays as it would without the key.
+- **A page put back from the cache is updated with the route map's element.** Reactor's restores the page as it was
+  left (it updates it only for a connected animation). A `Theme.NotifyResourcesChanged()` refresh the page missed while
+  cached renders it through when it comes back.
+- **A host lets go of only its own delegates.** When a host is unmounted or given another handle, it clears its own
+  lifecycle guard, and leaves the stack's change notification and guard to the component that owns the stack.
+  Reactor's clears them all, including those of a new host over the same stack.
+- **A host given another handle drops the old stack's cached pages.** Reactor's keeps them, and could show one for an
+  equal route of the new stack.
 - **When `onNavigatingTo` cancels,** Reactor's host tries the cancelled route again on every render, and a page that
   came from the cache leaves it. Isotope's waits for the next navigation and puts the page back in the cache.
 - **The system back button** (`UseSystemBackButton`) and `NavigationView`'s `WithNavigation` aren't on Avalonia.
