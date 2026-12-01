@@ -33,7 +33,8 @@ samples", 2026-12-01).
 - #195 TextBox selection
 - #223 common members: `Header` on Slider and ComboBox, TextBox `TextWrapping`, Slider `StepFrequency`, scroll
   modes, `SubtleButton`
-- #224 app and host API: `IsotopeApp.PrimaryWindow`, `IsotopeHostControl.Reconciler`, `IsotopeWindow.Closed`
+- #224 app and host API: `IsotopeApp.PrimaryWindow` and `IsotopeApp.Windows` (Avalonia's `Window`, whose `Closed`
+  stands for `IsotopeWindow.Closed`), `IsotopeHostControl.Reconciler`
 
 ### B. Controls Avalonia has
 

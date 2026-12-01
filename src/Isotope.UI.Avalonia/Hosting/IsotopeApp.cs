@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Runtime.ExceptionServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -58,10 +59,49 @@ public static class IsotopeApp
         set => Volatile.Write(ref s_defaultRenderErrorHandler, value);
     }
 
+    // Each list is read-only, so a caller can't change what later reads see; a change replaces it.
+    private static ReadOnlyCollection<Window> s_windows = ReadOnlyCollection<Window>.Empty;
+
+    /// <summary>
+    /// The windows this class opened (<see cref="OpenWindow"/>, and so every <c>Run</c>) that haven't closed, in the order
+    /// they opened, as upstream's <c>ReactorApp.Windows</c>. They are Avalonia's <see cref="Window"/>s, whose content is
+    /// their <see cref="IsotopeHostControl"/>. A snapshot, safe to enumerate from any thread: a window that opens or
+    /// closes afterwards changes the next read, not this one.
+    /// </summary>
+    /// <remarks>
+    /// As upstream's, a window joins the list once <see cref="OpenWindow"/>'s <c>configure</c> has run, before its root
+    /// mounts, and leaves it when it closes, before its host is disposed; a failed open leaves it unlisted. A window the
+    /// app builds itself, even with an
+    /// <see cref="IsotopeHostControl"/> in it, isn't listed: Avalonia's lifetime lists every window
+    /// (<see cref="IClassicDesktopStyleApplicationLifetime.Windows"/>).
+    /// </remarks>
+    public static IReadOnlyList<Window> Windows => Volatile.Read(ref s_windows);
+
+    /// <summary>
+    /// The first of <see cref="Windows"/>: the first window this class opened, and once it closes the next one still
+    /// open, as upstream's <c>ReactorApp.PrimaryWindow</c>; <c>null</c> when none is open. In an app started with
+    /// <c>Run</c>, the window <c>Run</c> opens (the lifetime's main window, whose closing ends the app), unless that
+    /// window's <c>configure</c> opens another first: a window is listed once its <c>configure</c> has run. It is Avalonia's
+    /// <see cref="Window"/>: upstream's <c>PrimaryWindow.NativeWindow</c> and <c>PrimaryWindow.Host.Window</c> are the
+    /// window itself, and its <see cref="ContentControl.Content"/> is its host.
+    /// </summary>
+    public static Window? PrimaryWindow => Volatile.Read(ref s_windows) is [var first, ..] ? first : null;
+
+    // Copy-on-write add and remove, on the UI thread; reads can come from any thread.
+    private static void RegisterWindow(Window window)
+        => Volatile.Write(ref s_windows, Array.AsReadOnly<Window>([.. Volatile.Read(ref s_windows), window]));
+
+    private static void UnregisterWindow(Window window)
+    {
+        var current = Volatile.Read(ref s_windows);
+        if (!current.Contains(window)) return;
+        Volatile.Write(ref s_windows, Array.AsReadOnly(current.Where(w => !ReferenceEquals(w, window)).ToArray()));
+    }
+
     /// <summary>
     /// Opens a window titled <paramref name="title"/> whose content is an <see cref="IsotopeHostControl"/> rendering
-    /// <paramref name="rootRender"/>. Closing the window disposes the host (its effects are cleaned up). Call it on
-    /// the UI thread once the app runs.
+    /// <paramref name="rootRender"/>, and lists it in <see cref="Windows"/> until it closes. Closing the window disposes
+    /// the host (its effects are cleaned up). Call it on the UI thread once the app runs.
     /// </summary>
     /// <param name="title">The window's title.</param>
     /// <param name="rootRender">The root component.</param>
@@ -88,22 +128,33 @@ public static class IsotopeApp
         window.Closed += (_, _) =>
         {
             closed = true;
+            // As upstream's ReactorWindow: a closed window leaves Windows before its host is disposed.
+            UnregisterWindow(window);
             host.Dispose();
         };
         try
         {
-            // As upstream's OpenWindowCore: configure gets the host of a created window, before the root mounts.
+            // As upstream's OpenWindowCore: configure gets the host of a created window, before the root mounts, and the
+            // window is listed once it has run.
             configure?.Invoke(host);
             if (closed) throw new InvalidOperationException("configure closed the window before its root mounted.");
+            RegisterWindow(window);
             host.Mount(rootRender);
+            window.Show();
         }
         catch
         {
-            // Closing disposes the host (the Closed handler); a window configure closed is closed already.
-            if (!closed) window.Close();
+            // As upstream's failed open: unlisted, closed and its host disposed, and the open's own exception is the one
+            // that propagates (a failure of the teardown is dropped, as upstream's). Closing disposes the host (the Closed
+            // handler); a window configure closed is closed already, and one whose close a Closing handler cancelled or
+            // failed has its host disposed here (the window stays, unshown and unlisted).
+            UnregisterWindow(window);
+            try { if (!closed) window.Close(); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { }
+            try { if (!closed) host.Dispose(); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { }
             throw;
         }
-        window.Show();
         return window;
     }
 

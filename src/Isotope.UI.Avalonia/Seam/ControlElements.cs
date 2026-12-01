@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Isotope.UI.Core.V1Protocol;
@@ -48,6 +50,12 @@ public partial record ButtonElement(object? Content, Action? OnClick = null) : E
     /// </summary>
     internal AccentButtonLook? Accent { get; init; }
 
+    /// <summary>
+    /// Whether the button has the subtle look (upstream's <c>SubtleButton()</c>, #223): WinUI's SubtleButtonStyle, no fill
+    /// or border until the pointer is over it, as brushes set on the button itself, since the Fluent theme has no class for it.
+    /// </summary>
+    internal bool Subtle { get; init; }
+
     /// <summary>The Fluent theme's style class for an accent button.</summary>
     internal const string AccentClass = "accent";
 
@@ -61,8 +69,14 @@ public partial record ButtonElement(object? Content, Action? OnClick = null) : E
             .OneWayCommand(static e => e.Command, static e => e.OnClick is not null)
             // #115: upstream's AccentButton, as the Fluent theme's accent class, or (#119) the accent brushes set on the button.
             .OneWay<bool>(get: static e => e.Accent == AccentButtonLook.ThemeClass, set: static (c, on) => c.Classes.Set(AccentClass, on))
-            .OneWay<bool>(get: static e => e.Accent == AccentButtonLook.Brushes, set: static (c, on) => AccentButtonBrushes.Set(c, on))
-            .Imperative(mount: static (_, _) => { }, update: static (c, _, _) => AccentButtonBrushes.Refresh(c));
+            .OneWay<bool>(get: static e => e.Accent == AccentButtonLook.Brushes, set: static (c, on) => ButtonLookBrushes.Accent.Set(c, on))
+            // #223: upstream's SubtleButton, as the subtle brushes set on the button.
+            .OneWay<bool>(get: static e => e.Subtle, set: static (c, on) => ButtonLookBrushes.Subtle.Set(c, on))
+            .Imperative(mount: static (_, _) => { }, update: static (c, _, _) =>
+            {
+                ButtonLookBrushes.Accent.Refresh(c);
+                ButtonLookBrushes.Subtle.Refresh(c);
+            });
 }
 
 /// <summary>Children stacked in one direction, as an Avalonia <see cref="Avalonia.Controls.StackPanel"/>.</summary>
@@ -262,6 +276,9 @@ public partial record TextBoxElement(
 [GenerateIsotopeDescriptor(typeof(Slider))]
 [WrapManual("Minimum")]
 [WrapManual("Maximum")]
+[WrapManual("TickFrequency")]
+[WrapManual("StepFrequency")]
+[WrapManual("Header")]
 public partial record SliderElement(
     Optional<double> Value = default,
     double Minimum = 0,
@@ -270,17 +287,41 @@ public partial record SliderElement(
 {
     public Orientation Orientation { get; init; } = Orientation.Horizontal;
 
-    /// <summary>Interval between tick marks; 0 (the default) shows none.</summary>
+    /// <summary>
+    /// Interval between tick marks; 0 (the default) shows none, or marks the steps when there is a
+    /// <see cref="StepFrequency"/>. The marks show where <see cref="TickPlacement"/> puts them.
+    /// </summary>
     public double TickFrequency { get; init; }
 
     public TickPlacement TickPlacement { get; init; } = TickPlacement.None;
 
+    /// <summary>
+    /// The step the value moves in (upstream's member, #223): above 0, a drag or a click on the track lands on a whole
+    /// number of steps from <see cref="Minimum"/>, and an arrow key moves one step. 0 (the default), or a step that isn't a
+    /// finite number, moves freely, as Avalonia's slider does; upstream's default is 1. Avalonia's slider has no step of its own: it snaps to its ticks
+    /// (IsSnapToTickEnabled), so the step is its TickFrequency and its SmallChange. A <see cref="TickFrequency"/> set too
+    /// wins: the value then lands on the ticks, and an arrow key moves to the next tick.
+    /// </summary>
+    public double StepFrequency { get; init; }
+
+    /// <summary>
+    /// Text shown above the slider (upstream's member, #223), as WinUI's header: Avalonia's slider has none, so its
+    /// template is shown under a text block. Null (the default) shows none.
+    /// </summary>
+    public string? Header { get; init; }
+
     internal Action<Slider>[] Setters { get; init; } = [];
+
+    /// <summary>The space between a header and the slider, WinUI's SliderTopHeaderMargin.</summary>
+    internal static readonly Thickness HeaderMargin = new(0, 0, 0, 4);
 
     protected internal override bool HasCallbacks => OnValueChanged is not null;
 
     // As upstream's: Minimum and Maximum are written before Value (Customize's entries come first), so the first value
     // lands in the right range, and a bound that coerces the value drops the change event the coercion raises.
+    // #223: the step is Avalonia's snapping to ticks (TickFrequency, the step unless the element sets one, and
+    // IsSnapToTickEnabled) and its SmallChange, which go back to Avalonia's defaults with no step; the header wraps the
+    // slider's template (ControlHeader).
     private static partial ControlDescriptor<SliderElement, Slider> Customize(ControlDescriptor<SliderElement, Slider> d)
         => d.CoercingOneWay(
                 get:               static e => e.Minimum,
@@ -289,5 +330,23 @@ public partial record SliderElement(
             .CoercingOneWay(
                 get:               static e => e.Maximum,
                 set:               static (c, v) => c.Maximum = v,
-                coercesController: static (c, newMax) => c.Value > newMax);
+                coercesController: static (c, newMax) => c.Value > newMax)
+            .OneWay<double>(
+                get:  static e => e.TickFrequency > 0 || !e.HasStep ? e.TickFrequency : e.StepFrequency,
+                set:  static (c, v) => c.TickFrequency = v)
+            .OneWay<bool>(
+                get:  static e => e.HasStep ? true : Optional<bool>.Unset,
+                set:  static (c, v) => c.IsSnapToTickEnabled = v,
+                dp:   Slider.IsSnapToTickEnabledProperty)
+            .OneWay<double>(
+                get:  static e => e.HasStep ? e.StepFrequency : Optional<double>.Unset,
+                set:  static (c, v) => c.SmallChange = v,
+                dp:   RangeBase.SmallChangeProperty)
+            .OneWay<string?>(
+                get:  static e => e.Header,
+                set:  static (c, v) => ControlHeader.Set(c, v, HeaderMargin))
+            .Imperative(mount: static (_, _) => { }, update: static (c, _, _) => ControlHeader.Refresh(c));
+
+    // A step that isn't a positive, finite number is none (an infinite one would make Avalonia's snapping NaN).
+    private bool HasStep => StepFrequency > 0 && double.IsFinite(StepFrequency);
 }

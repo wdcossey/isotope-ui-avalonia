@@ -371,6 +371,11 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 - **Avalonia throws on a resource of the wrong type.** A control that reads a double where its theme has a `Thickness`
   throws `InvalidCastException`, synchronously from the write to `Resources` (#200, 2026-12-01).
 
+- **Avalonia raises `Classes.CollectionChanged` before its styles see the class change:** code that reads
+  style-driven values after a class change posts its check to the dispatcher. A value set at animation priority hides
+  changes to the base value (no PropertyChanged), so read `GetBaseValue` when something else says it changed (#223,
+  2026-12-01).
+
 ## Working with the developer
 
 - **Push back with evidence** before building, then follow the answer.
