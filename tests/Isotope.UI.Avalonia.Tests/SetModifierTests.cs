@@ -52,6 +52,8 @@ public sealed class SetModifierTests
         ["Viewbox"] = a => Viewbox(TextBlock("a")).Set(c => a(c)),
         ["SplitView"] = a => SplitView(TextBlock("pane"), TextBlock("content")).Set(c => a(c)),
         ["TabControl"] = a => TabControl().Set(c => a(c)),
+        ["Carousel"] = a => Carousel(TextBlock("a")).Set(c => a(c)),
+        ["RefreshContainer"] = a => RefreshContainer(TextBlock("a")).Set(c => a(c)),
         ["Menu"] = a => MenuBar().Set(c => a(c)),
         ["CommandBar"] = a => CommandBar().Set(c => a(c)),
         ["TreeView"] = a => TreeView().Set(c => a(c)),
