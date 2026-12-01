@@ -186,6 +186,51 @@ public class RenameTableTests
         }
     }
 
+    /// <summary>
+    /// The Isotope names that more than one Reactor name maps to, each with why: a reverse migration (Isotope to Reactor;
+    /// spike K, #163) can't rename these back by name alone, and has to report them or tell the cases apart. Keyed
+    /// "section: name" (a member as "members: Record.Member", by Reactor's record name).
+    /// </summary>
+    private static readonly Dictionary<string, string> KnownManyToOne = new()
+    {
+        ["types: ProgressBarElement"] = "Avalonia's core has no ring: Reactor's bar and ring are both a ProgressBar (#46, #142)",
+        ["types: ListBoxElement"] = "Reactor's ListView and templated ListView are both Avalonia's ListBox (#46)",
+        ["factories: ProgressBar"] = "Reactor's Progress, and ProgressRing(value) (#142)",
+        ["factories: ProgressIndeterminate"] = "Reactor's ProgressIndeterminate (kept), and ProgressRing() (#142)",
+        ["modifiers: IsVisible"] = "a ring's IsActive and Active both show or hide it (#142)",
+        ["members: AppBarButtonData.Icon"] = "Reactor's IconElement (renamed), and its Icon, a symbol name retyped to IconData (#147)",
+        ["members: AppBarToggleButtonData.Icon"] = "Reactor's IconElement (renamed), and its Icon, a symbol name retyped to IconData (#147)",
+    };
+
+    [Fact]
+    public void Every_Isotope_name_comes_from_one_Reactor_name_or_is_a_known_many_to_one()
+    {
+        // Spike K (#163): renames.json reverses by name today apart from the names above. A new entry that maps a second
+        // Reactor name to an Isotope name makes it ambiguous for a reverse: add it to KnownManyToOne, with why, so it is
+        // said, not silent. Member entries that are all shape changes are left out: a shape change is a hand fix either
+        // way, and the entries' notes already say how (Label and ContentElement are one Content).
+        var table = RenameTable.Load();
+        var names = new List<(string Key, string Reactor, bool Shape)>();
+        foreach (var (section, entries) in new[] { ("types", table.Types), ("factories", table.Factories), ("modifiers", table.Modifiers) })
+            foreach (var e in entries.Where(e => e.Avalonia is not null))
+                names.Add((section + ": " + e.Avalonia, e.Reactor, false));
+        foreach (var m in table.Members.Where(m => m.Reactor is not null))
+            foreach (var avalonia in m.Avalonia)
+                names.Add(("members: " + m.Record + "." + avalonia, m.Reactor!, m.Kind == "shape"));
+        foreach (var p in table.Parameters.Where(p => p.Avalonia is not null))
+            names.Add(("parameters: " + p.Factory + "." + p.Avalonia, p.Reactor, false));
+
+        var manyToOne = names.GroupBy(n => n.Key)
+            .Where(g => g.Select(n => n.Reactor).Distinct().Count() > 1 && !g.All(n => n.Shape))
+            .ToDictionary(g => g.Key, g => string.Join(", ", g.Select(n => n.Reactor).Distinct()));
+        var problems = new List<string>();
+        foreach (var (key, reactors) in manyToOne.Where(m => !KnownManyToOne.ContainsKey(m.Key)))
+            problems.Add($"{key} comes from {reactors}: a reverse can't tell which by name, so add it to KnownManyToOne with why");
+        foreach (var key in KnownManyToOne.Keys.Where(k => !manyToOne.ContainsKey(k)))
+            problems.Add($"{key} is in KnownManyToOne but now comes from one Reactor name: take it out");
+        Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
+
     [Fact]
     public void A_factory_mapped_by_argument_count_has_an_overload_for_each_count()
     {

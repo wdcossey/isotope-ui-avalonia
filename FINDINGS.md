@@ -307,6 +307,12 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   Reactor's names too or reverse one-to-one.
 - **Checking it:** a reverse tool's output builds only on Windows (`UseWinUI`). **Estimate** (not measured): about a
   third more work on each migration change; the name-only half, a few days.
+- **Kept reversible** (#215, the developer's yes, 2026-12-01): `RenameTableTests` fails when an entry maps a second
+  Reactor name to an Isotope name without listing it, with why, or when a listed name comes from one Reactor name
+  again. Listed today, 7: `ProgressBarElement`, `ListBoxElement`, the `ProgressBar` and `ProgressIndeterminate`
+  factories, the `IsVisible` modifier, and the two app bar buttons' `Icon`. Member entries that are all shape changes
+  are left out (a hand fix either way). Checked: a second Reactor name on a parameter, a listed name gone to one, and
+  a shape merge turned into a rename each turned the test red. Library tests 1,751 → 1,752 on each framework.
 
 ## Gestures and key preview (issue #180, 2026-12-01)
 
