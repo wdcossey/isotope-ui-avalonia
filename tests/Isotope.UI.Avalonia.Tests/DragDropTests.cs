@@ -235,7 +235,10 @@ public sealed class DragDropTests : IDisposable
         window.DragDrop(new Point(40, 60), RawDragEventType.DragEnter, data, DragDropEffects.Move);
         window.DragDrop(new Point(40, 60), RawDragEventType.DragOver, data, DragDropEffects.Move);
         window.DragDrop(new Point(160, 60), RawDragEventType.DragOver, data, DragDropEffects.Move); // onto "b"
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(["enter"], log);
         window.DragDrop(new Point(350, 280), RawDragEventType.DragLeave, data, DragDropEffects.Move);
+        Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(["enter", "leave"], log);
     }
