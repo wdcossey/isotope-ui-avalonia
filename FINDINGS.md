@@ -162,7 +162,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   the dialog's key-binding path doesn't apply the typed-character rule (pre-existing, now for hosts too).
 - **Tests:** library 2,069 → 2,086 on each framework (14 `CommandHostTests`, 2 `ContentDialogTests`, 1 guide example),
   real headless keys; 22 deliberate breaks, each new test turned red by at least one.
-- **Samples baseline:** SAMPLES276
+- **Samples baseline** (CI's samples job): ISOMIG012 34 → 27, ISOMIG010 78 → 81 (three `.Backdrop` calls the missing
+  CommandHost hid, 20 → 23), all diagnostics 882 → 878, files that build 138 → 139, compile errors after the fixes
+  2,586 → 2,582.
 
 ## Unobserved faulted tasks from tests that throw out of the dispatcher (issue #273, 2026-12-01)
 
