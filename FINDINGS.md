@@ -185,6 +185,13 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Tests:** migration 104 → 111, MCP 80 → 81, migration node tests 51 → 53; each new test shown to fail with its
   behaviour broken.
 
+## WithKey(item) (issue #192, 2026-12-01)
+
+- Reactor's `WithKey<T, TKey>(this T el, TKey item) where TKey : IReactorKeyed` keys an element by its item; Isotope
+  had only the string overload, so `.WithKey(todo)` failed with CS1503 after the migration and no diagnostic fired
+  (found migrating TodoApp, #203). Added with `IIsotopeKeyed` (upstream's code: the item's `Key`, null throws). Library
+  tests 1,691 → 1,694 per framework; each new test proven red (key ignored; null check removed).
+
 ## More of upstream's samples migrated end to end (issue #203, 2026-12-01)
 
 - **Samples:** TodoApp, CommandingDemo, StylingGallery, validation-showcase and wordpuzzle (each references only
