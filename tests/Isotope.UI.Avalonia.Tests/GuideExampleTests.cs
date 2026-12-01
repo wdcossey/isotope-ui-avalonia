@@ -169,4 +169,21 @@ public class GuideExampleTests
         host.Unmount();
         Assert.Equal(["closed with Draft"], log);
     }
+
+    [AvaloniaFact]
+    public void Quote_selects_a_word_at_the_mount_and_shows_what_the_user_selects()
+    {
+        var host = new TestHost(() => Component(GuideExamples.Quote));
+        var box = host.All<TextBox>().Single();
+        Assert.Equal("quick", box.SelectedText);
+        Assert.Equal("Select some text", host.Texts()[0]); // the selection written for the element isn't reported
+
+        box.SelectionStart = 10; // as a drag does
+        box.SelectionEnd = 19;
+        Dispatcher.UIThread.RunJobs(); // the selection is reported after the change
+        host.Flush();
+
+        Assert.Equal("Quoted: brown fox", host.Texts()[0]);
+        Assert.Equal("brown fox", box.SelectedText); // the element's selection didn't change, so it isn't written back
+    }
 }

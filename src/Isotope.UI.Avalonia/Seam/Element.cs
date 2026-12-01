@@ -115,7 +115,7 @@ public abstract record Element
             // #29: with a command, HasCallbacks is true with or without the button's own callback, which is subscribed
             // when it first appears: its coming declines the skip, as ComboBox's callbacks do.
             (ButtonElement x, ButtonElement y) => SameTextContent(x.Content, y.Content) && x.IsEnabled == y.IsEnabled
-                && x.Accent == y.Accent && ReferenceEquals(x.Setters, y.Setters)
+                && x.Accent == y.Accent && x.Subtle == y.Subtle && ReferenceEquals(x.Setters, y.Setters)
                 && CommandBindings.CommandsEqual(x.Command, y.Command) && (x.OnClick is null) == (y.OnClick is null),
             (StackPanelElement x, StackPanelElement y) => x.Orientation == y.Orientation && x.Spacing == y.Spacing
                 && ReferenceEquals(x.Children, y.Children) && ReferenceEquals(x.Setters, y.Setters),
@@ -125,10 +125,14 @@ public abstract record Element
                 && ReferenceEquals(x.Children, y.Children) && ReferenceEquals(x.Setters, y.Setters),
             (TextBoxElement x, TextBoxElement y) => x.Text.Equals(y.Text) && x.PlaceholderText == y.PlaceholderText
                 && x.IsReadOnly == y.IsReadOnly && x.AcceptsReturn == y.AcceptsReturn && x.TextWrapping == y.TextWrapping
-                && x.MaxLength == y.MaxLength && ReferenceEquals(x.Setters, y.Setters),
+                && x.MaxLength == y.MaxLength && ReferenceEquals(x.Setters, y.Setters)
+                // #195: the selection, and the two callbacks, each subscribed when it first appears (as ComboBox's).
+                && x.SelectionStart == y.SelectionStart && x.SelectionEnd == y.SelectionEnd
+                && (x.OnTextChanged is null) == (y.OnTextChanged is null)
+                && (x.OnSelectionChanged is null) == (y.OnSelectionChanged is null),
             (SliderElement x, SliderElement y) => x.Value.Equals(y.Value) && x.Minimum == y.Minimum && x.Maximum == y.Maximum
                 && x.Orientation == y.Orientation && x.TickFrequency == y.TickFrequency && x.TickPlacement == y.TickPlacement
-                && ReferenceEquals(x.Setters, y.Setters),
+                && x.StepFrequency == y.StepFrequency && x.Header == y.Header && ReferenceEquals(x.Setters, y.Setters),
             // #19: the records upstream has arms for, over their members here. ListBox, Expander, the pickers and the
             // WrapPanel have none upstream either: they always update.
             (CheckBoxElement x, CheckBoxElement y) => x.IsChecked.Equals(y.IsChecked) && x.Content == y.Content
@@ -140,7 +144,7 @@ public abstract record Element
             // ComboBox's three callbacks are subscribed separately, each when it first appears, so a change in which of
             // them are present declines the skip (HasCallbacks alone only says whether any is).
             (ComboBoxElement x, ComboBoxElement y) => ReferenceEquals(x.Items, y.Items) && x.SelectedIndex.Equals(y.SelectedIndex)
-                && x.PlaceholderText == y.PlaceholderText && x.IsEditable == y.IsEditable
+                && x.PlaceholderText == y.PlaceholderText && x.IsEditable == y.IsEditable && x.Header == y.Header
                 && x.MaxDropDownHeight.Equals(y.MaxDropDownHeight) && ReferenceEquals(x.Setters, y.Setters)
                 && (x.OnSelectedIndexChanged is null) == (y.OnSelectedIndexChanged is null)
                 && (x.OnDropDownOpened is null) == (y.OnDropDownOpened is null)
@@ -183,7 +187,8 @@ public abstract record Element
                 && ReferenceEquals(x.Setters, y.Setters),
             (RelativePanelElement x, RelativePanelElement y) => ReferenceEquals(x.Children, y.Children) && ReferenceEquals(x.Setters, y.Setters),
             (ScrollViewerElement x, ScrollViewerElement y) => x.HorizontalScrollBarVisibility == y.HorizontalScrollBarVisibility
-                && x.VerticalScrollBarVisibility == y.VerticalScrollBarVisibility && ReferenceEquals(x.Content, y.Content)
+                && x.VerticalScrollBarVisibility == y.VerticalScrollBarVisibility && x.HorizontalScrollMode == y.HorizontalScrollMode
+                && x.VerticalScrollMode == y.VerticalScrollMode && ReferenceEquals(x.Content, y.Content)
                 && ReferenceEquals(x.Setters, y.Setters),
             // #26: as upstream's arms, a declared element content always updates (its child is reconciled). Unlike
             // upstream's, ToggleButton's compares the three-state members too, so a changed three-state value is written.
@@ -284,7 +289,7 @@ public record MemoElement(Func<RenderContext, Element> RenderFunc, object?[]? De
 /// <summary>
 /// Modifiers applied to an element's control, with Avalonia value types: layout, text, tooltips, context menus,
 /// accessibility (#115), refs and lifecycle callbacks (#157), input events (#172), gestures (#180) and drag and drop (#188)
-/// so far; the rest of upstream's set (flyouts, animations, …) comes with the element vocabulary.
+/// so far; the rest of upstream's set (animations, …) comes with the element vocabulary.
 /// </summary>
 public partial record ElementModifiers
 {
@@ -319,14 +324,24 @@ public partial record ElementModifiers
     /// <summary>Which side of the control its tooltip opens on (Avalonia's <c>ToolTip.Placement</c>).</summary>
     public Avalonia.Controls.PlacementMode? ToolTipPlacement { get; init; }
 
-    /// <summary>The menu the control opens on a right-click or the menu key (Avalonia's <c>ContextFlyout</c>, #26).</summary>
-    public MenuFlyoutContentElement? ContextFlyout { get; init; }
+    /// <summary>
+    /// The flyout the control opens on a right-click or the menu key (Avalonia's <c>ContextFlyout</c>): a menu
+    /// (<see cref="MenuFlyoutContentElement"/>, #26) or a flyout of elements (<see cref="ContentFlyoutElement"/>, #225); any
+    /// other element is a flyout's content, as upstream's.
+    /// </summary>
+    public Element? ContextFlyout { get; init; }
 
     /// <summary>
     /// The command bar flyout a <see cref="CommandBarFlyoutElement"/> around the element gives its control (#149): not a
     /// modifier of its own, but carried with them, so it is written, compared and taken off as they are.
     /// </summary>
     internal CommandBarFlyoutElement? CommandBarFlyout { get; init; }
+
+    /// <summary>
+    /// The flyout a <see cref="FlyoutElement"/> or <see cref="MenuFlyoutElement"/> around the element gives its control
+    /// (#225), carried with the modifiers as <see cref="CommandBarFlyout"/> is.
+    /// </summary>
+    internal Element? DecoratorFlyout { get; init; }
 
     /// <summary>These modifiers, with <paramref name="other"/>'s set values taking precedence.</summary>
     public ElementModifiers Merge(ElementModifiers other) => new()
@@ -346,6 +361,7 @@ public partial record ElementModifiers
         ToolTipPlacement = other.ToolTipPlacement ?? ToolTipPlacement,
         ContextFlyout = other.ContextFlyout ?? ContextFlyout,
         CommandBarFlyout = other.CommandBarFlyout ?? CommandBarFlyout,
+        DecoratorFlyout = other.DecoratorFlyout ?? DecoratorFlyout,
         Foreground = other.Foreground ?? Foreground,
         FontSize = other.FontSize ?? FontSize,
         FontWeight = other.FontWeight ?? FontWeight,

@@ -3,11 +3,20 @@ namespace Isotope.UI.Core.V1Protocol;
 /// <summary>
 /// The per-control event payload of a <see cref="Avalonia.Controls.TextBox"/> (upstream's
 /// <c>Core/V1Protocol/ControlEventPayloads.cs</c> is tier 3: its payloads hold WinUI delegate types). The slot holds
-/// the trampoline subscribed to <c>TextChanged</c> for the control's lifetime.
+/// the trampoline subscribed to <c>TextChanged</c> for the control's lifetime, and (#195) the one subscribed to
+/// <c>PropertyChanged</c> for the selection, with the selection last reported or written, which the posted report
+/// compares against.
 /// </summary>
 internal sealed class TextBoxEventPayload
 {
     public EventHandler<Avalonia.Controls.TextChangedEventArgs>? TextChangedTrampoline;
+    public EventHandler<Avalonia.AvaloniaPropertyChangedEventArgs>? SelectionChangedTrampoline;
+
+    /// <summary>A report of the selection is posted and hasn't run yet.</summary>
+    public bool SelectionReportPosted;
+
+    /// <summary>The selection last reported, or last written by the engine, as its first index and its length.</summary>
+    public (int Start, int Length) Selection;
 }
 
 /// <summary>

@@ -371,6 +371,20 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 - **Avalonia throws on a resource of the wrong type.** A control that reads a double where its theme has a `Thickness`
   throws `InvalidCastException`, synchronously from the write to `Resources` (#200, 2026-12-01).
 
+- **Avalonia raises `Classes.CollectionChanged` before its styles see the class change:** code that reads
+  style-driven values after a class change posts its check to the dispatcher. A value set at animation priority hides
+  changes to the base value (no PropertyChanged), so read `GetBaseValue` when something else says it changed (#223,
+  2026-12-01).
+
+- **Avalonia's TextBox keeps the base value of a coerced selection:** a `SelectionStart`/`SelectionEnd` written past
+  the text's end is clamped and comes back when the text grows, so the order of writes changes which value an echo check
+  records, not what the box holds. And it clears its selection on lost focus (`ClearSelectionOnLostFocus`), unlike
+  WinUI (#195, 2026-12-01).
+
+- **A test that renders an identical element twice proves nothing about the second render:** the reconciler skips it
+  (`ShallowEquals`, `ModifiersEqual`). Make each render differ (a counter in a text), and prove the test fails with the
+  behaviour broken (#225, 2026-12-01).
+
 ## Working with the developer
 
 - **Push back with evidence** before building, then follow the answer.

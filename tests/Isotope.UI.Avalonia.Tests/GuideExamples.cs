@@ -118,4 +118,19 @@ internal static class GuideExamples
             .OnUnmount(_ => log($"closed with {name}")); // once, when it goes: the latest render's
     }
     #endregion
+
+    #region text-selection
+    public static Element Quote(RenderContext ctx)
+    {
+        var (text, setText) = ctx.UseState("The quick brown fox");
+        var (quoted, setQuoted) = ctx.UseState("");
+        return VStack(
+            new TextBoxElement(text, setText)
+            {
+                SelectionStart = 4, SelectionEnd = 9, // "quick", selected when the box appears
+                OnSelectionChanged = (selected, start, length) => setQuoted(selected),
+            }.Set(tb => tb.ClearSelectionOnLostFocus = false), // keep it when the user clicks elsewhere, as WinUI does
+            TextBlock(quoted.Length == 0 ? "Select some text" : "Quoted: " + quoted));
+    }
+    #endregion
 }

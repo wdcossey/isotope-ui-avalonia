@@ -186,8 +186,9 @@ internal static class CommandBarFlyoutSync
 
 public sealed partial class Reconciler
 {
-    // The flyout of the control an update is replacing (UpdateChildTracked), which the mount that replaces it reads first.
-    private CommandBarFlyoutElement? _replacedFlyout;
+    // The flyout element (a command bar flyout, or #225's flyout or menu flyout) of the control an update is replacing
+    // (UpdateChildTracked), which the mount that replaces it reads first.
+    private Element? _replacedFlyout;
 
     /// <summary>
     /// Writes the command bar flyout the modifiers carry (#149), after the control's other modifiers. <paramref name="old"/>

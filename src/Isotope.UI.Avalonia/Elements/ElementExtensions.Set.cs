@@ -158,6 +158,27 @@ public static partial class ElementExtensions
     public static CommandBarFlyoutElement Set(this CommandBarFlyoutElement el, Action<global::Avalonia.Controls.Flyout> configure) =>
         el with { Setters = [.. el.Setters, configure] };
 
+    /// <summary>
+    /// Runs <paramref name="configure"/> on the flyout's <see cref="global::Avalonia.Controls.Flyout"/> after every mount and
+    /// update (#225): Avalonia's members the record hasn't, such as the offsets and <c>OverlayDismissEventPassThrough</c>.
+    /// </summary>
+    public static FlyoutElement Set(this FlyoutElement el, Action<global::Avalonia.Controls.Flyout> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>
+    /// Runs <paramref name="configure"/> on the menu flyout's <see cref="global::Avalonia.Controls.MenuFlyout"/> after every
+    /// mount and update (#225): Avalonia's members the record hasn't, such as <c>Placement</c>.
+    /// </summary>
+    public static MenuFlyoutElement Set(this MenuFlyoutElement el, Action<global::Avalonia.Controls.MenuFlyout> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>
+    /// Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.Primitives.Popup"/> after every mount
+    /// and update (#225): Avalonia's members the record hasn't, such as <c>Placement</c> and <c>PlacementTarget</c>.
+    /// </summary>
+    public static PopupElement Set(this PopupElement el, Action<global::Avalonia.Controls.Primitives.Popup> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
     /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.TreeView"/> after every mount and update.</summary>
     public static TreeViewElement Set(this TreeViewElement el, Action<global::Avalonia.Controls.TreeView> configure) =>
         el with { Setters = [.. el.Setters, configure] };

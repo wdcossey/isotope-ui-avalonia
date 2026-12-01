@@ -145,6 +145,59 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Flyouts and popups (issue #225, 2026-12-01)
+
+- **What:** `Flyout(target, content)` and `MenuFlyout(target, items...)` wrap their target as `CommandBarFlyout` does:
+  on an Avalonia `Button` (`SplitButton` too) the flyout is the button's own `Flyout`, so a click opens it; on anything
+  else it is `FlyoutBase.AttachedFlyout`, which only `IsOpen` opens. `IsOpen` is one-shot, as upstream's (opens on
+  mount and on a false→true edge; `false` doesn't close). `ContentFlyout(content, placement)` is an Avalonia `Flyout` for
+  a slot: `.ContextFlyout(...)` now takes it, `MenuItems(...)` or any element (`ElementModifiers.ContextFlyout` became
+  `Element?`). `Popup(child, isOpen, onClosed)` mounts Avalonia's `Popup` in the tree, at its own place (WinUI's),
+  moved by `.Offset(h, v)`.
+- **Content:** a flyout's content is a subtree owned beside its control (as an element tooltip's), mounted with the
+  flyout (also while closed, as upstream's) and reconciled in place on every update, so it follows state while open.
+  `OnOpened`/`OnClosed` are posted (WinUI raises them synchronously) and not raised once the element is unmounted.
+- **Unlike upstream:** Avalonia's `ToggleButton`, `RepeatButton` and `HyperlinkButton` are `Button`s, so a click opens
+  their flyout; Popup's `IsOpen` is written only when it changes (Isotope's controlled-value rule), so a dismissed
+  popup doesn't reopen on a render while the state stays true.
+- **Tests:** library 1,809 → 1,846 on each framework (37 new); 22 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #195): ISOMIG012 73 → 64, all diagnostics 964 → 955, files that build
+  after the fixes 129 → 131, compile errors 2,649 → 2,640.
+
+## TextBox selection (issue #195, 2026-12-01)
+
+- **What:** `TextBoxElement.SelectionStart` and `SelectionEnd` (`int?`, Avalonia's names; Reactor's `SelectionLength`
+  has a `shape` entry, so the migration reports it for a hand fix rather than renaming a length to an end) and
+  `OnSelectionChanged(selectedText, start, length)`, kept as Reactor's: Avalonia's TextBox has no SelectionChanged
+  event, and two callbacks (`OnSelectionStartChanged`, `OnSelectionEndChanged`) would each fire per gesture with an
+  in-between state, while a migrated handler computing with the length keeps its meaning.
+- **Behaviour:** the selection is written after the text, only when it differs from the last render's and the box
+  doesn't already hold it; one posted report per change; Isotope's own write isn't reported, while changes the app
+  didn't ask for are (a shorter text moving the caret; Avalonia clearing the selection on lost focus, which WinUI
+  doesn't: `.Set(tb => tb.ClearSelectionOnLostFocus = false)` keeps it, documented and tested).
+- **Tests:** library 1,795 → 1,809 on each framework (14 new); 16 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #223): ISOMIG013 155 → 152, ISOMIG007 19 → 20 (`SelectionLength`, left for
+  a hand fix on purpose), all diagnostics 966 → 964, compile errors after the fixes 2,651 → 2,649.
+
+## Common members (issue #223, 2026-12-01)
+
+- **`Header` on Slider and ComboBox:** Avalonia's core controls have none, so the control's template is wrapped
+  (`ControlHeader`): the theme's template under a header TextBlock, set at animation priority so the theme's template
+  stays readable and is wrapped again when it changes (a vertical slider, a class, a template from `.Set`). The control
+  stays the element's control; the header has WinUI's margins and colours, isn't hit-testable, and labels the control
+  for assistive technology unless the app set a label.
+- **`StepFrequency`:** Avalonia's snapping to ticks plus `SmallChange`; default 0 (moves freely, as Avalonia's; Reactor's
+  default is 1, so a migrated slider moves freely until given `.StepFrequency(1)`). Ticks set too win over the step.
+- **`HorizontalScrollMode`/`VerticalScrollMode`:** Isotope's `ScrollMode` (Avalonia has none; the migration maps WinUI's
+  to it); `Disabled` is that axis's `ScrollBarVisibility.Disabled`, so the content fits the view on that axis, where
+  WinUI's only blocks the user's scrolling.
+- **`.SubtleButton()`:** WinUI's subtle brushes set on the button as theme tokens (`ButtonLookBrushes`, which
+  `AccentButtonLook` now shares); the look named last wins. TextBox gains `.TextWrapping()` and `.AcceptsReturn()`.
+- **Tests:** library 1,782 → 1,795 on each framework (13 new); 23 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #224): files that build after the fixes 126 → 129, compile errors
+  2,699 → 2,651, all diagnostics 1,018 → 966 (ISOMIG013 196 → 155; ISOMIG005 118 → 107, WinUI's `ScrollMode` now
+  renamed).
+
 ## App and host API (issue #224, 2026-12-01)
 
 - **What:** `IsotopeApp.Windows` (the windows `IsotopeApp` opened that are still open, in order; a read-only

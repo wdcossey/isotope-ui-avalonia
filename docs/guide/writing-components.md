@@ -52,12 +52,12 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `HyperlinkButton(content, navigateUri, onClick)`, `HyperlinkButton(command)` | `HyperlinkButtonElement` | `HyperlinkButton` |
 | `TextBox(text, onTextChanged, placeholderText)` | `TextBoxElement` | `TextBox` |
 | `AutoCompleteBox(text, onTextChanged, onQuerySubmitted)` | `AutoCompleteBoxElement` | `AutoCompleteBox` (its `ItemsSource` shown as given; `FilterMode` lets Avalonia filter them) |
-| `Slider(value, minimum, maximum, onValueChanged)` | `SliderElement` | `Slider` |
+| `Slider(value, minimum, maximum, onValueChanged)` | `SliderElement` | `Slider` (`.StepFrequency(...)` and `.Header(...)`, see below) |
 | `NumericUpDown(value, onValueChanged)` | `NumericUpDownElement` | `NumericUpDown` (Reactor's `double` values; `NaN` is an empty box) |
 | `CheckBox(isChecked, onIsCheckedChanged, content)`, `ThreeStateCheckBox(isChecked, onIsCheckedChanged, content)` | `CheckBoxElement` | `CheckBox` |
 | `ToggleSwitch(isChecked, onIsCheckedChanged, onContent, offContent, content)` | `ToggleSwitchElement` | `ToggleSwitch` |
 | `RadioButton(content, isChecked, onIsCheckedChanged, groupName)` | `RadioButtonElement` | `RadioButton` |
-| `ComboBox(items, selectedIndex, onSelectedIndexChanged)` | `ComboBoxElement` | `ComboBox` |
+| `ComboBox(items, selectedIndex, onSelectedIndexChanged)` | `ComboBoxElement` | `ComboBox` (`.Header(...)`, see below) |
 | `ListBox(items, selectedIndex, onSelectedIndexChanged)` (strings), `ListBox(selectedIndex, onSelectedIndexChanged, items...)` (elements), `ListBox(items, keySelector, itemTemplate)` (data) | `ListBoxElement`, `ListBoxElement<T>` | `ListBox` (Reactor's `ListView` too; see list boxes below) |
 | `LazyVStack(items, keySelector, itemTemplate)`, `LazyHStack(...)`, `VirtualList(itemCount, renderItem, ...)` | `LazyVStackElement<T>`, `LazyHStackElement<T>`, `VirtualListElement` | `ItemsControl` over a `VirtualizingStackPanel`, in a `ScrollViewer` (see long lists below) |
 | `DatePicker(selectedDate, onSelectedDateChanged)` | `DatePickerElement` | `DatePicker` |
@@ -68,7 +68,7 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `Rectangle()`, `Ellipse()` | `RectangleElement`, `EllipseElement` | `Rectangle`, `Ellipse` (Avalonia's shapes: `Fill`, `Stroke`, `StrokeThickness`; a rectangle's `RadiusX` and `RadiusY`) |
 | `Line(startX, startY, endX, endY)`, `Line(startPoint, endPoint)`, `Path2D(data)` | `LineElement`, `PathElement` | `Line`, `Path` (a path's `Data` is a `Geometry`, or path markup; see panels and shapes below) |
 | `Border(child)` | `BorderElement` | `Border` |
-| `ScrollViewer(content)` | `ScrollViewerElement` | `ScrollViewer` (Reactor's `ScrollView` is one with `HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled`, content as wide as the view; the migration writes it) |
+| `ScrollViewer(content)` | `ScrollViewerElement` | `ScrollViewer` (Reactor's `ScrollView` is one with `HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled`, content as wide as the view; the migration writes it; `.HorizontalScrollMode(...)` and `.VerticalScrollMode(...)`, see below) |
 | `Viewbox(child)` | `ViewboxElement` | `Viewbox` |
 | `Expander(header, content, isExpanded, onIsExpandedChanged)` | `ExpanderElement` | `Expander` (`.Header(element)` for an element header) |
 | `TabControl(selectedIndex, onSelectedIndexChanged, TabItem(header, content), ...)`, `TabControl(TabItem(...), ...)` | `TabControlElement` | `TabControl` (a `TabItem` per tab) |
@@ -77,6 +77,9 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `MenuBar(Menu(header, items...), ...)` | `MenuElement` | `Menu` (items: `MenuItem(header, onClick)` or `MenuItem(command)`, `ToggleMenuItem`, `RadioMenuItem`, `MenuSubItem`, `MenuSeparator()`) |
 | `CommandBar(primaryCommands, secondaryCommands)` | `CommandBarElement` | `CommandBar` (items: `CommandBarButton(label, onClick, icon)` or `CommandBarButton(command)`, `CommandBarToggleButton`, `CommandBarSeparator()`; see command bars below) |
 | `ContentDialog(title, content, primaryButtonText)` | `ContentDialogElement` | none: Isotope's own dialog, drawn inside the window over the page (see dialogs below) |
+| `Flyout(target, content)`, `MenuFlyout(target, items...)` | `FlyoutElement`, `MenuFlyoutElement` | `Flyout`, `MenuFlyout` on the target's control (a button's `Flyout`, else its attached flyout; see flyouts below) |
+| `ContentFlyout(content, placement)` | `ContentFlyoutElement` | `Flyout`, for `.ContextFlyout(...)` (see flyouts below) |
+| `Popup(child, isOpen, onClosed)` | `PopupElement` | `Popup` (see popups below) |
 | `Separator()` | `SeparatorElement` | `Separator` (Avalonia-only, so Avalonia's name) |
 | `Grid(columnDefinitions, rowDefinitions, ...)` | `GridElement` | `Grid` (tracks are `GridSize.Auto`, `GridSize.Star(weight)`, `GridSize.Px(size)`) |
 | `WrapPanel(...)` | `WrapPanelElement` | `WrapPanel` (Avalonia-only, so Avalonia's name) |
@@ -114,6 +117,30 @@ and a change callback, it is controlled by it: what the user changes reaches the
 doesn't come back through it. `ToggleButton`'s `isChecked`, a toggle menu item's and `SplitView`'s `IsPaneOpen` are
 written when they change, as in Reactor: a click toggles the control, and it keeps that state until the value changes.
 
+A text box's selection works the same way. `SelectionStart` and `SelectionEnd` (Avalonia's names; Reactor's
+`SelectionLength` is `SelectionEnd = SelectionStart + length`) are written after the text, when they change: alone,
+either puts the caret there. To write the same selection again later, set them back to `null` once it has been
+applied. `OnSelectionChanged` gets Reactor's arguments, the selected text, its first index and its length, once for
+each change, and not for the selection the state writes. Other changes the app didn't ask for are reported too: a
+shorter text written moves the caret, and, unlike WinUI's, Avalonia's text box clears its selection when it loses
+focus (`.Set(tb => tb.ClearSelectionOnLostFocus = false)` keeps it).
+
+<!-- snippet: text-selection -->
+```csharp
+public static Element Quote(RenderContext ctx)
+{
+    var (text, setText) = ctx.UseState("The quick brown fox");
+    var (quoted, setQuoted) = ctx.UseState("");
+    return VStack(
+        new TextBoxElement(text, setText)
+        {
+            SelectionStart = 4, SelectionEnd = 9, // "quick", selected when the box appears
+            OnSelectionChanged = (selected, start, length) => setQuoted(selected),
+        }.Set(tb => tb.ClearSelectionOnLostFocus = false), // keep it when the user clicks elsewhere, as WinUI does
+        TextBlock(quoted.Length == 0 ? "Select some text" : "Quoted: " + quoted));
+}
+```
+
 A button (`Button`, `ToggleButton`, `RepeatButton`, `HyperlinkButton`) takes a string or any element as its content:
 `Button(HStack(Image("save.png"), TextBlock("Save")), onSave)`. An element content, a tab's content and a split view's
 pane and content are reconciled in place, so a component inside keeps its state.
@@ -131,8 +158,8 @@ Modifiers and keys chain onto any element: `.Margin(...)` (uniform, horizontal a
 `.IsEnabled(...)`, `.Background(...)` (a brush or a colour string), `.AutomationName(...)` (and the accessibility
 modifiers below), `.ToolTip(text)` (or
 `.ToolTip(text, placement)`), `.WithToolTip(element)` (any element as the tooltip; a component inside keeps its
-state), `.ContextFlyout(MenuItems(...))` (a context menu, as an Avalonia `MenuFlyout`) and
-`.WithKey(...)`. Inside
+state), `.ContextFlyout(MenuItems(...))` (a context menu, as an Avalonia `MenuFlyout`; `.ContextFlyout(ContentFlyout(...))`
+for elements) and `.WithKey(...)`. Inside
 a `Flex` container, `.Flex(grow: 1, ...)` sets a child's flex data, and inside a `Canvas` or a `RelativePanel`,
 `.Canvas(left, top)` and `.RelativePanel(name, ...)` place a child (see panels and shapes below). Container settings that have no factory parameter
 are set with `with`: `FlexRow(...) with { ColumnGap = 8 }`.
@@ -448,6 +475,37 @@ the Fluent class keeps its own accent (`#0078D7` with white text in both).
 `IsotopeApp.AccentButtonLook = AccentButtonLook.Brushes` makes it the look of every `.AccentButton()` that names none
 (a change re-renders every host once); the default is the theme's class.
 
+Reactor's common members that Avalonia's controls lack are here with Reactor's names (#223). `.Header("Volume")` on a
+slider or a combo box shows the text above it, inside the control, as WinUI's header: the control's template is shown
+under a text block, so the control's size, margin, alignment and focus rectangle include the header; it has WinUI's header colours and
+names the control for screen readers, unless the app gave it a label (`AutomationProperties.LabeledBy`). `.StepFrequency(5)` moves a slider's
+value in steps of 5 from its minimum, for a drag, a click on the track and the arrow keys: Avalonia's slider snaps to its
+ticks, so the step is its `TickFrequency` and its `SmallChange` (a `TickFrequency` the element sets wins: the value then
+lands on the ticks, and an arrow key moves to the next one); with no
+step (0, the default) the value moves freely, as Avalonia's does, where Reactor's default step is 1. A scroll viewer's
+`.HorizontalScrollMode(ScrollMode.Disabled)` and `.VerticalScrollMode(...)` turn scrolling off on that axis: Avalonia's
+`ScrollViewer` has no scroll mode, so `Disabled` is that axis's scroll bar, `Disabled`, which also makes the content as
+wide (or as tall) as the view, where WinUI's keeps the content's size and stops only the user's scrolling. `.SubtleButton()`
+is WinUI's subtle button, no fill or border until the pointer is over it: the Fluent theme has no class for it, so its
+brushes (the theme's subtle fills and text colours) are set on the button, as `AccentButtonLook.Brushes` does, and the
+look named last of the two wins. A text box takes `.AcceptsReturn()` and `.TextWrapping()` for several lines:
+
+<!-- snippet: common-members -->
+```csharp
+public static Element SettingsPanel(RenderContext ctx)
+{
+    var (volume, setVolume) = ctx.UseState(50.0);
+    var (theme, setTheme) = ctx.UseState(0);
+    var (notes, setNotes) = ctx.UseState("");
+    return ScrollViewer(VStack(12,
+            Slider(volume, 0, 100, setVolume).StepFrequency(5).Header("Volume"),
+            ComboBox(["Light", "Dark"], theme, setTheme).Header("Theme"),
+            TextBox(notes, setNotes).AcceptsReturn().TextWrapping(),
+            Button("Reset", () => setVolume(50)).SubtleButton()))
+        .HorizontalScrollMode(ScrollMode.Disabled);
+}
+```
+
 `Rectangle()` and `Ellipse()` are Avalonia's shapes, with `.Fill(...)`, `.Stroke(...)` (a brush or a colour string)
 and `.StrokeThickness(...)` (a stroke is 1 wide unless set, as WinUI's; Avalonia's own is 0); a rectangle's `RadiusX` and `RadiusY` round
 its corners. A shape stretches to its box, so
@@ -656,6 +714,96 @@ public static Element EditButton(Action<string> edit) =>
 > `CommandBarFlyout` type is Avalonia's `Flyout` here (its `Content` is the `CommandBar`), so a `.Set(...)` that used the
 > flyout's own `PrimaryCommands` reaches them through the bar. Reactor's `FlyoutPlacementMode.Auto` is no placement
 > (null).
+
+A flyout pops content up from a target: `Flyout(target, content)` is an Avalonia `Flyout`, and
+`MenuFlyout(target, items...)` an Avalonia `MenuFlyout` of menu items (the same `MenuItem(...)`, `ToggleMenuItem`,
+`MenuSeparator()`… as a menu bar's). As with the command bar flyout, the target is mounted as itself, a button target
+opens the flyout when it is clicked (it is the button's `Flyout`), any other target only through `IsOpen` (a menu flyout
+has none: put it on a button, or use `.ContextFlyout(MenuItems(...))` for a right-click), and `IsOpen` is one-shot. The
+user closes the flyout with a click outside or Escape; `OnOpened` and `OnClosed` (or `.Opened(...)` and `.Closed(...)`)
+are raised just after (posted, so a render that opened it has finished) through the current render's element, and
+`OnClosed` is the place to set the state that opened it back to false. The content is
+mounted with the flyout and reconciled in place on every render, open or closed, so it shows the current state while
+it is open and a component inside keeps its own. `Placement` takes Avalonia's `PlacementMode` and `ShowMode` its
+`FlyoutShowMode` (null keeps Avalonia's defaults), and `.Set(f => ...)` runs on the `Flyout` or `MenuFlyout`:
+
+<!-- snippet: flyout -->
+```csharp
+public static Element FilterButton(RenderContext ctx)
+{
+    var (onlyUnread, setOnlyUnread) = ctx.UseState(false);
+    return Flyout(
+        Button(onlyUnread ? "Filter: unread" : "Filter"),
+        VStack(8,
+            TextBlock("Show"),
+            CheckBox(onlyUnread, setOnlyUnread, "Only unread")))
+        with { Placement = PlacementMode.Bottom };
+}
+```
+
+<!-- snippet: menu-flyout -->
+```csharp
+public static Element SortButton(Action<string> sort) =>
+    MenuFlyout(Button("Sort"),
+        MenuItem("By name", () => sort("name")),
+        MenuItem("By date", () => sort("date")),
+        MenuSeparator(),
+        ToggleMenuItem("Descending"));
+```
+
+`ContentFlyout(content, placement)` describes a flyout of elements without a target, for a flyout slot:
+`.ContextFlyout(ContentFlyout(...))` opens it on a right-click or the menu key, as `.ContextFlyout(MenuItems(...))` opens
+a menu (any other element there is a flyout's content too, as in Reactor). A control can have both a flyout and a context flyout, and each is taken off, with its content unmounted, when
+its element goes or the control is unmounted:
+
+<!-- snippet: content-flyout -->
+```csharp
+public static Element Row(string name, Action<string> rename) =>
+    TextBlock(name).ContextFlyout(ContentFlyout(
+        Component(ctx =>
+        {
+            var (text, setText) = ctx.UseState(name);
+            return HStack(8, TextBox(text, setText), Button("Rename", () => rename(text)));
+        })));
+```
+
+> **Coming from Reactor?** `Flyout`, `MenuFlyout` and `ContentFlyout` keep their names; `Flyout`'s `FlyoutContent` is
+> `Content`, as Avalonia's `Flyout` has it, and the migration renames it. `ShowMode` takes Avalonia's `FlyoutShowMode`,
+> which has no `Auto` (null). `AreOpenCloseAnimationsEnabled` isn't here, and `OverlayInputPassThroughElement` is set on
+> the Avalonia flyout with `.Set(...)`, as a control (an element ref's). Reactor's `.WithFlyout(...)` modifier isn't here
+> yet: wrap the target in `Flyout(...)` or `MenuFlyout(...)`. As in Reactor, a menu flyout on a target that isn't a
+> button is its attached flyout, which nothing opens, and `OnClosed` isn't raised when the flyout goes because its
+> element or its target was unmounted. Avalonia's `ToggleButton`, `RepeatButton` and `HyperlinkButton` are buttons, so
+> a click on one opens its flyout too (WinUI's aren't, so Reactor gave them an attached flyout).
+
+A popup shows content above the page at its own place in the tree: `Popup(child, isOpen, onClosed)` is an Avalonia
+`Popup`, which takes no room (a stack's spacing still counts it), with its child's top left corner where the popup is
+laid out, moved by `.Offset(horizontal, vertical)`, as WinUI's. `IsOpen` is written when it changes, as an input's value
+is, and `.IsLightDismissEnabled()` lets a click outside close it. Its closing raises `OnClosed` (and `.Closed(...)`),
+posted as a flyout's is: set the state back to false there, or the popup stays closed while the state stays true. Its child is reconciled in place on
+every render, open or closed. `.Set(p => ...)` runs on the `Popup` after the element's own writes, so it can place it
+elsewhere (Avalonia's `Placement` and `PlacementTarget`):
+
+<!-- snippet: popup -->
+```csharp
+public static Element SavedNotice(RenderContext ctx)
+{
+    var (open, setOpen) = ctx.UseState(false);
+    return VStack(
+        Button("Save", () => setOpen(true)),
+        Popup(
+            Border(TextBlock("Saved")).Padding(12).Background("#F0F0F0").CornerRadius(4),
+            open,
+            () => setOpen(false))
+            .IsLightDismissEnabled()
+            .Offset(0, 4));
+}
+```
+
+> **Coming from Reactor?** `Popup` keeps its name and members. Reactor's puts WinUI's popup in a `StackPanel`; Isotope
+> mounts the Avalonia `Popup` itself, so `.Set(...)`, a ref and the modifiers reach it. `IsOpen` is written only when it
+> changes: Reactor's writes it whenever the popup's own differs, so a popup the user dismissed opened again on the next
+> render while the state stayed true. For `.LightDismiss()`, obsolete in Reactor, use `.IsLightDismissEnabled()`.
 
 Input events chain onto any element too, named after Avalonia's events: `.OnPointerPressed(...)`,
 `.OnPointerReleased(...)`, `.OnPointerMoved(...)`, `.OnPointerEntered(...)`, `.OnPointerExited(...)`,
