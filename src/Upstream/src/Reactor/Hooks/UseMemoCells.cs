@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/UseMemoCells.cs, last changed upstream in 96ccfc4b057c; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/UseMemoCells.cs, last changed upstream in 96ccfc4b057c; transforms: memo-cells-resource-refresh, memo-cells-doc-analyzer, memo-cells-doc-analyzer-param, memo-cells-doc-agents, namespace-isotope. Do not edit: change the tools/sync rules.
 using System;
 using System.Collections.Generic;
 using Isotope.UI.Core;
@@ -18,10 +18,10 @@ namespace Isotope.UI.Hooks;
 /// <c>UseEffect</c> / <c>UseCallback</c>: deps are trailing
 /// <c>params</c>. The closure-capture correctness problem (a builder that
 /// closes over <c>theme</c> / <c>selection</c> without listing them as
-/// deps and silently renders stale) is caught at compile time by the
-/// <c>REACTOR_HOOKS_007</c> Roslyn analyzer that ships with the framework.
-/// Indirect captures through helper methods are a documented blind spot —
-/// no static fix is available without whole-program analysis.
+/// deps and silently renders stale) is not caught at compile time in
+/// Isotope: Reactor's <c>REACTOR_HOOKS_007</c> analyzer isn't part of it.
+/// List every value the builder captures that can change as a
+/// dependency.
 /// </para>
 /// <para>
 /// <b>When to use:</b> tickers, log tables, observability dashboards, file
@@ -51,8 +51,8 @@ public static class UseMemoCellsExtensions
     /// <param name="items">Source items, one cell per item.</param>
     /// <param name="builder">Builder for a single cell. Must be a pure
     /// function of <c>(item, index)</c> plus <paramref name="dependencies"/>.
-    /// Closure captures missing from the deps list are flagged by the
-    /// <c>REACTOR_HOOKS_007</c> analyzer.</param>
+    /// Every value it captures that can change must be a dependency: no
+    /// analyzer checks it in Isotope.</param>
     /// <param name="dependencies">Trailing-<c>params</c> list of values
     /// the builder closes over. Equivalent semantics to <c>UseMemo</c>:
     /// any change invalidates the entire memo.</param>
@@ -80,7 +80,7 @@ public static class UseMemoCellsExtensions
 
         var stateRef = ctx.UseRef<MemoCellsState<T>?>(null);
         var prev = stateRef.Current;
-        var depsChanged = prev is null || !RenderContext.DepsEqual(prev.Deps, dependencies);
+        var depsChanged = prev is null || !RenderContext.DepsEqual(prev.Deps, dependencies) || ctx.InResourceRefreshPass;
         var count = items.Count;
 
         // Issue #659 (#47), hardened per review: full-cache-hit fast path.
@@ -171,7 +171,7 @@ public static class UseMemoCellsExtensions
 
         var stateRef = ctx.UseRef<MemoCellsByKeyState<T, TKey>?>(null);
         var prev = stateRef.Current;
-        var depsChanged = prev is null || !RenderContext.DepsEqual(prev.Deps, dependencies);
+        var depsChanged = prev is null || !RenderContext.DepsEqual(prev.Deps, dependencies) || ctx.InResourceRefreshPass;
         var count = items.Count;
         var children = new Element[count];
         var keyToIndex = depsChanged ? null : prev!.KeyToIndex;
@@ -224,8 +224,8 @@ public static class UseMemoCellsExtensions
     /// reference-equal remainder. The returned array is therefore the hook's
     /// retained memoized state AND the key of that hint: treat it as immutable
     /// and declare every change through a subsequent render's
-    /// <paramref name="changedIndices"/> (React-style immutability — see
-    /// AGENTS.md "Never mutate"). Mutating an unchanged slot in place both
+    /// <paramref name="changedIndices"/> (React-style immutability: never
+    /// mutate it). Mutating an unchanged slot in place both
     /// corrupts the memo's view of the previous render and can cause the
     /// reconciler to skip the mutated cell.
     /// </para>
@@ -263,7 +263,7 @@ public static class UseMemoCellsExtensions
 
         var stateRef = ctx.UseRef<MemoCellsState<T>?>(null);
         var prev = stateRef.Current;
-        var depsChanged = prev is null || !RenderContext.DepsEqual(prev.Deps, dependencies);
+        var depsChanged = prev is null || !RenderContext.DepsEqual(prev.Deps, dependencies) || ctx.InResourceRefreshPass;
         var count = items.Count;
         var children = new Element[count];
 

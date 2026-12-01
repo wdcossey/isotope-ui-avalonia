@@ -66,6 +66,10 @@
          cycling from Seam/FocusTrapTabCycle.cs). -->
     <Compile Include="$(UpstreamSrc)Hooks\UseFocus.cs" Link="Upstream\Hooks\UseFocus.cs" />
     <Compile Include="$(UpstreamSrc)Hooks\UseFocusTrap.cs" Link="Upstream\Hooks\UseFocusTrap.cs" />
+    <!-- Cell memoization (#233): UseMemoCells, UseMemoCellsByKey and UseMemoCellsByIndex; the last publishes a
+         ChildDiffHint that ChildReconciler reads. Its theme check is ChildDiffHints.IsThemeSensitive (ThemeRef-backed
+         ResourceOverrides), which our theme layer feeds. -->
+    <Compile Include="$(UpstreamSrc)Hooks\UseMemoCells.cs" Link="Upstream\Hooks\UseMemoCells.cs" />
     <Compile Include="$(UpstreamSrc)Hooks\UseResource.cs" Link="Upstream\Hooks\UseResource.cs" />
     <Compile Include="$(UpstreamSrc)Hooks\UseMutation.cs" Link="Upstream\Hooks\UseMutation.cs" />
     <Compile Include="$(UpstreamSrc)Hooks\UseInfiniteResource.cs" Link="Upstream\Hooks\UseInfiniteResource.cs" />

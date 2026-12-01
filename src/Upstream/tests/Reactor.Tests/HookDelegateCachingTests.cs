@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/HookDelegateCachingTests.cs, last changed upstream in fbeb1d76655a; transforms: drop-test-UseMemoCells-FullCacheHit, drop-test-UseMemoCells-PartialChange, drop-test-UseMemoCellsByKey-FullCacheHit, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/HookDelegateCachingTests.cs, last changed upstream in fbeb1d76655a; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
 using System;
 using System.Linq;
 using Isotope.UI.Core;
@@ -201,72 +201,72 @@ public class HookDelegateCachingTests
 
     // ── UseMemoCells full cache-hit early-out ────────────────────────────
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    [Fact]
+    public void UseMemoCells_Full_CacheHit_Returns_Prior_Array_Without_Building()
+    {
+        var ctx = new RenderContext();
+        var items = new[] { new Cell("a"), new Cell("b"), new Cell("c") };
+        int builds = 0;
+
+        ctx.BeginRender(() => { });
+        var first = ctx.UseMemoCells<Cell>(items, (it, i) => { builds++; return it; }, "deps");
+        Assert.Equal(3, builds);
+
+        ctx.BeginRender(() => { });
+        var second = ctx.UseMemoCells<Cell>(items, (it, i) => { builds++; return it; }, "deps");
+
+        // Full cache-hit: same array instance, no extra builds.
+        Assert.Same(first, second);
+        Assert.Equal(3, builds);
+    }
+
+    [Fact]
+    public void UseMemoCells_Partial_Change_After_CacheHit_Still_Rebuilds_Changed()
+    {
+        var ctx = new RenderContext();
+        int builds = 0;
+        Func<int, int, Element> b = (v, i) => { builds++; return new Cell($"v={v}"); };
+
+        ctx.BeginRender(() => { });
+        var first = ctx.UseMemoCells<int>(new[] { 1, 2, 3 }, b, "deps");
+
+        // Full hit — early-out.
+        ctx.BeginRender(() => { });
+        var second = ctx.UseMemoCells<int>(new[] { 1, 2, 3 }, b, "deps");
+        Assert.Same(first, second);
+
+        // Now one item changes — a fresh array, only the changed cell rebuilt.
+        ctx.BeginRender(() => { });
+        var third = ctx.UseMemoCells<int>(new[] { 1, 99, 3 }, b, "deps");
+        Assert.NotSame(first, third);
+        Assert.Same(first[0], third[0]);
+        Assert.NotSame(first[1], third[1]);
+        Assert.Same(first[2], third[2]);
+        Assert.Equal(3 + 1, builds); // 3 initial + 1 rebuild
+    }
+
+    [Fact]
+    public void UseMemoCellsByKey_Full_CacheHit_Reuses_Element_References()
+    {
+        var ctx = new RenderContext();
+        var items = new[] { new Cell("a"), new Cell("b") };
+        int builds = 0;
+
+        ctx.BeginRender(() => { });
+        var first = ctx.UseMemoCellsByKey<Cell, string>(
+            items, x => x.Content, (it, i) => { builds++; return it; }, "deps");
+
+        ctx.BeginRender(() => { });
+        var second = ctx.UseMemoCellsByKey<Cell, string>(
+            items, x => x.Content, (it, i) => { builds++; return it; }, "deps");
+
+        // ByKey has no array-reuse early-out (dropped on review for key-purity
+        // safety): the array is fresh, but the element references are reused and
+        // the builder is not re-invoked on a key+value match.
+        Assert.Equal(2, builds);
+        for (int i = 0; i < first.Length; i++)
+            Assert.Same(first[i], second[i]);
+    }
 
     // ── UseCallback inline (no wrapper) keeps its semantics ──────────────
 

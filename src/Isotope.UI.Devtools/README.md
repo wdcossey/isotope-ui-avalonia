@@ -21,12 +21,12 @@ type path (`Button[1]`, `StackPanel > TextBox`) or source line (`{file:'Counter.
 There is no port and no token: only the process that started the app can talk to it. stdout belongs to the protocol,
 so the app's `Console.Out` moves to stderr. When the client closes stdin, the app shuts down.
 
-The guide, with the MCP client configs: `docs/guide/devtools.md` in the repository, also served by the `Isotope.UI.Mcp`
-server as `isotope://guides/devtools`.
+The guide, with the MCP client configs: `docs/guide/devtools.md` in the repository, also served by the repository's MCP
+server (`Isotope.UI.Mcp`, not on nuget.org yet) as `isotope://guides/devtools`.
 
 Targets `net9.0`, `net10.0` and `net11.0`, and must have the same version as `Isotope.UI.Avalonia`.
 
-> **Preview.** The API may still change. An independent project, not affiliated with or endorsed by Microsoft or the
+> **Alpha.** The API may still change. An independent project, not affiliated with or endorsed by Microsoft or the
 > Avalonia project.
 
 ## Licence
