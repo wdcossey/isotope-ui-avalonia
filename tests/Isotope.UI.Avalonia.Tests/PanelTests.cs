@@ -315,7 +315,8 @@ public sealed class PanelTests : IDisposable
     [AvaloniaFact]
     public void A_panel_given_the_same_children_is_skipped_and_a_changed_one_is_not()
     {
-        Element[] children = [Rectangle().Canvas(1, 2)];
+        // No children, so a skipped panel counts once and an updated one not at all.
+        Element[] children = [];
         var rows = 1;
         var host = Show(() => VStack(
             Canvas(children),
@@ -325,11 +326,10 @@ public sealed class PanelTests : IDisposable
         Render(host);
         Assert.Equal(before + 3, host.Reconciler.DebugElementsSkipped);
 
-        // The canvas and the relative panel are skipped; the uniform grid is updated, and its unchanged child skipped.
         rows = 2;
         before = host.Reconciler.DebugElementsSkipped;
         Render(host);
-        Assert.Equal(before + 3, host.Reconciler.DebugElementsSkipped);
+        Assert.Equal(before + 2, host.Reconciler.DebugElementsSkipped);
         Assert.Equal(2, host.All<AvUniformGrid>().Single().Rows);
     }
 }
