@@ -322,6 +322,11 @@
       "note": "Spike A: unmodified, compiles"
     },
     {
+      "path": "src/Reactor/Core/StandardCommand.cs",
+      "tier": 2,
+      "note": "#193: the preset commands, compiled by the library; transforms standard-command-* map WinUI's keys to Avalonia's, Ctrl to the platform's command modifier, and each symbol icon to its Segoe Fluent Icons glyph (Seam/StandardCommand.Avalonia.cs)"
+    },
+    {
       "path": "src/Reactor/Diagnostics/ReactorSourceMap.StaticInfo.cs",
       "tier": 1,
       "note": "Spike A: unmodified, compiles"

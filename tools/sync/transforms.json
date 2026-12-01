@@ -1514,6 +1514,52 @@
       ]
     },
     {
+      "id": "standard-command-usings",
+      "find": "^using Windows\\.System;",
+      "flags": "m",
+      "replace": "using Avalonia.Input;",
+      "why": "WinUI's key types (VirtualKey, VirtualKeyModifiers) are Avalonia's Key and KeyModifiers here, as KeyboardAcceleratorData holds them (#43, #193).",
+      "files": [
+        "src/Reactor/Core/StandardCommand.cs"
+      ]
+    },
+    {
+      "id": "standard-command-redo",
+      "find": "\\bnew\\(VirtualKey\\.Y, VirtualKeyModifiers\\.Control\\)",
+      "replace": "StandardCommandKeys.Redo",
+      "why": "Redo is Ctrl+Y upstream, and Shift+Cmd+Z on macOS (StandardCommandKeys.Redo, Seam/StandardCommand.Avalonia.cs; #193). Runs before standard-command-modifiers.",
+      "files": [
+        "src/Reactor/Core/StandardCommand.cs"
+      ]
+    },
+    {
+      "id": "standard-command-modifiers",
+      "find": "\\bVirtualKeyModifiers\\.Control\\b",
+      "replace": "StandardCommandKeys.CommandModifiers",
+      "why": "Upstream's Ctrl is the platform's command modifier, as Avalonia's PlatformHotkeyConfiguration gives it: Ctrl on Windows and Linux, Cmd (Meta) on macOS, the modifier of Avalonia's own text box shortcuts (#193).",
+      "files": [
+        "src/Reactor/Core/StandardCommand.cs"
+      ]
+    },
+    {
+      "id": "standard-command-keys",
+      "find": "\\bVirtualKey\\.(?=\\w)",
+      "replace": "Key.",
+      "why": "The WinUI VirtualKey members used here (letters, Delete) have the same names on Avalonia's Key (#193).",
+      "files": [
+        "src/Reactor/Core/StandardCommand.cs"
+      ]
+    },
+    {
+      "id": "standard-command-symbols",
+      "find": "\\bnew SymbolIconData\\(\"(\\w+)\"\\)",
+      "replace": "new FontIconData(StandardCommandGlyphs.$1)",
+      "why": "Isotope has no SymbolIconData: WinUI's symbols are glyphs of Windows' Segoe icon fonts (#91), so each preset's icon is the glyph WinUI draws for its symbol, in FontIconData's default font (Segoe Fluent Icons, then Segoe MDL2 Assets), as the migration writes a symbol (#150). The glyphs are StandardCommandGlyphs's (Seam/StandardCommand.Avalonia.cs): a symbol upstream adds fails the library's build until its glyph is added there (#193).",
+      "files": [
+        "src/Reactor/Core/StandardCommand.cs"
+      ]
+    },
+    {
       "id": "type-name-isotope-window",
       "find": "(?<=\\b(?:new|class|struct|record|interface|is|as|case)\\s+)ReactorWindow\\b|(?<!(?<!\\bMicrosoft\\.UI\\.Reactor)\\.)\\bReactorWindow\\b(?!\\s*(?:\\{|=(?!=)|:(?!:)))",
       "replace": "IsotopeWindow",

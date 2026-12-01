@@ -34,6 +34,18 @@ public static partial class ElementExtensions
     public static HyperlinkButtonElement Set(this HyperlinkButtonElement el, Action<global::Avalonia.Controls.HyperlinkButton> configure) =>
         el with { Setters = [.. el.Setters, configure] };
 
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.DropDownButton"/> after every mount and update.</summary>
+    public static DropDownButtonElement Set(this DropDownButtonElement el, Action<global::Avalonia.Controls.DropDownButton> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.SplitButton"/> after every mount and update.</summary>
+    public static SplitButtonElement Set(this SplitButtonElement el, Action<global::Avalonia.Controls.SplitButton> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
+    /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.ToggleSplitButton"/> after every mount and update.</summary>
+    public static ToggleSplitButtonElement Set(this ToggleSplitButtonElement el, Action<global::Avalonia.Controls.ToggleSplitButton> configure) =>
+        el with { Setters = [.. el.Setters, configure] };
+
     /// <summary>Runs <paramref name="configure"/> on the <see cref="global::Avalonia.Controls.TextBox"/> after every mount and update.</summary>
     public static TextBoxElement Set(this TextBoxElement el, Action<global::Avalonia.Controls.TextBox> configure) =>
         el with { Setters = [.. el.Setters, configure] };

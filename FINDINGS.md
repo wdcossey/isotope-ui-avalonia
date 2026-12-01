@@ -145,6 +145,37 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## StandardCommand (issue #193, 2026-12-01)
+
+- **What:** upstream's `StandardCommand.cs` vendored as tier 2 (rules `standard-command-*`), its 32 presets with
+  upstream's labels and docs: WinUI's keys become Avalonia's; Ctrl becomes the platform's command modifier from
+  Avalonia's `PlatformHotkeyConfiguration` (Ctrl on Windows and Linux, Cmd on macOS; read on the UI thread only, else
+  Cmd on macOS and Ctrl elsewhere); Redo is Shift+Cmd+Z where the modifier is Cmd; each symbol icon becomes its Segoe
+  Fluent Icons glyph (`FontIconData`, a Windows font, as Isotope's other WinUI symbols).
+- **Found:** like every Isotope shortcut (an Avalonia hot key, run before the focused control's KeyDown), a preset
+  takes Copy, Paste, Undo, Select all and Delete from a focused text box (headless probe); WinUI lets the text box go
+  first. #254, in the alpha milestone; the guide says to use `with { Accelerator = null }` until then.
+- **Tests:** library 1,898 → 1,919 on each framework (21 new); 6 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #226): ISOMIG018 170 → 152 (StandardCommand no longer reported), all
+  diagnostics 930 → 912, compile errors after the fixes 2,617 → 2,599.
+
+## Drop-down and split buttons (issue #226, 2026-12-01)
+
+- **What:** `DropDownButton(content, flyout)`, `SplitButton(content, onClick, flyout)` / `SplitButton(command, flyout)`
+  and `ToggleSplitButton(content, isChecked, onIsCheckedChanged, flyout)` on Avalonia's controls. `OnClick` is
+  Avalonia's `Click`, raised by the primary part only; `SplitButton.Command` is mapped as `Button.Command` (the whole
+  button, arrow too, is disabled while it can't run, as Avalonia's is); `ToggleSplitButton.IsChecked` is controlled
+  (`Optional<bool>`), echo-suppressed, as `ToggleSwitch`'s.
+- **The drop-down** is a menu for now (`MenuItems(...)`: an Avalonia `MenuFlyout` in the button's `Flyout`, updated in
+  place; it never replaces an open flyout and goes back when the slot is emptied). Any flyout (`ContentFlyout`, #225)
+  is #256.
+- **Found:** Avalonia's `HotKeyManager` runs an `ICommandSource`'s command directly, not its click, so a command's
+  shortcut doesn't toggle a toggle button (#255).
+- **Tests:** library 1,871 → 1,898 on each framework (27 new); 27 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #227): ISOMIG012 52 → 45, ISOMIG007 20 → 21 (the drop-down's
+  `Flyout` is a menu, a shape change), all diagnostics 936 → 930, files that build after the fixes 134 → 137, compile
+  errors 2,623 → 2,617.
+
 ## Panels and shapes (issue #227, 2026-12-01)
 
 - **What:** `Canvas(...)` with `.Canvas(left, top)` (and Reactor's anchored forms, `.CenterAt(x, y)`), `UniformGrid(...)`

@@ -202,6 +202,15 @@ public abstract record Element
             (HyperlinkButtonElement x, HyperlinkButtonElement y) => SameTextContent(x.Content, y.Content) && x.NavigateUri == y.NavigateUri
                 && ReferenceEquals(x.Setters, y.Setters)
                 && CommandBindings.CommandsEqual(x.Command, y.Command) && (x.OnClick is null) == (y.OnClick is null),
+            // #226: as upstream's arms for the split buttons (it has none for DropDownButton, which always updates): the menu
+            // compares by reference, as upstream's flyout does, so a new menu element is synced.
+            (SplitButtonElement x, SplitButtonElement y) => SameTextContent(x.Content, y.Content) && ReferenceEquals(x.Flyout, y.Flyout)
+                && ReferenceEquals(x.Setters, y.Setters)
+                && CommandBindings.CommandsEqual(x.Command, y.Command) && (x.OnClick is null) == (y.OnClick is null),
+            (ToggleSplitButtonElement x, ToggleSplitButtonElement y) => SameTextContent(x.Content, y.Content) && x.IsChecked.Equals(y.IsChecked)
+                && ReferenceEquals(x.Flyout, y.Flyout) && ReferenceEquals(x.Setters, y.Setters)
+                && CommandBindings.CommandsEqual(x.Command, y.Command)
+                && (x.OnIsCheckedChanged is null) == (y.OnIsCheckedChanged is null),
             (NumericUpDownElement x, NumericUpDownElement y) => x.Value.Equals(y.Value) && x.Minimum == y.Minimum && x.Maximum == y.Maximum
                 && x.Increment == y.Increment && x.PlaceholderText == y.PlaceholderText && x.FormatString == y.FormatString
                 && x.ShowButtonSpinner == y.ShowButtonSpinner && ReferenceEquals(x.Setters, y.Setters),

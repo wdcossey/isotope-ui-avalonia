@@ -24,6 +24,8 @@
     <Compile Include="$(UpstreamSrc)Core\PersistedStateScope.cs" Link="Upstream\Core\PersistedStateScope.cs" />
     <Compile Include="$(UpstreamSrc)Core\Context.cs" Link="Upstream\Core\Context.cs" />
     <Compile Include="$(UpstreamSrc)Core\Command.cs" Link="Upstream\Core\Command.cs" />
+    <!-- The preset commands (#193): tier 2, with Avalonia's keys, the platform's command modifier and each symbol's glyph (Seam/StandardCommand.Avalonia.cs). -->
+    <Compile Include="$(UpstreamSrc)Core\StandardCommand.cs" Link="Upstream\Core\StandardCommand.cs" />
     <Compile Include="$(UpstreamSrc)Core\ChildSlots.cs" Link="Upstream\Core\ChildSlots.cs" />
     <Compile Include="$(UpstreamSrc)Core\ChildDiffHints.cs" Link="Upstream\Core\ChildDiffHints.cs" />
     <Compile Include="$(UpstreamSrc)Core\HookOrderException.cs" Link="Upstream\Core\HookOrderException.cs" />

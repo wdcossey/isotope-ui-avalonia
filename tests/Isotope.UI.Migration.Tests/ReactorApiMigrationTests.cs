@@ -51,7 +51,6 @@ public class ReactorApiMigrationTests
         Assert.DoesNotContain(api.TypeNotes.Keys, isotope.Contains);
         // A type the rename or WinUI table answers is that table's: a note here would never be shown.
         Assert.DoesNotContain(api.TypeNotes.Keys, n => MigrationTables.Default.Renames.Types.Any(t => t.Reactor == n) || MigrationTables.Default.WinUI.ByName.ContainsKey(n));
-        Assert.Contains("StandardCommand", api.TypeNotes.Keys);
         Assert.Contains("SymbolIconData", api.TypeNotes.Keys);
     }
 
@@ -95,7 +94,6 @@ public class ReactorApiMigrationTests
         const string reactor = Usings + """
             static class Commands
             {
-                public static object Copy() => StandardCommand.Copy;
                 public static object Icon()
                 {
                     var icon = new SymbolIconData("Delete"); // not given as IconData: left to the hand fix
@@ -104,16 +102,19 @@ public class ReactorApiMigrationTests
                 public static object Bar() => typeof(InfoBarElement);
                 // Generic, and after the namespace the migration rewrote.
                 public static object Repeater(ItemsRepeaterElement<int> r) => r;
-                public static object Paste() => Isotope.UI.Core.StandardCommand.Paste;
+                public static object Symbol() => typeof(Isotope.UI.Core.SymbolIconData);
+                // Isotope has StandardCommand (#193): it binds, so it isn't reported.
+                public static object Copy() => StandardCommand.Copy(() => { });
+                public static object Paste() => Isotope.UI.Core.StandardCommand.Paste(() => { });
             }
             """;
         var described = Migrate.Analyze(reactor).Describe();
-        Assert.Contains("ISOMIG018: 'StandardCommand' is a Reactor type Isotope doesn't have: isn't in Isotope yet (#193): give each command its own Command (UseCommand), with the label, shortcut and icon the standard one had.", described);
         Assert.Contains(described, d => d.StartsWith("ISOMIG018: 'SymbolIconData' is a Reactor type Isotope doesn't have: WinUI's symbols are glyphs", StringComparison.Ordinal));
         // A type with no note says only what it is.
         Assert.Contains("ISOMIG018: 'InfoBarElement' is a Reactor type Isotope doesn't have", described);
         Assert.Contains("ISOMIG018: 'ItemsRepeaterElement' is a Reactor type Isotope doesn't have", described);
-        Assert.Equal(2, described.Count(d => d.StartsWith("ISOMIG018: 'StandardCommand'", StringComparison.Ordinal)));
+        Assert.Equal(2, described.Count(d => d.StartsWith("ISOMIG018: 'SymbolIconData'", StringComparison.Ordinal)));
+        Assert.DoesNotContain(described, d => d.Contains("StandardCommand", StringComparison.Ordinal));
     }
 
     [Fact]
