@@ -285,7 +285,7 @@ public sealed class LookTests
     [Fact]
     public async Task Version_names_the_build_and_the_versions()
     {
-        var v = Ok(await new DevtoolsTools(new DevtoolsSession(() => [], () => null)).Version());
+        var v = Ok(await new DevtoolsTools(new DevtoolsSession(() => [], () => null)).Version(TestContext.Current.CancellationToken));
         Assert.Equal(Environment.ProcessId, (int)v["pid"]!);
         Assert.Equal("stdio", (string?)v["transport"]);
         Assert.Equal("headless", (string?)v["platform"]);

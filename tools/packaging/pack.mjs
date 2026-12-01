@@ -24,7 +24,7 @@ import { initialize, startMcp } from './lib/mcp.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SMOKE = path.join(REPO, 'tests', 'Isotope.UI.PackageSmoke');
-const USAGE = 'usage: node tools/packaging/pack.mjs [--out <dir> [--clean]] [--expect-version <version>] [--no-smoke] [--write-notices]';
+const USAGE = 'usage: node tools/packaging/pack.mjs [--out <dir> [--clean]] [--expect-version <version>] [--no-smoke] [--write-notices] [--warnings-as-errors]';
 const NOTICES = path.join(REPO, 'src', 'Isotope.UI.Mcp', 'THIRD-PARTY-NOTICES.md');
 const DEFAULT_OUT = path.join(REPO, 'bin', 'packages');
 
@@ -37,6 +37,7 @@ function parseArgs(argv) {
     else if (a === '--no-smoke') opts.smoke = false;
     else if (a === '--clean') opts.clean = true;
     else if (a === '--write-notices') opts.writeNotices = true;
+    else if (a === '--warnings-as-errors') opts.warningsAsErrors = true;
     else if (a === '--help' || a === '-h') { console.log(USAGE); process.exit(0); }
     else { console.error(USAGE); process.exit(2); }
   }
@@ -76,7 +77,13 @@ const others = existing.filter((n) => !ours(n));
 if (others.length) fail(opts.out + ' holds files other than these packages (' + others[0] + '); give an empty or new --out');
 for (const name of existing) rmSync(path.join(opts.out, name));
 for (const spec of PACKAGES) {
-  const r = run('dotnet', ['pack', spec.project, '-c', 'Release', '-o', opts.out, '-nologo', '-v:q', '-p:ContinuousIntegrationBuild=true']);
+  // --warnings-as-errors (CI's packages job, #213): a build or pack warning fails the pack, except NuGet's audit of
+  // dependencies (as in the package smoke test and CI's library job). Set as environment variables, so a project's own
+  // $(WarningsNotAsErrors) still adds to them. A release leaves it off: a newer SDK on the runner (global.json rolls
+  // forward to the latest feature band) can add a warning with no change here, and that is for a PR to fix, not a
+  // reason to stop a tagged release.
+  const strict = opts.warningsAsErrors ? { TreatWarningsAsErrors: 'true', WarningsNotAsErrors: 'NU1900;NU1901;NU1902;NU1903;NU1904' } : {};
+  const r = run('dotnet', ['pack', spec.project, '-c', 'Release', '-o', opts.out, '-nologo', '-v:q', '-p:ContinuousIntegrationBuild=true'], { env: strict });
   timings.push(['pack ' + spec.id, r.ms]);
   if (r.status !== 0) fail('dotnet pack ' + spec.project + ' failed (exit ' + r.status + ')');
 }
