@@ -116,7 +116,8 @@ public sealed class CommonMemberTests : IDisposable
     {
         string? header = "Colour";
         int? selected = null;
-        var host = new TestHost(() => ComboBox(["Red", "Green"], 0, i => selected = i) with { Header = header });
+        string[] items = ["Red", "Green"]; // the same items each render, so only the header changes
+        var host = new TestHost(() => ComboBox(items, 0, i => selected = i) with { Header = header });
         Show(host);
         var combo = host.All<AvComboBox>().Single();
         var text = HeaderOf(combo);
@@ -181,8 +182,8 @@ public sealed class CommonMemberTests : IDisposable
     public void A_disabled_scroll_mode_turns_its_axis_off_and_the_content_fits_the_view()
     {
         var (horizontal, vertical) = (ScrollMode.Disabled, ScrollMode.Auto);
-        var text = new string('x', 200);
-        var host = new TestHost(() => ScrollViewer(TextBlock(text).TextWrapping()) with
+        Element content = TextBlock(new string('x', 200)).TextWrapping(); // the same content each render
+        var host = new TestHost(() => ScrollViewer(content) with
         {
             HorizontalScrollMode = horizontal, VerticalScrollMode = vertical, VerticalScrollBarVisibility = ScrollBarVisibility.Visible,
         });
@@ -281,6 +282,10 @@ public sealed class CommonMemberTests : IDisposable
         Assert.False(ButtonLookBrushes.Accent.Has(button));
         Assert.Empty(button.Styles);
         Assert.Empty(button.Classes);
+
+        look = "subtle"; // only the subtle look differs from the last render's
+        Rerender(host);
+        Assert.True(ButtonLookBrushes.Subtle.Has(button));
     }
 
     [AvaloniaFact]
