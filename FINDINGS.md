@@ -197,7 +197,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `TabItemData.IsClosable` and TextBox's `header` parameter are removed entries with notes (ISOMIG010). The MCP's
   `map_reactor_name` answers all of these.
 - **Measured** (`measure-samples.mjs --check`, then `--write-baseline`): diagnostics left 873 → 1,060 (ISOMIG018 175 over
-  46 types; ISOMIG010 60 → 77; ISOMIG013 240 → 235), compile errors −1; names that were only compile errors are now
+  46 types; ISOMIG010 60 → 77; ISOMIG013 240 → 235), compile errors −1; with #188 merged (CI's samples job), 1,055
+  left (ISOMIG018 170: the drag types now exist) and 2,726 compile errors; names that were only compile errors are now
   reported, so the counts rise by design.
 - **Tests:** migration 118 → 128, MCP 100 → 112, migration node tests 53 → 58; each proven to fail with its behaviour
   broken.
