@@ -95,6 +95,9 @@ public partial record StackPanelElement(Orientation Orientation, Element[] Child
 [WrapManual("Text")]
 [WrapManual("AcceptsReturn")]
 [WrapManual("TextWrapping")]
+[WrapManual("SelectionStart")]
+[WrapManual("SelectionEnd")]
+[WrapManual("OnSelectionChanged")]
 public partial record TextBoxElement(
     Optional<string> Text = default,
     Action<string>? OnTextChanged = null,
@@ -107,9 +110,33 @@ public partial record TextBoxElement(
     /// <summary>The most characters allowed; 0 (the default) means no limit.</summary>
     public int MaxLength { get; init; }
 
+    /// <summary>
+    /// Where the selection starts, as Avalonia's <c>SelectionStart</c>, or null (the default) to leave the selection to
+    /// the user (#195). Alone, it puts the caret there; with <see cref="SelectionEnd"/>, it selects the text between them.
+    /// The selection is written after the text, and only when it differs from the last render's, so a selection the user
+    /// makes stays until the value changes.
+    /// </summary>
+    public int? SelectionStart { get; init; }
+
+    /// <summary>
+    /// Where the selection ends, as Avalonia's <c>SelectionEnd</c> (the caret's end: before <see cref="SelectionStart"/>
+    /// for a backward selection), or null (#195). Alone, it puts the caret there. Reactor's <c>SelectionLength</c> is
+    /// <c>SelectionEnd = SelectionStart + length</c>.
+    /// </summary>
+    public int? SelectionEnd { get; init; }
+
+    /// <summary>
+    /// Called when the selection or the caret changes, with Reactor's arguments: the selected text, the selection's first
+    /// index and its length (0 for a caret) (#195). Avalonia's TextBox has no SelectionChanged event, so this is one call
+    /// for each change of its <c>SelectionStart</c> or <c>SelectionEnd</c>, after the change (a gesture that moves both is
+    /// one call). The selection the engine writes for <see cref="SelectionStart"/> and <see cref="SelectionEnd"/> isn't
+    /// reported; a change that writing <see cref="Text"/> makes (a shorter text moves the caret) is.
+    /// </summary>
+    public Action<string, int, int>? OnSelectionChanged { get; init; }
+
     internal Action<TextBox>[] Setters { get; init; } = [];
 
-    protected internal override bool HasCallbacks => OnTextChanged is not null;
+    protected internal override bool HasCallbacks => OnTextChanged is not null || OnSelectionChanged is not null;
 
     // Reports user edits, as upstream's does: the echo of each write of the engine's own (the controlled Text) carries
     // a suppression token, which the trampoline consumes. Avalonia posts TextChanged, so the event arrives after the
@@ -153,7 +180,64 @@ public partial record TextBoxElement(
                 callback:    static e => e.OnTextChanged,
                 trampoline:  __TextChangedTrampoline,
                 slotIsNull:  static p => p.TextChangedTrampoline is null,
-                setSlot:     static (p, h) => p.TextChangedTrampoline = h);
+                setSlot:     static (p, h) => p.TextChangedTrampoline = h)
+            // #195: the selection, after the text (Avalonia clamps a selection to the text it has), and its callback.
+            .Imperative(
+                mount:       static (c, e) => WriteSelection(c, null, e),
+                update:      static (c, o, n) => WriteSelection(c, o, n))
+            .HandCodedEvent<TextBoxEventPayload, EventHandler<Avalonia.AvaloniaPropertyChangedEventArgs>>(
+                subscribe:       static (c, h) =>
+                {
+                    ModifierEvents.GetOrCreateControlEventPayload<TextBoxEventPayload>(c).Selection = SelectionOf(c);
+                    c.PropertyChanged += h;
+                },
+                callbackPresent: static e => e.OnSelectionChanged,
+                trampoline:      __SelectionChangedTrampoline,
+                slotIsNull:      static p => p.SelectionChangedTrampoline is null,
+                setSlot:         static (p, h) => p.SelectionChangedTrampoline = h);
+
+    // The selection as Reactor reports it: its first index and its length. Avalonia's SelectionStart is where the
+    // selection began, so it is after SelectionEnd in a backward selection.
+    private static (int Start, int Length) SelectionOf(TextBox c) =>
+        (Math.Min(c.SelectionStart, c.SelectionEnd), Math.Abs(c.SelectionEnd - c.SelectionStart));
+
+    // Upstream's rule for a controlled value: written when it differs from the last render's (or at the mount), and then
+    // only when the box doesn't hold that selection already, compared as Reactor reports it, so a backward selection
+    // the user made and the state echoes back keeps its direction. A missing end is the other one: a caret. The written
+    // selection becomes the one last reported, so the report the write posts finds no change (the echo is dropped) but
+    // a change the user makes before or after it is reported.
+    private static void WriteSelection(TextBox c, TextBoxElement? o, TextBoxElement n)
+    {
+        if (n.SelectionStart is null && n.SelectionEnd is null) return;
+        if (o is not null && o.SelectionStart == n.SelectionStart && o.SelectionEnd == n.SelectionEnd) return;
+        var start = n.SelectionStart ?? n.SelectionEnd!.Value;
+        var end = n.SelectionEnd ?? start;
+        if (SelectionOf(c) == (Math.Min(start, end), Math.Abs(end - start))) return;
+        c.SelectionStart = start;
+        c.SelectionEnd = end;
+        if (Reconciler.TryGetControlEventPayload<TextBoxEventPayload>(c) is { } payload)
+            payload.Selection = SelectionOf(c);
+    }
+
+    // Avalonia changes SelectionStart and SelectionEnd one at a time (a click or a typed character moves both), so the
+    // first change posts one report, which reads the selection once they have both moved and calls back if it differs
+    // from the one last reported or written.
+    private static readonly EventHandler<Avalonia.AvaloniaPropertyChangedEventArgs> __SelectionChangedTrampoline = (s, e) =>
+    {
+        if (e.Property != TextBox.SelectionStartProperty && e.Property != TextBox.SelectionEndProperty) return;
+        var tb = (TextBox)s!;
+        if (Reconciler.TryGetControlEventPayload<TextBoxEventPayload>(tb) is not { SelectionReportPosted: false } payload) return;
+        payload.SelectionReportPosted = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            payload.SelectionReportPosted = false;
+            var selection = SelectionOf(tb);
+            if (selection == payload.Selection) return;
+            payload.Selection = selection;
+            if (!Reconciler.TryGetReactorState(tb, out var state)) return;
+            (state.Element as TextBoxElement)?.OnSelectionChanged?.Invoke(tb.SelectedText ?? string.Empty, selection.Start, selection.Length);
+        });
+    };
 }
 
 /// <summary>

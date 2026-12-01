@@ -79,6 +79,8 @@
     {"record": "ButtonElement", "reactor": "ContentElement", "avalonia": "Content", "kind": "shape", "note": "See Label."},
     {"record": "TextBoxElement", "reactor": "Value", "avalonia": "Text", "kind": "rename"},
     {"record": "TextBoxElement", "reactor": "OnChanged", "avalonia": "OnTextChanged", "kind": "rename"},
+    {"record": "TextBoxElement", "reactor": "SelectionLength", "avalonia": ["SelectionStart", "SelectionEnd"], "kind": "shape", "note": "Avalonia's TextBox has SelectionEnd, an index, not a length: SelectionLength = n is SelectionEnd = SelectionStart + n (#195)."},
+    {"record": "TextBoxElement", "reactor": "OnSelectionChanged", "avalonia": "OnSelectionChanged", "kind": "kept", "note": "No Avalonia event: TextBox has no SelectionChanged. Called once for each change of its SelectionStart or SelectionEnd, with Reactor's arguments (the selected text, the first index and the length) (#195)."},
     {"record": "SliderElement", "reactor": "Min", "avalonia": "Minimum", "kind": "rename"},
     {"record": "SliderElement", "reactor": "Max", "avalonia": "Maximum", "kind": "rename"},
     {"record": "CheckBoxElement", "reactor": "Label", "avalonia": "Content", "kind": "rename"},

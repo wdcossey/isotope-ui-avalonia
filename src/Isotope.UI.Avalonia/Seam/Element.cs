@@ -125,7 +125,11 @@ public abstract record Element
                 && ReferenceEquals(x.Children, y.Children) && ReferenceEquals(x.Setters, y.Setters),
             (TextBoxElement x, TextBoxElement y) => x.Text.Equals(y.Text) && x.PlaceholderText == y.PlaceholderText
                 && x.IsReadOnly == y.IsReadOnly && x.AcceptsReturn == y.AcceptsReturn && x.TextWrapping == y.TextWrapping
-                && x.MaxLength == y.MaxLength && ReferenceEquals(x.Setters, y.Setters),
+                && x.MaxLength == y.MaxLength && ReferenceEquals(x.Setters, y.Setters)
+                // #195: the selection, and the two callbacks, each subscribed when it first appears (as ComboBox's).
+                && x.SelectionStart == y.SelectionStart && x.SelectionEnd == y.SelectionEnd
+                && (x.OnTextChanged is null) == (y.OnTextChanged is null)
+                && (x.OnSelectionChanged is null) == (y.OnSelectionChanged is null),
             (SliderElement x, SliderElement y) => x.Value.Equals(y.Value) && x.Minimum == y.Minimum && x.Maximum == y.Maximum
                 && x.Orientation == y.Orientation && x.TickFrequency == y.TickFrequency && x.TickPlacement == y.TickPlacement
                 && ReferenceEquals(x.Setters, y.Setters),
