@@ -23,6 +23,13 @@ coordinator merges (§5).
   - A change you'd merely like goes under **Proposed for shared files** in your report, with the exact text.
 - **Temp files go in your own temp folder,** never in the repo.
 - **Don't stop processes you didn't start.**
+- **Wait for a long job with the harness, not a shell loop.** Run it as a background command (or a Monitor with an
+  until-loop) and let the harness notify you when it ends: a foreground `wait` or `sleep` loop hits the call's
+  timeout, and a process ID saved in one call is gone in the next (each call starts fresh). If a loop has to find a
+  process by pattern, bracket one letter (`pgrep -f '[r]un.py'`) or match the name (`pgrep -x dotnet`): a plain
+  `pgrep -f 'run.py'` run through `bash -c`, as every shell call here is, matches its own command line and never ends
+  (docs/LESSONS.md, 2026-11-29). Four such loops outlived their agents on 2026-12-01. Before handing back, check that
+  no loop or job of yours is still running.
 - **Never do anything on the ask-first list** (PROCESS §2). If your issue needs it, stop that part, file a `hands-on`
   follow-up issue, and finish the rest.
 - **Don't ask the developer anything.** Take the conservative choice and list it under **For you to decide**.
@@ -36,6 +43,21 @@ coordinator merges (§5).
 - Review findings can be wrong; check each one against the code and upstream.
 - Never restore a file over uncommitted work. Commit first, then break things to prove the tests.
 - Build before testing. `--no-build` runs stale code.
+- **Build with warnings as errors, as CI does** (#213): a warning, in the library or in a test, fails CI on both
+  systems. Each shell call starts fresh, so an `export` is gone by the next call: put the properties on the same
+  command line as every `dotnet build` and `dotnet test` (environment variables, so a project's own settings still add
+  to them):
+
+  ```sh
+  cd <worktree> && TreatWarningsAsErrors=true WarningsNotAsErrors='NU1900;NU1901;NU1902;NU1903;NU1904' dotnet test tests/Isotope.UI.Avalonia.Tests
+  ```
+
+  In PowerShell, set `$env:TreatWarningsAsErrors='true'; $env:WarningsNotAsErrors='NU1900;NU1901;NU1902;NU1903;NU1904'`
+  in the same call. Switching the setting doesn't recompile what is up to date, so the first strict build after a plain
+  one needs `--no-incremental`, or it reports nothing. CI's packages job also builds the five packages in Release with
+  warnings as errors: when you change a packaged project (src/), run `node tools/packaging/pack.mjs --no-smoke
+  --warnings-as-errors --out <an empty folder on disk>` too. An xUnit analyzer warning in a new test (xUnit2031 in
+  #226) is the usual catch.
 - Before handing back: `git grep -n -I -E '^(<<<<<<<|>>>>>>>)'` prints nothing.
 
 ## Review

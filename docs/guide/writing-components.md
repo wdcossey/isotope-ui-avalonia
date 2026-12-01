@@ -50,6 +50,9 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `ToggleButton(content, isChecked, onIsCheckedChanged)`, `ThreeStateToggleButton(content, isChecked, onIsCheckedChanged)`, `ToggleButton(command, isChecked)` | `ToggleButtonElement` | `ToggleButton` |
 | `RepeatButton(content, onClick)`, `RepeatButton(command)` | `RepeatButtonElement` | `RepeatButton` |
 | `HyperlinkButton(content, navigateUri, onClick)`, `HyperlinkButton(command)` | `HyperlinkButtonElement` | `HyperlinkButton` |
+| `DropDownButton(content, flyout)` | `DropDownButtonElement` | `DropDownButton` (`flyout` is a menu, `MenuItems(...)`; see drop-down and split buttons below) |
+| `SplitButton(content, onClick, flyout)`, `SplitButton(command, flyout)` | `SplitButtonElement` | `SplitButton` |
+| `ToggleSplitButton(content, isChecked, onIsCheckedChanged, flyout)`, `ToggleSplitButton(command, isChecked, flyout)` | `ToggleSplitButtonElement` | `ToggleSplitButton` |
 | `TextBox(text, onTextChanged, placeholderText)` | `TextBoxElement` | `TextBox` |
 | `AutoCompleteBox(text, onTextChanged, onQuerySubmitted)` | `AutoCompleteBoxElement` | `AutoCompleteBox` (its `ItemsSource` shown as given; `FilterMode` lets Avalonia filter them) |
 | `Slider(value, minimum, maximum, onValueChanged)` | `SliderElement` | `Slider` (`.StepFrequency(...)` and `.Header(...)`, see below) |
@@ -112,7 +115,7 @@ namespace: see [Writing controls for Isotope](writing-controls.md).
 
 Children may be `null`, so `show ? TextBlock("Saved") : null` is a child that comes and goes. Its unkeyed siblings
 keep their controls when it does. An input control (`TextBox`, `AutoCompleteBox`, `Slider`, `NumericUpDown`, `CheckBox`, `ToggleSwitch`,
-`RadioButton`, `ComboBox`, `ListBox`, `TabControl`, `Expander`, `DatePicker`, `TimePicker`) given no value owns its own; given the state's value
+`ToggleSplitButton`, `RadioButton`, `ComboBox`, `ListBox`, `TabControl`, `Expander`, `DatePicker`, `TimePicker`) given no value owns its own; given the state's value
 and a change callback, it is controlled by it: what the user changes reaches the callback, and what the state writes
 doesn't come back through it. `ToggleButton`'s `isChecked`, a toggle menu item's and `SplitView`'s `IsPaneOpen` are
 written when they change, as in Reactor: a click toggles the control, and it keeps that state until the value changes.
@@ -141,16 +144,17 @@ public static Element Quote(RenderContext ctx)
 }
 ```
 
-A button (`Button`, `ToggleButton`, `RepeatButton`, `HyperlinkButton`) takes a string or any element as its content:
+A button (`Button`, `ToggleButton`, `RepeatButton`, `HyperlinkButton`, `DropDownButton`, `SplitButton`,
+`ToggleSplitButton`) takes a string or any element as its content:
 `Button(HStack(Image("save.png"), TextBlock("Save")), onSave)`. An element content, a tab's content and a split view's
 pane and content are reconciled in place, so a component inside keeps its state.
 
 Inside a `Grid`, `.Grid(row: 1, column: 0, columnSpan: 2)` sets a child's cell. With the factories imported, a bare
 `Grid`, `Border` or `ScrollViewer` names the factory, so Avalonia's attached-property calls need the type in full
 (`Avalonia.Controls.Grid.GetRow(...)`) or an alias. The same goes for `Menu`, `MenuItem`, `SplitView`, `Separator`, `Viewbox`, `TreeView`,
-`TreeViewItem`, `TabControl`, `TabItem`, `NumericUpDown`, `AutoCompleteBox`, `ProgressBar`, `Canvas`, `RelativePanel` and
-`UniformGrid` (with `Avalonia.Controls.Primitives` imported), and, with `Avalonia.Controls.Shapes` imported, `Rectangle`,
-`Ellipse` and `Line`. A type still names
+`TreeViewItem`, `TabControl`, `TabItem`, `NumericUpDown`, `AutoCompleteBox`, `ProgressBar`, `DropDownButton`, `SplitButton`,
+`ToggleSplitButton`, `Canvas`, `RelativePanel` and `UniformGrid` (with `Avalonia.Controls.Primitives` imported), and,
+with `Avalonia.Controls.Shapes` imported, `Rectangle`, `Ellipse` and `Line`. A type still names
 Avalonia's control: `new TabControl()`, `typeof(ProgressBar)` and a variable's type are unaffected.
 
 Modifiers and keys chain onto any element: `.Margin(...)` (uniform, horizontal and vertical, per side or a
@@ -200,10 +204,39 @@ public static Element Uploader(RenderContext ctx, Func<Task> upload)
 A menu item's `KeyboardAccelerators` and `Description` are its shortcut and tooltip:
 `MenuItem("Save", save) with { KeyboardAccelerators = [new(Key.S, KeyModifiers.Control)] }`.
 
+`StandardCommand` makes the common commands with their label, icon and shortcut: `Cut`, `Copy`, `Paste`, `Undo`,
+`Redo`, `Delete`, `SelectAll`, `Save`, `Open`, `Close`, `Share`, `Play`, `Pause`, `Stop`, `Forward` and `Backward`, each
+from an `Action` or a `Func<Task>`, with `canExecute`. Change any member with `with`. The shortcuts use the platform's
+command modifier, as Avalonia's own text box shortcuts do (its `PlatformHotkeyConfiguration`): Ctrl on Windows and
+Linux, Cmd on macOS, where Redo is Shift+Cmd+Z instead of Ctrl+Y. Delete is the forward Delete key alone on every
+platform (Fn+Delete on a Mac laptop), and Share and the media commands have no shortcut. The icon is the glyph WinUI
+draws for the command's symbol, `FontIcon("\uE74E")` for Save, in the Segoe icon fonts that only Windows has (see WinUI
+symbols, below): elsewhere the font is missing, so an app that runs there gives its own, `with { Icon = PathIcon(...) }`.
+As every shortcut in Isotope, a preset's is an Avalonia hot key, which runs before the focused control sees the key: a
+Copy, Paste, Undo, Select all or Delete on screen takes those keys from a text box that has the focus (WinUI lets the
+text box have them first). Leave the shortcut off where the window has text boxes, `with { Accelerator = null }`.
+
+<!-- snippet: standard-command -->
+```csharp
+public static Element Editor(RenderContext ctx, Action save)
+{
+    var (text, setText) = ctx.UseState("Hello");
+    var (copied, setCopied) = ctx.UseState("");
+    // Ctrl+C and Ctrl+V on Windows and Linux, Cmd+C and Cmd+V on macOS.
+    var copy = StandardCommand.Copy(() => setCopied(text));
+    var paste = StandardCommand.Paste(() => setText(text + copied), canExecute: copied.Length > 0);
+    return VStack(
+        MenuBar(Menu("Edit", MenuItem(copy), MenuItem(paste))),
+        CommandBar([CommandBarButton(StandardCommand.Save(save) with { Label = "Save draft" })]),
+        TextBlock(text));
+}
+```
+
 > **Coming from Reactor?** `AutoCompleteBox` (Reactor's `AutoSuggestBox`) has no `Header` or `QueryIcon` here, a command's `AccessKey` is written only on a
 > command bar button, for assistive technology (Avalonia's access keys come from an underscore in the content), and menu items have no icons yet: a command's `Icon`
 > is drawn on a command bar button only, not on a menu item or a button. A click on a
-> suggestion doesn't submit the query.
+> suggestion doesn't submit the query. `StandardCommand` keeps its members; its shortcuts are Ctrl on Windows and Linux,
+> as Reactor's, and Cmd on macOS, and its icons are `FontIconData` glyphs (Isotope has no `SymbolIconData`).
 
 Text is styled with upstream's modifiers, which take Avalonia's value types: `.FontSize(20)`, `.Bold()`,
 `.SemiBold()`, `.FontWeight(FontWeight.Light)`, `.FontStyle(FontStyle.Italic)`, `.FontFamily("Consolas")`,
@@ -714,6 +747,36 @@ public static Element EditButton(Action<string> edit) =>
 > `CommandBarFlyout` type is Avalonia's `Flyout` here (its `Content` is the `CommandBar`), so a `.Set(...)` that used the
 > flyout's own `PrimaryCommands` reaches them through the bar. Reactor's `FlyoutPlacementMode.Auto` is no placement
 > (null).
+
+Three buttons open a menu. `DropDownButton(content, flyout)` opens it when clicked. `SplitButton(content, onClick,
+flyout)` has two parts: a click on the primary part calls `onClick` (Avalonia's `Click`), and its arrow opens the menu.
+`ToggleSplitButton(content, isChecked, onIsCheckedChanged, flyout)` is a split button whose primary part stays pressed:
+its `isChecked` is controlled, as a `ToggleSwitch`'s is (what the user toggles reaches the callback, and what the state
+writes doesn't come back through it), and left out, the control owns it. The menu is `MenuItems(...)`, as a context
+menu's, an Avalonia `MenuFlyout` in the button's `Flyout`, made once and updated in place, so an open menu follows the
+state and an item calls the current render's callback; `MenuItems(placement, ...)` sets where it opens. A split button
+takes a command too, `SplitButton(command, flyout)` or `.Command(command)`: the primary part runs it (a toggle split
+button runs it on each toggle), the whole button, its arrow too, is disabled while it can't run, as Avalonia's is, and the
+button's own callback, when set, wins.
+
+<!-- snippet: split-buttons -->
+```csharp
+public static Element MailToolbar(RenderContext ctx, Action<string> run)
+{
+    var (bold, setBold) = ctx.UseState(false);
+    return HStack(
+        DropDownButton("Sort", MenuItems(
+            MenuItem("By name", () => run("sort by name")),
+            MenuItem("By date", () => run("sort by date")))),
+        SplitButton("Send", () => run("send"), MenuItems(
+            MenuItem("Send later", () => run("send later")))),
+        ToggleSplitButton("Bold", bold, setBold, MenuItems(
+            MenuItem("Italic", () => run("italic")))));
+}
+```
+
+> **Coming from Reactor?** The three keep their names, and `Label` and `ContentElement` are one `Content`, as on the other
+> buttons. The drop-down is a menu, `MenuItems(...)`, for now: a `ContentFlyout(...)` of elements isn't taken yet (#256).
 
 A flyout pops content up from a target: `Flyout(target, content)` is an Avalonia `Flyout`, and
 `MenuFlyout(target, items...)` an Avalonia `MenuFlyout` of menu items (the same `MenuItem(...)`, `ToggleMenuItem`,

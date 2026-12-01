@@ -60,6 +60,8 @@ internal static class CommandBindings
         ToggleButtonElement t => t.Command,
         RepeatButtonElement r => r.Command,
         HyperlinkButtonElement h => h.Command,
+        SplitButtonElement s => s.Command,
+        ToggleSplitButtonElement ts => ts.Command,
         _ => null,
     };
 
@@ -78,27 +80,49 @@ internal static class CommandBindings
         Func<TElement, bool> hasUserCallback)
         where TElement : Element
         where TControl : Button, new()
+        => d.OneWayCommand(Button.CommandProperty, getCommand, hasUserCallback);
+
+    /// <summary>
+    /// The command entry of a split button's descriptor (#226), as a button's: Avalonia's <see cref="SplitButton"/> isn't a
+    /// <see cref="Button"/>, but it has the same <c>Command</c> (run by its primary part, after its <c>Click</c>) and is
+    /// disabled while that can't run.
+    /// </summary>
+    internal static ControlDescriptor<TElement, TControl> OneWaySplitButtonCommand<TElement, TControl>(
+        this ControlDescriptor<TElement, TControl> d,
+        Func<TElement, Command?> getCommand,
+        Func<TElement, bool> hasUserCallback)
+        where TElement : Element
+        where TControl : SplitButton, new()
+        => d.OneWayCommand(SplitButton.CommandProperty, getCommand, hasUserCallback);
+
+    private static ControlDescriptor<TElement, TControl> OneWayCommand<TElement, TControl>(
+        this ControlDescriptor<TElement, TControl> d,
+        StyledProperty<ICommand?> commandProperty,
+        Func<TElement, Command?> getCommand,
+        Func<TElement, bool> hasUserCallback)
+        where TElement : Element
+        where TControl : Control, new()
         => d.ImperativeBridged(
-            mount: (_, c, e) => Apply(c, null, getCommand(e), getCommand, hasUserCallback),
+            mount: (_, c, e) => Apply(c, commandProperty, null, getCommand(e), getCommand, hasUserCallback),
             update: (_, c, o, n) =>
             {
                 var oldCmd = getCommand(o);
                 var newCmd = getCommand(n);
-                if (!CommandsEqual(oldCmd, newCmd)) Apply(c, oldCmd, newCmd, getCommand, hasUserCallback);
+                if (!CommandsEqual(oldCmd, newCmd)) Apply(c, commandProperty, oldCmd, newCmd, getCommand, hasUserCallback);
             });
 
     private sealed class CommandOwner;
 
     // The adapter this binding set as a button's Command.
     private static readonly AttachedProperty<ElementCommand?> AdapterProperty =
-        AvaloniaProperty.RegisterAttached<CommandOwner, Button, ElementCommand?>("IsotopeCommand");
+        AvaloniaProperty.RegisterAttached<CommandOwner, Control, ElementCommand?>("IsotopeCommand");
 
-    private static void Apply<TElement>(Button c, Command? oldCmd, Command? newCmd,
+    private static void Apply<TElement>(Control c, StyledProperty<ICommand?> commandProperty, Command? oldCmd, Command? newCmd,
         Func<TElement, Command?> getCommand, Func<TElement, bool> hasUserCallback) where TElement : Element
     {
         if (newCmd is null)
         {
-            if (c.GetValue(AdapterProperty) is { } gone && ReferenceEquals(c.Command, gone)) c.ClearValue(Button.CommandProperty);
+            if (c.GetValue(AdapterProperty) is { } gone && ReferenceEquals(c.GetValue(commandProperty), gone)) c.ClearValue(commandProperty);
             c.ClearValue(AdapterProperty);
             ClearMetadata(c, oldCmd);
             return;
@@ -110,7 +134,7 @@ internal static class CommandBindings
         }
         // Its enabled state first: Avalonia asks CanExecute when the command is set.
         adapter.SetCanExecute(newCmd.IsEnabled);
-        if (!ReferenceEquals(c.Command, adapter)) c.Command = adapter;
+        if (!ReferenceEquals(c.GetValue(commandProperty), adapter)) c.SetValue(commandProperty, adapter);
 
         // The shortcut fires only while the button is on screen (#196, AcceleratorScope).
         if (!Equals(oldCmd?.Accelerator, newCmd.Accelerator))
@@ -126,7 +150,7 @@ internal static class CommandBindings
     }
 
     // Clears only what the old command wrote and nothing else has replaced since.
-    private static void ClearMetadata(Button c, Command? oldCmd, bool acceleratorToo = true)
+    private static void ClearMetadata(Control c, Command? oldCmd, bool acceleratorToo = true)
     {
         if (oldCmd is null) return;
         if (oldCmd.Description is { } description && AutomationProperties.GetHelpText(c) == description)
@@ -139,7 +163,7 @@ internal static class CommandBindings
     /// The <see cref="ICommand"/> a button with a <see cref="Command"/> holds: enabled while the command is, running the
     /// command its control's current element carries unless the element's own callback takes the click.
     /// </summary>
-    private sealed class ElementCommand(Button owner, Func<Element, Command?> getCommand, Func<Element, bool> hasUserCallback) : ICommand
+    private sealed class ElementCommand(Control owner, Func<Element, Command?> getCommand, Func<Element, bool> hasUserCallback) : ICommand
     {
         private bool _canExecute = true;
 

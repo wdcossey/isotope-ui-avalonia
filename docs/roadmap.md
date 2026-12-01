@@ -39,14 +39,14 @@ samples", 2026-12-01).
 ### B. Controls Avalonia has
 
 - #225 Flyout, ContentFlyout, MenuFlyout, Popup (done; Reactor's `.WithFlyout(...)` is #250)
-- #226 DropDownButton, SplitButton, ToggleSplitButton
+- #226 DropDownButton, SplitButton, ToggleSplitButton (done; any flyout as the drop-down is #256)
 - #227 Canvas, UniformGrid, RelativePanel, Line, Path (done; the factory stays `Path2D`)
 - #228 PasswordBox, Calendar (CalendarView, CalendarDatePicker), PipsPager
 - #229 Carousel (FlipView), RefreshContainer, GridView/ItemsView/ItemsRepeater
 
 ### C. Commands
 
-- #193 StandardCommand, #205 CommandHost
+- #193 StandardCommand (done), #205 CommandHost
 
 ### D. Hooks
 
