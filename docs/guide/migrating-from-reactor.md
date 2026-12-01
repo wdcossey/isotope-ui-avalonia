@@ -55,7 +55,12 @@ What it reports, with no fix:
 
 - WinUI-only controls (`TitleBar`, `NavigationView`, `InfoBar`…), with an alternative.
 - Reactor controls Isotope doesn't have yet (`src/Isotope.UI.Migration/Tables/reactor-controls.json`).
-- Members and modifiers Isotope lacks.
+- Members and modifiers Isotope lacks. In a fluent chain, nothing after the first missing modifier binds, so the
+  compiler reports only that one; the analyzer goes on by name (#173). Each later link that is one of Reactor's
+  modifiers for the element (`src/Isotope.UI.Migration/Tables/reactor-modifiers.json`, written from upstream's source by
+  `node tools/migration/reactor-modifiers.mjs`) and that nothing in scope answers is reported too, and its message says
+  it was found by name, not by binding. Any other name is left to the compiler, since it could be the app's own method;
+  a renamed modifier is still renamed there.
 - Shape changes the table can't apply mechanically (`GridElement.Definition`), and the input-event modifiers whose Isotope
   counterpart takes another handler (#172): `OnLongPress` is `.OnHolding`, `OnCharacterReceived` is `.OnTextInput`,
   `OnPointerCanceled` is `.OnPointerCaptureLost` and `OnDoubleTap` is `.OnDoubleTapped`, each with the table's note.
@@ -118,7 +123,7 @@ The analyzer binds to Isotope's types, so it runs in the project *after* its ref
 | ISOMIG010 | no | A type, factory or modifier Isotope removed, with the table's note |
 | ISOMIG011 | no | A WinUI-only control, with an alternative |
 | ISOMIG012 | no | A Reactor control Isotope doesn't have yet |
-| ISOMIG013 | no | A member or modifier Isotope doesn't have |
+| ISOMIG013 | no | A member or modifier Isotope doesn't have; past a missing modifier in a chain, each later one of Reactor's modifiers, found by name |
 | ISOMIG014 | yes | `icon: WindowIcon.FromPath(path)` is `icon: () => new Avalonia.Controls.WindowIcon(path)` |
 | ISOMIG015 | no | WinUI startup, or a Reactor startup Isotope doesn't have (several windows, `WindowSpec`) |
 | ISOMIG016 | no | A WinUI name the migration's table doesn't list: Avalonia may still have it |

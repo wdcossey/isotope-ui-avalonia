@@ -468,11 +468,33 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                         return;
                     }
                 }
-                if (fromChain) return;
+                if (fromChain)
+                {
+                    // #173: past an unresolved link nothing binds, so the compiler reports only the first. A Reactor
+                    // modifier for the element with nothing of its name in scope is Isotope's gap too; any other name
+                    // may be the app's own method, so it is left to the compiler.
+                    if (!isStatic && MissingReactorModifier(model, receiver, name))
+                        Report(ctx, Rules.NoIsotopeMember, name.GetLocation(), args: [receiver.Name, text, Rules.FoundByName]);
+                    return;
+                }
                 if (receiver.Name is "IsotopeApp" && text is "Run" or "OpenWindow") return; // Invocation's
                 if (receiver.Name is "Factories" && IsFactoryEntry(text)) return; // Invocation's
-                if (IsIsotope(receiver)) Report(ctx, Rules.NoIsotopeMember, name.GetLocation(), args: [receiver.Name, text]);
+                if (IsIsotope(receiver)) Report(ctx, Rules.NoIsotopeMember, name.GetLocation(), args: [receiver.Name, text, ""]);
             }
+        }
+
+        /// <summary>
+        /// Whether a link past an unresolved one is a Reactor modifier Isotope lacks: a name of Reactor's modifier table for
+        /// the chain's element (<paramref name="receiver"/>, the last receiver that resolves; Reactor's modifiers return
+        /// the record they are called on), with no member or extension method of that name in scope for it, Isotope's or
+        /// the app's own.
+        /// </summary>
+        bool MissingReactorModifier(SemanticModel model, ITypeSymbol receiver, IdentifierNameSyntax name)
+        {
+            var text = name.Identifier.ValueText;
+            if (!_t.ReactorModifiers.Targets.TryGetValue(text, out var targets)
+                || !targets.Any(t => t == "Element" || IsOrDerivesFrom(receiver, t, _recordAliases))) return false;
+            return model.LookupSymbols(name.SpanStart, receiver, text, includeReducedExtensionMethods: true).IsEmpty;
         }
 
         /// <summary>Whether another member of the initializer is, or becomes, <paramref name="target"/> too.</summary>
@@ -530,7 +552,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                 return;
             }
             if (info.Symbol is not null || !info.CandidateSymbols.IsEmpty) return;
-            if (IsIsotope(type)) Report(ctx, Rules.NoIsotopeMember, name.GetLocation(), args: [type.Name, member]);
+            if (IsIsotope(type)) Report(ctx, Rules.NoIsotopeMember, name.GetLocation(), args: [type.Name, member, ""]);
         }
 
         // ── invocations: factories, named arguments, hosting ─────────────────────────────────────────────

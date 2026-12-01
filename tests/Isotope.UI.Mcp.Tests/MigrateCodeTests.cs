@@ -46,6 +46,29 @@ public class MigrateCodeTests
     }
 
     [Fact]
+    public async Task Each_missing_modifier_of_a_chain_is_left_for_a_hand_fix()
+    {
+        // #173: past the first missing modifier nothing binds, and the compiler reports only that one; the migration
+        // names the rest of Reactor's modifiers in the chain, found by name.
+        const string reactor = """
+            using Microsoft.UI.Reactor;
+            using Microsoft.UI.Reactor.Core;
+            using static Microsoft.UI.Reactor.Factories;
+
+            static class C
+            {
+                public static Element Cell() => Border(TextBlock("x")).Rotation(45).Scale(2).TabIndex(1);
+            }
+            """;
+        var text = (await IsotopeTools.MigrateCode(reactor, TestContext.Current.CancellationToken)).Replace("\r\n", "\n");
+        Assert.Contains("## Left for a hand fix (3)", text);
+        Assert.Contains("'BorderElement' has no member 'Rotation' in Isotope\n", text);
+        Assert.Contains("'BorderElement' has no member 'Scale' in Isotope (found by name, not by binding", text);
+        Assert.Contains("'BorderElement' has no member 'TabIndex' in Isotope (found by name, not by binding", text);
+        Assert.Contains("## Compiler errors after the migration (1)", text);
+    }
+
+    [Fact]
     public async Task Isotope_code_is_left_as_it_is()
     {
         const string isotope = """

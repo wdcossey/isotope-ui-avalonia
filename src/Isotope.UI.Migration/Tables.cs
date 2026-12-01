@@ -286,6 +286,32 @@ internal sealed class SymbolTable
     }
 }
 
+/// <summary>
+/// Reactor's modifiers (<c>Tables/reactor-modifiers.json</c>, #173): each extension method on an element in upstream's
+/// source, by name, with the records it extends (<c>Element</c>: any element). The analyzer reads it past an unresolved
+/// link of a fluent chain, where nothing binds, to tell Reactor's modifiers from the app's own methods.
+/// </summary>
+internal sealed class ReactorModifierTable
+{
+    public Dictionary<string, string[]> Targets = new(StringComparer.Ordinal);
+
+    public static ReactorModifierTable Parse(string json)
+    {
+        var root = RenameTable.Obj(Json.Parse(json), "reactor-modifiers.json");
+        var t = new ReactorModifierTable();
+        foreach (var e in RenameTable.Arr(root, "modifiers").Select(o => RenameTable.Obj(o, "modifiers")))
+        {
+            var name = RenameTable.Str(e, "name");
+            var targets = RenameTable.Arr(e, "targets").Select(x => x as string).ToArray();
+            if (string.IsNullOrEmpty(name) || targets.Length == 0 || targets.Any(string.IsNullOrEmpty))
+                throw new FormatException("reactor-modifiers.json: a modifier has a name and its targets.");
+            if (t.Targets.ContainsKey(name!)) throw new FormatException("reactor-modifiers.json: " + name + " is listed twice.");
+            t.Targets[name!] = targets!;
+        }
+        return t;
+    }
+}
+
 /// <summary>The tables the analyzer reads.</summary>
 internal sealed class MigrationTables
 {
@@ -293,19 +319,24 @@ internal sealed class MigrationTables
     public WinUITable WinUI;
     public ControlTable Controls;
     public SymbolTable Symbols;
+    public ReactorModifierTable ReactorModifiers;
 
-    public MigrationTables(RenameTable renames, WinUITable winui, ControlTable controls, SymbolTable? symbols = null)
+    public MigrationTables(RenameTable renames, WinUITable winui, ControlTable controls, SymbolTable? symbols = null,
+        ReactorModifierTable? reactorModifiers = null)
     {
         Renames = renames;
         WinUI = winui;
         Controls = controls;
         Symbols = symbols ?? DefaultSymbols;
+        ReactorModifiers = reactorModifiers ?? DefaultReactorModifiers;
     }
 
     static MigrationTables? _default;
     static SymbolTable? _symbols;
+    static ReactorModifierTable? _reactorModifiers;
 
     static SymbolTable DefaultSymbols => _symbols ??= SymbolTable.Parse(Resource("winui-symbols.json"));
+    static ReactorModifierTable DefaultReactorModifiers => _reactorModifiers ??= ReactorModifierTable.Parse(Resource("reactor-modifiers.json"));
 
     /// <summary>The tables embedded in this assembly.</summary>
     public static MigrationTables Default => _default ??= new MigrationTables(
