@@ -109,6 +109,9 @@ public class ReactorNameTests
         Assert.DoesNotContain("Reactor's modifier", IsotopeTools.MapReactorName("AcceptsReturn"));
         // An enum's members don't answer a bare name: Control isn't VirtualKey.Control.
         Assert.DoesNotContain("VirtualKey.Control", IsotopeTools.MapReactorName("Control"));
+        Assert.DoesNotContain("VirtualKey.Menu", IsotopeTools.MapReactorName("Menu"));
+        // Asked by its type, it answers, with the note (#217).
+        Assert.Contains("e.Key is Key.LeftCtrl or Key.RightCtrl", IsotopeTools.MapReactorName("VirtualKey.Control"));
     }
 
     [Fact]

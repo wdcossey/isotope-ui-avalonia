@@ -21,7 +21,8 @@ What it changes:
     (`#pragma warning`, `[SuppressMessage]`, `NoWarn`, `.editorconfig`).
 - WinUI usings become the Avalonia namespaces the file needs.
 - WinUI types become Avalonia's: `Thickness`, `HorizontalAlignment`, `Colors`, `FontWeights` (Avalonia's
-  `FontWeight`), `VirtualKey` (`Key`, with `Number1` as `D1`)…
+  `FontWeight`), `VirtualKey` (`Key`, with `Number1` as `D1`; `Shift`, `Control` and `Menu`, which mean either side,
+  are reported, since Avalonia's `Key` has only `LeftShift` and `RightShift`: test both, or read `e.KeyModifiers`)…
   - The table is `src/Isotope.UI.Migration/Tables/winui-types.json`.
   - A WinUI member used on the Avalonia type it became is renamed too, where Avalonia has it under another name: in a
     handler, `e.OriginalSource` is `e.Source` and `e.Pointer.PointerDeviceType` is `e.Pointer.Type` (#174).

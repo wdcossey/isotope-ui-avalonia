@@ -39,6 +39,32 @@ public class WinUIInputMigrationTests
     }
 
     [Fact]
+    public void Shift_Control_and_Menu_mean_either_side_so_they_are_reported_not_renamed_to_the_left_key()
+    {
+        // #217: WinUI's VirtualKey.Shift is either Shift key, and Avalonia's Key has only LeftShift and RightShift, so a
+        // rename to LeftShift would miss the right-hand key. The sided keys keep their exact renames.
+        const string reactor = Usings + """
+            using Windows.System;
+            static class C
+            {
+                static bool Shift(VirtualKey k) => k == VirtualKey.Shift;
+                static bool Control(VirtualKey k) => k == VirtualKey.Control;
+                static bool Alt(VirtualKey k) => k == VirtualKey.Menu;
+                static bool Right(VirtualKey k) => k == VirtualKey.RightShift || k == VirtualKey.LeftControl;
+            }
+            """;
+        var described = Analyze(reactor);
+        foreach (var (winui, left, right, modifier) in new[] { ("Shift", "LeftShift", "RightShift", "Shift"), ("Control", "LeftCtrl", "RightCtrl", "Control"), ("Menu", "LeftAlt", "RightAlt", "Alt") })
+            Assert.Contains(described, d => d.StartsWith($"ISOMIG005: 'VirtualKey.{winui}' has no Avalonia counterpart: WinUI's VirtualKey.{winui} is either", StringComparison.Ordinal)
+                && d.Contains($"e.Key is Key.{left} or Key.{right}", StringComparison.Ordinal)
+                && d.Contains($"e.KeyModifiers.HasFlag(KeyModifiers.{modifier})", StringComparison.Ordinal));
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("k == Key.RightShift || k == Key.LeftCtrl", fixedText);
+        Assert.DoesNotContain("Key.LeftShift", fixedText);
+        Assert.DoesNotContain("Key.LeftAlt", fixedText);
+    }
+
+    [Fact]
     public void A_WinUI_control_member_Avalonia_lacks_is_reported_with_what_to_use()
     {
         const string reactor = Usings + """

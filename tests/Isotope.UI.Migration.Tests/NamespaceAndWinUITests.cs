@@ -122,7 +122,7 @@ public class NamespaceAndWinUITests
                     Windows.System.VirtualKey.Number1,
                     global::Windows.UI.Text.TextDecorations.Strikethrough,
                     FontWeights.SemiBold,
-                    VirtualKey.Control,
+                    VirtualKey.LeftControl,
                     VirtualKey.Enter,
                     Microsoft.UI.ColorHelper.FromArgb(255, 1, 2, 3),
                     XamlAlignment.Center,
