@@ -208,22 +208,31 @@ public sealed class FocusHookTests : IDisposable
     [AvaloniaFact]
     public void A_class_component_gets_the_same_manager_on_every_render()
     {
-        var (host, _) = Show(() => Component<FocusForm>());
-        var first = FocusForm.Last;
-        host.Render();
+        FocusForm.Managers.Clear();
+        var (host, window) = Show(() => Component<FocusForm>());
 
-        Assert.NotNull(first);
-        Assert.Same(first, FocusForm.Last);
+        FocusForm.Rerender!(1);
+        host.Flush();
+        FocusForm.Managers[^1].FocusField("only");
+
+        Assert.Equal(2, FocusForm.Managers.Count);
+        Assert.Same(FocusForm.Managers[0], FocusForm.Managers[1]);
+        Assert.Same(host.All<TextBox>().Single(), Focused(window));
     }
 
     private sealed class FocusForm : Component
     {
-        [ThreadStatic] public static FocusManager? Last;
+        [ThreadStatic] private static List<FocusManager>? t_managers;
+        public static List<FocusManager> Managers => t_managers ??= new();
+        [ThreadStatic] public static Action<int>? Rerender;
 
         public override Element Render()
         {
-            Last = this.UseFocus();
-            return TextBox("").Focus(Last, "only");
+            var fields = this.UseFocus();
+            var (_, set) = UseState(0);
+            Rerender = set;
+            Managers.Add(fields);
+            return TextBox("").Focus(fields, "only");
         }
     }
 
