@@ -185,6 +185,20 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Tests:** migration 104 → 111, MCP 80 → 81, migration node tests 51 → 53; each new test shown to fail with its
   behaviour broken.
 
+## Accelerators only while on screen (issue #196, 2026-12-01)
+
+- **The bug** (found running the migrated CommandingDemo headless, #203): Avalonia 12 registers a `HotKey` with the
+  window through the logical tree, so an unselected tab's content and a button in a hidden panel still took the key,
+  and when two controls shared one the first registration won. WinUI fires an accelerator only while its element is
+  in the live tree.
+- **The fix:** `Seam/AcceleratorScope.cs` writes the shortcut a command, menu item or command bar button asks for as
+  the control's `HotKey` only while the control is in a visual tree and visible all the way up (attach/detach and each
+  ancestor's visibility watched through one shared handler). Menu bar items follow their bar, so a closed submenu's
+  shortcuts still work; context menu and flyout items keep working only while open, as before; an app's own `HotKey`
+  is left alone. The migrated CommandingDemo's Ctrl+S now reaches its tab.
+- **Left as is:** a command bar's overflow buttons get no shortcut while the overflow is closed (measured: as before).
+- **Tests:** 6 in `AcceleratorScopeTests`; library 1,722 → 1,728 per framework after merging main; each proven red.
+
 ## NavigationHost (issue #189, 2026-12-01)
 
 - **What:** upstream's `NavigationHost(nav, route => page)` on Avalonia (found missing by migrating NavigationDemo), with
