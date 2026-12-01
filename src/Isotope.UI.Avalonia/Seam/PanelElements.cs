@@ -296,7 +296,8 @@ namespace Isotope.UI
         /// <summary>
         /// This element named <paramref name="name"/> among its relative panel's children, and placed by Avalonia's
         /// <c>RelativePanel</c> attached properties: beside or aligned with the siblings named, or with the panel's edges
-        /// and centre. A name no sibling has is ignored.
+        /// and centre. A name no sibling has is ignored. A child placed relative to itself, or children placed relative
+        /// to each other in a circle, make the panel's layout throw, as WinUI's does.
         /// </summary>
         public static T RelativePanel<T>(this T el,
             string name,

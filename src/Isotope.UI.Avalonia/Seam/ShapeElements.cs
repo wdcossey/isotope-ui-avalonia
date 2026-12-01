@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Collections;
 using Avalonia.Controls.Shapes;
@@ -218,28 +219,50 @@ public partial record PathElement() : Element
         {
             geometry = e.Data;
             if (e.FillRule is { } rule && geometry is PathGeometry pg && pg.FillRule != rule)
-                geometry = new PathGeometry { Figures = pg.Figures, FillRule = rule, Transform = pg.Transform };
+                geometry = WithFillRule(pg, rule);
         }
         if (!ReferenceEquals(c.Data, geometry)) c.Data = geometry;
     }
 
     // Avalonia's PathGeometry.Parse, so the fill rule can be written onto the result (Geometry.Parse gives a
-    // StreamGeometry, which has none to write).
+    // StreamGeometry, which has none to write). Any error of the parser's is a rejection (it throws several kinds), and so
+    // is markup with a coordinate that isn't finite, which Avalonia's parser reads where WinUI's rejects it: its bounds
+    // would fail the path's measure. That is the usual cause upstream names, chart data with NaN in it.
     private static PathGeometry? Parse(string? markup)
     {
         if (string.IsNullOrWhiteSpace(markup)) return null;
+        Exception? error = null;
         try
         {
-            return PathGeometry.Parse(markup);
+            var geometry = PathGeometry.Parse(markup);
+            var b = geometry.Bounds;
+            if (double.IsFinite(b.X) && double.IsFinite(b.Y) && double.IsFinite(b.Width) && double.IsFinite(b.Height))
+                return geometry;
         }
-        catch (Exception ex) when (ex is FormatException or ArgumentException or InvalidDataException or InvalidOperationException)
+        catch (Exception ex) when (ex is not (OutOfMemoryException or StackOverflowException))
         {
-            // The markup itself is app data, so it stays out of the message.
-            if (DiagnosticLog.IsWarningEnabled)
-                DiagnosticLog.Warning(LogCategory.Reactor, "Path",
-                    $"Path markup was rejected by Avalonia's parser ({ex.GetType().Name}); the path draws its Data instead, or nothing.");
-            return null;
+            error = ex;
         }
+        // The markup itself is app data, so it stays out of the message.
+        if (DiagnosticLog.IsWarningEnabled)
+            DiagnosticLog.Warning(LogCategory.Reactor, "Path",
+                $"Path markup was rejected ({error?.GetType().Name ?? "a coordinate isn't finite"}); the path draws its Data instead, or nothing. "
+                + "Non-finite coordinates (NaN, Infinity) are the usual cause: filter them out.");
+        return null;
+    }
+
+    // The copy of a PathGeometry Data drawn with another fill rule, one for each rule, kept as long as the Data: a copy
+    // shares the Data's figures, and watches them for changes, so a copy made for each render would pile up on them.
+    private static readonly ConditionalWeakTable<PathGeometry, PathGeometry?[]> RuleCopies = new();
+
+    private static PathGeometry WithFillRule(PathGeometry data, FillRule rule)
+    {
+        var copies = RuleCopies.GetValue(data, static _ => new PathGeometry?[2]);
+        var at = rule == Avalonia.Media.FillRule.NonZero ? 1 : 0;
+        var copy = copies[at];
+        if (copy is null || !ReferenceEquals(copy.Figures, data.Figures) || !Equals(copy.Transform, data.Transform))
+            copies[at] = copy = new PathGeometry { Figures = data.Figures, FillRule = rule, Transform = data.Transform };
+        return copy;
     }
 }
 

@@ -83,6 +83,17 @@ public sealed class LineAndPathTests
     }
 
     [AvaloniaFact]
+    public void A_dash_pattern_is_copied_so_the_caller_s_array_changed_later_is_drawn_when_given_again()
+    {
+        var dashes = new double[] { 4, 2 };
+        var host = new TestHost(() => Line(0, 0, 10, 0).Stroke("Black").StrokeDashArray(dashes));
+        var line = Assert.IsType<AvLine>(host.Root.Child);
+        dashes[0] = 8;
+        host.Render();
+        Assert.Equal([8.0, 2.0], line.StrokeDashArray!);
+    }
+
+    [AvaloniaFact]
     public void A_path_draws_its_Data_and_falls_back_to_it_when_its_markup_is_rejected()
     {
         var data = new EllipseGeometry(new Rect(0, 0, 20, 10));
@@ -102,6 +113,13 @@ public sealed class LineAndPathTests
 
         var bad = new TestHost(() => Path2D("M 0 0 Q"));
         Assert.Null(Assert.IsType<AvPath>(bad.Root.Child).Data);
+
+        // Avalonia's parser reads NaN, where WinUI's rejects it, and NaN bounds would fail the path's measure.
+        markup = "M 0 0 L NaN 10";
+        host.Render();
+        Assert.Same(data, path.Data);
+        path.Measure(Size.Infinity);
+        Assert.Equal(new Size(20, 10), path.DesiredSize);
     }
 
     [AvaloniaFact]
@@ -135,6 +153,11 @@ public sealed class LineAndPathTests
         rule = FillRule.EvenOdd; // the shared geometry's own
         host.Render();
         Assert.Same(shared, path.Data);
+
+        // The copy for a rule is made once for the geometry, not at every change, as it watches the shared figures.
+        rule = FillRule.NonZero;
+        host.Render();
+        Assert.Same(drawn, path.Data);
 
         rule = null;
         host.Render();

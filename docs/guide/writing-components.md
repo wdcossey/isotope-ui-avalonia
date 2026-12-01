@@ -505,7 +505,8 @@ public static Element Chart(int[] values) =>
 `RelativePanel(...)` places children against the panel and each other: `.RelativePanel(name, ...)` names a child and
 says where it goes, beside a sibling (`rightOf`, `below`, `leftOf`, `above`), aligned with one (`alignTopWith`,
 `alignHorizontalCenterWith`, …) or with the panel (`alignLeftWithPanel`, `alignVerticalCenterWithPanel`, …). A name
-that no child of the same panel has is ignored. `UniformGrid(...)` puts its children in equal cells, row by row; its
+that no child of the same panel has is ignored; children placed relative to each other in a circle make the layout
+throw, as WinUI's does. `UniformGrid(...)` puts its children in equal cells, row by row; its
 `Rows` and `Columns` fix the counts (0 chooses them), and `FirstColumn`, `RowSpacing` and `ColumnSpacing` are
 Avalonia's. `UniformGrid(orientation, ...)` is one row or one column of them:
 
@@ -544,7 +545,8 @@ public static Element Toolbar() =>
 > `UniformGrid(orientation, items)` builds a `UniformGridElement` (Avalonia's `UniformGrid`), not a `GridElement`; it
 > divides the space the same way, except that a hidden child gets no cell (Reactor's Grid kept its track empty). A
 > path's `RenderTransform` turns around the middle of its box, Avalonia's `RenderTransformOrigin`, where WinUI's turns
-> around the top left corner. `WrapGrid` has no counterpart (Avalonia has no `VariableSizedWrapGrid`): use
+> around the top left corner. A path's fill rule is the markup's own unless set (`F1` markup fills non-zero; Reactor's
+> default forced even-odd), and markup with `NaN` or `Infinity` in it is rejected, as WinUI rejects it. `WrapGrid` has no counterpart (Avalonia has no `VariableSizedWrapGrid`): use
 > `WrapPanel(...)`, whose `ItemWidth` and `ItemHeight` give every item the same cell. `InterspersedGrid` isn't here:
 > build its `Grid`, with a star track for each item and a fixed one for each separator.
 
