@@ -92,7 +92,8 @@ already open, from this component or elsewhere (`IsotopeApp.OpenWindow(..., key:
 that one is used. As Reactor's:
 
 - the window **stays open when the component unmounts**; close it in an effect's cleanup for the other behaviour;
-- a window the user closed **opens again at the component's next render**;
+- a window the user closed **opens again at the component's next render** (closing it doesn't re-render the component,
+  so until then the window it returned is a closed one: `IsotopeApp.Windows` lists only open ones);
 - a new key opens (or finds) another window and leaves the first one open;
 - a title or size that changes between renders is applied to the window (each on its own, so a new title doesn't undo
   the user's resize); `root` is read only when the window opens.

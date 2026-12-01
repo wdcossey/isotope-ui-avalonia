@@ -23,7 +23,8 @@ public sealed partial class RenderContext
     /// <para>As upstream's: the window stays open when the component unmounts (close it in an effect's cleanup for the
     /// other behaviour); a window that was closed opens again at the component's next render; a new key opens (or finds)
     /// another window and leaves the old one open; a title or size that changes between renders is applied to the
-    /// window; <paramref name="rootRender"/> is read only when the window opens.</para>
+    /// window; <paramref name="rootRender"/> is read only when the window opens. Closing the window doesn't re-render
+    /// the component, so the window returned can have closed since: <see cref="IsotopeApp.Windows"/> says.</para>
     /// <para>Returns <c>null</c> when it can't open one: before the UI thread's queue is known (no host and no
     /// <c>IsotopeApp.Run</c> yet), under an application lifetime that isn't a desktop one (mobile, the browser), or when
     /// the platform can't open a window (then it isn't asked again until the key changes).</para>
@@ -55,13 +56,19 @@ public sealed partial class RenderContext
     }
 
     // The root of a window whose root is a component: the factory's first instance, and a new one from it if the root
-    // is ever mounted again.
+    // is ever mounted again (of the same type: the element is the first one's).
     private static Func<RenderContext, Element> RootOf(Func<Component> factory)
     {
         Component? first = factory() ?? throw new InvalidOperationException("UseOpenWindow's factory returned null.");
-        var element = new ComponentElement(first.GetType())
+        var type = first.GetType();
+        var element = new ComponentElement(type)
         {
-            _factory = () => Interlocked.Exchange(ref first, null) ?? factory(),
+            _factory = () =>
+            {
+                var next = Interlocked.Exchange(ref first, null) ?? factory();
+                return next?.GetType() == type ? next
+                    : throw new InvalidOperationException($"UseOpenWindow's factory made a {next?.GetType().Name ?? "null"} after a {type.Name}: a window's root keeps its type.");
+            },
         };
         return _ => element;
     }

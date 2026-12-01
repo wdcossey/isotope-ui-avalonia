@@ -37,11 +37,14 @@ internal sealed class DragMoveCell
                 // The tunnel handler on the window runs before any element's; its bubble handler after them all.
                 window.AddHandler(InputElement.PointerPressedEvent, OnPressStarts, RoutingStrategies.Tunnel, handledEventsToo: true);
                 window.AddHandler(InputElement.PointerPressedEvent, OnPressEnds, RoutingStrategies.Bubble, handledEventsToo: true);
+                // A press whose route was cut short (a handler threw) is over at the latest when the button comes up.
+                window.AddHandler(InputElement.PointerReleasedEvent, OnReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
             },
             () =>
             {
                 window.RemoveHandler(InputElement.PointerPressedEvent, OnPressStarts);
                 window.RemoveHandler(InputElement.PointerPressedEvent, OnPressEnds);
+                window.RemoveHandler(InputElement.PointerReleasedEvent, OnReleased);
                 _window = null;
                 _host = null;
                 _press = null;
@@ -54,6 +57,8 @@ internal sealed class DragMoveCell
     {
         if (ReferenceEquals(_press, e)) _press = null;
     }
+
+    private void OnReleased(object? sender, PointerReleasedEventArgs e) => _press = null;
 
     private void StartDrag()
     {
@@ -131,11 +136,12 @@ internal sealed class AspectRatioLock
     // A window that wasn't shown when the lock applied (a host moved into it before it opened) takes the ratio as it opens.
     private void OnOpened(object? sender, EventArgs e) => Conform(keepWidth: true);
 
-    // A window the lock left alone (maximized, minimized, full screen, sized to its content) takes the ratio when it is
-    // back to a normal state sized by hand.
+    // A window the lock left alone (hidden, maximized, minimized, full screen, sized to its content) takes the ratio when
+    // it is back to a normal state sized by hand, and shown.
     private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if ((e.Property == Window.WindowStateProperty || e.Property == Window.SizeToContentProperty) && Ratio is not null)
+        if ((e.Property == Window.WindowStateProperty || e.Property == Window.SizeToContentProperty
+                || e.Property == Visual.IsVisibleProperty) && Ratio is not null)
             ScheduleConform(keepWidth: true);
     }
 

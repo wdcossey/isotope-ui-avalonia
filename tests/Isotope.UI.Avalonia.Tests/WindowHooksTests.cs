@@ -337,6 +337,28 @@ public sealed class WindowHooksTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void UseWindowDragMove_forgets_a_press_whose_route_was_cut_short_once_the_button_is_up()
+    {
+        var window = NewWindow();
+        int started = 0;
+        Action? drag = null;
+        Show(ctx =>
+        {
+            drag = ctx.UseWindowDragMove();
+            return VStack(
+                Border(TextBlock("broken"))
+                    .Background(global::Avalonia.Media.Brushes.Gray)
+                    .OnPointerPressed((_, _) => throw new InvalidOperationException("a handler's bug")));
+        }, window, host => host.DragMoveOverride = (_, _) => started++);
+
+        // The handler throws, so the press never reaches the window's own handler after it.
+        Assert.ThrowsAny<Exception>(() => window.MouseDown(new Point(10, 10), MouseButton.Left));
+        window.MouseUp(new Point(10, 10), MouseButton.Left);
+        drag!();
+        Assert.Equal(0, started);
+    }
+
+    [AvaloniaFact]
     public void UseWindowDragMove_outside_a_window_returns_a_callback_that_does_nothing()
     {
         Action? drag = null;
@@ -442,6 +464,29 @@ public sealed class WindowHooksTests : IDisposable
         window.WindowState = WindowState.Normal;
         Pump();
         Assert.Equal(new Size(400, 200), window.ClientSize);
+    }
+
+    [AvaloniaFact]
+    public void UseWindowAspectRatio_sizes_a_hidden_window_when_it_is_shown_again()
+    {
+        var window = NewWindow(400, 300);
+        Action<double>? setRatio = null;
+        Show(ctx =>
+        {
+            var (ratio, set) = ctx.UseState(2.0);
+            setRatio = set;
+            ctx.UseWindowAspectRatio(ratio);
+            return TextBlock("x");
+        }, window);
+        Assert.Equal(new Size(400, 200), window.ClientSize);
+
+        window.Hide();
+        Pump();
+        setRatio!(1.0);
+        Pump();
+        window.Show();
+        Pump();
+        Assert.Equal(new Size(400, 400), window.ClientSize);
     }
 
     // ── UseIsCovered ──
