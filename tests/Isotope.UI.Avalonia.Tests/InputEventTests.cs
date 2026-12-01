@@ -47,6 +47,11 @@ public sealed class InputEventTests : IDisposable
         return window;
     }
 
+    // Past the platform's double-click time, so the next click counts on its own.
+    private static void WaitPastDoubleClick(Control control) =>
+        Thread.Sleep((global::Avalonia.VisualTree.VisualExtensions.GetPlatformSettings(control)?.GetDoubleTapTime(PointerType.Mouse)
+            ?? throw new InvalidOperationException("no platform settings")) + TimeSpan.FromMilliseconds(100));
+
     private static InputEventHandlers? Events(Control control) =>
         control.GetValue(Reconciler.ReactorAttached.StateProperty)?.InputEvents;
 
@@ -277,7 +282,7 @@ public sealed class InputEventTests : IDisposable
 
         on = true;
         host.Render();
-        Thread.Sleep(600); // past the double-click time, so the click is a tap again
+        WaitPastDoubleClick(border); // so the click is a tap again
         window.MouseDown(On, MouseButton.Left);
         window.MouseUp(On, MouseButton.Left);
         Assert.Equal(["tap"], log);
@@ -298,6 +303,59 @@ public sealed class InputEventTests : IDisposable
 
         Assert.Equal(["down A"], log);
         Assert.Null(Events(border));
+    }
+
+    [AvaloniaFact]
+    public void A_throwing_OnUnmount_still_leaves_the_control_unsubscribed()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Border(TextBlock("x"))
+            .OnKeyDown((_, _) => log.Add("down"))
+            .OnUnmount(_ => throw new InvalidOperationException("boom")));
+        var border = host.Root.Child!;
+
+        Assert.Throws<InvalidOperationException>(host.Unmount);
+        border.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.A });
+
+        Assert.Empty(log);
+    }
+
+    [AvaloniaFact]
+    public void Another_reconciler_s_unmount_leaves_the_handlers_the_last_one_applied()
+    {
+        // A control kept by the app and mounted by another reconciler: the first one's unmount of it isn't the second's.
+        var log = new List<string>();
+        var first = new Reconciler();
+        var second = new Reconciler();
+        Element With(string name) => Border(TextBlock("x")).OnKeyDown((_, _) => log.Add(name));
+        var control = first.Mount(With("first"), () => { })!;
+        Assert.Null(second.UpdateChildTracked(With("first"), With("second"), control, () => { }, out _));
+
+        first.UnmountChild(control);
+        control.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.A });
+
+        Assert.Equal(["second"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_right_tap_handler_added_between_the_press_and_the_release_gets_the_tap()
+    {
+        var log = new List<string>();
+        var on = false;
+        var host = new TestHost(() =>
+        {
+            var el = Target(Border(TextBlock("x")));
+            return on ? el.OnRightTapped((_, _) => log.Add("right")) : el;
+        });
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Right);
+        on = true;
+        host.Render();
+        window.MouseUp(On, MouseButton.Right);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["right"], log);
     }
 
     [AvaloniaFact]
@@ -361,7 +419,7 @@ public sealed class InputEventTests : IDisposable
         log.Clear();
         handle = true;
         host.Render();
-        Thread.Sleep(600);
+        WaitPastDoubleClick(host.Root.Child!);
         window.MouseDown(On, MouseButton.Right);
         window.MouseUp(On, MouseButton.Right);
         Dispatcher.UIThread.RunJobs();
@@ -404,7 +462,7 @@ public sealed class InputEventTests : IDisposable
         Assert.Equal(["all"], host.Texts());
 
         // Two fast right-clicks: flagged, then not, each with the render's own state.
-        Thread.Sleep(600);
+        WaitPastDoubleClick(border);
         window.MouseDown(centre, MouseButton.Right);
         window.MouseUp(centre, MouseButton.Right);
         host.Flush();

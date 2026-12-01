@@ -1071,9 +1071,10 @@ public sealed partial class Reconciler
         if (SkipOrTrackIsolatedTeardown(control)) return;
         CountPerfChanges();
         _exitingControls?.Remove(control);
+        // #172: its input events first, so an .OnUnmount that throws doesn't leave them subscribed.
+        ReleaseInputEventModifiers(control);
         // #157: its ref is cleared and its .OnUnmount runs before its component's cleanups and its children, as upstream's.
         ReleaseLifecycleModifiers(control);
-        ReleaseInputEventModifiers(control); // #172
         _errorBoundaryNodes.Remove(control);
         if (_componentNodes.Remove(control, out var node))
         {

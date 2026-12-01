@@ -77,6 +77,9 @@ public static partial class ElementExtensions
     /// without moving, on the control or inside it. The second click of a double-click raises
     /// <see cref="OnDoubleTapped{T}"/> instead, as in WinUI. The latest render's handler is the one called. Unlike Reactor's,
     /// it doesn't make the control a tab stop: use a button, or add a key handler, when the tap is a command.
+    /// <para>As Avalonia's event: a second click inside the double-click time is measured against the first, so when the
+    /// first click replaced the control under the pointer (a re-render into another kind of element), the second raises
+    /// neither this nor <see cref="OnDoubleTapped{T}"/>. <see cref="OnRightTapped{T}"/> doesn't have that gap.</para>
     /// </summary>
     /// <example><c>Border(TextBlock(label)).OnTapped((_, e) => select(e.KeyModifiers.HasFlag(KeyModifiers.Shift)))</c></example>
     public static T OnTapped<T>(this T el, Action<object, TappedEventArgs> handler) where T : Element =>

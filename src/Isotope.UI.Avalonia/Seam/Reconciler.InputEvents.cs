@@ -18,7 +18,7 @@ public sealed partial class Reconciler
     /// Points the control's input-event subscriptions at the element's handlers: subscribes an event that gets one,
     /// unsubscribes one that lost it, and swaps the delegate of one that keeps it.
     /// </summary>
-    private static void ApplyInputEventModifiers(UIElement control, ElementModifiers? newM)
+    private void ApplyInputEventModifiers(UIElement control, ElementModifiers? newM)
     {
         var state = control.GetValue(ReactorAttached.StateProperty);
         if (state?.InputEvents is null && newM is not { HasInputEventHandlers: true }) return;
@@ -26,6 +26,9 @@ public sealed partial class Reconciler
         // Subscribed on the control in the slot, so a panel's chrome border (#49), which holds its background, padding and
         // border, takes input as the panel would; the handler's sender is the element's own control, the panel, as its ref is.
         var events = state.InputEvents ??= new InputEventHandlers(control);
+        // The reconciler that last wrote them owns them: another one's unmount of this control (a control kept by the app
+        // and mounted by another reconciler) leaves them, as it leaves the .OnUnmount it didn't record.
+        events.Owner = this;
         events.Sender = HandlerControl(control);
         events.Apply(newM);
         if (!events.HasSubscriptions) state.InputEvents = null;
@@ -36,9 +39,10 @@ public sealed partial class Reconciler
     }
 
     /// <summary>The unmount half: unsubscribes every input event the control's element had a handler for.</summary>
-    private static void ReleaseInputEventModifiers(UIElement control)
+    private void ReleaseInputEventModifiers(UIElement control)
     {
         if (control.GetValue(ReactorAttached.StateProperty) is not { InputEvents: { } events } state) return;
+        if (!ReferenceEquals(events.Owner, this)) return;
         state.InputEvents = null;
         events.Apply(null);
     }
@@ -55,6 +59,9 @@ internal sealed class InputEventHandlers(Control target)
 
     /// <summary>The handlers' first argument: the element's own control.</summary>
     internal object Sender = target;
+
+    /// <summary>The reconciler that last applied the handlers, the only one whose unmount releases them.</summary>
+    internal object? Owner;
 
     /// <summary>How many times an event was subscribed on the control, over its lifetime (for tests).</summary>
     internal int SubscribeCount;
@@ -216,10 +223,12 @@ internal sealed class InputEventHandlers(Control target)
         private void OnReleased(object? sender, PointerReleasedEventArgs e)
         {
             if (e.InitialPressMouseButton != MouseButton.Right) return;
-            _lastRightRelease = (e.Pointer, e.Timestamp);
             var pressed = _pressPointer;
             _pressPointer = null;
+            // A release whose press this didn't see (the handler came with a render in between) is left to Avalonia's
+            // RightTapped; one whose press it saw is decided here, tap or drag, and Avalonia's for it is ignored.
             if (!ReferenceEquals(pressed, e.Pointer)) return;
+            _lastRightRelease = (e.Pointer, e.Timestamp);
             // Avalonia's tap distance: a release that moved further from its press is a drag, not a tap.
             var tapSize = Avalonia.VisualTree.VisualExtensions.GetPlatformSettings(owner.Target)?.GetTapSize(e.Pointer.Type) ?? new Size(4, 4);
             var tapRect = new Rect(_pressPoint, default(Size)).Inflate(new Thickness(tapSize.Width, tapSize.Height));
@@ -232,7 +241,7 @@ internal sealed class InputEventHandlers(Control target)
 
         private void OnAvaloniaRightTapped(object? sender, TappedEventArgs e)
         {
-            // A right-button release was recognised above, whether it made a tap or not.
+            // A right-button release decided above, whether it made a tap or not.
             if (_lastRightRelease is { } last && ReferenceEquals(last.Pointer, e.Pointer) && last.Timestamp == e.Timestamp) return;
             if (_current is not { } handler) return;
             ReactorEventSource.Log.EventTrampolineDispatch(InputElement.RightTappedEvent.Name);
