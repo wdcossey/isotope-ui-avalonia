@@ -764,25 +764,36 @@ public sealed class SplitButtonTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void The_guide_s_color_button_picks_in_its_open_flyout_and_applies()
+    public void The_guide_s_zoom_button_follows_its_open_flyout_s_slider_and_zooms()
     {
-        var applied = new List<string>();
-        var host = new TestHost(() => Component(ctx => SplitButtonExamples.ColorButton(ctx, applied.Add)));
+        var zoomed = new List<int>();
+        var host = new TestHost(() => Component(ctx => SplitButtonExamples.ZoomButton(ctx, zoomed.Add)));
         var button = Assert.Single(host.All<AvSplitButton>());
         var flyout = Assert.IsType<Flyout>(button.Flyout);
         Click(host, Arrow(host, button));
         Assert.True(flyout.IsOpen);
+        var panel = Assert.IsType<StackPanel>(flyout.Content);
+        var slider = Assert.IsType<Slider>(panel.Children[0]);
+        var actualSize = Assert.IsType<CheckBox>(panel.Children[1]);
+        Assert.True(actualSize.IsChecked);
 
-        var row = Assert.IsType<StackPanel>(Assert.IsType<StackPanel>(flyout.Content).Children[1]);
-        Click(host, Assert.IsType<AvButton>(row.Children[2]));
+        slider.Value = 200; // as dragging does
+        Dispatcher.UIThread.RunJobs();
         host.Flush();
-        Assert.Equal("Apply Blue", button.Content);
+        Assert.Equal("Zoom 200%", button.Content);
         Assert.True(flyout.IsOpen); // the open flyout follows the state
+        Assert.Same(slider, panel.Children[0]);
+        Assert.False(actualSize.IsChecked);
+
+        Click(host, actualSize);
+        host.Flush();
+        Assert.Equal("Zoom 100%", button.Content);
+        Assert.Equal(100, slider.Value);
 
         flyout.Hide();
         Dispatcher.UIThread.RunJobs();
         Click(host, Primary(host, button));
-        Assert.Equal(["Blue"], applied);
+        Assert.Equal([100], zoomed);
     }
 
     [AvaloniaFact]

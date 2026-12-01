@@ -23,16 +23,13 @@ internal static class SplitButtonExamples
     #endregion
 
     #region split-button-content-flyout
-    public static Element ColorButton(RenderContext ctx, Action<string> apply)
+    public static Element ZoomButton(RenderContext ctx, Action<int> zoom)
     {
-        var (color, setColor) = ctx.UseState("Red");
-        return SplitButton($"Apply {color}", () => apply(color), ContentFlyout(
-            VStack(8,
-                TextBlock("Pick a color:"),
-                HStack(4,
-                    Button("Red", () => setColor("Red")),
-                    Button("Green", () => setColor("Green")),
-                    Button("Blue", () => setColor("Blue"))))));
+        var (percent, setPercent) = ctx.UseState(100);
+        return SplitButton($"Zoom {percent}%", () => zoom(percent), ContentFlyout(
+            VStack(
+                Slider(percent, 25, 400, v => setPercent((int)v)),
+                CheckBox(percent == 100, on => { if (on) setPercent(100); }, "Actual size"))));
     }
     #endregion
 }
