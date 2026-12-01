@@ -153,7 +153,7 @@ git -C upstream checkout "$(sed -n 's/^baseline=\([0-9a-f]*\).*/\1/p' UPSTREAM.l
 dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (1671 tests on each of net9.0, net10.0, net11.0; no upstream/)
 dotnet test tests/Isotope.UI.Migration.Tests             # the migration analyzer (111 tests)
 dotnet test tests/Isotope.UI.Mcp.Tests                   # the MCP server (81 tests)
-dotnet test tests/Isotope.UI.Devtools.Tests              # the devtools (34 tests on each of net9.0, net10.0, net11.0)
+dotnet test tests/Isotope.UI.Devtools.Tests              # the devtools (35 tests on each of net9.0, net10.0, net11.0)
 node tools/sync/sync.mjs --check --no-fetch              # vendored files match upstream + transforms
 node tools/sync/test/all.mjs                             # the sync harness's own tests (needs dotnet: the Roslyn step)
 dotnet test tools/sync/verify/Upstream.Yoga.Tests        # upstream's Yoga tests on the vendored code
