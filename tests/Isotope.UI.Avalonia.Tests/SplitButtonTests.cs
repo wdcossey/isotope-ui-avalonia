@@ -214,6 +214,36 @@ public sealed class SplitButtonTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void When_an_open_command_bar_flyout_around_a_split_button_goes_its_menu_is_back_and_a_menu_that_comes_leaves_it_open()
+    {
+        // The same menu element on every render, so a render that changes nothing else about the button is skipped.
+        var menu = MenuItems(MenuItem("Later"));
+        var wrapped = true;
+        var withMenu = false;
+        var host = new TestHost(() =>
+        {
+            var button = SplitButton("Send", null, withMenu ? menu : null);
+            return wrapped ? CommandBarFlyout(button, [CommandBarButton("Cut")]) : button;
+        });
+        var split = Assert.Single(host.All<AvSplitButton>());
+        var bar = Assert.IsType<Flyout>(split.Flyout);
+        Click(host, Arrow(host, split));
+        Assert.True(bar.IsOpen);
+
+        withMenu = true; // the menu comes while the bar flyout is open: it stays open
+        host.Render();
+        Assert.Same(bar, split.Flyout);
+        Assert.True(bar.IsOpen);
+
+        wrapped = false; // the wrapper goes while its flyout is open
+        host.Render();
+        Assert.IsType<MenuFlyout>(split.Flyout);
+        host.Render(); // skipped
+        Click(host, Arrow(host, split));
+        Assert.True(Assert.IsType<MenuFlyout>(split.Flyout).IsOpen);
+    }
+
+    [AvaloniaFact]
     public void A_placement_a_setter_writes_on_the_menu_is_not_cleared_and_written_again_on_each_render()
     {
         var n = 0;

@@ -138,12 +138,16 @@ internal static class ButtonMenuFlyout
     private static readonly AttachedProperty<MenuFlyout?> OwnedProperty =
         AvaloniaProperty.RegisterAttached<Owner, Control, MenuFlyout?>("IsotopeButtonMenuFlyout");
 
+    // Whether the control's slot is watched, so that the menu goes back in when another flyout leaves the slot empty.
+    private static readonly AttachedProperty<bool> WatchedProperty =
+        AvaloniaProperty.RegisterAttached<Owner, Control, bool>("IsotopeButtonMenuFlyoutWatched");
+
     /// <summary>
     /// Makes the control's <paramref name="slot"/> hold <paramref name="newMenu"/>'s items, or takes the menu this binding
     /// wrote off when there is none. A flyout a <c>.Set(...)</c> or a <c>CommandBarFlyout</c> around the button writes
-    /// comes after this, so it wins. The menu is put back in the slot on every update (so it is there again as soon as such
-    /// a flyout goes), except over another flyout that is open: Avalonia hides an open flyout when the slot changes, so it
-    /// would close on every render.
+    /// comes after this, so it wins, and keeps the slot: the menu is written over another flyout only when the menu comes
+    /// (on mount, or after a render without one) and that flyout isn't open, since Avalonia hides an open flyout when the
+    /// slot changes. When the slot is left empty (that flyout taken off, at any time), the menu goes back in at once.
     /// </summary>
     internal static void Apply(Control control, StyledProperty<FlyoutBase?> slot, MenuFlyoutContentElement? oldMenu,
         MenuFlyoutContentElement? newMenu)
@@ -152,8 +156,8 @@ internal static class ButtonMenuFlyout
         if (newMenu is null)
         {
             if (owned is null) return;
+            control.ClearValue(OwnedProperty); // first, so the watch doesn't put it back
             if (ReferenceEquals(control.GetValue(slot), owned)) control.ClearValue(slot);
-            control.ClearValue(OwnedProperty);
             return;
         }
         var fresh = owned is null;
@@ -161,9 +165,11 @@ internal static class ButtonMenuFlyout
         {
             owned = new MenuFlyout();
             control.SetValue(OwnedProperty, owned);
+            Watch(control, slot);
         }
         var current = control.GetValue(slot);
-        if (!ReferenceEquals(current, owned) && (fresh || oldMenu is null || current is not { IsOpen: true })) control.SetValue(slot, owned);
+        if (current is null || (!ReferenceEquals(current, owned) && (fresh || oldMenu is null) && !current.IsOpen))
+            control.SetValue(slot, owned);
         // The same menu element as the last render's (a skipped or memoized menu): its items are already there.
         if (!fresh && ReferenceEquals(oldMenu, newMenu)) return;
         if (newMenu.Placement is { } placement)
@@ -174,5 +180,18 @@ internal static class ButtonMenuFlyout
         // render (as the command bar flyout's).
         else if (fresh || oldMenu?.Placement is not null) owned.ClearValue(PopupFlyoutBase.PlacementProperty);
         MenuItemsSync.Sync(ItemsList.Of(owned.Items), newMenu.Items);
+    }
+
+    // A command bar flyout around the button is taken off after the button's update (it is written with the modifiers), and
+    // may be released while it is open, when the menu stepped aside for it: its slot is left empty, and a skipped render
+    // (the same menu element) wouldn't fill it. The menu goes back as soon as the slot is emptied, while the element has one.
+    private static void Watch(Control control, StyledProperty<FlyoutBase?> slot)
+    {
+        if (control.GetValue(WatchedProperty)) return;
+        control.SetValue(WatchedProperty, true);
+        control.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == slot && e.NewValue is null && control.GetValue(OwnedProperty) is { } menu) control.SetValue(slot, menu);
+        };
     }
 }
