@@ -185,6 +185,23 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Tests:** migration 104 → 111, MCP 80 → 81, migration node tests 51 → 53; each new test shown to fail with its
   behaviour broken.
 
+## NavigationHost (issue #189, 2026-12-01)
+
+- **What:** upstream's `NavigationHost(nav, route => page)` on Avalonia (found missing by migrating NavigationDemo), with
+  upstream's names (`NavigationHostElement`, `Transition`, `CacheMode`, `CacheSize`); the factory provides the handle,
+  so a page's parameterless `UseNavigation<T>()` works. Tier 3 (`Seam/NavigationHost.cs`, `Seam/Reconciler.Navigation.cs`),
+  with upstream's page cache vendored as tier 2 (`Navigation/NavigationCache.cs`). Guide: `docs/guide/navigation.md`.
+- **How:** pages overlap in a panel, each in a decorator that transitions animate. The lifecycle runs in upstream's
+  order (`onNavigatingFrom`, `onNavigatingTo`, the transition, `onNavigatedTo`, `onNavigatedFrom`, then cache or
+  unmount); a cached page keeps its controls and state and is updated with the current element when its route returns.
+- **Transitions** are Avalonia's: Default, Entrance, Fade and DrillIn are `CrossFade`; Slide and Spring are
+  `PageSlide` (reversed going back); None and Connected swap at once (no shared-element animation). Headless,
+  Avalonia's animation clock doesn't advance, so tests drive an internal `PageTransition` to completion.
+- **Samples baseline** (`measure-samples.mjs --check`): projects that build 2 → 3 (TransitionComparison.Reactor), files
+  122 → 124, compile errors 2,739 → 2,734, ISOMIG012 78 → 73 (before #192 merged; the combined counts are CI's).
+- **Tests:** library +28 per framework (27 `NavigationHostTests`, a doc snippet), 1,722 after #192; every test fails
+  under at least one of 27 deliberate breaks.
+
 ## WithKey(item) (issue #192, 2026-12-01)
 
 - Reactor's `WithKey<T, TKey>(this T el, TKey item) where TKey : IReactorKeyed` keys an element by its item; Isotope
