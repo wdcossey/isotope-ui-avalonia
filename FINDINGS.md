@@ -145,6 +145,60 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Drop-down and split buttons (issue #226, 2026-12-01)
+
+- **What:** `DropDownButton(content, flyout)`, `SplitButton(content, onClick, flyout)` / `SplitButton(command, flyout)`
+  and `ToggleSplitButton(content, isChecked, onIsCheckedChanged, flyout)` on Avalonia's controls. `OnClick` is
+  Avalonia's `Click`, raised by the primary part only; `SplitButton.Command` is mapped as `Button.Command` (the whole
+  button, arrow too, is disabled while it can't run, as Avalonia's is); `ToggleSplitButton.IsChecked` is controlled
+  (`Optional<bool>`), echo-suppressed, as `ToggleSwitch`'s.
+- **The drop-down** is a menu for now (`MenuItems(...)`: an Avalonia `MenuFlyout` in the button's `Flyout`, updated in
+  place; it never replaces an open flyout and goes back when the slot is emptied). Any flyout (`ContentFlyout`, #225)
+  is #256.
+- **Found:** Avalonia's `HotKeyManager` runs an `ICommandSource`'s command directly, not its click, so a command's
+  shortcut doesn't toggle a toggle button (#255).
+- **Tests:** library 1,871 → 1,898 on each framework (27 new); 27 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #227): ISOMIG012 52 → 45, ISOMIG007 20 → 21 (the drop-down's
+  `Flyout` is a menu, a shape change), all diagnostics 936 → 930, files that build after the fixes 134 → 137, compile
+  errors 2,623 → 2,617.
+
+## Panels and shapes (issue #227, 2026-12-01)
+
+- **What:** `Canvas(...)` with `.Canvas(left, top)` (and Reactor's anchored forms, `.CenterAt(x, y)`), `UniformGrid(...)`
+  on Avalonia's control, `RelativePanel(...)` with `.RelativePanel(name, rightOf:, …)`, `Line` (Avalonia's
+  `StartPoint`/`EndPoint`; Reactor's positional `Line(x1, y1, x2, y2)` kept) and `Path2D` (Avalonia's `Path`, with
+  `Data` or path markup parsed by `PathGeometry.Parse` when it changes).
+- **`Path2D` keeps Reactor's name:** a `Path` factory makes `Path.Combine(...)` fail with CS0119 in every file that
+  imports the factories, since implicit usings import `System.IO` (10 of the repo's 138 such files use `Path.`).
+- **RelativePanel:** Avalonia's attached properties take the sibling control, not a name, so names are resolved among
+  the panel's children after every reconcile; a cycle throws, as WinUI's does. A fill rule is drawn through a copy of a
+  `Data` geometry (Avalonia's `PathGeometry.FillRule` doesn't redraw), never written onto the caller's. Avalonia's path
+  parser rejects NaN, Infinity and 1e400 (measured headless). Reactor's `WrapGrid` is reported as WinUI-only (use
+  WrapPanel); `InterspersedGrid` says how to build its Grid.
+- **Tests:** library 1,846 → 1,871 on each framework (25 new); 24 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #225): files that build after the fixes 131 → 134, compile errors
+  2,640 → 2,623, all diagnostics 955 → 936 (ISOMIG012 64 → 52, ISOMIG013 152 → 142; ISOMIG011 117 → 120, WrapGrid now
+  reported as WinUI-only).
+
+## Flyouts and popups (issue #225, 2026-12-01)
+
+- **What:** `Flyout(target, content)` and `MenuFlyout(target, items...)` wrap their target as `CommandBarFlyout` does:
+  on an Avalonia `Button` (`SplitButton` too) the flyout is the button's own `Flyout`, so a click opens it; on anything
+  else it is `FlyoutBase.AttachedFlyout`, which only `IsOpen` opens. `IsOpen` is one-shot, as upstream's (opens on
+  mount and on a false→true edge; `false` doesn't close). `ContentFlyout(content, placement)` is an Avalonia `Flyout` for
+  a slot: `.ContextFlyout(...)` now takes it, `MenuItems(...)` or any element (`ElementModifiers.ContextFlyout` became
+  `Element?`). `Popup(child, isOpen, onClosed)` mounts Avalonia's `Popup` in the tree, at its own place (WinUI's),
+  moved by `.Offset(h, v)`.
+- **Content:** a flyout's content is a subtree owned beside its control (as an element tooltip's), mounted with the
+  flyout (also while closed, as upstream's) and reconciled in place on every update, so it follows state while open.
+  `OnOpened`/`OnClosed` are posted (WinUI raises them synchronously) and not raised once the element is unmounted.
+- **Unlike upstream:** Avalonia's `ToggleButton`, `RepeatButton` and `HyperlinkButton` are `Button`s, so a click opens
+  their flyout; Popup's `IsOpen` is written only when it changes (Isotope's controlled-value rule), so a dismissed
+  popup doesn't reopen on a render while the state stays true.
+- **Tests:** library 1,809 → 1,846 on each framework (37 new); 22 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #195): ISOMIG012 73 → 64, all diagnostics 964 → 955, files that build
+  after the fixes 129 → 131, compile errors 2,649 → 2,640.
+
 ## TextBox selection (issue #195, 2026-12-01)
 
 - **What:** `TextBoxElement.SelectionStart` and `SelectionEnd` (`int?`, Avalonia's names; Reactor's `SelectionLength`
