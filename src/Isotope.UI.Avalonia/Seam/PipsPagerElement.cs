@@ -42,18 +42,21 @@ public partial record PipsPagerElement(int NumberOfPages) : Element
 
     protected internal override bool HasCallbacks => OnSelectedPageIndexChanged is not null;
 
-    // The page count is written before the page, which Avalonia keeps within it, except when it shrinks past the page the
-    // control shows while the element controls the page: Avalonia would clamp the page in the write and raise
-    // SelectedIndexChanged, which would reach the callback as the user's. Then the page goes first (within the old
-    // count) and the count after it. Avalonia raises SelectedIndexChanged inside the write; upstream's Controlled entry
-    // arms each value it writes and drops the event that reads it back.
+    // The page count is written before the page, which Avalonia keeps within it. When the count shrinks past the page the
+    // control shows while the element controls the page, Avalonia would clamp the page in the write and raise
+    // SelectedIndexChanged, which would reach the callback as the user's: the element's page is written first (within
+    // the old count), its event dropped, and the count after it. Avalonia raises SelectedIndexChanged inside the write;
+    // upstream's Controlled entry arms each value it writes and drops the event that reads it back.
     private static partial ControlDescriptor<PipsPagerElement, PipsPager> Customize(ControlDescriptor<PipsPagerElement, PipsPager> d)
         => d.Imperative(
                 mount:  static (c, e) => c.NumberOfPages = e.NumberOfPages,
                 update: static (c, o, n) =>
                 {
-                    if (c.NumberOfPages != n.NumberOfPages && !(n.SelectedPageIndex.HasValue && n.NumberOfPages <= c.SelectedPageIndex))
-                        c.NumberOfPages = n.NumberOfPages;
+                    if (c.NumberOfPages == n.NumberOfPages) return;
+                    if (n.SelectedPageIndex.HasValue && n.NumberOfPages <= c.SelectedPageIndex
+                        && n.SelectedPageIndex.Value is var page && page >= 0 && page < n.NumberOfPages)
+                        IsotopeBinding.WriteSuppressed(c, () => c.SelectedPageIndex = page);
+                    c.NumberOfPages = n.NumberOfPages;
                 })
             .Controlled<int, PipsPagerSelectedIndexChangedEventArgs>(
                 get:         static e => e.SelectedPageIndex,
@@ -61,11 +64,5 @@ public partial record PipsPagerElement(int NumberOfPages) : Element
                 subscribe:   static (fe, h) => ((PipsPager)fe).SelectedIndexChanged += h,
                 unsubscribe: static (fe, h) => { },
                 callback:    static e => e.OnSelectedPageIndexChanged,
-                readBack:    static c => c.SelectedPageIndex)
-            .Imperative(
-                mount:  static (c, e) => { },
-                update: static (c, o, n) =>
-                {
-                    if (c.NumberOfPages != n.NumberOfPages) c.NumberOfPages = n.NumberOfPages;
-                });
+                readBack:    static c => c.SelectedPageIndex);
 }

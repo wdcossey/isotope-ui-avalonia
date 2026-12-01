@@ -50,10 +50,11 @@ public partial record CalendarElement(
     protected internal override bool HasCallbacks => OnSelectedDatesChanged is not null;
 
     // Avalonia clears the selection when the mode changes, and keeps only one date in SingleDate mode: the mode is
-    // written before the dates. The display range goes after them, compared with the control's rather than the last
-    // render's: Avalonia moves a bound to take in a selected date (a date selected outside the range widens it, and a
-    // bound written past the selection is moved back to it), so a range written before the dates, or skipped because the
-    // element's didn't change, could keep a bound the app didn't ask for. A null bound is cleared.
+    // written before the dates. The display range goes after them, when it or the selection changed, compared with the
+    // control's: Avalonia moves a bound to take in a selected date (a date selected outside the range widens it, and a
+    // bound written past the selection is moved back to it), so a range written before the dates, or skipped while the
+    // dates change, could keep a bound the app didn't ask for. A null bound is cleared. A calendar that owns its
+    // selection loses it when the mode changes, and its callback is told (the selection is the control's).
     private static partial ControlDescriptor<CalendarElement, Calendar> Customize(ControlDescriptor<CalendarElement, Calendar> d)
         => d.OneWay<CalendarSelectionMode>(
                 get: static e => e.SelectionMode,
@@ -63,7 +64,11 @@ public partial record CalendarElement(
                 update: static (c, o, n) => WriteDates(c, o, n))
             .Imperative(
                 mount:  static (c, e) => WriteRange(c, e),
-                update: static (c, o, n) => WriteRange(c, n))
+                update: static (c, o, n) =>
+                {
+                    if (o.DisplayDateStart != n.DisplayDateStart || o.DisplayDateEnd != n.DisplayDateEnd || !SameSelection(o, n))
+                        WriteRange(c, n);
+                })
             .HandCodedEvent<CalendarEventPayload, EventHandler<SelectionChangedEventArgs>>(
                 subscribe:       static (c, h) =>
                 {
@@ -122,6 +127,11 @@ public partial record CalendarElement(
             payload.Dates = [.. c.SelectedDates];
     }
 
+    private static bool SameSelection(CalendarElement o, CalendarElement n) =>
+        o.SelectionMode == n.SelectionMode
+        && (ReferenceEquals(o.SelectedDates, n.SelectedDates)
+            || (o.SelectedDates is { } a && n.SelectedDates is { } b && SameDates(a, b)));
+
     // By day, in order: the dates written are days, and the ones the user picks too.
     private static bool SameDates(IReadOnlyList<DateTime> a, IReadOnlyList<DateTime> b)
     {
@@ -162,6 +172,7 @@ public partial record CalendarElement(
 [WrapManual("DisplayDateStart")]
 [WrapManual("DisplayDateEnd")]
 [WrapManual("CustomDateFormatString")]
+[WrapManual("FirstDayOfWeek")]
 public partial record CalendarDatePickerElement(
     Optional<DateTime?> SelectedDate = default,
     Action<DateTime?>? OnSelectedDateChanged = null) : Element
@@ -182,7 +193,10 @@ public partial record CalendarDatePickerElement(
     /// </summary>
     public string? CustomDateFormatString { get; init; }
 
-    /// <summary>The day that starts each week in the calendar; null keeps Avalonia's, the current culture's.</summary>
+    /// <summary>
+    /// The day that starts each week in the calendar; null keeps Avalonia's, the current culture's (which a picker sets
+    /// when it is made: going back to null writes it again, since clearing the property would give Sunday).
+    /// </summary>
     public DayOfWeek? FirstDayOfWeek { get; init; }
 
     /// <summary>
@@ -209,6 +223,13 @@ public partial record CalendarDatePickerElement(
         => d.Imperative(
                 mount:  static (c, e) => WriteFormat(c, null, e),
                 update: static (c, o, n) => WriteFormat(c, o, n))
+            .Imperative(
+                mount:  static (c, e) => { if (e.FirstDayOfWeek is { } day) c.FirstDayOfWeek = day; },
+                update: static (c, o, n) =>
+                {
+                    if (o.FirstDayOfWeek != n.FirstDayOfWeek)
+                        c.FirstDayOfWeek = n.FirstDayOfWeek ?? System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+                })
             .Imperative(
                 mount:  static (c, e) => WriteDate(c, null, e),
                 update: static (c, o, n) => WriteDate(c, o, n))
@@ -272,7 +293,7 @@ public partial record CalendarDatePickerElement(
     private static void WriteFormat(CalendarDatePicker c, CalendarDatePickerElement? o, CalendarDatePickerElement n)
     {
         if (o is not null && o.CustomDateFormatString == n.CustomDateFormatString) return;
-        if (n.CustomDateFormatString is { } format)
+        if (!string.IsNullOrWhiteSpace(n.CustomDateFormatString) && n.CustomDateFormatString is { } format) // Avalonia rejects an empty one
         {
             c.CustomDateFormatString = format;
             c.SelectedDateFormat = CalendarDatePickerFormat.Custom;

@@ -260,6 +260,20 @@ public sealed class CalendarAndPipsPagerTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_bound_Avalonia_moved_to_the_selection_is_not_written_again_on_every_render()
+    {
+        var highlight = true;
+        var host = new TestHost(() => Calendar([Day1]).DisplayDateStart(Day2).IsTodayHighlighted(highlight));
+        var calendar = Assert.IsType<AvCalendar>(host.Root.Child);
+        var writes = 0;
+        calendar.PropertyChanged += (_, e) => { if (e.Property == AvCalendar.DisplayDateStartProperty) writes++; };
+
+        highlight = false; // a render that changes neither the range nor the dates
+        host.Render();
+        Assert.Equal(0, writes);
+    }
+
+    [AvaloniaFact]
     public void A_range_moved_past_its_old_end_is_written()
     {
         var start = Day1;
@@ -333,6 +347,40 @@ public sealed class CalendarAndPipsPagerTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void CalendarDatePicker_empty_format_is_no_format()
+    {
+        var format = "D";
+        var host = new TestHost(() => CalendarDatePicker(Day1).CustomDateFormatString(format));
+        var picker = Assert.IsType<AvCalendarDatePicker>(host.Root.Child);
+        format = " "; // Avalonia rejects an empty format string
+        host.Render();
+        Assert.Equal(CalendarDatePickerFormat.Short, picker.SelectedDateFormat);
+    }
+
+    [AvaloniaFact]
+    public void CalendarDatePicker_first_day_left_out_again_is_the_culture_s()
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE"); // weeks start on Monday
+        try
+        {
+            DayOfWeek? day = DayOfWeek.Friday;
+            var host = new TestHost(() => CalendarDatePicker() with { FirstDayOfWeek = day });
+            var picker = Assert.IsType<AvCalendarDatePicker>(host.Root.Child);
+            Assert.Equal(DayOfWeek.Friday, picker.FirstDayOfWeek);
+
+            day = null;
+            host.Render();
+            Assert.Equal(new AvCalendarDatePicker().FirstDayOfWeek, picker.FirstDayOfWeek);
+            Assert.Equal(DayOfWeek.Monday, picker.FirstDayOfWeek);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    [AvaloniaFact]
     public void CalendarDatePicker_unset_date_is_the_control_s_and_highlight_null_keeps_Avalonia_s()
     {
         bool? highlight = true;
@@ -403,6 +451,28 @@ public sealed class CalendarAndPipsPagerTests : IDisposable
         host.Render();
         Assert.Equal((12, 9), (pager.NumberOfPages, pager.SelectedPageIndex));
         Assert.Empty(reported);
+    }
+
+    [AvaloniaFact]
+    public void A_page_count_shrinking_past_a_page_the_state_ignored_does_not_report_the_clamp()
+    {
+        // The user picks page 4 and the app keeps page 2; the count then shrinks to 3: page 2 is put back first.
+        var reported = new List<int>();
+        var pages = 5;
+        var host = new TestHost(() => PipsPager(pages, 2, reported.Add));
+        var pager = Assert.IsType<AvPipsPager>(host.Root.Child);
+        Show(host);
+        pager.SelectedPageIndex = 4;
+        Assert.Equal([4], reported);
+
+        pages = 3;
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal((3, 2), (pager.NumberOfPages, pager.SelectedPageIndex));
+        Assert.Equal([4], reported);
+
+        pager.SelectedPageIndex = 0; // the dropped event left nothing behind
+        Assert.Equal([4, 0], reported);
     }
 
     [AvaloniaFact]
