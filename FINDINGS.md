@@ -163,7 +163,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Not in Isotope:** Reactor's `REACTOR_HOOKS_007` analyzer (missing dependencies); the guide and the hooks' XML docs
   (rules `memo-cells-doc-*`) say to list dependencies by hand. UseMemoCellsByIndex's skip needs the hook's array to be the
   panel's whole children with no null, `Empty()` or group cell; otherwise the panel walks every child (same result).
-- **Samples baseline:** SAMPLES277
+- **Samples baseline:** unchanged (CI's samples job): no upstream sample calls these hooks.
 
 ## CommandHost: shortcuts scoped to a subtree (issue #205, 2026-12-01)
 
