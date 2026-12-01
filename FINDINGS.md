@@ -145,6 +145,24 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Flyouts and popups (issue #225, 2026-12-01)
+
+- **What:** `Flyout(target, content)` and `MenuFlyout(target, items...)` wrap their target as `CommandBarFlyout` does:
+  on an Avalonia `Button` (`SplitButton` too) the flyout is the button's own `Flyout`, so a click opens it; on anything
+  else it is `FlyoutBase.AttachedFlyout`, which only `IsOpen` opens. `IsOpen` is one-shot, as upstream's (opens on
+  mount and on a false→true edge; `false` doesn't close). `ContentFlyout(content, placement)` is an Avalonia `Flyout` for
+  a slot: `.ContextFlyout(...)` now takes it, `MenuItems(...)` or any element (`ElementModifiers.ContextFlyout` became
+  `Element?`). `Popup(child, isOpen, onClosed)` mounts Avalonia's `Popup` in the tree, at its own place (WinUI's),
+  moved by `.Offset(h, v)`.
+- **Content:** a flyout's content is a subtree owned beside its control (as an element tooltip's), mounted with the
+  flyout (also while closed, as upstream's) and reconciled in place on every update, so it follows state while open.
+  `OnOpened`/`OnClosed` are posted (WinUI raises them synchronously) and not raised once the element is unmounted.
+- **Unlike upstream:** Avalonia's `ToggleButton`, `RepeatButton` and `HyperlinkButton` are `Button`s, so a click opens
+  their flyout; Popup's `IsOpen` is written only when it changes (Isotope's controlled-value rule), so a dismissed
+  popup doesn't reopen on a render while the state stays true.
+- **Tests:** library 1,809 → 1,846 on each framework (37 new); 22 deliberate breaks each turned a test red.
+- **Samples baseline:** SAMPLES225
+
 ## TextBox selection (issue #195, 2026-12-01)
 
 - **What:** `TextBoxElement.SelectionStart` and `SelectionEnd` (`int?`, Avalonia's names; Reactor's `SelectionLength`

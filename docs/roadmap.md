@@ -38,7 +38,7 @@ samples", 2026-12-01).
 
 ### B. Controls Avalonia has
 
-- #225 Flyout, ContentFlyout, MenuFlyout, Popup
+- #225 Flyout, ContentFlyout, MenuFlyout, Popup (done; Reactor's `.WithFlyout(...)` is #250)
 - #226 DropDownButton, SplitButton, ToggleSplitButton
 - #227 Canvas, UniformGrid, RelativePanel, Line, Path
 - #228 PasswordBox, Calendar (CalendarView, CalendarDatePicker), PipsPager
