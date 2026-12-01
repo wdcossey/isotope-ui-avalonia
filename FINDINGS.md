@@ -220,7 +220,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   A switch between a menu and a flyout of elements makes a new flyout, so an open one closes (upstream's makes a new one
   too).
 - **Tests:** library 1,952 → 1,960 on each framework (8 new); 9 deliberate breaks each turned a test red.
-- **Samples baseline:** SAMPLES256
+- **Samples baseline** (CI's samples job): ISOMIG007 21 → 20 (FlyoutDemo's `SplitButton(..., ContentFlyout(...))` no
+  longer reported as changed shape), all diagnostics 906 → 905.
 
 ## Drop-down and split buttons (issue #226, 2026-12-01)
 
