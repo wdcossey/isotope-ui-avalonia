@@ -221,6 +221,9 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   something refuses: a target writes None for drags it doesn't want. (2026-12-01)
 - **Avalonia raises DragLeave then DragEnter when a drag moves between controls inside an element:** decide a leave
   after the dispatcher turn. (2026-12-01)
+- **`dotnet test` over several frameworks can print two summary lines run together on one line** (Windows, #268).
+  A count check that reads one `Total:` per line saw two frameworks on a green run: take every match with
+  `grep -o 'Total: *[0-9]*'`. (2026-12-01)
 
 ## Git, GitHub and merging
 
