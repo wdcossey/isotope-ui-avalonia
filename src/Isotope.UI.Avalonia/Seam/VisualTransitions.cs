@@ -80,8 +80,9 @@ public sealed record VisualTransitions
 }
 
 /// <summary>
-/// How a channel animates: its <paramref name="Duration"/> and <paramref name="Easing"/> (Avalonia's easings:
-/// <c>new CubicEaseOut()</c>, <c>new SplineEasing(...)</c>, <c>new SpringEasing(...)</c>…).
+/// How a channel animates: its <paramref name="Duration"/>, not negative, and <paramref name="Easing"/> (Avalonia's
+/// easings: <c>new CubicEaseOut()</c>, <c>new SplineEasing(...)</c>, <c>new SpringEasing(...)</c>…; null for Reactor's
+/// curve, the one the modifiers give when it is left out).
 /// </summary>
 /// <remarks>
 /// Two timings are equal when their durations are, and their easings are the same object, or Avalonia's
@@ -90,8 +91,13 @@ public sealed record VisualTransitions
 /// render keeps the running animation; an easing type of another library is compared by reference, and one created in
 /// each render rebuilds the transition, which ends the running animation at its target.
 /// </remarks>
-public readonly record struct TransitionTiming(TimeSpan Duration, Easing Easing)
+public readonly record struct TransitionTiming(TimeSpan Duration, Easing? Easing)
 {
+    /// <summary>How long the transition runs.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The duration is negative.</exception>
+    public TimeSpan Duration { get; init; } = Duration >= TimeSpan.Zero ? Duration
+        : throw new ArgumentOutOfRangeException(nameof(Duration), Duration, "A transition's duration can't be negative.");
+
     /// <summary>Reactor's default duration for a transition: 300 ms.</summary>
     internal static readonly TimeSpan DefaultDuration = TimeSpan.FromMilliseconds(300);
 

@@ -440,6 +440,52 @@ public sealed class AnimationTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_transform_added_or_taken_off_mid_flight_keeps_the_running_opacity_animation()
+    {
+        // A Button: its theme's RenderTransform transition is left out while the transforms are set, so its Transitions
+        // are rebuilt both times, and the opacity transition must stay in them.
+        var stage = 0;
+        var host = Show(() =>
+        {
+            var button = Linear(Button("b", () => { }).Opacity(stage == 0 ? 1 : 0), opacity: true);
+            return stage == 1 ? button.Scale(1.1) : button;
+        });
+        var button = host.All<Button>().Single();
+
+        stage = 1; // the fade starts, and the first transform comes
+        host.Render();
+        var track = Track.Start();
+        track.At(D.TotalMilliseconds / 4);
+        stage = 2; // the last transform goes
+        host.Render();
+        Assert.IsNotType<TransformGroup>(button.RenderTransform);
+        var late = track.At(D.TotalMilliseconds * 0.6);
+        AssertOnTrack("opacity", 1, 0, button.Opacity, late);
+    }
+
+    [AvaloniaFact]
+    public void A_transform_the_control_set_itself_comes_back_when_the_transform_modifiers_go()
+    {
+        var skew = new SkewTransform(10, 0);
+        var turned = false;
+        var host = Show(() =>
+        {
+            var box = Box("box").OnMount(c => c.RenderTransform = skew);
+            return turned ? box.Rotation(5) : box;
+        });
+        var box = Named(host, "box");
+        Assert.Same(skew, box.RenderTransform);
+
+        turned = true;
+        host.Render();
+        Assert.IsType<TransformGroup>(box.RenderTransform);
+
+        turned = false;
+        host.Render();
+        Assert.Same(skew, box.RenderTransform);
+    }
+
+    [AvaloniaFact]
     public void A_paths_own_transform_comes_back_when_the_transform_modifiers_go()
     {
         var own = new ScaleTransform(2, 2);
@@ -529,6 +575,7 @@ public class AnimationModifierTests
         var spline = Assert.IsType<SplineEasing>(timing.Easing);
         Assert.Equal((0.8, 0.0, 0.2, 1.0), (spline.X1, spline.Y1, spline.X2, spline.Y2));
         Assert.Throws<ArgumentOutOfRangeException>(() => Border(null).ScaleTransition(TimeSpan.FromMilliseconds(-1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new TransitionTiming(TimeSpan.FromMilliseconds(-1), null));
     }
 
     [Fact]

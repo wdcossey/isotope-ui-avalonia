@@ -411,8 +411,14 @@ public sealed partial class Reconciler
         /// <summary>The Transitions collection Isotope last wrote on the control (#235), while it holds one.</summary>
         internal Avalonia.Animation.Transitions? WrittenTransitions;
 
-        /// <summary>The element's own Transitions (a <c>.Set(...)</c>'s local value) under <see cref="WrittenTransitions"/> (#235).</summary>
-        internal Avalonia.Animation.Transitions? LocalTransitions;
+        /// <summary>The control's Transitions under <see cref="WrittenTransitions"/> (#235): its theme's, or its own.</summary>
+        internal Avalonia.Animation.Transitions? UnderTransitions;
+
+        /// <summary>Whether <see cref="UnderTransitions"/> is the control's own local value (a <c>.Set(...)</c>'s).</summary>
+        internal bool UnderIsLocal;
+
+        /// <summary>The control's own RenderTransform (a local value) that the transforms replaced (#235).</summary>
+        internal Avalonia.Media.ITransform? UnderRenderTransform;
 
         /// <summary>Whether the control's attach event merges its Transitions again (#235).</summary>
         internal bool TransitionsHooked;
@@ -813,7 +819,7 @@ public sealed partial class Reconciler
         Set(control, Layoutable.HorizontalAlignmentProperty, oldM?.HorizontalAlignment, newM?.HorizontalAlignment);
         Set(control, Layoutable.VerticalAlignmentProperty, oldM?.VerticalAlignment, newM?.VerticalAlignment);
         // #235: the opacity, the transform channels, their pivot and their transitions (Reconciler.Animation.cs).
-        ApplyVisualModifiers(control, newEl, oldM, newM);
+        ApplyVisualModifiers(control, oldM, newM);
         SetRef(control, AutomationProperties.NameProperty, oldM?.AutomationName, newM?.AutomationName);
         // #115: the automation id, help text, landmark, live setting and accessibility view.
         ApplyAccessibilityModifiers(control, oldEl, oldM, newEl, newM);
