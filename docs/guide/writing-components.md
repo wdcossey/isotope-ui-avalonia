@@ -643,8 +643,9 @@ its `isChecked` is controlled, as a `ToggleSwitch`'s is (what the user toggles r
 writes doesn't come back through it), and left out, the control owns it. The menu is `MenuItems(...)`, as a context
 menu's, an Avalonia `MenuFlyout` in the button's `Flyout`, made once and updated in place, so an open menu follows the
 state and an item calls the current render's callback; `MenuItems(placement, ...)` sets where it opens. A split button
-takes a command too, `SplitButton(command, flyout)` or `.Command(command)`: the primary part runs it and is disabled
-while it can't run (a toggle split button runs it on each toggle), and the button's own callback, when set, wins.
+takes a command too, `SplitButton(command, flyout)` or `.Command(command)`: the primary part runs it (a toggle split
+button runs it on each toggle), the whole button, its arrow too, is disabled while it can't run, as Avalonia's is, and the
+button's own callback, when set, wins.
 
 <!-- snippet: split-buttons -->
 ```csharp

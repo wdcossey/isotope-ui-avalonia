@@ -140,7 +140,10 @@ internal static class ButtonMenuFlyout
 
     /// <summary>
     /// Makes the control's <paramref name="slot"/> hold <paramref name="newMenu"/>'s items, or takes the menu this binding
-    /// wrote off when there is none. The setters run after it, so a flyout a <c>.Set(...)</c> writes wins.
+    /// wrote off when there is none. The menu is put in the slot when it comes (on mount, or when a menu follows none) and
+    /// whenever the slot is empty, but it doesn't take the slot back from another flyout on an update: Avalonia hides an
+    /// open flyout when the slot changes, so a flyout a <c>.Set(...)</c> or a <c>CommandBarFlyout</c> around the button
+    /// writes (both after this) would close on every render. That flyout wins, as it does on mount.
     /// </summary>
     internal static void Apply(Control control, StyledProperty<FlyoutBase?> slot, MenuFlyoutContentElement? oldMenu,
         MenuFlyoutContentElement? newMenu)
@@ -159,11 +162,17 @@ internal static class ButtonMenuFlyout
             owned = new MenuFlyout();
             control.SetValue(OwnedProperty, owned);
         }
-        if (!ReferenceEquals(control.GetValue(slot), owned)) control.SetValue(slot, owned);
+        var current = control.GetValue(slot);
+        if (current is null || ((fresh || oldMenu is null) && !ReferenceEquals(current, owned))) control.SetValue(slot, owned);
         // The same menu element as the last render's (a skipped or memoized menu): its items are already there.
         if (!fresh && ReferenceEquals(oldMenu, newMenu)) return;
-        if (newMenu.Placement is { } placement) owned.Placement = placement;
-        else owned.ClearValue(PopupFlyoutBase.PlacementProperty);
+        if (newMenu.Placement is { } placement)
+        {
+            if (owned.Placement != placement) owned.Placement = placement;
+        }
+        // Cleared only when the last render set it, so a placement a setter writes isn't cleared and rewritten every
+        // render (as the command bar flyout's).
+        else if (fresh || oldMenu?.Placement is not null) owned.ClearValue(PopupFlyoutBase.PlacementProperty);
         MenuItemsSync.Sync(ItemsList.Of(owned.Items), newMenu.Items);
     }
 }

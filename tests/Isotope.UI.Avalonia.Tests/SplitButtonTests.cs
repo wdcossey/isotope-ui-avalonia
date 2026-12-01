@@ -163,6 +163,56 @@ public sealed class SplitButtonTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void An_open_flyout_a_setter_or_a_command_bar_flyout_put_in_the_slot_stays_open_across_renders()
+    {
+        // Avalonia hides the open flyout when the slot changes: the menu doesn't take the slot back on an update.
+        var n = 0;
+        var theirs = new Flyout { Content = "theirs" };
+        var host = new TestHost(() => VStack(
+            DropDownButton("Pick " + n, MenuItems(MenuItem("A"))).Set(b => b.Flyout = theirs),
+            CommandBarFlyout(SplitButton("Send " + n, null, MenuItems(MenuItem("Later"))), [CommandBarButton("Cut")])));
+        var drop = Assert.Single(host.All<AvDropDownButton>());
+        var split = Assert.Single(host.All<AvSplitButton>());
+        Assert.Same(theirs, drop.Flyout);
+        var bar = Assert.IsType<Flyout>(split.Flyout); // the command bar flyout, written after the menu
+        Click(host, drop);
+        Assert.True(theirs.IsOpen);
+
+        n = 1;
+        host.Render();
+        Assert.Equal("Pick 1", drop.Content);
+        Assert.True(theirs.IsOpen);
+        Assert.Same(theirs, drop.Flyout);
+        theirs.Hide();
+        Dispatcher.UIThread.RunJobs();
+
+        Click(host, Arrow(host, split));
+        Assert.True(bar.IsOpen);
+        n = 2;
+        host.Render();
+        Assert.Equal("Send 2", split.Content);
+        Assert.Same(bar, split.Flyout);
+        Assert.True(bar.IsOpen);
+    }
+
+    [AvaloniaFact]
+    public void A_placement_a_setter_writes_on_the_menu_is_not_cleared_and_written_again_on_each_render()
+    {
+        var n = 0;
+        var host = new TestHost(() => DropDownButton("Sort " + n, MenuItems(MenuItem("A")))
+            .Set(b => ((MenuFlyout)b.Flyout!).Placement = PlacementMode.Top));
+        var flyout = Assert.IsType<MenuFlyout>(Assert.IsType<AvDropDownButton>(host.Root.Child).Flyout);
+        Assert.Equal(PlacementMode.Top, flyout.Placement);
+        var writes = 0;
+        flyout.PropertyChanged += (_, e) => { if (e.Property == PopupFlyoutBase.PlacementProperty) writes++; };
+
+        n = 1;
+        host.Render();
+        Assert.Equal(PlacementMode.Top, flyout.Placement);
+        Assert.Equal(0, writes);
+    }
+
+    [AvaloniaFact]
     public void A_menu_s_placement_is_written_and_cleared()
     {
         PlacementMode? placement = PlacementMode.Top;

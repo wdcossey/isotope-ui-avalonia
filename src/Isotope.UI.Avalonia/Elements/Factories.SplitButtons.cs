@@ -60,8 +60,8 @@ public static partial class Factories
     }
 
     /// <summary>
-    /// A split button driven by a command: its label is the command's, a click on the primary part runs it, and it is
-    /// disabled while the command can't run. The arrow opens <paramref name="flyout"/>, which is independent of it.
+    /// A split button driven by a command: its label is the command's, a click on the primary part runs it, and the whole
+    /// button, its arrow too, is disabled while the command can't run (Avalonia's). The arrow opens <paramref name="flyout"/>.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="command"/> is null.</exception>
     public static SplitButtonElement SplitButton(Core.Command command, MenuFlyoutContentElement? flyout = null)
