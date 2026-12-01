@@ -13,8 +13,9 @@ namespace Isotope.UI.Devtools;
 
 /// <summary>
 /// The text a control shows, as the tree reports it and <c>[name='…']</c> and <c>waitFor</c> match it. A headered control
-/// (<see cref="MenuItem"/>, <see cref="TabItem"/>, <see cref="Expander"/>, <see cref="TreeViewItem"/>…) shows its header when
-/// that is a string, as a button shows its content, so the item has the text rather than only the presenter inside it (#175).
+/// (<see cref="TabItem"/>, <see cref="Expander"/>, <see cref="TreeViewItem"/>, and since #175 <see cref="MenuItem"/>) shows
+/// its header when that is a string, as a button shows its content, so the item has the text rather than only the presenter
+/// inside it; a headered content control with no string header shows its string content.
 /// </summary>
 internal static class NodeText
 {
