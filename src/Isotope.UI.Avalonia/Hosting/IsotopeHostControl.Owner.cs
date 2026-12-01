@@ -41,4 +41,10 @@ public sealed partial class IsotopeHostControl : IContentOwner
 
     /// <summary>Tests only: displays to report instead of the top level's screens (headless can't change them).</summary>
     internal IDisplaySource? DisplaysOverride { get; set; }
+
+    /// <summary>
+    /// Tests only: called instead of <see cref="Window.BeginMoveDrag"/> by <c>UseWindowDragMove</c>'s callback (headless
+    /// has no move loop to start).
+    /// </summary>
+    internal Action<Window, Avalonia.Input.PointerPressedEventArgs>? DragMoveOverride { get; set; }
 }
