@@ -56,7 +56,13 @@ What it reports, with no fix:
 - WinUI-only controls (`TitleBar`, `NavigationView`, `InfoBar`…), with an alternative.
 - Reactor controls Isotope doesn't have yet (`src/Isotope.UI.Migration/Tables/reactor-controls.json`).
 - Members and modifiers Isotope lacks.
-- Shape changes the table can't apply mechanically (`GridElement.Definition`).
+- Shape changes the table can't apply mechanically (`GridElement.Definition`), and the input-event modifiers whose Isotope
+  counterpart takes another handler (#172): `OnLongPress` is `.OnHolding`, `OnCharacterReceived` is `.OnTextInput`,
+  `OnPointerCanceled` is `.OnPointerCaptureLost` and `OnDoubleTap` is `.OnDoubleTapped`, each with the table's note.
+  Reactor's other input modifiers (`OnPointerPressed`, `OnTapped`, `OnRightTapped`, `OnKeyDown`, …) have Avalonia's event
+  names already, so they stay; their handlers get Avalonia's event args, so a handler that reads a WinUI-only member of
+  the args is a compile error to fix by hand. `OnPreviewKeyDown`, `OnPreviewKeyUp` and `OnAccessKeyDisplayRequested`
+  have no modifier yet, and are reported with what to use.
 - WinUI startup (an `Application` with `OnLaunched`, `ReactorApp.OpenWindow`, `WindowSpec`).
 
 The analyzer binds to Isotope's types, so it runs in the project *after* its references are switched to Isotope.
@@ -164,7 +170,7 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 <!-- samples-baseline: generated from tools/migration/samples-baseline.json by measure-samples.mjs --write-baseline -->
 | | Before the fixes | After |
 |---|---|---|
-| Files that build | 51 of 358 | 121 of 358 |
+| Files that build | 51 of 358 | 122 of 358 |
 | Compile errors | 13,699 | 2,735 |
 | Projects that build | 1 of 36 | 2 of 36 |
 | Files that built before the fixes and not after | | 0 |
@@ -174,14 +180,14 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 |---|---|
 | ISOMIG002 | 197 |
 | ISOMIG005 | 108 |
-| ISOMIG007 | 14 |
+| ISOMIG007 | 19 |
 | ISOMIG010 | 16 |
 | ISOMIG011 | 117 |
 | ISOMIG012 | 78 |
-| ISOMIG013 | 253 |
+| ISOMIG013 | 237 |
 | ISOMIG015 | 13 |
 | ISOMIG016 | 42 |
-| All | 838 |
+| All | 827 |
 <!-- end samples-baseline -->
 
 - The files that build before the fixes use no Reactor or WinUI names (the chat sample's model, for one).

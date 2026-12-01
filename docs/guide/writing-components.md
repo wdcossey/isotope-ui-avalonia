@@ -576,6 +576,72 @@ public static Element EditButton(Action<string> edit) =>
 > flyout's own `PrimaryCommands` reaches them through the bar. Reactor's `FlyoutPlacementMode.Auto` is no placement
 > (null).
 
+Input events chain onto any element too, named after Avalonia's events: `.OnPointerPressed(...)`,
+`.OnPointerReleased(...)`, `.OnPointerMoved(...)`, `.OnPointerEntered(...)`, `.OnPointerExited(...)`,
+`.OnPointerCaptureLost(...)`, `.OnPointerWheelChanged(...)`, `.OnTapped(...)`, `.OnDoubleTapped(...)`,
+`.OnRightTapped(...)`, `.OnHolding(...)`, `.OnKeyDown(...)`, `.OnKeyUp(...)`, `.OnTextInput(...)`, `.OnGotFocus(...)`,
+`.OnLostFocus(...)` and `.OnSizeChanged(...)`. A handler gets the element's control and Avalonia's event args
+(`PointerPressedEventArgs`, `TappedEventArgs`, `KeyEventArgs`, …). The latest render's handler is the one called, so it
+sees that render's state with no ref: the control is subscribed once, and a render only swaps the handler. A handler the
+element drops is unsubscribed, and so is every handler when the control goes. The events of the controls inside reach
+it as Avalonia routes them (all but entering, leaving and size, which are the control's own), so `e.Handled` stops one
+there; and a control that handles an event itself doesn't pass it on (a button's press, a text box's arrows and typed
+text).
+
+<!-- snippet: input-events -->
+```csharp
+public static Element Cell(RenderContext ctx)
+{
+    var (pressed, setPressed) = ctx.UseState(false);
+    var (flagged, setFlagged) = ctx.UseState(false);
+    var (opened, setOpened) = ctx.UseState("");
+    return Border(TextBlock(flagged ? "F" : opened))
+        .Size(40, 40)
+        .Background(pressed ? Brushes.LightGray : Brushes.Gray)
+        .OnPointerPressed((_, _) => setPressed(true))
+        .OnPointerReleased((_, _) => setPressed(false))
+        .OnPointerExited((_, _) => setPressed(false))
+        .OnTapped((_, e) => setOpened(e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? "all" : "one"))
+        .OnRightTapped((_, e) =>
+        {
+            setFlagged(!flagged); // the latest render's handler, so the latest flagged
+            e.Handled = true;
+        });
+}
+```
+
+`.OnRightTapped` is called on every right-click, as WinUI's `RightTapped` is. Avalonia's own `RightTapped` measures a
+second click inside the double-click time against the first, and raises nothing when the control under the pointer
+changed in between (the first click re-rendered it, as a flag does) or the pointer moved; here each click is measured
+on its own. `.OnHolding` is a touch or pen held still: a mouse doesn't hold, unless the control the pointer presses sets
+Avalonia's `InputElement.IsHoldWithMouseEnabled`. A panel or border with no background isn't hit where it has no child,
+as in WinUI, so give it `.Background(Brushes.Transparent)`; a shape with a pointer handler and no fill gets a transparent
+one, as in Reactor. Keys reach the element with focus and the elements around it:
+
+<!-- snippet: key-events -->
+```csharp
+public static Element Composer(RenderContext ctx, Action<string> send)
+{
+    var (draft, setDraft) = ctx.UseState("");
+    return TextBox(draft, setDraft, placeholderText: "Message")
+        .OnKeyDown((_, e) =>
+        {
+            if (e.Key != Key.Enter) return;
+            send(draft);
+            setDraft("");
+            e.Handled = true;
+        });
+}
+```
+
+> **Coming from Reactor?** The modifiers keep Reactor's names where they are Avalonia's events, with Avalonia's args:
+> `e.GetCurrentPoint(control).Properties.IsRightButtonPressed` reads as before, `e.Key` is Avalonia's `Key`
+> (`Key.Enter`, `Key.D1`), and a tap's `e.KeyModifiers` takes the place of WinUI's key-state query. `OnLongPress` is
+> `.OnHolding` (its `e.HoldingState` is `Started` when Reactor's gesture began), `OnCharacterReceived` is `.OnTextInput`
+> (`e.Text` is a string), `OnPointerCanceled` is `.OnPointerCaptureLost`, and `OnDoubleTap` is `.OnDoubleTapped`: the
+> migration reports each for a hand fix (ISOMIG007). Pan, pinch, rotate, drag and drop, and the key preview events
+> aren't in Isotope yet.
+
 More factories arrive with their controls. An app host that opens a window on a component is #16; the tests mount
 components with a test host.
 

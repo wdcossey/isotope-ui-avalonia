@@ -4,7 +4,12 @@ namespace Isotope.UI.Core;
 // calls GestureDispatch and ModifierEvents. Ours keep upstream's names on that seam (CLAUDE.md) and forward to the
 // Reconciler's members, which the seam files call as before.
 
-/// <summary>Upstream's gesture and drag dispatch (src/Reactor/Core/GestureDispatch.cs). Gestures are tier 3: none.</summary>
+/// <summary>
+/// Upstream's gesture and drag dispatch (src/Reactor/Core/GestureDispatch.cs). Its pan, pinch, rotate, long-press and drag
+/// recognizers are tier 3: none yet. The input-event modifiers (<c>.OnTapped</c>, <c>.OnHolding</c>, …, #172) aren't
+/// slots of these: their handlers compare by reference, so a render with a new one is updated, not skipped
+/// (Reconciler.InputEvents.cs).
+/// </summary>
 internal static class GestureDispatch
 {
     /// <summary>Whether a modifier set has a pan, pinch, rotate, long-press, drag or drop slot. Not on Avalonia yet: never.</summary>

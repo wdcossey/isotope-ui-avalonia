@@ -248,10 +248,11 @@ public class RenameTableTests
     }
 
     [Fact]
-    public void Applied_modifier_renames_are_properties_of_their_controls()
+    public void Applied_modifier_renames_are_properties_or_events_of_their_controls()
     {
         // A renamed modifier takes the name of the Avalonia property it writes: on its target's control, on every
-        // control (HorizontalAlignment, ContextFlyout), or an attached property of AutomationProperties (HelpText, #115).
+        // control (HorizontalAlignment, ContextFlyout), or an attached property of AutomationProperties (HelpText, #115);
+        // or On plus the Avalonia event it handles (OnHolding for Holding, #172).
         var table = RenameTable.Load();
         var problems = new List<string>();
         foreach (var m in table.Modifiers.Where(m => m.Status == "applied" && m.Avalonia is not null))
@@ -263,8 +264,10 @@ public class RenameTableTests
             }
             var control = m.Target is { } t ? Control(table.Records[t]) : typeof(global::Avalonia.Controls.Control);
             if (control.GetProperty(m.Avalonia!, BindingFlags.Public | BindingFlags.Instance) is null
-                && typeof(global::Avalonia.Automation.AutomationProperties).GetField(m.Avalonia + "Property", BindingFlags.Public | BindingFlags.Static) is null)
-                problems.Add($"modifiers: {m.Reactor} -> {m.Avalonia}, which is not a property of {control.FullName}");
+                && typeof(global::Avalonia.Automation.AutomationProperties).GetField(m.Avalonia + "Property", BindingFlags.Public | BindingFlags.Static) is null
+                && !(m.Avalonia!.StartsWith("On", StringComparison.Ordinal)
+                    && control.GetEvent(m.Avalonia[2..], BindingFlags.Public | BindingFlags.Instance) is not null))
+                problems.Add($"modifiers: {m.Reactor} -> {m.Avalonia}, which is not a property of {control.FullName}, or On plus one of its events");
         }
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
