@@ -88,9 +88,14 @@ public class ReactorNameTests
         Assert.Contains(expected, IsotopeTools.MapReactorName(reactor));
 
     [Fact]
-    public void A_Reactor_modifier_s_name_on_another_owner_is_not_called_a_modifier() =>
-        // #174 review: SomeType.Rotation asks about a member of something else.
+    public void A_Reactor_modifier_s_name_on_another_owner_is_not_called_a_modifier()
+    {
+        // #174 review: SomeType.Rotation asks about a member of something else; AcceptsReturn is TextBoxElement's member.
         Assert.DoesNotContain("Reactor's modifier", IsotopeTools.MapReactorName("Matrix.Rotation"));
+        Assert.DoesNotContain("Reactor's modifier", IsotopeTools.MapReactorName("AcceptsReturn"));
+        // An enum's members don't answer a bare name: Control isn't VirtualKey.Control.
+        Assert.DoesNotContain("VirtualKey.Control", IsotopeTools.MapReactorName("Control"));
+    }
 
     [Fact]
     public void A_name_the_table_does_not_rename_is_Isotopes_too()

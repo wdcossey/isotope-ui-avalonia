@@ -528,8 +528,9 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                         // argument too.
                         var called = ma.Name.Identifier.ValueText;
                         methods = IsotopeModifiers(called);
-                        if (methods.Count == 0 && _t.Renames.Modifiers.FirstOrDefault(m => m.Applied && m.Reactor == called && m.Avalonia is not null) is { } renamed)
-                            methods = IsotopeModifiers(renamed.Avalonia!);
+                        // Only a name with one rename: per-target entries could each give another delegate.
+                        if (methods.Count == 0 && _t.Renames.Modifiers.Where(m => m.Applied && m.Reactor == called && m.Avalonia is not null).ToList() is { Count: 1 } renames)
+                            methods = IsotopeModifiers(renames[0].Avalonia!);
                         var on = ReceiverName(ma.Expression);
                         offset = methods.Any(m => m.ContainingType.Name == on) ? 0 : 1;
                     }
@@ -541,7 +542,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     }
                     break;
                 }
-                case AssignmentExpressionSyntax a when a.IsKind(SyntaxKind.AddAssignmentExpression) && a.Right == outer:
+                case AssignmentExpressionSyntax a when (a.IsKind(SyntaxKind.AddAssignmentExpression) || a.IsKind(SyntaxKind.SubtractAssignmentExpression)) && a.Right == outer:
                 {
                     // The event on the control: a .Set lambda's parameter is typed by the element's modifier (see
                     // ElementSetterType), as the semantic model can't bind that call while the handler's type is WinUI's.
@@ -588,8 +589,14 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
         /// </summary>
         List<ITypeSymbol> SetterControls(SyntaxNodeAnalysisContext ctx, ExpressionSyntax receiver)
         {
+            // The lambda that declares the parameter, which may be outside a nested one (.Set(b => Post(() => b.E += ...))).
             if (receiver is not IdentifierNameSyntax id
-                || id.Ancestors().OfType<LambdaExpressionSyntax>().FirstOrDefault() is not { Parent: ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax ma } } args } arg } lambda)
+                || id.Ancestors().OfType<LambdaExpressionSyntax>().FirstOrDefault(l => l switch
+                    {
+                        SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.ValueText == id.Identifier.ValueText,
+                        ParenthesizedLambdaExpressionSyntax p => p.ParameterList.Parameters.Any(x => x.Identifier.ValueText == id.Identifier.ValueText),
+                        _ => false,
+                    }) is not { Parent: ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax ma } } args } arg } lambda)
                 return [];
             var at = lambda switch
             {

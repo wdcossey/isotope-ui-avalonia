@@ -44,9 +44,12 @@ internal static class ReactorNames
         if (tables.WinUI.ByFullName.TryGetValue(n, out var winuiType)) hits.Add(WinUI(winuiType));
         else if (!n.Contains('.') && tables.WinUI.ByName.TryGetValue(n, out var byName)) hits.AddRange(byName.Select(WinUI));
         // A bare WinUI member Avalonia has under another name or not at all (#174: OriginalSource, PointerCanceled,
-        // KeyStatus): each type's that lists it.
+        // KeyStatus): each type's that lists it with a note of its own, or an event args' or pointer's; not an enum's
+        // members (VirtualKey.Control would answer Control).
         if (!n.Contains('.'))
-            foreach (var t in tables.WinUI.Types.Where(t => t.Members.TryGetValue(n, out var mapped) && mapped != n)) hits.Add(WinUIMember(t, n));
+            foreach (var t in tables.WinUI.Types.Where(t => t.Members.TryGetValue(n, out var mapped) && mapped != n
+                && (t.MemberNotes.ContainsKey(n) || t.Name.EndsWith("EventArgs", StringComparison.Ordinal) || t.Name == "Pointer")))
+                hits.Add(WinUIMember(t, n));
         if (n.LastIndexOf('.') is var last and > 0)
         {
             var typeName = n[..last];
@@ -192,7 +195,7 @@ internal static class ReactorNames
         // One of Reactor's modifiers that Isotope has no answer for (#174, from the migration's Reactor modifier table).
         // Only the name alone, or on an element record (Rotation, Element.Rotation): another owner's member isn't a modifier.
         var modifierOwner = trimmed.LastIndexOf('.') is var dotAt and > 0 ? trimmed[..dotAt].Split('.')[^1] : null;
-        if (hits.Count == 0 && same.Count == 0 && (modifierOwner is null || modifierOwner == "Element" || IsRecord(modifierOwner, tables))
+        if (hits.Count == 0 && found.Count == 0 && (modifierOwner is null || modifierOwner == "Element" || IsRecord(modifierOwner, tables))
             && tables.ReactorModifiers.Targets.TryGetValue(trimmed.Split('.')[^1], out var targets))
         {
             var on = targets.SequenceEqual(["Element"]) ? "any element" : string.Join(", ", targets.Select(t => $"`{t}`"));

@@ -28,7 +28,7 @@ public class ControlAndHostingTests
             }
             """;
         Assert.Equal([
-            "ISOMIG011: 'TitleBar' is a WinUI control with no Isotope counterpart: Avalonia's core has no TitleBar element: the window title comes from IsotopeApp.Run's title; to change it from a component (a subtitle, a count), set it on the Avalonia Window that UseWindow() returns, in an effect: var window = ctx.UseWindow(); ctx.UseEffect(() => { if (window is not null) window.Title = $\"{title} - {subtitle}\"; }, window!, subtitle);",
+            "ISOMIG011: 'TitleBar' is a WinUI control with no Isotope counterpart: Avalonia's core has no TitleBar element: the window title comes from IsotopeApp.Run's title; to change it from a component (a subtitle, a count), set it on the Avalonia Window that UseWindow() returns, in an effect: var window = ctx.UseWindow(); ctx.UseEffect(() => { if (window is not null) window.Title = $\"{title} - {subtitle}\"; }, window!, title, subtitle);",
             "ISOMIG011: 'PersonPicture' is a WinUI control with no Isotope counterpart: Avalonia's core has no counterpart. Use a Border with a corner radius holding an Image or initials.",
             "ISOMIG012: 'RelativePanel' has no Isotope factory: Not in Isotope yet (Avalonia: RelativePanel).",
         ], Migrate.Analyze(reactor).Describe());

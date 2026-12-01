@@ -136,7 +136,8 @@ public class WinUIInputMigrationTests
             }
             class Pad : Avalonia.Controls.Control
             {
-                public Pad() { PointerWheelChanged += (object s, PointerRoutedEventArgs e) => { }; }
+                public Pad() { PointerWheelChanged += (object s, PointerRoutedEventArgs e) => { }; PointerPressed -= delegate (object s, PointerRoutedEventArgs e) { }; }
+                public static Element N() => Border(TextBlock("x")).Set(b => Avalonia.Threading.Dispatcher.UIThread.Post(() => b.PointerReleased += (object s, PointerRoutedEventArgs e) => { }));
             }
             """;
         var fixedText = Migrate.Fix(reactor);
@@ -144,6 +145,9 @@ public class WinUIInputMigrationTests
         Assert.Contains("ElementExtensions.OnPointerPressed(Border(TextBlock(\"x\")), (object s, PointerPressedEventArgs e) => { })", fixedText);
         Assert.Contains("delegate (object s, PointerReleasedEventArgs e) { }", fixedText);
         Assert.Contains("PointerWheelChanged += (object s, PointerWheelEventArgs e) => { };", fixedText);
+        // An unsubscribe, and an event in a lambda nested in the .Set's.
+        Assert.Contains("PointerPressed -= delegate (object s, PointerPressedEventArgs e) { };", fixedText);
+        Assert.Contains("b.PointerReleased += (object s, PointerReleasedEventArgs e) => { }", fixedText);
     }
 
     [Fact]
