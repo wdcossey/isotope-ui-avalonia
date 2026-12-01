@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/Core/UseResourceThreadingTests.cs, last changed upstream in 3d6efd1da656; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/Core/UseResourceThreadingTests.cs, last changed upstream in 3d6efd1da656; transforms: test-UseResourceThreading-inline-wait, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 using Isotope.UI.Hooks;
 using Xunit;
@@ -175,7 +175,7 @@ public class UseResourceThreadingTests : IDisposable
 
         Assert.IsType<AsyncValue<int>.Loading>(v1);
         gate.SetResult(123);
-        for (int i = 0; i < 20 && renderCount == 0; i++) await Task.Delay(10, TestContext.Current.CancellationToken);
+        for (int i = 0; i < 500 && renderCount == 0; i++) await Task.Delay(10, TestContext.Current.CancellationToken);
 
         Assert.True(renderCount >= 1);
 

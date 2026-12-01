@@ -141,6 +141,24 @@
       ]
     },
     {
+      "id": "test-UseResourceThreading-inline-wait",
+      "find": "i < 20 && renderCount == 0",
+      "replace": "i < 500 && renderCount == 0",
+      "why": "The inline path's render runs on a thread-pool continuation, which upstream's test waits for 20 x 10 ms. On a busy CI runner (test classes run in parallel) that was sometimes too short: the test failed on ubuntu twice in a day with no related change (#211). Wait up to 5 s; the loop still ends at the first render, so a passing run takes no longer.",
+      "files": [
+        "tests/Reactor.Tests/Core/UseResourceThreadingTests.cs"
+      ]
+    },
+    {
+      "id": "test-UseResource-async-wait",
+      "find": "i < 20 && rerenders == 0",
+      "replace": "i < 500 && rerenders == 0",
+      "why": "The same wait as test-UseResourceThreading-inline-wait (#211), in Async_Completion_Transitions_Loading_To_Data_Across_Renders: a thread-pool continuation waited for 20 x 10 ms. Wait up to 5 s; it still ends at the first rerender. (The later 20 x 10 ms wait in the file, for rerenders == baseline, checks that no rerender comes, so it stays as upstream's.)",
+      "files": [
+        "tests/Reactor.Tests/Core/UseResourceTests.cs"
+      ]
+    },
+    {
       "id": "drop-winuiex-notice",
       "find": "\\n+-+ WinUIEx -+\\n[\\s\\S]*?\\n-{20,}(?=\\r?\\n|$)",
       "replace": "",

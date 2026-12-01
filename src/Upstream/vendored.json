@@ -1952,21 +1952,23 @@
     },
     {
       "path": "tests/Reactor.Tests/Core/UseResourceTests.cs",
-      "tier": 1,
+      "tier": 2,
       "lastChanged": "3d6efd1da656989ef9625b2e695eb28359dad904",
       "transforms": [
+        "test-UseResource-async-wait",
         "namespace-isotope"
       ],
-      "sha256": "493b51195d207f979977140321444952873047c45da9518af0d43b77d07b6e70"
+      "sha256": "887e07d41e183757ba604936ed5beb5f7d1eaa22c76eeaf6dff108a53fbe03d8"
     },
     {
       "path": "tests/Reactor.Tests/Core/UseResourceThreadingTests.cs",
-      "tier": 1,
+      "tier": 2,
       "lastChanged": "3d6efd1da656989ef9625b2e695eb28359dad904",
       "transforms": [
+        "test-UseResourceThreading-inline-wait",
         "namespace-isotope"
       ],
-      "sha256": "fea48bc948cc346ed396d3c620a0f80943ad7a141732f7d8bf414eccee7df50f"
+      "sha256": "d45df3023fe5aa022f5b15ab1533df1fa35f5b63befa5551a140c3850b0129d8"
     },
     {
       "path": "tests/Reactor.Tests/Data/DataPageCacheParityTests.cs",

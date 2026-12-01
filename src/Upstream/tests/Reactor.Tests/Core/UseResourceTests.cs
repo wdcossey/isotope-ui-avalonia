@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/Core/UseResourceTests.cs, last changed upstream in 3d6efd1da656; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/Core/UseResourceTests.cs, last changed upstream in 3d6efd1da656; transforms: test-UseResource-async-wait, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 using Isotope.UI.Hooks;
 using Xunit;
@@ -129,7 +129,7 @@ public class UseResourceTests
 
         tcs.SetResult(7);
         // Continuation is scheduled async (TCS.RunContinuationsAsynchronously) — poll briefly.
-        for (int i = 0; i < 20 && rerenders == 0; i++) await Task.Delay(10, TestContext.Current.CancellationToken);
+        for (int i = 0; i < 500 && rerenders == 0; i++) await Task.Delay(10, TestContext.Current.CancellationToken);
         Assert.True(rerenders >= 1, $"Expected a rerender; got {rerenders}.");
 
         // Next render picks up the new value.
