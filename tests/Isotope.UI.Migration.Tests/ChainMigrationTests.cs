@@ -58,6 +58,44 @@ public class ChainMigrationTests
     }
 
     [Fact]
+    public void The_walk_goes_past_Isotope_s_own_generic_modifiers_and_stops_where_Reactor_s_method_gives_another_record()
+    {
+        // Margin<T> binds past Rotation with the error type as its T, so the chain is still unresolved after it.
+        const string past = Usings + """
+            static class C
+            {
+                public static Element Cell() => Border(TextBlock("x")).Rotation(45).Margin(4).Scale(2).Padding(2).TabIndex(1);
+            }
+            """;
+        Assert.Equal([Message("Rotation", byName: false), Message("Scale", byName: true), Message("TabIndex", byName: true)],
+            Migrate.Analyze(past).Describe());
+        // Reactor's Semantics gives a SemanticElement, so what follows it isn't on the Border: left to the compiler.
+        const string stop = Usings + """
+            static class C
+            {
+                public static Element Cell() => Border(TextBlock("x")).Rotation(45).Semantics("button").Scale(2);
+            }
+            """;
+        Assert.Equal([Message("Rotation", byName: false), Message("Semantics", byName: true)], Migrate.Analyze(stop).Describe());
+    }
+
+    [Fact]
+    public void A_record_property_of_a_Reactor_modifier_s_name_does_not_take_the_call()
+    {
+        // Isotope's TextBoxElement has MaxLength as a property, set in a with expression, not a modifier.
+        const string reactor = Usings + """
+            static class C
+            {
+                public static Element Box() => TextBox("x").Rotation(45).MaxLength(10);
+            }
+            """;
+        Assert.Equal([
+            "ISOMIG013: 'TextBoxElement' has no member 'Rotation' in Isotope",
+            "ISOMIG013: 'TextBoxElement' has no member 'MaxLength' in Isotope" + Rules.FoundByName,
+        ], Migrate.Analyze(reactor).Describe());
+    }
+
+    [Fact]
     public void A_renamed_modifier_past_a_missing_one_keeps_its_rename()
     {
         const string reactor = Usings + """
@@ -93,6 +131,8 @@ public class ChainMigrationTests
         var targets = MigrationTables.Default.ReactorModifiers.Targets;
         Assert.Equal(["Element"], targets["OnPointerPressed"]);
         Assert.Contains("NavigationViewElement", targets["PaneTitle"]);
+        Assert.Contains("Semantics", MigrationTables.Default.ReactorModifiers.NotChained);
+        Assert.DoesNotContain("Padding", MigrationTables.Default.ReactorModifiers.NotChained);
         Assert.DoesNotContain("NoSuchThing", targets.Keys);
     }
 }

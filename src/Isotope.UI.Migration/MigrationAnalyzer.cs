@@ -403,8 +403,9 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             if (receiver is null or IErrorTypeSymbol)
             {
                 // x.Range(0, 100).SpinButtons(): a link Isotope lacks (Range) leaves the rest of the chain unresolved. Reactor's
-                // modifiers return the record they are called on, so the table's modifier entries are looked up on the last
-                // receiver that resolves; only those, never "no such member" (#68).
+                // modifiers return the record they are called on, so the rename table's modifier entries are looked up on
+                // the last receiver that resolves (#68), and so are Reactor's other modifiers, found by name (#173); any
+                // other name is left to the compiler.
                 if (ma.Parent is InvocationExpressionSyntax chainCall && chainCall.Expression == ma
                     && Constraint(ChainReceiver(model, ma.Expression, ctx.CancellationToken)) is { } chained and not IErrorTypeSymbol
                     && IsIsotope(chained) && IsOrDerivesFrom(chained, "Element", _recordAliases))
@@ -421,14 +422,23 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             MemberUse(ctx, receiver, name, value);
         }
 
-        /// <summary>The receiver type of an unresolved modifier chain: past each unresolved call (a.B().C()) to the first
-        /// receiver that resolves, or null.</summary>
-        static ITypeSymbol? ChainReceiver(SemanticModel model, ExpressionSyntax e, System.Threading.CancellationToken ct)
+        /// <summary>
+        /// The receiver type of an unresolved modifier chain: past each unresolved call (a.B().C()) to the first receiver
+        /// that resolves, or null. A call that binds but gives the error type is passed too: a generic modifier
+        /// (Isotope's <c>Margin&lt;T&gt;</c>) called past an unresolved link takes the error type as its T (#173). The walk
+        /// stops at one of Reactor's methods that returns something else than the record it is called on
+        /// (<c>Semantics</c>), since the links after it aren't on that record.
+        /// </summary>
+        ITypeSymbol? ChainReceiver(SemanticModel model, ExpressionSyntax e, System.Threading.CancellationToken ct)
         {
-            for (var depth = 0; depth < 16 && e is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax inner } call; depth++)
+            for (var depth = 0; depth < 64 && e is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax inner } call; depth++)
             {
                 var info = model.GetSymbolInfo(call, ct);
-                if (info.Symbol is not null || !info.CandidateSymbols.IsEmpty) return null;
+                if (info.Symbol is not null || !info.CandidateSymbols.IsEmpty)
+                {
+                    if (model.GetTypeInfo(call, ct).Type is not IErrorTypeSymbol) return null;
+                }
+                else if (_t.ReactorModifiers.NotChained.Contains(inner.Name.Identifier.ValueText)) return null;
                 var t = model.GetTypeInfo(inner.Expression, ct).Type;
                 if (t is not null and not IErrorTypeSymbol) return t;
                 e = inner.Expression;
@@ -485,16 +495,22 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
 
         /// <summary>
         /// Whether a link past an unresolved one is a Reactor modifier Isotope lacks: a name of Reactor's modifier table for
-        /// the chain's element (<paramref name="receiver"/>, the last receiver that resolves; Reactor's modifiers return
-        /// the record they are called on), with no member or extension method of that name in scope for it, Isotope's or
-        /// the app's own.
+        /// the chain's element (<paramref name="receiver"/>, the last receiver that resolves; see <see cref="ChainReceiver"/>),
+        /// with nothing of that name in scope for it that can be called, Isotope's or the app's own: a method, or a property
+        /// or field of a delegate type. A property of the record by that name (with no modifier) doesn't take the call.
         /// </summary>
         bool MissingReactorModifier(SemanticModel model, ITypeSymbol receiver, IdentifierNameSyntax name)
         {
             var text = name.Identifier.ValueText;
             if (!_t.ReactorModifiers.Targets.TryGetValue(text, out var targets)
                 || !targets.Any(t => t == "Element" || IsOrDerivesFrom(receiver, t, _recordAliases))) return false;
-            return model.LookupSymbols(name.SpanStart, receiver, text, includeReducedExtensionMethods: true).IsEmpty;
+            return !model.LookupSymbols(name.SpanStart, receiver, text, includeReducedExtensionMethods: true).Any(s => s switch
+            {
+                IMethodSymbol => true,
+                IPropertySymbol p => p.Type.TypeKind == TypeKind.Delegate,
+                IFieldSymbol f => f.Type.TypeKind == TypeKind.Delegate,
+                _ => false,
+            });
         }
 
         /// <summary>Whether another member of the initializer is, or becomes, <paramref name="target"/> too.</summary>

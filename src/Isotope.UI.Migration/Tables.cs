@@ -294,6 +294,10 @@ internal sealed class SymbolTable
 internal sealed class ReactorModifierTable
 {
     public Dictionary<string, string[]> Targets = new(StringComparer.Ordinal);
+    /// <summary>The names of Reactor's methods on an element that return something else than the record they are called
+    /// on (<c>Semantics</c> gives a SemanticElement, <c>GetFocus</c> a focus handle): a chain's later links aren't on that
+    /// record.</summary>
+    public HashSet<string> NotChained = new(StringComparer.Ordinal);
 
     public static ReactorModifierTable Parse(string json)
     {
@@ -307,6 +311,7 @@ internal sealed class ReactorModifierTable
                 throw new FormatException("reactor-modifiers.json: a modifier has a name and its targets.");
             if (t.Targets.ContainsKey(name!)) throw new FormatException("reactor-modifiers.json: " + name + " is listed twice.");
             t.Targets[name!] = targets!;
+            if (e.TryGetValue("chains", out var chains) && chains is false) t.NotChained.Add(name!);
         }
         return t;
     }

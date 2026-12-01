@@ -42,14 +42,39 @@ test('an extension method on an element, or on a type parameter constrained to o
         public static T Internal<T>(this T el) where T : Element => el;
     }`;
   assert.deepEqual(parseModifiers(source), [
-    { name: 'Padding', target: 'Element' },
-    { name: 'Grid', target: 'Element' },
-    { name: 'Click', target: 'ButtonElement' },
-    { name: 'ItemClick', target: 'TemplatedListViewElement' },
-    { name: 'Bold', target: 'TextBlockElement' },
-    { name: 'Key', target: 'Element' },
-    { name: 'Nullable', target: 'Element' },
+    { name: 'Padding', target: 'Element', chains: true },
+    { name: 'Grid', target: 'Element', chains: true },
+    { name: 'Click', target: 'ButtonElement', chains: true },
+    { name: 'ItemClick', target: 'TemplatedListViewElement', chains: true },
+    { name: 'Bold', target: 'TextBlockElement', chains: true },
+    { name: 'Key', target: 'Element', chains: true },
+    { name: 'Nullable', target: 'Element', chains: true },
   ]);
+});
+
+test("a method that returns another type than its receiver's doesn't chain", () => {
+  const source = `
+    public static class S
+    {
+        public static SemanticElement Semantics(this Element el, string role) => new(el);
+        public static Task<bool> ValidateAsync<T>(this T el) where T : Element => Task.FromResult(true);
+        public static void Focus(this TextBoxElement el) { }
+        public static async Task<TextBoxElement> Later(this TextBoxElement el) => el;
+    }`;
+  assert.deepEqual(parseModifiers(source), [
+    { name: 'Semantics', target: 'Element', chains: false },
+    { name: 'ValidateAsync', target: 'Element', chains: false },
+    { name: 'Focus', target: 'TextBoxElement', chains: false },
+    { name: 'Later', target: 'TextBoxElement', chains: false },
+  ]);
+});
+
+test('a partial class part with no access modifier is public when another part is', () => {
+  const part = 'static partial class ElementExtensions { public static T Foo<T>(this T el) where T : Element => el; }';
+  assert.deepEqual(parseModifiers(part), []);
+  assert.deepEqual(parseModifiers(part, new Set(['ElementExtensions'])), [{ name: 'Foo', target: 'Element', chains: true }]);
+  // An explicit internal part stays internal.
+  assert.deepEqual(parseModifiers('internal ' + part, new Set(['ElementExtensions'])), []);
 });
 
 test('a folder gives each name once, with its targets sorted, the names sorted', () => {
@@ -58,11 +83,15 @@ test('a folder gives each name once, with its targets sorted, the names sorted',
     fs.mkdirSync(path.join(folder, 'Elements'));
     fs.mkdirSync(path.join(folder, 'obj'));
     fs.writeFileSync(path.join(folder, 'Elements', 'A.cs'), 'public static class A { public static SliderElement Header(this SliderElement el, string h) => el; public static T Width<T>(this T el, double w) where T : Element => el; }');
-    fs.writeFileSync(path.join(folder, 'B.cs'), 'public static class B { public static ComboBoxElement Header(this ComboBoxElement el, string h) => el; }');
+    fs.writeFileSync(path.join(folder, 'B.cs'), 'public static class B { public static ComboBoxElement Header(this ComboBoxElement el, string h) => el; public static Element Wrap(this ComboBoxElement el) => el; }');
+    fs.writeFileSync(path.join(folder, 'D1.cs'), 'public static partial class D { public static Element Wrap(this SliderElement el) => el; }');
+    fs.writeFileSync(path.join(folder, 'D2.cs'), 'static partial class D { public static T Size<T>(this T el) where T : Element => el; }');
     fs.writeFileSync(path.join(folder, 'obj', 'C.cs'), 'public static class C { public static T Built<T>(this T el) where T : Element => el; }');
     assert.deepEqual(readModifiers(folder), [
       { name: 'Header', targets: ['ComboBoxElement', 'SliderElement'] },
+      { name: 'Size', targets: ['Element'] },
       { name: 'Width', targets: ['Element'] },
+      { name: 'Wrap', targets: ['ComboBoxElement', 'SliderElement'], chains: false },
     ]);
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
@@ -72,6 +101,8 @@ test('a folder gives each name once, with its targets sorted, the names sorted',
 test('the table keeps its other keys and lists one modifier per line', () => {
   const text = writeModifierTable({ about: 'a', version: 1, modifiers: [] }, [{ name: 'Header', targets: ['ComboBoxElement', 'SliderElement'] }]);
   assert.equal(text, '{\n  "about": "a",\n  "version": 1,\n  "modifiers": [\n    {"name": "Header", "targets": ["ComboBoxElement", "SliderElement"]}\n  ]\n}\n');
+  assert.equal(writeModifierTable({ modifiers: [] }, [{ name: 'GetFocus', targets: ['Element'], chains: false }]),
+    '{\n  "modifiers": [\n    {"name": "GetFocus", "targets": ["Element"], "chains": false}\n  ]\n}\n');
   assert.equal(writeModifierTable({ modifiers: [] }, []), '{\n  "modifiers": []\n}\n');
 });
 

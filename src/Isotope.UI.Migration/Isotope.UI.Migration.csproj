@@ -51,5 +51,7 @@
     <!-- The MCP server (#60) runs the analyzer and its fixes, and reads these tables, as the tests do. -->
     <InternalsVisibleTo Include="Isotope.UI.Mcp" />
     <InternalsVisibleTo Include="Isotope.UI.Mcp.Tests" />
+    <!-- tools/migration/MigrationReport groups ISOMIG013's messages without the found-by-name suffix (#173). -->
+    <InternalsVisibleTo Include="MigrationReport" />
   </ItemGroup>
 </Project>

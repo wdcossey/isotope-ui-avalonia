@@ -47,26 +47,37 @@ function constraint(clauses, parameter) {
   return bare(first);
 }
 
+const classDeclaration = /\b((?:(?:public|internal|private|protected|static|sealed|abstract|partial|file|unsafe|new)\s+)*)class\s+(\w+)[^{;]*\{/g;
+
+/** The names of the classes a file declares public: a partial part with no access modifier is public when another part is. */
+function publicClasses(src) {
+  return [...src.matchAll(classDeclaration)].filter(m => /\bpublic\b/.test(m[1])).map(m => m[2]);
+}
+
 /**
- * The modifiers a C# file declares, as { name, target }: a public static method of a public static class (not nested in
- * a non-public one) whose first parameter is `this` an element (a record named *Element, or Element), or a type
- * parameter constrained to one (`this T el where T : Element`).
+ * The modifiers a C# file declares, as { name, target, chains }: a public static method of a public static class (not
+ * nested in a non-public one) whose first parameter is `this` an element (a record named *Element, or Element), or a type
+ * parameter constrained to one (`this T el where T : Element`). `chains`: it returns the type it is called on, so a
+ * fluent chain goes on on the same record. A partial class part with no access modifier counts as public when its name
+ * is in `publicNames` (another part is declared public).
  */
-export function parseModifiers(text) {
+export function parseModifiers(text, publicNames = new Set()) {
   const src = codeOnly(text);
   // Classes and their bodies: a method is kept only when every class around it is public.
   const classes = [];
-  for (const m of src.matchAll(/\b((?:(?:public|internal|private|protected|static|sealed|abstract|partial|file|unsafe|new)\s+)*)class\s+(\w+)[^{;]*\{/g)) {
+  for (const m of src.matchAll(classDeclaration)) {
     const open = m.index + m[0].length - 1;
-    classes.push({ start: open, end: closing(src, open), isPublic: /\bpublic\b/.test(m[1]) });
+    const access = /\b(public|internal|private|protected|file)\b/.exec(m[1])?.[1];
+    const isPublic = access === 'public' || (access === undefined && /\bpartial\b/.test(m[1]) && publicNames.has(m[2]));
+    classes.push({ start: open, end: closing(src, open), isPublic });
   }
   const found = [];
-  const method = /\bpublic\s+static\s+(?:[\w.?\[\]]+(?:\s*<[^;{}()=]*?>)?\??\s+)+?(\w+)\s*(<[^;{}()=]*?>)?\s*\(\s*(?:\[[^\]]*\]\s*)*this\s+((?:[\w.]+)(?:\s*<[^()]*?>)?\??)\s+@?\w+/g;
+  const method = /\bpublic\s+static\s+((?:[\w.?\[\]]+(?:\s*<[^;{}()=]*?>)?\??\s+)+?)(\w+)\s*(<[^;{}()=]*?>)?\s*\(\s*(?:\[[^\]]*\]\s*)*this\s+((?:[\w.]+)(?:\s*<[^()]*?>)?\??)\s+@?\w+/g;
   for (const m of src.matchAll(method)) {
-    const [, name, typeParameters, receiver] = m;
+    const [, returns, name, typeParameters, receiver] = m;
     const around = classes.filter(c => c.start < m.index && m.index < c.end);
     if (around.length === 0 || around.some(c => !c.isPublic)) continue;
-    const open = src.indexOf('(', m.index + m[0].indexOf(name) + name.length);
+    const open = m.index + m[0].search(/\(\s*(?:\[[^\]]*\]\s*)*this\s/);
     const close = closing(src, open);
     if (close < 0) continue;
     // The where clauses: from the parameter list's end to the body or the arrow.
@@ -75,23 +86,34 @@ export function parseModifiers(text) {
     const receiverName = bare(receiver);
     const parameters = typeParameters ? typeParameters.slice(1, -1).split(',').map(p => p.trim().replace(/^(in|out)\s+/, '')) : [];
     const target = parameters.includes(receiverName) ? constraint(clauses, receiverName) : receiverName;
-    if (target && (target === 'Element' || target.endsWith('Element'))) found.push({ name, target });
+    const returnType = bare(returns.trim().replace(/^(?:(?:async|extern|unsafe|new|partial|readonly)\s+)+/, ''));
+    if (target && (target === 'Element' || target.endsWith('Element'))) found.push({ name, target, chains: returnType === receiverName });
   }
   return found;
 }
 
-/** The modifiers of every .cs file under a folder, as [{ name, targets }] sorted by name, each target once, sorted. */
+/**
+ * The modifiers of every .cs file under a folder, as [{ name, targets, chains? }] sorted by name, each target once,
+ * sorted; `chains: false` when some declaration of the name doesn't return the type it is called on.
+ */
 export function readModifiers(folder) {
+  const files = fs.readdirSync(folder, { recursive: true }).filter(f => f.endsWith('.cs'))
+    .filter(f => !f.split(path.sep).some(part => part === 'obj' || part === 'bin')).sort()
+    .map(f => fs.readFileSync(path.join(folder, f), 'utf8'));
+  const publicNames = new Set(files.flatMap(text => publicClasses(codeOnly(text))));
   const byName = new Map();
-  const files = fs.readdirSync(folder, { recursive: true }).filter(f => f.endsWith('.cs')).sort();
-  for (const file of files) {
-    if (file.split(path.sep).some(part => part === 'obj' || part === 'bin')) continue;
-    for (const { name, target } of parseModifiers(fs.readFileSync(path.join(folder, file), 'utf8'))) {
-      if (!byName.has(name)) byName.set(name, new Set());
-      byName.get(name).add(target);
+  for (const text of files) {
+    for (const { name, target, chains } of parseModifiers(text, publicNames)) {
+      if (!byName.has(name)) byName.set(name, { targets: new Set(), chains: true });
+      const entry = byName.get(name);
+      entry.targets.add(target);
+      entry.chains &&= chains;
     }
   }
-  return [...byName.keys()].sort(ordinal).map(name => ({ name, targets: [...byName.get(name)].sort(ordinal) }));
+  return [...byName.keys()].sort(ordinal).map(name => {
+    const { targets, chains } = byName.get(name);
+    return chains ? { name, targets: [...targets].sort(ordinal) } : { name, targets: [...targets].sort(ordinal), chains: false };
+  });
 }
 
 const ordinal = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -100,7 +122,7 @@ const ordinal = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 export function writeModifierTable(existing, modifiers) {
   const marker = '\u0000modifiers\u0000';
   const text = JSON.stringify({ ...existing, modifiers: marker }, null, 2);
-  const lines = modifiers.map(m => `    {"name": ${JSON.stringify(m.name)}, "targets": ${JSON.stringify(m.targets).replace(/,/g, ', ')}}`);
+  const lines = modifiers.map(m => `    {"name": ${JSON.stringify(m.name)}, "targets": ${JSON.stringify(m.targets).replace(/,/g, ', ')}${m.chains === false ? ', "chains": false' : ''}}`);
   const list = lines.length === 0 ? '[]' : `[\n${lines.join(',\n')}\n  ]`;
   return text.replace(JSON.stringify(marker), () => list) + '\n';
 }
