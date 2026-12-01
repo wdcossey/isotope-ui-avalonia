@@ -314,14 +314,14 @@ internal static class CommandBarItemsSync
         }
     }
 
-    // The first accelerator is the button's HotKey, written when it changes, as a menu item's.
+    // The first accelerator is the button's HotKey, written when it changes, as a menu item's, and live only while the
+    // button is on screen (#196, AcceleratorScope).
     private static void WriteShortcut(CommandBarButton b, CommandBarButtonData? old, CommandBarButtonData d)
     {
         var gesture = CommandBindings.Gesture(d.KeyboardAccelerators is { Length: > 0 } keys ? keys[0] : null);
         var before = old is null ? null : CommandBindings.Gesture(old.KeyboardAccelerators is { Length: > 0 } was ? was[0] : null);
         if (old is not null && Equals(before, gesture)) return;
-        if (gesture is null) b.ClearValue(Button.HotKeyProperty);
-        else b.HotKey = gesture;
+        AcceleratorScope.Set(b, gesture);
     }
 
     // The icon is an IconElement the bar owns: mounted, updated in place while its kind stays the same, or replaced.
