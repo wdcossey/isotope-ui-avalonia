@@ -163,7 +163,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   key becomes its colour; redone once the control is in the tree. Beyond upstream, which has no such check. An invalid
   colour string throws `FormatException`, as Isotope's other colour overloads do (upstream stores a grey brush).
 - **Tests:** library 1,760 → 1,775 on each framework (15 new); 19 deliberate breaks each turned a test red.
-- **Samples baseline:** SAMPLES200
+- **Samples baseline** (CI's samples job, `measure-samples.mjs --check`, after #199): the 15 `.Resources` calls no
+  longer reported, so ISOMIG013 229 → 214, all diagnostics 1,051 → 1,036, files that build after the fixes 125 → 126,
+  compile errors 2,724 → 2,710.
 
 ## A subtree in another theme (issue #199, 2026-12-01)
 
