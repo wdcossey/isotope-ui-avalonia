@@ -161,7 +161,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   their flyout; Popup's `IsOpen` is written only when it changes (Isotope's controlled-value rule), so a dismissed
   popup doesn't reopen on a render while the state stays true.
 - **Tests:** library 1,809 → 1,846 on each framework (37 new); 22 deliberate breaks each turned a test red.
-- **Samples baseline:** SAMPLES225
+- **Samples baseline** (CI's samples job, after #195): ISOMIG012 73 → 64, all diagnostics 964 → 955, files that build
+  after the fixes 129 → 131, compile errors 2,649 → 2,640.
 
 ## TextBox selection (issue #195, 2026-12-01)
 
