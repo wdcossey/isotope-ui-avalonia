@@ -232,8 +232,9 @@ public partial record TextBoxElement(
             payload.Selection = SelectionOf(c);
     }
 
-    // Avalonia changes SelectionStart and SelectionEnd one at a time (a click or a typed character moves both), so the
-    // first change posts one report, which reads the selection once they have both moved and calls back if it differs
+    // Subscribed to PropertyChanged, which every property change of the box raises: the filter is two reference
+    // compares, and a box pays it only when it has a selection callback. Avalonia changes SelectionStart and
+    // SelectionEnd one at a time (a click or a typed character moves both), so the first change posts one report, which reads the selection once they have both moved and calls back if it differs
     // from the one last reported or written.
     private static readonly EventHandler<Avalonia.AvaloniaPropertyChangedEventArgs> __SelectionChangedTrampoline = (s, e) =>
     {

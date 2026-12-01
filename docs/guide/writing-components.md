@@ -131,7 +131,7 @@ public static Element Quote(RenderContext ctx)
         {
             SelectionStart = 4, SelectionEnd = 9, // "quick", selected when the box appears
             OnSelectionChanged = (selected, start, length) => setQuoted(selected),
-        },
+        }.Set(tb => tb.ClearSelectionOnLostFocus = false), // keep it when the user clicks elsewhere, as WinUI does
         TextBlock(quoted.Length == 0 ? "Select some text" : "Quoted: " + quoted));
 }
 ```
