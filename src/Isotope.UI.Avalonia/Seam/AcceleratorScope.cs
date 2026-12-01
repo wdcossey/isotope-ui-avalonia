@@ -35,8 +35,8 @@ namespace Isotope.UI.Core;
 /// <item>Scoped to a subtree by a command host (#205, upstream's <c>CommandHost</c>): a host's commands run only while
 /// the focus is inside it (upstream's check), and before any other shortcut, the host nearest the focus first.</item>
 /// </list>
-/// The first enabled command of a host around the focus whose shortcut matches runs, nearest host first; else the first
-/// live, enabled control on the key's <see cref="TopLevel"/> whose shortcut matches, in the order the shortcuts went
+/// The first command of a host around the focus whose shortcut matches takes the key, nearest host first, and runs if it
+/// is enabled; else the first live, enabled control on the key's <see cref="TopLevel"/> whose shortcut matches, in the order the shortcuts went
 /// live. While a dialog is open on the top level, only the dialog's shortcuts run, and a host's only when the host is
 /// inside the dialog: it runs them itself for the keys that reach it (<see cref="ContentDialogSurface"/>, with
 /// <see cref="TryRun(TopLevel, KeyEventArgs, Visual?)"/>), and the page's don't run behind it.
@@ -94,21 +94,25 @@ internal static class AcceleratorScope
 
     // The commands of the hosts around the focus, nearest host first, along the visual tree (as upstream's check, so a
     // popup's content, in its own visual tree, isn't inside the host it was opened from); only the hosts inside
-    // `within` when it is given (a dialog's). A host disabled or hidden doesn't run its shortcuts, as a control's don't
-    // run (Avalonia may leave the focus inside it).
+    // `within` when it is given (a dialog's). A host disabled or hidden needs no check: Avalonia moves the focus out of
+    // it (measured, CommandHostTests).
     private static IEnumerable<Command> HostCommandsAround(Visual? focus, Visual? within)
     {
         for (var v = focus; v is not null && !ReferenceEquals(v, within); v = v.GetVisualParent())
-            if (v is Control c && c.GetValue(HostCommandsProperty) is { } commands && c.IsEffectivelyEnabled && c.IsEffectivelyVisible
-                && (within is null || within.IsVisualAncestorOf(c)))
+            if (v is Control c && c.GetValue(HostCommandsProperty) is { } commands && (within is null || within.IsVisualAncestorOf(c)))
                 foreach (var command in commands)
                     if (command is not null) yield return command;
     }
 
-    // The command a host runs for a gesture: enabled, with something to run, and the gesture its shortcut.
-    private static bool Runs(Command command, Func<KeyGesture, bool> matches) =>
-        command.IsEnabled && CommandBindings.Gesture(command.Accelerator) is { } gesture && matches(gesture)
-        && CommandBindings.Invokable(command) is not null;
+    // The first command of the hosts around the focus whose shortcut matches, nearest host first: it takes the key
+    // whether or not it can run (disabled, running, or with no action), as upstream's host does once the focus is
+    // inside it, so a key held for a host's command never reaches a shortcut further out.
+    private static Command? HostCommandFor(Visual? focus, Visual? within, Func<KeyGesture, bool> matches)
+    {
+        foreach (var command in HostCommandsAround(focus, within))
+            if (CommandBindings.Gesture(command.Accelerator) is { } gesture && matches(gesture)) return command;
+        return null;
+    }
 
     /// <summary>
     /// What must be on screen for a control's shortcut to fire: the control, or for an item of a menu bar the bar itself,
@@ -157,14 +161,14 @@ internal static class AcceleratorScope
     // run (a key it passed on, an arrow or Tab, or one from a popup on the overlay layer): not the page's behind it.
     private static void OnUnhandledKeyDown(object? sender, KeyEventArgs e)
     {
-        if (sender is not TopLevel top || e.Handled || !AnyMatch(e)) return;
+        if (sender is not TopLevel top || e.Handled || TypesText(e) || !AnyMatch(e)) return;
         var dialog = OverlayLayer.GetOverlayLayer(top)?.Children.OfType<ContentDialogOverlay>().LastOrDefault();
         TryRun(top, e, within: dialog);
     }
 
     private static bool AnyMatch(KeyEventArgs e) =>
         Live.Exists(c => c.GetValue(GestureProperty) is { } g && g.Matches(e))
-        || HostCommandsAround(e.Source as Visual, within: null).Any(c => Runs(c, g => g.Matches(e)));
+        || HostCommandFor(e.Source as Visual, within: null, g => g.Matches(e)) is not null;
 
     // A key a focused, editable text box takes as a character: no Ctrl, Alt or Meta, and a printable symbol.
     private static bool TypesText(KeyEventArgs e) =>
@@ -174,7 +178,7 @@ internal static class AcceleratorScope
 
     /// <summary>
     /// Runs the first shortcut that matches an unhandled key: a command of a host around the key's source (the focused
-    /// element), nearest host first, else a live, enabled control's on <paramref name="top"/>; among the hosts and
+    /// element), nearest host first (which takes the key even if it can't run), else a live, enabled control's on <paramref name="top"/>; among the hosts and
     /// controls inside <paramref name="within"/> when it is given (a dialog's). Marks the key handled if one ran.
     /// </summary>
     internal static bool TryRun(TopLevel top, KeyEventArgs e, Visual? within)
@@ -193,12 +197,11 @@ internal static class AcceleratorScope
 
     private static bool TryRun(TopLevel top, Func<KeyGesture, bool> matches, Visual? within, Visual? focus)
     {
-        foreach (var command in HostCommandsAround(focus, within))
-            if (Runs(command, matches))
-            {
-                CommandBindings.Invoke(command);
-                return true;
-            }
+        if (HostCommandFor(focus, within, matches) is { } hosted)
+        {
+            if (hosted.IsEnabled) CommandBindings.Invoke(hosted);
+            return true;
+        }
         // Most keys match nothing (each letter typed): the list is copied only for one that does, as running it may
         // change the list.
         if (!Live.Exists(c => c.GetValue(GestureProperty) is { } g && matches(g))) return false;

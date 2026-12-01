@@ -17,8 +17,9 @@ namespace Isotope.UI.Core;
 /// A host's shortcut follows Isotope's other shortcuts (<c>AcceleratorScope</c>): it runs only when the key reaches the
 /// window unhandled (a focused text box keeps the keys it uses and the characters it types), and while a dialog is open
 /// only a host inside the dialog runs. The host nearest the focus goes first, then the hosts around it, then the
-/// shortcuts of the controls on screen (a <c>Button(command)</c> anywhere in the window). A command that is disabled or
-/// has nothing to run leaves the key to the next.
+/// shortcuts of the controls on screen (a <c>Button(command)</c> anywhere in the window, the focused one's too). As
+/// upstream's, the first host command on the key takes it even when it can't run (disabled, still running, or with no
+/// action): the key doesn't go on to a shortcut further out.
 /// </remarks>
 /// <param name="Commands">The commands whose shortcuts the host runs; one with no <see cref="Command.Accelerator"/> is ignored.</param>
 /// <param name="Child">The subtree the shortcuts are scoped to.</param>

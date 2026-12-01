@@ -244,9 +244,9 @@ public static Element Editor(RenderContext ctx, Action save)
 
 `CommandHost(commands, child)` scopes shortcuts to part of the page: a command's `Accelerator` runs it only while the
 focus is inside `child`, so two panes can each have their own F5. The host draws nothing (it is an Avalonia
-`Decorator`) and runs the command itself. With hosts inside hosts, the one nearest the focus goes first; a host's
-shortcut goes before a button's on the same key; and a command that is disabled, or has nothing to run, leaves the key to
-the next host or button. The rules above hold: a focused text box keeps its keys, and while a dialog is open only a host
+`Decorator`) and runs the command itself. With hosts inside hosts, the one nearest the focus goes first, and a host's
+shortcut goes before any button's on the same key, the focused button's too. The host keeps the key while its command
+can't run (disabled, or still running), so the key doesn't reach a shortcut further out. The rules above hold: a focused text box keeps its keys, and while a dialog is open only a host
 inside the dialog runs. A flyout's content isn't inside the host it was opened from.
 
 <!-- snippet: command-host -->
@@ -270,8 +270,8 @@ public static Element MailAndCalendar(RenderContext ctx)
 > is drawn on a command bar button only, not on a menu item or a button. A click on a
 > suggestion doesn't submit the query. `StandardCommand` keeps its members; its shortcuts are Ctrl on Windows and Linux,
 > as Reactor's, and Cmd on macOS, and its icons are `FontIconData` glyphs (Isotope has no `SymbolIconData`).
-> `CommandHost` keeps Reactor's shape; a command it can't run (disabled, or with no action) lets the key go on where
-> Reactor's takes it, an `ExecuteAsync` runs too, and a host's shortcut goes before a button's on the same key.
+> `CommandHost` keeps Reactor's shape and its rule that the host takes its key while the focus is inside it, even when
+> the command can't run; an `ExecuteAsync` runs too, and a host's shortcut goes before any button's on the same key.
 
 Text is styled with upstream's modifiers, which take Avalonia's value types: `.FontSize(20)`, `.Bold()`,
 `.SemiBold()`, `.FontWeight(FontWeight.Light)`, `.FontStyle(FontStyle.Italic)`, `.FontFamily("Consolas")`,

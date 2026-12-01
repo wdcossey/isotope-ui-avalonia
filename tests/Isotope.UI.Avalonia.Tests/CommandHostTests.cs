@@ -156,27 +156,62 @@ public sealed class CommandHostTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_disabled_command_leaves_the_key_to_the_next_host_and_then_to_the_window()
+    public void A_disabled_command_takes_its_key_from_the_hosts_further_out_and_the_window_as_upstream_s()
     {
         var log = new List<string>();
-        var outerEnabled = true;
+        var innerEnabled = false;
         var host = new TestHost(() => VStack(
             Button(Logged(log, "window", Key.S)),
-            CommandHost([Logged(log, "outer", Key.S, outerEnabled)],
-                CommandHost([Logged(log, "inner", Key.S, isEnabled: false)], Field("inner")))));
+            CommandHost([Logged(log, "outer", Key.S)],
+                VStack(
+                    Field("outer"),
+                    CommandHost([Logged(log, "inner", Key.S, innerEnabled)], Field("inner"))))));
         Show(host);
 
         Focus(Box(host, "inner"));
         Press(host, PhysicalKey.S);
-        outerEnabled = false;
+        Assert.Empty(log);
+
+        innerEnabled = true;
         host.Render();
         Press(host, PhysicalKey.S);
-
-        Assert.Equal(["outer", "window"], log);
+        Focus(Box(host, "outer"));
+        Press(host, PhysicalKey.S);
+        Assert.Equal(["inner", "outer"], log);
     }
 
     [AvaloniaFact]
-    public void A_command_with_nothing_to_run_leaves_the_key_to_the_next_host_and_an_async_one_runs()
+    public void A_host_command_still_running_keeps_its_key_from_a_button_s_on_the_same_key()
+    {
+        var log = new List<string>();
+        var runs = 0;
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = new TaskCompletionSource();
+        var host = new TestHost(() => Component(ctx =>
+        {
+            var draft = ctx.UseCommand(new Command
+            {
+                Label = "Save draft",
+                ExecuteAsync = () => { Interlocked.Increment(ref runs); started.TrySetResult(); return pending.Task; },
+                Accelerator = new(Key.S, KeyModifiers.Control),
+            });
+            return VStack(Button(Logged(log, "save all", Key.S)), CommandHost([draft], Field("inside")));
+        }));
+        Show(host);
+        Focus(Box(host, "inside"));
+
+        // UseCommand runs the action on the thread pool: wait for it to start (30 s only guards against a hang).
+        Press(host, PhysicalKey.S);
+        Assert.True(started.Task.Wait(TimeSpan.FromSeconds(30)), "the draft save didn't start");
+        Press(host, PhysicalKey.S);
+
+        Assert.Equal(1, Volatile.Read(ref runs));
+        Assert.Empty(log);
+        Assert.True(Task.Run(() => pending.SetResult()).Wait(TimeSpan.FromSeconds(30)));
+    }
+
+    [AvaloniaFact]
+    public void A_command_with_nothing_to_run_takes_its_key_and_an_async_one_runs()
     {
         var log = new List<string>();
         var host = new TestHost(() => CommandHost(
@@ -193,13 +228,13 @@ public sealed class CommandHostTests : IDisposable
         Press(host, PhysicalKey.S);
         Press(host, PhysicalKey.O);
 
-        Assert.Equal(["outer", "async open"], log);
+        Assert.Equal(["async open"], log);
     }
 
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public void A_disabled_or_hidden_host_doesn_t_run_its_shortcuts_with_the_focus_left_inside(bool hide)
+    public void A_disabled_or_hidden_host_loses_the_focus_and_its_key_goes_on_to_the_window(bool hide)
     {
         var log = new List<string>();
         var host = new TestHost(() => VStack(
@@ -215,7 +250,8 @@ public sealed class CommandHostTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Press(host, PhysicalKey.S);
 
-        Assert.DoesNotContain("hosted", log);
+        // Avalonia moves the focus out of a subtree disabled or hidden, so the host needs no check of its own.
+        Assert.Equal(["window"], log);
     }
 
     [AvaloniaFact]
