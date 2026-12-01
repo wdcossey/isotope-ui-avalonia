@@ -75,16 +75,18 @@ public static partial class ElementExtensions
     /// <summary>
     /// Calls <paramref name="handler"/> on every left click on the control or inside it (a press and release without
     /// moving), and on a touch or pen tap (Avalonia's <c>Tapped</c>). A double-click is a tap, an
-    /// <see cref="OnDoubleTapped{T}"/>, and a tap, in that order. The latest render's handler is the one called. Unlike
-    /// Reactor's, it doesn't make the control a tab stop: use a button, or add a key handler, when the tap is a command.
+    /// <see cref="OnDoubleTapped{T}"/>, and a tap, in that order: unlike WinUI and Reactor, whose second click is a double
+    /// tap only, so a handler that toggles on a tap toggles back on a double-click. The latest render's handler is the one
+    /// called. Unlike Reactor's, it doesn't make the control a tab stop: use a button, or add a key handler, when the tap
+    /// is a command.
     /// <para>This differs from Avalonia's raw <c>Tapped</c> event, which skips the second click of a double-click, and which
     /// measures a second click inside the double-click time against the first: when the first click replaced the control
     /// under the pointer (a re-render into another kind of element), Avalonia raises nothing for the second. Here each click
-    /// is measured against its own press. A handler that sets <c>e.Handled</c> stops the <c>OnTapped</c> handlers of the
-    /// elements around it, and Avalonia's <c>Tapped</c> for the click too, for the controls around that handle it; a
-    /// control inside that handles Avalonia's <c>Tapped</c> itself doesn't stop it, since Avalonia raises that after the
-    /// click. A mouse press held until it holds (where the control allows a mouse hold) ends in
-    /// <see cref="OnHolding{T}"/>, not a tap.</para>
+    /// is measured against its own press. Where Avalonia raises its own <c>Tapped</c> for a click, that routed event is the
+    /// one the handler gets, so a control inside that handles it stops the handler, and a handler that sets
+    /// <c>e.Handled</c> stops the elements and controls around it; where Avalonia raises nothing, the click's own tap goes
+    /// to the elements, the innermost first, and a handled one stops those around it. A mouse press held until it holds
+    /// (where the control allows a mouse hold) ends in <see cref="OnHolding{T}"/>, not a tap.</para>
     /// </summary>
     /// <example><c>Border(TextBlock(label)).OnTapped((_, e) => select(e.KeyModifiers.HasFlag(KeyModifiers.Shift)))</c></example>
     public static T OnTapped<T>(this T el, Action<object, TappedEventArgs> handler) where T : Element =>
@@ -145,10 +147,10 @@ public static partial class ElementExtensions
     /// <summary>
     /// Calls <paramref name="handler"/> on Avalonia's <c>TextInput</c>, when the keyboard types text while the control or one
     /// inside it has focus (<c>e.Text</c>, a string, where Reactor's <c>OnCharacterReceived</c> gave one character). The
-    /// latest render's handler is the one called. Unlike Avalonia's <c>TextInput</c> event, it is called for text a control
-    /// handled too, so it is called on a text box, which takes its own text input, as WinUI's <c>CharacterReceived</c> is,
-    /// and on the elements around one. The handler sees <c>e.Handled</c> as its own: false, and setting it stops the
-    /// <c>OnTextInput</c> handlers of the elements around (the text box keeps the text either way).
+    /// latest render's handler is the one called. Unlike Avalonia's <c>TextInput</c> event, it is called for text the
+    /// element's own control handled too, so it is called on a text box, which takes its own text input, as WinUI's
+    /// <c>CharacterReceived</c> is (<c>e.Handled</c> is then true). The elements around get only text no control took,
+    /// as with Avalonia's event, so typing in a text box doesn't reach a page's <c>OnTextInput</c> shortcuts.
     /// </summary>
     public static T OnTextInput<T>(this T el, Action<object, TextInputEventArgs> handler) where T : Element =>
         el.WithModifiers(m => m with { OnTextInput = handler });

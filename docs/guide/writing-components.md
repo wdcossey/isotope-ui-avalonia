@@ -586,8 +586,8 @@ sees that render's state with no ref: the control is subscribed once, and a rend
 element drops is unsubscribed, and so is every handler when the control goes. The events of the controls inside reach
 it as Avalonia routes them (all but entering, leaving and size, which are the control's own), so `e.Handled` stops one
 there; and a control that handles an event itself doesn't pass it on (a button's press, a text box's arrows), except
-for typed text: `.OnTextInput` sees it even on a text box, and on the elements around one, as WinUI's
-`CharacterReceived` does, and its `e.Handled` stops only the `.OnTextInput` handlers around it.
+for typed text on the control itself: `.OnTextInput` on a text box sees what the box takes, as WinUI's
+`CharacterReceived` does (`e.Handled` is then true), while the elements around it don't.
 
 <!-- snippet: input-events -->
 ```csharp
@@ -615,7 +615,9 @@ public static Element Cell(RenderContext ctx)
 `.OnDoubleTapped`, and a tap. Avalonia's own `Tapped`, `DoubleTapped` and `RightTapped` measure a second click inside
 the double-click time against the first, and raise nothing when the control under the pointer changed in between (the
 first click re-rendered it, as opening or flagging a cell does) or the pointer moved; Avalonia's `Tapped` also skips the
-second click of a double-click. Here each click is measured on its own. A touch or pen tap is Avalonia's. `.OnHolding` is a touch or pen held still: a mouse doesn't hold, unless the control the pointer presses sets
+second click of a double-click. Here each click is measured on its own, and where Avalonia does raise its event, that
+is the one handlers get, so a control inside that handles it still stops them. A touch or pen tap is Avalonia's. Unlike
+WinUI's, the second click of a double-click is a tap too, so an `.OnTapped` that toggles toggles back. `.OnHolding` is a touch or pen held still: a mouse doesn't hold, unless the control the pointer presses sets
 Avalonia's `InputElement.IsHoldWithMouseEnabled`. A panel or border with no background isn't hit where it has no child,
 as in WinUI, so give it `.Background(Brushes.Transparent)`; a shape with a pointer handler and no fill gets a transparent
 one, as in Reactor. Keys reach the element with focus and the elements around it:

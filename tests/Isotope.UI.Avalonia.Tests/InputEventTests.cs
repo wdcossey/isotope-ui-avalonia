@@ -310,25 +310,62 @@ public sealed class InputEventTests : IDisposable
     {
         // A text box handles its own text input; OnTextInput still sees it, as WinUI's CharacterReceived does (#181).
         var log = new List<string>();
-        var handle = false;
-        var host = new TestHost(() => VStack(TextBox("", _ => { })
-                .OnTextInput((_, e) => { log.Add($"box {e.Text} handled {e.Handled}"); e.Handled = handle; }))
+        var host = new TestHost(() => VStack(
+                TextBox("", _ => { }).OnTextInput((_, e) => log.Add($"box {e.Text} handled {e.Handled}")),
+                Button("b"))
             .OnTextInput((_, e) => log.Add($"around {e.Text}")));
         var window = Show(host);
         var box = host.All<TextBox>().Single();
         box.Focus();
 
+        // The box took it: its own OnTextInput sees it, the elements around it don't (Avalonia's routing).
         window.KeyTextInput("a");
-        Assert.Equal(["box a handled False", "around a"], log);
+        Assert.Equal(["box a handled True"], log);
         Assert.Equal("a", box.Text);
 
-        // Handled by the box's own handler: the elements around it don't see it, and the box still takes the text.
+        // Text no control took reaches the elements around, as before.
         log.Clear();
-        handle = true;
-        host.Render();
-        window.KeyTextInput("b");
-        Assert.Equal(["box b handled False"], log);
-        Assert.Equal("ab", box.Text);
+        host.All<AvButton>().Single().Focus();
+        window.KeyTextInput("c");
+        Assert.Equal(["around c"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_control_inside_that_handles_Avalonia_s_tap_stops_the_element_s_OnTapped()
+    {
+        // As with Avalonia's routed Tapped: a control inside that handles it (a tree view item's double tap) stops the
+        // elements around it (#181 review).
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(Border(TextBlock("x")).Background(Brushes.Gray)
+                .OnMount(c => c.AddHandler(InputElement.TappedEvent, (_, e) => { log.Add("inner raw"); e.Handled = true; }))))
+            .OnTapped((_, _) => log.Add("outer")));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseUp(On, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["inner raw"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_cancelled_mouse_hold_released_in_place_is_a_tap()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(TextBlock("x")))
+            .OnTapped((_, _) => log.Add("tap"))
+            .OnHolding((_, e) => log.Add($"hold {e.HoldingState}"))
+            .OnMount(c => InputElement.SetIsHoldWithMouseEnabled(c, true)));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        WaitForHold(host.Root.Child!);
+        window.MouseMove(new Point(90, 90));
+        window.MouseMove(On);
+        window.MouseUp(On, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(["hold Started", "hold Canceled", "tap"], log);
     }
 
     [AvaloniaFact]
