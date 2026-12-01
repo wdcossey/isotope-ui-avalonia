@@ -115,6 +115,11 @@ container. While `isActive` is true the focus can't leave the container: Tab and
 `Focus()` call that would take the focus outside is refused. When `isActive` turns false, or the container leaves the
 window, the focus is free again. A trap inside another trap keeps the focus in the inner one while both are active.
 
+`.FocusTrap(handle)` and `.Focus(..., autoFocus: true)` do their work when the control mounts (as `.OnMount` does), so
+put a trap on its container from the first render and turn it on and off with `isActive`; a `.FocusTrap` added to a
+control already on screen does nothing. After either, add your own mount action with `.OnMountAdd`: `.OnMount` replaces
+theirs.
+
 The trap doesn't move the focus in when it activates, nor give it back when it is released, and Escape means nothing to
 it, as upstream's: focus a control inside with `UseElementFocus` (below, as the panel opens), and close on Escape with
 `.OnKeyDown`.

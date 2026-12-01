@@ -908,11 +908,11 @@ public sealed class PlatformHooksTests : IDisposable
 
         Press(window, PhysicalKey.Enter);
         Assert.Same(boxes[1], window.FocusManager!.GetFocusedElement());
-        window.KeyTextInput("ada@example.org");
+        window.KeyTextInput("someone");
         Pump();
         Press(window, PhysicalKey.Enter);
 
-        Assert.Contains(host.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Signed up ada@example.org");
+        Assert.Contains(host.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Signed up someone");
         Assert.Same(boxes[1], window.FocusManager!.GetFocusedElement());
     }
 
