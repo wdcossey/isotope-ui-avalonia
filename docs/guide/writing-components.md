@@ -1257,6 +1257,43 @@ public static Element Search(RenderContext ctx, string[] names)
 }
 ```
 
+### UseMemoCells
+
+The cells of a long list or grid, built again only for the items that changed. `ctx.UseMemoCells(items, builder,
+dependencies...)` (in `Isotope.UI.Hooks`) calls `builder(item, index)` for each item on the first render; after that, an
+item equal to the last render's (`Equals`) keeps the cell built for it, and when nothing changed the same array comes
+back, so the panel skips its children. A new dependency builds every cell again. Everything the builder captures that
+can change is a dependency: Reactor's analyzer that catches a missing one (`REACTOR_HOOKS_007`) isn't in Isotope, so
+list them yourself.
+
+<!-- snippet: use-memo-cells -->
+```csharp
+public sealed record StockPrice(string Symbol, decimal Price);
+
+public static Element Quotes(RenderContext ctx, IReadOnlyList<StockPrice> quotes, string currency)
+{
+    // A quote equal to the last render's keeps its cell; only the changed ones are built again.
+    // currency is captured by the builder, so it is a dependency: a new one builds every cell.
+    var rows = ctx.UseMemoCells(quotes, (q, _) => TextBlock($"{q.Symbol} {q.Price} {currency}"), currency);
+    return VStack(rows);
+}
+```
+
+Two variants, as in Reactor. `UseMemoCellsByKey(items, keySelector, builder, dependencies...)` matches cells by key
+instead of position, so inserting, removing or reordering items rebuilds only the new ones (give the cells
+`.WithKey(...)` too, and the panel moves their controls rather than rewriting them). A reused cell keeps what it was
+built with, so its builder shouldn't show the index it is given. `UseMemoCellsByIndex(items, changedIndices, builder,
+dependencies...)` takes the indices that changed from the caller (a ticker that knows which rows ticked) and builds only
+those; the panel then visits only those cells, when the array is the panel's whole children (`VStack(cells)`, not
+`VStack(header, ..cells)`) and no cell is `null`, `Empty()` or a group (the panel then takes a copy). Otherwise every
+child is walked, with the same result.
+
+A cell that holds a theme token in its resource overrides (`.Resources(r => r.Set(key, Theme.*))`) makes `UseMemoCells`
+return a new array, and `UseMemoCellsByIndex`'s panel walk every child, as Reactor's do. `Theme.NotifyResourcesChanged()`
+and a change of contrast or accent build every cell again, so a token a builder resolves (`ThemeRef.Resolve`,
+`ThemeResource.Brush`) is resolved again, as it is in a memoized component; bound tokens (`.Foreground(Theme.*)`) follow
+by themselves. Class components call the same hooks on `this`.
+
 ### UseCallback
 
 A delegate that stays the same object until a dependency changes. Everything it captures that can change is a

@@ -46,6 +46,8 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   through deterministic transforms, so their semantics and fixes track upstream. Element refs and mount callbacks reach
   the real control when that is needed (`.Ref`, `UseElementRef`, `.OnMount`, `.OnUnmount`, `FocusManager.Focus`).
   Form fields take the focus by name and a container can hold it (`UseFocus`, `UseFocusTrap`).
+  The cells of a long list are built again only for the items that changed (`UseMemoCells`, `UseMemoCellsByKey`,
+  `UseMemoCellsByIndex`).
 - **Platform hooks**, with Reactor's names, written for Avalonia: theme and colour scheme, high contrast, windows
   (and opening more, dragging by an element, a fixed aspect ratio), displays and DPI ([guide](docs/guide/platform-hooks.md)), Reactor's theme tokens (`Theme.*`, [guide](docs/guide/theme-tokens.md)), a subtree in another theme (`.RequestedThemeVariant(ThemeVariant.Dark)`), per-control resource overrides
   (`.Resources(r => r.Set("ButtonBackground", "#0078D4"))`), and its named text styles (`Title`, `Body`,
@@ -77,7 +79,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   ([guide](docs/guide/devtools.md)).
 - **Navigation:** `NavigationHost` renders a `UseNavigation` stack's current route, with a page cache, transitions and
   lifecycle callbacks ([guide](docs/guide/navigation.md)).
-- **Tests:** 2,086 headless library tests, 646 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
+- **Tests:** 2,146 headless library tests, 698 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
 
 Not there yet: more controls (grid views, flip views…), tracked from what the migration tool finds missing in
 upstream's samples (#35); the rest of Reactor's animation (layout animation, springs, enter and exit transitions…); and published packages (they build and are checked on every push;
@@ -158,7 +160,7 @@ Besides the .NET SDK and git: Node.js 20 or later for `tools/`.
 git clone https://github.com/microsoft/microsoft-ui-reactor upstream
 git -C upstream checkout "$(sed -n 's/^baseline=\([0-9a-f]*\).*/\1/p' UPSTREAM.lock)"
 
-dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (2086 tests on each of net9.0, net10.0, net11.0; no upstream/)
+dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (2146 tests on each of net9.0, net10.0, net11.0; no upstream/)
 dotnet test tests/Isotope.UI.Migration.Tests             # the migration analyzer (131 tests)
 dotnet test tests/Isotope.UI.Mcp.Tests                   # the MCP server (112 tests)
 dotnet test tests/Isotope.UI.Devtools.Tests              # the devtools (35 tests on each of net9.0, net10.0, net11.0)

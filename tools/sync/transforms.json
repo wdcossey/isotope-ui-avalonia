@@ -557,7 +557,45 @@
         "src/Reactor/Hooks/UseElementRef.cs",
         "src/Reactor/Hooks/UseFocus.cs",
         "src/Reactor/Hooks/UseFocusTrap.cs",
-        "tests/Reactor.Tests/ErrorBoundaryTests.cs"
+        "tests/Reactor.Tests/ChildReconcilerStructuralSkipTests.cs",
+        "tests/Reactor.Tests/ErrorBoundaryTests.cs",
+        "tests/Reactor.Tests/UseMemoCellsThemeSafetyTests.cs"
+      ]
+    },
+    {
+      "id": "memo-cells-resource-refresh",
+      "find": "var depsChanged = prev is null \\|\\| !RenderContext\\.DepsEqual\\(prev\\.Deps, dependencies\\);",
+      "replace": "var depsChanged = prev is null || !RenderContext.DepsEqual(prev.Deps, dependencies) || ctx.InResourceRefreshPass;",
+      "why": "A resource-refresh pass (Theme.NotifyResourcesChanged(), a change of contrast or accent) renders the whole tree past memoized components so a token resolved at render time (ThemeRef.Resolve, ThemeResource.Brush) is resolved again; the cell-memo hooks would hand back cells holding the old values, so the pass counts as a change of dependencies and every cell is built again (#233; RenderContext.InResourceRefreshPass, Hosting/RenderContext.ResourceRefresh.cs).",
+      "files": [
+        "src/Reactor/Hooks/UseMemoCells.cs"
+      ]
+    },
+    {
+      "id": "memo-cells-doc-analyzer",
+      "find": "is caught at compile time by the(\\r?\\n)/// <c>REACTOR_HOOKS_007</c> Roslyn analyzer that ships with the framework\\.(\\r?\\n)/// Indirect captures through helper methods are a documented blind spot —(\\r?\\n)/// no static fix is available without whole-program analysis\\.",
+      "replace": "is not caught at compile time in$1/// Isotope: Reactor's <c>REACTOR_HOOKS_007</c> analyzer isn't part of it.$2/// List every value the builder captures that can change as a$3/// dependency.",
+      "why": "The hooks' docs ship in the package and IntelliSense shows them: Reactor's analyzers aren't vendored, so the remark says a missing dependency isn't caught (#233). Line count kept.",
+      "files": [
+        "src/Reactor/Hooks/UseMemoCells.cs"
+      ]
+    },
+    {
+      "id": "memo-cells-doc-analyzer-param",
+      "find": "/// Closure captures missing from the deps list are flagged by the(\\r?\\n\\s*)/// <c>REACTOR_HOOKS_007</c> analyzer\\.</param>",
+      "replace": "/// Every value it captures that can change must be a dependency: no$1/// analyzer checks it in Isotope.</param>",
+      "why": "As memo-cells-doc-analyzer, for the builder parameter's doc (#233).",
+      "files": [
+        "src/Reactor/Hooks/UseMemoCells.cs"
+      ]
+    },
+    {
+      "id": "memo-cells-doc-agents",
+      "find": "\\(React-style immutability — see(\\r?\\n\\s*)/// AGENTS\\.md \\\"Never mutate\\\"\\)\\.",
+      "replace": "(React-style immutability: never$1/// mutate it).",
+      "why": "The doc pointed at upstream's AGENTS.md, which isn't in the package or the repo (#233).",
+      "files": [
+        "src/Reactor/Hooks/UseMemoCells.cs"
       ]
     },
     {
@@ -1523,30 +1561,6 @@
       ]
     },
     {
-      "id": "drop-test-UseMemoCells-FullCacheHit",
-      "drop": "public void UseMemoCells_Full_CacheHit_Returns_Prior_Array_Without_Building\\(",
-      "why": "Tests UseMemoCells, which the library does not compile yet (it needs the theme layer, tier 3).",
-      "files": [
-        "tests/Reactor.Tests/HookDelegateCachingTests.cs"
-      ]
-    },
-    {
-      "id": "drop-test-UseMemoCells-PartialChange",
-      "drop": "public void UseMemoCells_Partial_Change_After_CacheHit_Still_Rebuilds_Changed\\(",
-      "why": "Tests UseMemoCells, which the library does not compile yet (it needs the theme layer, tier 3).",
-      "files": [
-        "tests/Reactor.Tests/HookDelegateCachingTests.cs"
-      ]
-    },
-    {
-      "id": "drop-test-UseMemoCellsByKey-FullCacheHit",
-      "drop": "public void UseMemoCellsByKey_Full_CacheHit_Reuses_Element_References\\(",
-      "why": "Tests UseMemoCellsByKey, which the library does not compile yet (it needs the theme layer, tier 3).",
-      "files": [
-        "tests/Reactor.Tests/HookDelegateCachingTests.cs"
-      ]
-    },
-    {
       "id": "drop-test-TextBlockElement-FontSize-equality",
       "drop": "public void TextBlockElement_With_Same_Properties_Are_Equal\\(",
       "why": "Uses TextBlockElement.FontSize, which the hand-written Avalonia record doesn't have yet (the element vocabulary grows with #13).",
@@ -1569,7 +1583,27 @@
       "replace": "StackPanelElement",
       "why": "Reactor's StackElement is StackPanelElement here, after Avalonia's StackPanel (#46, tools/naming/renames.json).",
       "files": [
-        "tests/Reactor.Tests/ChildReconcilerTests.cs"
+        "tests/Reactor.Tests/ChildReconcilerTests.cs",
+        "tests/Reactor.Tests/UseMemoCellsThemeSafetyTests.cs"
+      ]
+    },
+    {
+      "id": "test-memo-cells-orientation",
+      "find": "\\(Orientation\\.Vertical\\b",
+      "replace": "(global::Avalonia.Layout.Orientation.Vertical",
+      "why": "The stack record takes Avalonia's Orientation (Avalonia value types on the seam); the file's WinUI import goes with winui-usings (#233).",
+      "files": [
+        "tests/Reactor.Tests/UseMemoCellsThemeSafetyTests.cs"
+      ]
+    },
+    {
+      "id": "test-structural-skip-uielement",
+      "find": "^(namespace Microsoft\\.UI\\.Reactor\\.Tests;\\r?\\n)\\r?(\\n/// <summary>\\r?\\n/// Consumer-side tests for the PR-C positional structural-skip fast path)",
+      "flags": "m",
+      "replace": "$1using UIElement = global::Avalonia.Controls.Control;$2",
+      "why": "The test's child collections implement IChildCollection, whose controls are Avalonia's Control: the library's UIElement alias (Seam/GlobalUsings.cs) isn't global in the test project, so the file gets its own, on the blank line after the namespace so line numbers match upstream's (#233).",
+      "files": [
+        "tests/Reactor.Tests/ChildReconcilerStructuralSkipTests.cs"
       ]
     },
     {
