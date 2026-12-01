@@ -44,12 +44,12 @@ public record FlyoutElement(Element Target, Element Content) : Element
     /// <summary>How the flyout reacts to the pointer outside it (Avalonia's <c>FlyoutShowMode</c>); null keeps Avalonia's default.</summary>
     public FlyoutShowMode? ShowMode { get; init; }
 
-    /// <summary>Raised when the flyout has opened.</summary>
+    /// <summary>Raised after the flyout has opened (posted, so a render that opens it has finished).</summary>
     public Action? OnOpened { get; init; }
 
     /// <summary>
-    /// Raised when the flyout has closed: the user closed it, or a setter did. Not when it goes because its element or its
-    /// target was unmounted, or another kind of flyout (a menu flyout) took its place, as upstream's.
+    /// Raised after the flyout has closed (posted): the user closed it, or a setter did. Not when it goes because its element
+    /// or its target was unmounted, or another kind of flyout (a menu flyout) took its place, as upstream's.
     /// </summary>
     public Action? OnClosed { get; init; }
 
@@ -101,9 +101,11 @@ internal static class FlyoutSlots
     }
 
     /// <summary>What this sync made for a control's slot: the flyout, its mounted content, and the element it was last written with.</summary>
-    internal sealed class Installed(FlyoutBase flyout)
+    internal sealed class Installed(FlyoutBase flyout, Slot slot)
     {
         internal readonly FlyoutBase Flyout = flyout;
+
+        internal readonly Slot Slot = slot;
 
         /// <summary>The control mounted for a flyout of elements, or null.</summary>
         internal Control? Content;
@@ -114,6 +116,9 @@ internal static class FlyoutSlots
         internal EventHandler<RoutedEventArgs>? PendingOpen;
 
         internal bool IsMenu => Flyout is MenuFlyout;
+
+        /// <summary>The flyout element the slot was last written with, whose callbacks the flyout calls (the attached slot's).</summary>
+        internal FlyoutElement? CurrentFlyout => FlyoutOf(Slot, Current);
     }
 
     private sealed class Owner;
@@ -129,14 +134,20 @@ internal static class FlyoutSlots
     /// <summary>What this sync made for <paramref name="control"/>'s <paramref name="slot"/>, or null.</summary>
     internal static Installed? InstalledOn(Control control, Slot slot) => control.GetValue(PropertyOf(slot));
 
+    // In the attached slot, the flyout element around the target describes the flyout. In the context slot, a flyout
+    // element is content like any other element: it is mounted as itself, a target with its own flyout (upstream's).
+    private static FlyoutElement? FlyoutOf(Slot slot, Element? spec) => slot == Slot.Attached ? spec as FlyoutElement : null;
+
+    private static MenuFlyoutElement? MenuFlyoutOf(Slot slot, Element? spec) => slot == Slot.Attached ? spec as MenuFlyoutElement : null;
+
     /// <summary>A menu flyout is described by its items; any other element is a flyout's content.</summary>
-    private static bool IsMenu(Element spec) => spec is MenuFlyoutElement or MenuFlyoutContentElement;
+    private static bool IsMenu(Slot slot, Element spec) => spec is MenuFlyoutContentElement || MenuFlyoutOf(slot, spec) is not null;
 
     /// <summary>The content of a flyout of elements: a flyout's, a content flyout's, else the element itself (upstream's).</summary>
-    internal static Element ContentOf(Element spec) => spec switch
+    private static Element ContentOf(Slot slot, Element spec) => (FlyoutOf(slot, spec), spec) switch
     {
-        FlyoutElement f => f.Content ?? throw new ArgumentException("A Flyout's Content can't be null.", nameof(spec)),
-        ContentFlyoutElement c => c.Content ?? throw new ArgumentException("A ContentFlyout's Content can't be null.", nameof(spec)),
+        ({ } f, _) => f.Content ?? throw new ArgumentException("A Flyout's Content can't be null.", nameof(spec)),
+        (_, ContentFlyoutElement c) => c.Content ?? throw new ArgumentException("A ContentFlyout's Content can't be null.", nameof(spec)),
         _ => spec,
     };
 
@@ -147,11 +158,11 @@ internal static class FlyoutSlots
         _ => throw new InvalidOperationException(spec.GetType().Name + " isn't a menu."),
     };
 
-    private static PlacementMode? PlacementOf(Element? spec) => spec switch
+    private static PlacementMode? PlacementOf(Slot slot, Element? spec) => (FlyoutOf(slot, spec), spec) switch
     {
-        FlyoutElement f => f.Placement,
-        ContentFlyoutElement c => c.Placement,
-        MenuFlyoutContentElement m => m.Placement,
+        ({ } f, _) => f.Placement,
+        (_, ContentFlyoutElement c) => c.Placement,
+        (_, MenuFlyoutContentElement m) => m.Placement,
         _ => null,
     };
 
@@ -171,7 +182,7 @@ internal static class FlyoutSlots
             if (installed is not null) Release(reconciler, control, slot);
             return;
         }
-        var menu = IsMenu(newSpec);
+        var menu = IsMenu(slot, newSpec);
         if (installed is not null && installed.IsMenu != menu)
         {
             // Another kind of flyout in the slot: the last one goes, with its content.
@@ -189,19 +200,19 @@ internal static class FlyoutSlots
             var items = ItemsOf(newSpec);
             if (installed is null)
             {
-                installed = Create(control, new MenuFlyout());
+                installed = Create(new MenuFlyout(), slot);
                 control.SetValue(property, installed);
             }
             MenuItemsSync.Sync(ItemsList.Of(((MenuFlyout)installed.Flyout).Items), items);
         }
         else
         {
-            var newContent = ContentOf(newSpec);
+            var newContent = ContentOf(slot, newSpec);
             if (installed is null)
             {
                 // The content first: content that fails to mount leaves nothing in the slot.
                 var mounted = reconciler.ReconcileFlyoutContent(control, null, newContent, null, requestRerender);
-                installed = Create(control, new Flyout());
+                installed = Create(new Flyout(), slot);
                 installed.Content = mounted;
                 ((Flyout)installed.Flyout).Content = mounted;
                 control.SetValue(property, installed);
@@ -209,7 +220,7 @@ internal static class FlyoutSlots
             else
             {
                 // Nothing to diff the content against when the last element was another kind's (or there was none).
-                var oldContent = installed.Content is not null && previous is not null && !IsMenu(previous) ? ContentOf(previous) : null;
+                var oldContent = installed.Content is not null && previous is not null && !IsMenu(slot, previous) ? ContentOf(slot, previous) : null;
                 var next = reconciler.ReconcileFlyoutContent(control, oldContent, newContent, installed.Content, requestRerender);
                 if (!ReferenceEquals(next, installed.Content))
                 {
@@ -223,54 +234,38 @@ internal static class FlyoutSlots
         Install(control, slot, installed.Flyout);
         if (installed.Flyout is PopupFlyoutBase popup)
         {
-            if (PlacementOf(newSpec) is { } placement)
+            if (PlacementOf(slot, newSpec) is { } placement)
             {
                 if (popup.Placement != placement) popup.Placement = placement;
             }
             // Cleared only when the last render set it, so a placement a setter writes isn't cleared and written again.
-            else if (PlacementOf(previous) is not null) popup.ClearValue(PopupFlyoutBase.PlacementProperty);
-            var showMode = (newSpec as FlyoutElement)?.ShowMode;
+            else if (PlacementOf(slot, previous) is not null) popup.ClearValue(PopupFlyoutBase.PlacementProperty);
+            var showMode = FlyoutOf(slot, newSpec)?.ShowMode;
             if (showMode is { } mode)
             {
                 if (popup.ShowMode != mode) popup.ShowMode = mode;
             }
-            else if ((previous as FlyoutElement)?.ShowMode is not null) popup.ClearValue(PopupFlyoutBase.ShowModeProperty);
+            else if (FlyoutOf(slot, previous)?.ShowMode is not null) popup.ClearValue(PopupFlyoutBase.ShowModeProperty);
         }
-        switch (newSpec)
+        if (FlyoutOf(slot, newSpec) is { } flyout)
         {
-            case FlyoutElement flyout:
-                Reconciler.ApplySetters(flyout.Setters, (Flyout)installed.Flyout);
-                if (flyout.IsOpen && oldSpec is not FlyoutElement { IsOpen: true }) Open(control, slot, installed);
-                break;
-            case MenuFlyoutElement menuFlyout:
-                Reconciler.ApplySetters(menuFlyout.Setters, (MenuFlyout)installed.Flyout);
-                break;
+            Reconciler.ApplySetters(flyout.Setters, (Flyout)installed.Flyout);
+            if (flyout.IsOpen && oldSpec is not FlyoutElement { IsOpen: true }) Open(control, slot, installed);
         }
+        else if (MenuFlyoutOf(slot, newSpec) is { } menuFlyout)
+            Reconciler.ApplySetters(menuFlyout.Setters, (MenuFlyout)installed.Flyout);
     }
 
-    private static Installed Create(Control control, FlyoutBase flyout)
+    private static Installed Create(FlyoutBase flyout, Slot slot)
     {
-        var installed = new Installed(flyout);
-        // Through the slot's current element, so the current render's callbacks are called, and none once it is taken off.
-        flyout.Opened += (_, _) => (installed.Current as FlyoutElement)?.OnOpened?.Invoke();
-        flyout.Closed += (_, _) =>
-        {
-            if (installed.Current is not FlyoutElement current) return;
-            if (IsInTree(control))
-            {
-                current.OnClosed?.Invoke();
-                return;
-            }
-            // Avalonia closes it when its target leaves the tree, which a render that unmounts the target does before it
-            // takes the flyout off: raised after that render, through the element current then, unless it took it off.
-            Dispatcher.UIThread.Post(() => (installed.Current as FlyoutElement)?.OnClosed?.Invoke());
-        };
+        var installed = new Installed(flyout, slot);
+        // Raised after what opened or closed the flyout, through the slot's element current then, and not once the flyout is
+        // taken off: a render's IsOpen opens it during the render, and Avalonia closes it when its target leaves the tree,
+        // which a render that unmounts the target does before it takes the flyout off.
+        flyout.Opened += (_, _) => Dispatcher.UIThread.Post(() => installed.CurrentFlyout?.OnOpened?.Invoke());
+        flyout.Closed += (_, _) => Dispatcher.UIThread.Post(() => installed.CurrentFlyout?.OnClosed?.Invoke());
         return installed;
     }
-
-    /// <summary>Whether <paramref name="control"/> is in a window's tree, logical and visual.</summary>
-    internal static bool IsInTree(Control control) =>
-        ((Avalonia.LogicalTree.ILogical)control).IsAttachedToLogicalTree && TopLevel.GetTopLevel(control) is not null;
 
     /// <summary>
     /// Takes the flyout off <paramref name="control"/>'s <paramref name="slot"/>, when its element goes or the control is
@@ -372,7 +367,7 @@ internal static class FlyoutSlots
         {
             control.Loaded -= onLoaded;
             installed.PendingOpen = null;
-            if (ReferenceEquals(control.GetValue(PropertyOf(slot)), installed) && installed.Current is FlyoutElement { IsOpen: true })
+            if (ReferenceEquals(control.GetValue(PropertyOf(slot)), installed) && installed.CurrentFlyout is { IsOpen: true })
                 installed.Flyout.ShowAt(control);
         };
         installed.PendingOpen = onLoaded;

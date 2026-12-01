@@ -161,8 +161,8 @@ public sealed class FlyoutTests : IDisposable
         TestHost.Click(button); // a render while it is open: the callbacks are this render's
         host.Flush();
         flyout.Hide();
+        Dispatcher.UIThread.RunJobs(); // the callbacks are posted
         host.Flush();
-        Dispatcher.UIThread.RunJobs();
         Assert.Equal(["opened 0", "closed 1"], log);
 
         setOpenFromOutside!(); // OnClosed set the state back, so this is a rising edge
@@ -170,6 +170,24 @@ public sealed class FlyoutTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Assert.True(flyout.IsOpen);
         Assert.Equal(["opened 0", "closed 1", "opened 1"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_skipped_flyout_with_callbacks_leaves_its_target_its_own_element_so_the_target_s_callbacks_still_run()
+    {
+        // The same element each render, with callbacks: the child diff skips it and refreshes its control's element, which
+        // is the target's, not the flyout's.
+        var clicks = 0;
+        var same = Flyout(Button("Options", () => clicks++), TextBlock("menu")).Closed(() => { });
+        var n = 0;
+        var host = new TestHost(() => VStack(same, TextBlock("render " + n)));
+        var button = host.All<AvButton>().Single();
+
+        n = 1;
+        host.Render();
+        Assert.IsType<ButtonElement>(Reconciler.GetElementTag(button));
+        TestHost.Click(button);
+        Assert.Equal(1, clicks);
     }
 
     [AvaloniaFact]
@@ -543,6 +561,20 @@ public sealed class FlyoutTests : IDisposable
         host.Render();
         Assert.Null(text.ContextFlyout);
         Assert.Equal(["mount c", "cleanup c", "mount c", "cleanup c"], log);
+    }
+
+    [AvaloniaFact]
+    public void Any_element_is_a_context_flyout_s_content_and_a_flyout_element_there_is_mounted_as_itself()
+    {
+        var host = new TestHost(() => VStack(
+            TextBlock("a").ContextFlyout(TextBlock("details")),
+            TextBlock("b").ContextFlyout(Flyout(Button("inner"), TextBlock("inner's own")))));
+        var texts = host.All<TextBlock>();
+        var plain = Assert.IsType<Flyout>(texts[0].ContextFlyout);
+        Assert.Equal("details", Assert.IsType<TextBlock>(plain.Content).Text);
+        var nested = Assert.IsType<Flyout>(texts[1].ContextFlyout);
+        var inner = Assert.IsType<AvButton>(nested.Content); // the target is mounted, with its own flyout
+        Assert.Equal("inner's own", Assert.IsType<TextBlock>(FlyoutOf(inner).Content).Text);
     }
 
     [AvaloniaFact]

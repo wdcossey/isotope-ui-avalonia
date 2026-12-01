@@ -640,7 +640,8 @@ A flyout pops content up from a target: `Flyout(target, content)` is an Avalonia
 opens the flyout when it is clicked (it is the button's `Flyout`), any other target only through `IsOpen` (a menu flyout
 has none: put it on a button, or use `.ContextFlyout(MenuItems(...))` for a right-click), and `IsOpen` is one-shot. The
 user closes the flyout with a click outside or Escape; `OnOpened` and `OnClosed` (or `.Opened(...)` and `.Closed(...)`)
-are the current render's, and `OnClosed` is the place to set the state that opened it back to false. The content is
+are raised just after (posted, so a render that opened it has finished) through the current render's element, and
+`OnClosed` is the place to set the state that opened it back to false. The content is
 mounted with the flyout and reconciled in place on every render, open or closed, so it shows the current state while
 it is open and a component inside keeps its own. `Placement` takes Avalonia's `PlacementMode` and `ShowMode` its
 `FlyoutShowMode` (null keeps Avalonia's defaults), and `.Set(f => ...)` runs on the `Flyout` or `MenuFlyout`:
@@ -671,7 +672,7 @@ public static Element SortButton(Action<string> sort) =>
 
 `ContentFlyout(content, placement)` describes a flyout of elements without a target, for a flyout slot:
 `.ContextFlyout(ContentFlyout(...))` opens it on a right-click or the menu key, as `.ContextFlyout(MenuItems(...))` opens
-a menu. A control can have both a flyout and a context flyout, and each is taken off, with its content unmounted, when
+a menu (any other element there is a flyout's content too, as in Reactor). A control can have both a flyout and a context flyout, and each is taken off, with its content unmounted, when
 its element goes or the control is unmounted:
 
 <!-- snippet: content-flyout -->
@@ -691,13 +692,14 @@ public static Element Row(string name, Action<string> rename) =>
 > the Avalonia flyout with `.Set(...)`, as a control (an element ref's). Reactor's `.WithFlyout(...)` modifier isn't here
 > yet: wrap the target in `Flyout(...)` or `MenuFlyout(...)`. As in Reactor, a menu flyout on a target that isn't a
 > button is its attached flyout, which nothing opens, and `OnClosed` isn't raised when the flyout goes because its
-> element or its target was unmounted.
+> element or its target was unmounted. Avalonia's `ToggleButton`, `RepeatButton` and `HyperlinkButton` are buttons, so
+> a click on one opens its flyout too (WinUI's aren't, so Reactor gave them an attached flyout).
 
 A popup shows content above the page at its own place in the tree: `Popup(child, isOpen, onClosed)` is an Avalonia
 `Popup`, which takes no room (a stack's spacing still counts it), with its child's top left corner where the popup is
 laid out, moved by `.Offset(horizontal, vertical)`, as WinUI's. `IsOpen` is written when it changes, as an input's value
-is, and `.IsLightDismissEnabled()` lets a click outside close it, which raises `OnClosed` (and `.Closed(...)`): set the
-state back to false there, or the popup stays closed while the state stays true. Its child is reconciled in place on
+is, and `.IsLightDismissEnabled()` lets a click outside close it. Its closing raises `OnClosed` (and `.Closed(...)`),
+posted as a flyout's is: set the state back to false there, or the popup stays closed while the state stays true. Its child is reconciled in place on
 every render, open or closed. `.Set(p => ...)` runs on the `Popup` after the element's own writes, so it can place it
 elsewhere (Avalonia's `Placement` and `PlacementTarget`):
 

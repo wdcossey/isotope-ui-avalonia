@@ -45,11 +45,11 @@ public partial record PopupElement(Element Child) : Element
     /// <summary>How far down from its place the popup's child is shown, in DIPs.</summary>
     public double VerticalOffset { get; init; }
 
-    /// <summary>Raised when the popup has opened.</summary>
+    /// <summary>Raised after the popup has opened (posted, so a render that opens it has finished).</summary>
     public Action? OnOpened { get; init; }
 
     /// <summary>
-    /// Raised when the popup has closed: the user closed it (<see cref="IsLightDismissEnabled"/>), the app set
+    /// Raised after the popup has closed (posted): the user closed it (<see cref="IsLightDismissEnabled"/>), the app set
     /// <see cref="IsOpen"/> to false, or a setter closed it. Not when it goes because its element was unmounted.
     /// </summary>
     public Action? OnClosed { get; init; }
@@ -82,18 +82,16 @@ public partial record PopupElement(Element Child) : Element
                 c.PlacementTarget = c;
                 c.Placement = PlacementMode.BottomEdgeAlignedLeft;
                 c.SetValue(Current.Property, e);
-                c.Opened += static (s, _) => (s is Popup p ? CurrentOf(p) : null)?.OnOpened?.Invoke();
+                // Raised after what opened or closed it, through the element current then, and not once it is unmounted: a
+                // render's IsOpen opens and closes it during the render, and Avalonia closes it when it leaves the tree,
+                // which a render that removes it does before it unmounts it.
+                c.Opened += static (s, _) =>
+                {
+                    if (s is Popup p) Dispatcher.UIThread.Post(() => CurrentOf(p)?.OnOpened?.Invoke());
+                };
                 c.Closed += static (s, _) =>
                 {
-                    if (s is not Popup p || CurrentOf(p) is not { } current) return;
-                    if (FlyoutSlots.IsInTree(p))
-                    {
-                        current.OnClosed?.Invoke();
-                        return;
-                    }
-                    // Avalonia closes it when it leaves the tree, which a render that removes it does before it unmounts
-                    // it: raised after that render, through the element current then, unless it unmounted it.
-                    Dispatcher.UIThread.Post(() => CurrentOf(p)?.OnClosed?.Invoke());
+                    if (s is Popup p) Dispatcher.UIThread.Post(() => CurrentOf(p)?.OnClosed?.Invoke());
                 };
             },
             update: static (ctx, c, oldEl, newEl) => c.SetValue(Current.Property, newEl),

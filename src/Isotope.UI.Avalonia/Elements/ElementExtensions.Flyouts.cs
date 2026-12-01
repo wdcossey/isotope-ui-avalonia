@@ -15,6 +15,13 @@ public static partial class ElementExtensions
     public static T ContextFlyout<T>(this T el, ContentFlyoutElement contextFlyout) where T : Element =>
         el.WithModifiers(m => m with { ContextFlyout = contextFlyout });
 
+    /// <summary>
+    /// Any element as the content of a flyout the control opens on a right-click or the menu key (upstream's: an element
+    /// that isn't a <c>ContentFlyout</c> or <c>MenuItems</c> is a flyout's content): <c>.ContextFlyout(TextBlock("Details"))</c>.
+    /// </summary>
+    public static T ContextFlyout<T>(this T el, Element contextFlyout) where T : Element =>
+        el.WithModifiers(m => m with { ContextFlyout = contextFlyout });
+
     /// <summary>Wires the opened handler, raised when the flyout has opened. Passing <c>null</c> clears.</summary>
     public static FlyoutElement Opened(this FlyoutElement el, Action? handler) =>
         el with { OnOpened = handler };

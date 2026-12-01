@@ -259,10 +259,11 @@ public sealed partial class Reconciler
 
     /// <summary>
     /// Refreshes a skipped child's mounted element, so event handlers dispatch through the current render's
-    /// closures rather than the ones captured when the control was last updated.
+    /// closures rather than the ones captured when the control was last updated. A wrapper (a flyout element whose callbacks
+    /// make the child diff refresh it, #225) is unwrapped, as an update records the element it wraps.
     /// </summary>
     internal void RefreshSkippedChildState(FrameworkElement control, Element oldElement, Element newElement)
-        => SetMountedElement(control, newElement);
+        => SetMountedElement(control, Unwrap(newElement, out _));
 
     internal bool CanUpdate(Element oldEl, Element newEl)
     {
@@ -563,8 +564,10 @@ public sealed partial class Reconciler
                             if (updated is not PanelChrome && NeedsPanelChrome(newInner, newModifiers))
                             {
                                 // #172: Mount subscribed the element's own input handlers on the panel; the chrome takes
-                                // them below, so the panel's go, or each event would call a handler twice.
+                                // them below, so the panel's go, or each event would call a handler twice. #225: so do the
+                                // flyouts it wrote on the panel, which the chrome takes too.
                                 ReleaseInputEventModifiers(updated);
+                                FlyoutSlots.ReleaseAll(this, updated);
                                 updated = WrapInPanelChrome(updated);
                             }
                             // The adapter mounted the unwrapped element: give the new control the wrapper's modifiers too.
