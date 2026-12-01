@@ -68,8 +68,9 @@ What it reports, with no fix:
   `OnPointerCanceled` is `.OnPointerCaptureLost` and `OnDoubleTap` is `.OnDoubleTapped`, each with the table's note.
   Reactor's other input modifiers (`OnPointerPressed`, `OnTapped`, `OnRightTapped`, `OnKeyDown`, …) have Avalonia's event
   names already, so they stay; their handlers get Avalonia's event args, so a handler that reads a WinUI-only member of
-  the args is a compile error to fix by hand. `OnPreviewKeyDown`, `OnPreviewKeyUp` and `OnAccessKeyDisplayRequested`
-  have no modifier yet, and are reported with what to use.
+  the args is a compile error to fix by hand. So do `OnPreviewKeyDown`, `OnPreviewKeyUp`, `OnPan`, `OnPinch` and
+  `OnRotate` (#180), with Avalonia's key args and Reactor's gesture types; `OnAccessKeyDisplayRequested` has no modifier,
+  and is reported with what to use. Drag and drop (`OnDragStart`, `OnDrop`, …) aren't in Isotope yet.
 - WinUI startup (an `Application` with `OnLaunched`, `ReactorApp.OpenWindow`, `WindowSpec`).
 
 The analyzer binds to Isotope's types, so it runs in the project *after* its references are switched to Isotope.
