@@ -35,7 +35,7 @@ with its own small rule set, and say in its output what it leaves.** [J] Reasons
   only builds on Windows with the Windows App SDK. The forward tool is measured on Linux in CI (`samples` job); a
   reverse one would need a Windows job, or would ship unmeasured.
 - **Nobody needs it yet.** No user or issue asks for it; the forward tool still changes every few days (below), and a
-  second direction doubles each change.
+  second direction adds to each change (about a third more work, estimated in section 3).
 
 ## 1. A round trip of upstream's samples
 
