@@ -145,6 +145,27 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Focus hooks (issue #230, 2026-12-01)
+
+- **What:** upstream's `UseFocus` and `UseFocusTrap` vendored as tier 2 (rules `use-focus-*`, `focus-trap-*`).
+  `UseFocus()` returns upstream's `FocusManager` (`Isotope.UI.Hooks`): fields registered by name with
+  `.Focus(fm, name, autoFocus)` on a `TextBox` or `NumericUpDown`; `FocusField`, `FocusFirst`, `FocusNext` (submits
+  from the last field), `FocusPrevious`; `autoFocus` focuses once the field is in the window (Avalonia's `Loaded`).
+  `UseFocusTrap(isActive)` with `.FocusTrap(handle)` refuses a move out of the container on Avalonia's bubbling
+  `LosingFocus` (`FocusChangingEventArgs.TryCancel`); `TopLevel` stands in for `XamlRoot`, `IsEffectivelyVisible` for
+  `Visibility`, `GetVisualParent` for `VisualTreeHelper`.
+- **Differs from upstream:** Tab cycles inside an active trap, as upstream's docs say; upstream's handler only refuses
+  the move out, so its focus stops at the edge. The container's `KeyboardNavigation.TabNavigation` is `Cycle` while a
+  trap holds it, counted per handle and removed on release (`Seam/FocusTrapTabCycle.cs`). As upstream's, the trap
+  doesn't move the focus in, restore it or handle Escape, and refuses moves into overlay popups (documented).
+- **Source break, kept (the developer, 2026-12-01):** `Isotope.UI.Hooks.FocusManager` beside
+  `Isotope.UI.Input.FocusManager`, as Reactor has both. A file importing both namespaces aliases the one it names.
+- **Tests:** library 1,919 → 1,952 on each framework (19 `FocusHookTests`, upstream's 12 `UseFocusTests` vendored,
+  the one reading `ValidationContext` dropped, 2 guide examples); upstream engine tests 634 → 646; 20 deliberate
+  breaks each turned a new test red; two tests no break could turn red were removed (Avalonia itself takes the focus
+  off an unmounted or hidden container).
+- **Samples baseline:** SAMPLES259
+
 ## StandardCommand (issue #193, 2026-12-01)
 
 - **What:** upstream's `StandardCommand.cs` vendored as tier 2 (rules `standard-command-*`), its 32 presets with
@@ -817,6 +838,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `FocusAsync` completes synchronously, as Avalonia focuses synchronously.
 - **Name clash:** `Isotope.UI.Input.FocusManager` and `Avalonia.Input.FocusManager` give CS0104 in a file that imports
   both namespaces, migrated code that imported `Microsoft.UI.Xaml.Input` included. Kept as Reactor's name; documented.
+  Since #230, `Isotope.UI.Hooks.FocusManager` (`UseFocus`) is a third, as in Reactor: the sample app, the guide's
+  examples and `ElementRefTests.cs` alias the one they name.
 - **Not added:** the untyped `UseElementRef()` the issue lists, which upstream doesn't have; `UseElementRef<Control>()`
   covers it.
 - **Also:** `Reconciler.CallSiteChangedOnSkip` compares with `!=` instead of the boxing `!Equals` (#156), with no

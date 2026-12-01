@@ -50,7 +50,7 @@ samples", 2026-12-01).
 
 ### D. Hooks
 
-- #230 UseFocus, UseFocusTrap
+- #230 UseFocus, UseFocusTrap (done; Tab cycles inside an active trap)
 - #231 UseReducedMotion, UseHighContrastScheme, UseAnnounce
 - #232 UseOpenWindow, UseWindowDragMove, UseWindowAspectRatio, UseIsCovered
 - #233 UseMemoCells and its variants
