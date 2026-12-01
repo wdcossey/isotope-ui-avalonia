@@ -185,6 +185,58 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Tests:** migration 104 → 111, MCP 80 → 81, migration node tests 51 → 53; each new test shown to fail with its
   behaviour broken.
 
+## NavigationHost (issue #189, 2026-12-01)
+
+- **What:** upstream's `NavigationHost(nav, route => page)` on Avalonia (found missing by migrating NavigationDemo), with
+  upstream's names (`NavigationHostElement`, `Transition`, `CacheMode`, `CacheSize`); the factory provides the handle,
+  so a page's parameterless `UseNavigation<T>()` works. Tier 3 (`Seam/NavigationHost.cs`, `Seam/Reconciler.Navigation.cs`),
+  with upstream's page cache vendored as tier 2 (`Navigation/NavigationCache.cs`). Guide: `docs/guide/navigation.md`.
+- **How:** pages overlap in a panel, each in a decorator that transitions animate. The lifecycle runs in upstream's
+  order (`onNavigatingFrom`, `onNavigatingTo`, the transition, `onNavigatedTo`, `onNavigatedFrom`, then cache or
+  unmount); a cached page keeps its controls and state and is updated with the current element when its route returns.
+- **Transitions** are Avalonia's: Default, Entrance, Fade and DrillIn are `CrossFade`; Slide and Spring are
+  `PageSlide` (reversed going back); None and Connected swap at once (no shared-element animation). Headless,
+  Avalonia's animation clock doesn't advance, so tests drive an internal `PageTransition` to completion.
+- **Samples baseline** (`measure-samples.mjs --check`): projects that build 2 → 3 (TransitionComparison.Reactor), files
+  122 → 124, compile errors 2,739 → 2,734, ISOMIG012 78 → 73; with #192, compile errors 2,733 (CI's samples job).
+- **Tests:** library +28 per framework (27 `NavigationHostTests`, a doc snippet), 1,722 after #192; every test fails
+  under at least one of 27 deliberate breaks.
+
+## WithKey(item) (issue #192, 2026-12-01)
+
+- Reactor's `WithKey<T, TKey>(this T el, TKey item) where TKey : IReactorKeyed` keys an element by its item; Isotope
+  had only the string overload, so `.WithKey(todo)` failed with CS1503 after the migration and no diagnostic fired
+  (found migrating TodoApp, #203). Added with `IIsotopeKeyed` (upstream's code: the item's `Key`; a null item throws, a null `Key` is left to the keyed list's own check). Library
+  tests 1,691 → 1,694 per framework; each new test proven red (key ignored; null check removed). Samples baseline: compile errors after the fixes 2,739 → 2,738 (TodoApp's `.WithKey(item)` now compiles; measured by CI's samples job).
+
+## More of upstream's samples migrated end to end (issue #203, 2026-12-01)
+
+- **Samples:** TodoApp, CommandingDemo, StylingGallery, validation-showcase and wordpuzzle (each references only
+  Reactor's core), migrated by the guide's steps outside the repo (as minesweeper was, #177), then run headless through
+  the devtools.
+- **The fixes:** three `dotnet format analyzers` passes for each, the third changing nothing; they rewrote +14 to +27
+  lines a file (single-file samples of 249 to 437 lines). Line counts are `git diff --shortstat` between the steps,
+  each sample being a throwaway git repo (original, after the fixes, after the hand fixes); the counts left are
+  `tools/migration/MigrationReport`'s.
+- **Left after the fixes** (migration diagnostics / compile errors): TodoApp 7/6, CommandingDemo 13/26, StylingGallery
+  20/19, validation-showcase 22/51, wordpuzzle 3/2.
+- **By hand:** four samples built in Debug and Release with no errors or warnings of their own after +11 to +60 lines
+  each (including a 4-line devtools start-up), and ran headless: adding, toggling and filtering todos; the command
+  toolbar, menu and parameterized commands; StylingGallery's five tabs, two of them without what Isotope lacks (the
+  RequestedTheme tab shows no dark areas; the resource overrides applied through a local stand-in that writes
+  Avalonia's `Control.Resources`, except `ThemeRef` values); the word puzzle's tiles and timer.
+- **validation-showcase wasn't ported:** it needs Reactor's forms and validation framework (`Validate`, `FormField`,
+  `ValidationContext`, masks), which Isotope doesn't have (#201).
+- **What most hand fixes were:** in each of the four ported samples, TitleBar's subtitle moved into the window title with `UseWindow()` and
+  an effect, and `Backdrop` dropped. Then Reactor APIs Isotope lacks: `StandardCommand` (#193), `CommandHost` (#205), TextBox
+  selection (#195), `.RequestedTheme` (#199), `.Resources` (#200), `UseReducedMotion` (#191), `WithKey(item)` (#192).
+- **What the tools missed:** Reactor types and hooks Isotope lacks get only compile errors (#191, #194); `IsClosable`
+  and TextBox's `header:` get no note (#197, #202). The MCP answered `CommandHost`, `WrapGrid`, `Resources` and
+  `RequestedTheme` (as Reactor modifiers) well; `UseReducedMotion`, `StandardCommand`, `SymbolIconData` and `IsClosable`
+  got "nothing by that name".
+- **A bug the run found:** a command's accelerator fires from an unselected tab, because Avalonia's `HotKey` is
+  window-wide (#196); it broke CommandingDemo's CommandHost demo.
+
 ## A reverse migration, Isotope to Reactor (issue #163, 2026-12-01)
 
 - **Recommendation: not now.** If it is wanted, build the name-only half first: a separate analyzer over the same tables

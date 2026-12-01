@@ -26,8 +26,16 @@ public sealed partial class Reconciler
     /// <summary>Asks for a resource-refresh pass (upstream's member). Thread-safe.</summary>
     internal void RequestResourceRefresh() => Interlocked.Exchange(ref _resourceRefreshPending, 1);
 
+    /// <summary>How many refresh passes have begun: a navigation host's cached page (#189), which no pass reaches, renders
+    /// through its components when it comes back after one.</summary>
+    internal long ResourceRefreshPasses { get; private set; }
+
     /// <summary>Called by a host before its root render: a requested refresh is this pass. UI thread.</summary>
-    internal void BeginResourceRefreshPass() => _resourceRefreshActive = Interlocked.Exchange(ref _resourceRefreshPending, 0) != 0;
+    internal void BeginResourceRefreshPass()
+    {
+        _resourceRefreshActive = Interlocked.Exchange(ref _resourceRefreshPending, 0) != 0;
+        if (_resourceRefreshActive) ResourceRefreshPasses++;
+    }
 
     /// <summary>Ends a host's root pass; a refresh it took but didn't reconcile is requested again.</summary>
     internal void EndResourceRefreshPass(bool reconciled)

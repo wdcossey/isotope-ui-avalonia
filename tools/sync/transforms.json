@@ -487,6 +487,7 @@
         "src/Reactor/Core/Diagnostics/ReactorDiagnostics.Hosts.cs",
         "src/Reactor/Core/DragAttached.cs",
         "src/Reactor/Core/IItemsRepeaterFactorySource.cs",
+        "src/Reactor/Core/Navigation/NavigationCache.cs",
         "src/Reactor/Core/Navigation/NavigationTransition.cs",
         "src/Reactor/Core/ReactorBinding.cs",
         "src/Reactor/Core/RenderErrorDispatch.cs",

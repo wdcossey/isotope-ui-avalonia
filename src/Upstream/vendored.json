@@ -943,6 +943,16 @@
       "sha256": "0cadac264ee19bbede98e8d1021c3204c7d8b1a517446c9967ee1ee313132fc9"
     },
     {
+      "path": "src/Reactor/Core/Navigation/NavigationCache.cs",
+      "tier": 2,
+      "lastChanged": "262488ee5f92dad3d8ccdfb952a3c7cd52993bdf",
+      "transforms": [
+        "winui-usings",
+        "namespace-isotope"
+      ],
+      "sha256": "2e170d3221d33e366f6165e7869ea9f79e623c0d0a20427f2b5518c9a9aa76d1"
+    },
+    {
       "path": "src/Reactor/Core/Navigation/NavigationContext.cs",
       "tier": 1,
       "lastChanged": "ca65995135d5d3a32eb2a5ba337687fa41f457bb",

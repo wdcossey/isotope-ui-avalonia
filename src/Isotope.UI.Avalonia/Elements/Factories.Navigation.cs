@@ -55,6 +55,25 @@ public static partial class Factories
     /// open, as upstream's; set <c>IsPaneOpen</c> and <c>OnIsPaneOpenChanged</c> to drive it from state.
     /// </summary>
     public static SplitViewElement SplitView(Element? pane = null, Element? content = null) => new(pane, content);
+    // ── Navigation ──────────────────────────────────────────────────
+
+    /// <summary>
+    /// A host that renders <paramref name="nav"/>'s current route with <paramref name="routeMap"/> (upstream's factory,
+    /// #189), and provides <paramref name="nav"/> to the pages, so a component inside one gets it with the parameterless
+    /// <c>ctx.UseNavigation&lt;TRoute&gt;()</c>. Set <see cref="NavigationHostElement.Transition"/>,
+    /// <see cref="NavigationHostElement.CacheMode"/> and <see cref="NavigationHostElement.CacheSize"/> with
+    /// <c>with { }</c>: <c>NavigationHost(nav, route =&gt; Page(route)) with { CacheMode = NavigationCacheMode.Enabled }</c>.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="nav"/> or <paramref name="routeMap"/> is null.</exception>
+    public static NavigationHostElement NavigationHost<TRoute>(Navigation.NavigationHandle<TRoute> nav, Func<TRoute, Element> routeMap)
+        where TRoute : notnull
+    {
+        ArgumentNullException.ThrowIfNull(nav);
+        ArgumentNullException.ThrowIfNull(routeMap);
+        return new NavigationHostElement(nav, route => routeMap((TRoute)route))
+            .Provide(Navigation.NavigationContext<TRoute>.Instance, nav);
+    }
+
     // ── Menus ───────────────────────────────────────────────────────
 
     /// <summary>A menu bar, as an Avalonia <see cref="Avalonia.Controls.Menu"/>: <c>MenuBar(Menu("File", MenuItem("Open", open)))</c>.</summary>
