@@ -164,6 +164,15 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Tests:** migration 104 → 111, MCP 80 → 81, migration node tests 51 → 53; each new test shown to fail with its
   behaviour broken.
 
+## Devtools: menu items' text (issue #175, 2026-12-01)
+
+- `MenuItem` derives from `HeaderedSelectingItemsControl`, not `HeaderedItemsControl`, so the devtools' tree gave it no
+  text and `[name='Expert']` matched the header presenter inside it (found by the minesweeper walkthrough, #177). A
+  string header is now its `text`, and since the outermost matching control claims everything inside it, a name
+  selector gives one match: the item. Devtools tests 34 → 35 per framework; the new test proven red.
+- Left as is: a header with an access key (`"_Game"`) reports its underscore, so `[name='Game']` misses (Isotope's menu
+  records don't model access keys yet).
+
 ## Input-event modifiers (issue #172, 2026-12-01)
 
 - **What:** 17 modifiers on every element, named after Avalonia's events, taking Avalonia's args with upstream's shape
