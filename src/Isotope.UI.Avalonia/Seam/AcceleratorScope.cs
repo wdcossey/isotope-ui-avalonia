@@ -83,6 +83,10 @@ internal static class AcceleratorScope
         private readonly List<Visual> _watched = [];
         private Control? _anchor;
         private KeyGesture? _written;
+        private bool _writing;
+        // Whether the anchor is in a visual tree: false from its detach event on, when Avalonia may still walk a
+        // closing window's tree up to the window.
+        private bool _anchorAttached;
 
         public Watcher(Control control)
         {
@@ -91,7 +95,12 @@ internal static class AcceleratorScope
             // the tree isn't rooted (an item removed from a bar in an unselected tab), each say the anchor again.
             control.AttachedToLogicalTree += (_, _) => Rebind();
             control.DetachedFromLogicalTree += (_, _) => Rebind();
-            control.PropertyChanged += (_, e) => { if (e.Property == StyledElement.ParentProperty) Rebind(); };
+            control.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == StyledElement.ParentProperty) Rebind();
+                // A HotKey cleared or set by other code: write the shortcut again where that leaves room for it.
+                else if (e.Property == HotKeyManager.HotKeyProperty && !_writing) Update();
+            };
             Rebind();
         }
 
@@ -108,20 +117,21 @@ internal static class AcceleratorScope
                 _anchor = anchor;
                 anchor.AttachedToVisualTree += OnAnchorAttached;
                 anchor.DetachedFromVisualTree += OnAnchorDetached;
+                _anchorAttached = TopLevel.GetTopLevel(anchor) is not null;
             }
             Watch();
             Update();
         }
 
-        private void OnAnchorAttached(object? sender, VisualTreeAttachmentEventArgs e) { Watch(); Update(); }
+        private void OnAnchorAttached(object? sender, VisualTreeAttachmentEventArgs e) { _anchorAttached = true; Watch(); Update(); }
 
-        private void OnAnchorDetached(object? sender, VisualTreeAttachmentEventArgs e) { Unwatch(); Update(); }
+        private void OnAnchorDetached(object? sender, VisualTreeAttachmentEventArgs e) { _anchorAttached = false; Unwatch(); Update(); }
 
         // The anchor and its visual ancestors, while it is in a visual tree and the control has a shortcut.
         private void Watch()
         {
             Unwatch();
-            if (_anchor is null || _control.GetValue(GestureProperty) is null || TopLevel.GetTopLevel(_anchor) is null) return;
+            if (_anchor is null || !_anchorAttached || _control.GetValue(GestureProperty) is null || TopLevel.GetTopLevel(_anchor) is null) return;
             for (Visual? v = _anchor; v is not null; v = v.GetVisualParent())
             {
                 if (!Watching.TryGetValue(v, out var watchers)) Watching[v] = watchers = [];
@@ -139,14 +149,26 @@ internal static class AcceleratorScope
 
         public void Update()
         {
+            // An ancestor item moved where this one got no event of its own (a submenu taken out of a bar): follow
+            // the anchor it has now.
+            if (!ReferenceEquals(Anchor(_control), _anchor))
+            {
+                Rebind();
+                return;
+            }
             var wanted = _control.GetValue(GestureProperty);
-            var target = wanted is not null && IsLive(_control) ? wanted : null;
+            var target = wanted is not null && _anchorAttached && IsLive(_control) ? wanted : null;
             var current = HotKeyManager.GetHotKey(_control);
             // Only a HotKey this watcher wrote, or none, is replaced or cleared.
             if ((current is null || Equals(current, _written)) && !Equals(current, target))
             {
-                if (target is null) _control.ClearValue(HotKeyManager.HotKeyProperty);
-                else HotKeyManager.SetHotKey(_control, target);
+                _writing = true;
+                try
+                {
+                    if (target is null) _control.ClearValue(HotKeyManager.HotKeyProperty);
+                    else HotKeyManager.SetHotKey(_control, target);
+                }
+                finally { _writing = false; }
             }
             _written = target;
             // Nothing to follow without a shortcut; a shortcut given again to an attached control follows it again.

@@ -132,6 +132,30 @@ public sealed class AcceleratorScopeTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_command_bar_button_s_shortcut_comes_back_with_its_tab()
+    {
+        var log = new List<string>();
+        var selected = 0;
+        var host = new TestHost(() => TabControl(selected, null,
+            TabItem("Bar", CommandBar(primaryCommands: [CommandBarButton(Save(log, "bar"))])),
+            TabItem("Other", TextBlock("x"))));
+        var window = Show(host);
+
+        Press(window, host);
+        Assert.Equal(["bar"], log);
+
+        selected = 1;
+        Rerender(host);
+        Press(window, host);
+        Assert.Equal(["bar"], log);
+
+        selected = 0;
+        Rerender(host);
+        Press(window, host);
+        Assert.Equal(["bar", "bar"], log);
+    }
+
+    [AvaloniaFact]
     public void A_menu_item_in_a_tab_that_isn_t_selected_takes_no_shortcut()
     {
         var log = new List<string>();
