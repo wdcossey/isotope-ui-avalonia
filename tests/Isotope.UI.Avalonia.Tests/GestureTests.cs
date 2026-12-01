@@ -257,6 +257,96 @@ public sealed class GestureTests : IDisposable
         Assert.Equal(["tap"], log);
     }
 
+    [AvaloniaFact]
+    public void A_touch_whose_capture_went_from_a_control_inside_doesn_t_block_the_next_pan()
+    {
+        // The touch lands on a control inside, which the press captures; another control takes that capture, and
+        // PointerCaptureLost (direct) never reaches the element, nor the release. A new touch still pans (#180 review).
+        var log = new List<string>();
+        IPointer? first = null;
+        var host = new TestHost(() => HStack(
+            Target(Border(Border(TextBlock("x")).Background(Brushes.Gray)))
+                .OnPointerPressed((_, e) => first ??= e.Pointer)
+                .OnPan(onChanged: g => log.Add(g.Phase.ToString())),
+            Border(TextBlock("other")).Background(Brushes.Gray)));
+        var window = Show(host);
+
+        var touch = window.TouchBegin(On);
+        first!.Capture(host.All<AvBorder>().Last());
+        window.TouchEnd(touch, On);
+        Assert.Empty(log);
+
+        var next = window.TouchBegin(On);
+        window.TouchMove(next, new Point(60, 100));
+        window.TouchEnd(next, new Point(60, 100));
+        Assert.Equal(["Changed"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_pan_inside_a_pan_keeps_its_moves()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(Border(TextBlock("card")).Background(Brushes.Gray).Width(80).Height(80)
+                .HorizontalAlignment(HorizontalAlignment.Left).VerticalAlignment(VerticalAlignment.Top)
+                .OnPan(onChanged: g => log.Add($"card {g.Phase}"), onCancelled: g => log.Add($"card {g.Phase}"),
+                    onEnded: g => log.Add($"card {g.Phase}"))))
+            .OnPan(onChanged: g => log.Add($"canvas {g.Phase}")));
+        var window = Show(host);
+
+        window.MouseDown(new Point(30, 30), MouseButton.Left);
+        window.MouseMove(new Point(50, 30), RawInputModifiers.LeftMouseButton);
+        window.MouseMove(new Point(70, 30), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(new Point(70, 30), MouseButton.Left);
+
+        Assert.Equal(["card Changed", "card Changed", "card Ended"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_horizontal_pan_doesn_t_begin_on_a_vertical_move()
+    {
+        // A vertical scroll with a pixel of drift across: no pan, so a list around would scroll (#180 review).
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(TextBlock("row"))).OnPan(onChanged: g => log.Add(g.Phase.ToString()), axis: PanAxis.Horizontal));
+        var window = Show(host);
+
+        var touch = window.TouchBegin(On);
+        window.TouchMove(touch, new Point(61, 90));
+        window.TouchEnd(touch, new Point(61, 90));
+
+        Assert.Empty(log);
+    }
+
+    [AvaloniaFact]
+    public void A_pan_whose_ended_handler_throws_still_gives_the_pointer_back()
+    {
+        IPointer? pointer = null;
+        var host = new TestHost(() => Target(Border(TextBlock("x")))
+            .OnPointerPressed((_, e) => pointer = e.Pointer)
+            .OnPan(onChanged: _ => { }, onEnded: _ => throw new InvalidOperationException("boom")));
+        var window = Show(host);
+
+        window.MouseDown(On, MouseButton.Left);
+        window.MouseMove(new Point(80, 60), RawInputModifiers.LeftMouseButton);
+        Assert.Throws<InvalidOperationException>(() => window.MouseUp(new Point(80, 60), MouseButton.Left));
+
+        Assert.Null(pointer!.Captured);
+    }
+
+    [AvaloniaFact]
+    public void A_shape_with_a_pan_and_no_fill_is_hit_inside()
+    {
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Ellipse().Stroke("Black")).OnPan(onChanged: g => log.Add(g.Phase.ToString())));
+        var window = Show(host);
+
+        window.MouseDown(new Point(110, 110), MouseButton.Left); // the ellipse's middle
+        window.MouseMove(new Point(130, 110), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(new Point(130, 110), MouseButton.Left);
+
+        Assert.Equal(["Changed"], log);
+        Assert.Same(Brushes.Transparent, host.All<global::Avalonia.Controls.Shapes.Ellipse>().Single().Fill);
+    }
+
     // ── Pinch and rotate ──────────────────────────────────────────────────
 
     [AvaloniaFact]

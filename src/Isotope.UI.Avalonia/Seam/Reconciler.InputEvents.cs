@@ -34,7 +34,9 @@ public sealed partial class Reconciler
         if (!events.HasSubscriptions) state.InputEvents = null;
         // As upstream's: a shape with no fill isn't hit inside, so one with a pointer handler gets a transparent fill. It
         // stays when the handler goes, as upstream's does.
-        if (control is Avalonia.Controls.Shapes.Shape { Fill: null } shape && newM is { HasPointerEventHandlers: true })
+        if (control is Avalonia.Controls.Shapes.Shape { Fill: null } shape
+            && newM is { HasPointerEventHandlers: true } or { Pan: not null } or { Pinch: not null } or { Rotate: not null }
+                or { IsHoldWithMouseEnabled: true })
             shape.Fill = Avalonia.Media.Brushes.Transparent;
     }
 

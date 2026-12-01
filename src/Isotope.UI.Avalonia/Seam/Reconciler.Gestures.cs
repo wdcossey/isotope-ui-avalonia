@@ -97,7 +97,9 @@ internal sealed partial class InputEventHandlers
 
         private void OnPressed(object? sender, PointerPressedEventArgs e)
         {
-            if (_pointer is not null) return;
+            // A pan in progress keeps its pointer (a second finger doesn't take over); a press still waiting to begin is
+            // replaced, since its capture may have gone where its release never reaches this element.
+            if (_pointer is not null && _began) return;
             var point = e.GetCurrentPoint(owner.Target);
             if (!point.Properties.IsLeftButtonPressed) return;
             _pointer = e.Pointer;
@@ -134,12 +136,19 @@ internal sealed partial class InputEventHandlers
             _lastTime = e.Timestamp;
             if (!_began)
             {
-                // Out of Avalonia's tap rectangle first, as its taps are measured, so a move is a tap or a pan, never both;
-                // then the minimum distance along the pan's axis.
+                // A move already handled (a pan inside began with it, a slider's thumb) doesn't begin this one.
+                if (e.Handled) return;
+                // Past Avalonia's tap distance along the pan's axis, as its taps are measured, so a move is a tap or a pan,
+                // never both, and a single-axis pan doesn't begin on a move across it; then its minimum distance.
                 var tapSize = Avalonia.VisualTree.VisualExtensions.GetPlatformSettings(owner.Target)?.GetTapSize(e.Pointer.Type) ?? new Size(4, 4);
+                var pastTap = config.Axis switch
+                {
+                    PanAxis.Horizontal => Math.Abs(raw.X) >= tapSize.Width,
+                    PanAxis.Vertical => Math.Abs(raw.Y) >= tapSize.Height,
+                    _ => Math.Abs(raw.X) >= tapSize.Width || Math.Abs(raw.Y) >= tapSize.Height,
+                };
                 var length = Math.Sqrt(translation.X * translation.X + translation.Y * translation.Y);
-                if ((Math.Abs(raw.X) < tapSize.Width && Math.Abs(raw.Y) < tapSize.Height) || length == 0 || length < config.MinimumDistance)
-                    return;
+                if (!pastTap || length < config.MinimumDistance) return;
                 // Capture first: the capture the press gave the control inside is lost then, and that isn't this pan's.
                 e.Pointer.Capture(owner.Target);
                 _began = true;
@@ -158,8 +167,9 @@ internal sealed partial class InputEventHandlers
             Reset();
             if (!began) return;
             e.Handled = true;
-            Dispatch(_config?.OnEnded, ended);
+            // The capture first, so a handler that throws doesn't leave the pointer held.
             if (e.Pointer.Captured == owner.Target) e.Pointer.Capture(null);
+            Dispatch(_config?.OnEnded, ended);
         }
 
         private void OnCaptureLost(object? sender, PointerCaptureLostEventArgs e)
