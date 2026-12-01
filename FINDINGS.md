@@ -145,6 +145,23 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## A subtree in another theme (issue #199, 2026-12-01)
+
+- **What:** `.RequestedThemeVariant(ThemeVariant)`, Avalonia's name for Reactor's `.RequestedTheme(ElementTheme)` (the
+  migration renames it). `ThemeVariant.Default` inherits again; `null` takes the modifier off.
+- **How:** it writes Avalonia's `RequestedThemeVariant` on the element's own control. Avalonia registers that property
+  on every styled element (`ThemeVariantScope`, `TopLevel` and `Application` only add themselves as owners; read in
+  12.1.6), so the control is the scope of its subtree and no scope control is added: adding, switching or removing the
+  modifier remounts nothing and keeps the subtree's state (tested, with a TextBox and a component's state). The issue
+  proposed a `ThemeVariantScope` around the element; that would remount on every add or remove.
+- **Inside the subtree:** bound tokens (`.Background(Theme.CardBackground)`) and the Fluent theme's resources follow
+  the variant with no re-render, and so do a context menu and a tooltip opened from inside (headless). The theme hooks
+  (`UseColorScheme`, `UseIsDarkTheme`), `ThemeRef.Resolve` in a render and `ThemeResource` keep the host's theme, as
+  upstream's keep the app's.
+- **Tests:** library 1,752 → 1,760 on each framework, migration 129 → 130; 8 deliberate breaks each turned a test red.
+- **Samples baseline** (`measure-samples.mjs --check`): files that build after the fixes 124 → 125, compile errors
+  2,728 → 2,724, migration diagnostics left 1,057 → 1,051 (ISOMIG013 235 → 229).
+
 ## What blocks upstream's samples, and the plan to the alpha (2026-12-01)
 
 - **The developer's plan:** finish the core before more migration work, and release `0.1.0-alpha.1`
