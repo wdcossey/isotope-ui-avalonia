@@ -36,6 +36,16 @@ coordinator merges (§5).
 - Review findings can be wrong; check each one against the code and upstream.
 - Never restore a file over uncommitted work. Commit first, then break things to prove the tests.
 - Build before testing. `--no-build` runs stale code.
+- **Build with warnings as errors, as CI's library job does** (#213): a warning, in the library or in a test, fails CI
+  on both systems. Set these for every `dotnet build` and `dotnet test` (environment variables, so a project's own
+  settings still add to them):
+
+  ```sh
+  export TreatWarningsAsErrors=true WarningsNotAsErrors='NU1900;NU1901;NU1902;NU1903;NU1904'
+  ```
+
+  In PowerShell: `$env:TreatWarningsAsErrors='true'; $env:WarningsNotAsErrors='NU1900;NU1901;NU1902;NU1903;NU1904'`.
+  An xUnit analyzer warning in a new test (xUnit2031 in #226) is the usual catch.
 - Before handing back: `git grep -n -I -E '^(<<<<<<<|>>>>>>>)'` prints nothing.
 
 ## Review
