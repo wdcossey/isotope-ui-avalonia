@@ -51,6 +51,10 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 - **An Avalonia control can raise its change event posted, from its template, or again when the template is applied.**
   An armed echo for one write and one event misses these: keep the value last written or reported and drop an event
   that reads it back (CalendarDatePicker, #228). (2026-12-01)
+- **Headless transitions stall on an empty dispatcher queue.** Avalonia asks for a running transition's next frame
+  through a DispatcherTimer, and `Dispatcher.RunJobs()` fires due timers only after it runs a job: a test that sleeps
+  and pumps an empty queue sees the animation stand still. Post an empty job (`Dispatcher.UIThread.Post(() => { })`)
+  before `RunJobs()` (#235). (2026-12-01)
 - **Rules for newly vendored files must come before broader existing rules.** The "matches an unlisted file" guard sees
   the text as transformed so far, so a broader rule that runs first can consume what a new file-specific rule expects.
   (2026-11-23)
