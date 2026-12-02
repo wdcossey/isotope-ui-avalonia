@@ -667,7 +667,7 @@ public abstract closed record AsyncValue<T> : System.IEquatable<Isotope.UI.Core.
     public static bool operator ==(Isotope.UI.Core.AsyncValue<T>? left, Isotope.UI.Core.AsyncValue<T>? right)
     public static bool operator !=(Isotope.UI.Core.AsyncValue<T>? left, Isotope.UI.Core.AsyncValue<T>? right)
 
-public sealed record AsyncValue<T>.Data : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Data>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>>
+public sealed record AsyncValue<T>.Data : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Data>
     public Data(T Value)
     protected override System.Type EqualityContract { get; }
     public T Value { get; init; }
@@ -681,7 +681,7 @@ public sealed record AsyncValue<T>.Data : Isotope.UI.Core.AsyncValue<T>, System.
     public static bool operator ==(Isotope.UI.Core.AsyncValue<T>.Data? left, Isotope.UI.Core.AsyncValue<T>.Data? right)
     public static bool operator !=(Isotope.UI.Core.AsyncValue<T>.Data? left, Isotope.UI.Core.AsyncValue<T>.Data? right)
 
-public sealed record AsyncValue<T>.Error : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Error>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>>
+public sealed record AsyncValue<T>.Error : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Error>
     public Error(System.Exception Exception)
     protected override System.Type EqualityContract { get; }
     public System.Exception Exception { get; init; }
@@ -695,7 +695,7 @@ public sealed record AsyncValue<T>.Error : Isotope.UI.Core.AsyncValue<T>, System
     public static bool operator ==(Isotope.UI.Core.AsyncValue<T>.Error? left, Isotope.UI.Core.AsyncValue<T>.Error? right)
     public static bool operator !=(Isotope.UI.Core.AsyncValue<T>.Error? left, Isotope.UI.Core.AsyncValue<T>.Error? right)
 
-public sealed record AsyncValue<T>.Loading : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Loading>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>>
+public sealed record AsyncValue<T>.Loading : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Loading>
     public static readonly Isotope.UI.Core.AsyncValue<T>.Loading Instance
     public Loading()
     protected override System.Type EqualityContract { get; }
@@ -708,7 +708,7 @@ public sealed record AsyncValue<T>.Loading : Isotope.UI.Core.AsyncValue<T>, Syst
     public static bool operator ==(Isotope.UI.Core.AsyncValue<T>.Loading? left, Isotope.UI.Core.AsyncValue<T>.Loading? right)
     public static bool operator !=(Isotope.UI.Core.AsyncValue<T>.Loading? left, Isotope.UI.Core.AsyncValue<T>.Loading? right)
 
-public sealed record AsyncValue<T>.Reloading : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Reloading>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>>
+public sealed record AsyncValue<T>.Reloading : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Reloading>
     public Reloading(T Previous)
     protected override System.Type EqualityContract { get; }
     public T Previous { get; init; }
@@ -722,7 +722,7 @@ public sealed record AsyncValue<T>.Reloading : Isotope.UI.Core.AsyncValue<T>, Sy
     public static bool operator ==(Isotope.UI.Core.AsyncValue<T>.Reloading? left, Isotope.UI.Core.AsyncValue<T>.Reloading? right)
     public static bool operator !=(Isotope.UI.Core.AsyncValue<T>.Reloading? left, Isotope.UI.Core.AsyncValue<T>.Reloading? right)
 
-public record AutoCompleteBoxElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.AutoCompleteBoxElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record AutoCompleteBoxElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.AutoCompleteBoxElement>
     protected AutoCompleteBoxElement(Isotope.UI.Core.AutoCompleteBoxElement original)
     public AutoCompleteBoxElement(Isotope.UI.Optional<string> Text = default, System.Action<string>? OnTextChanged = null, System.Action<string>? OnQuerySubmitted = null, System.Action<string>? OnSuggestionChosen = null)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.AutoCompleteBoxElement, Avalonia.Controls.AutoCompleteBox> Descriptor { get; }
@@ -746,7 +746,7 @@ public record AutoCompleteBoxElement : Isotope.UI.Core.Element, System.IEquatabl
     public static bool operator ==(Isotope.UI.Core.AutoCompleteBoxElement? left, Isotope.UI.Core.AutoCompleteBoxElement? right)
     public static bool operator !=(Isotope.UI.Core.AutoCompleteBoxElement? left, Isotope.UI.Core.AutoCompleteBoxElement? right)
 
-public record BitmapIconData : Isotope.UI.Core.IconData, System.IEquatable<Isotope.UI.Core.BitmapIconData>, System.IEquatable<Isotope.UI.Core.IconData>
+public record BitmapIconData : Isotope.UI.Core.IconData, System.IEquatable<Isotope.UI.Core.BitmapIconData>
     protected BitmapIconData(Isotope.UI.Core.BitmapIconData original)
     public BitmapIconData(System.Uri Source, bool ShowAsMonochrome = true)
     protected override System.Type EqualityContract { get; }
@@ -762,7 +762,7 @@ public record BitmapIconData : Isotope.UI.Core.IconData, System.IEquatable<Isoto
     public static bool operator ==(Isotope.UI.Core.BitmapIconData? left, Isotope.UI.Core.BitmapIconData? right)
     public static bool operator !=(Isotope.UI.Core.BitmapIconData? left, Isotope.UI.Core.BitmapIconData? right)
 
-public record BoldElement : Isotope.UI.Core.SpanElement, System.IEquatable<Isotope.UI.Core.BoldElement>, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.InlineElement>, System.IEquatable<Isotope.UI.Core.SpanElement>
+public record BoldElement : Isotope.UI.Core.SpanElement, System.IEquatable<Isotope.UI.Core.BoldElement>
     protected BoldElement(Isotope.UI.Core.BoldElement original)
     public BoldElement(Isotope.UI.Core.InlineElement[] Inlines)
     protected override System.Type EqualityContract { get; }
@@ -776,7 +776,7 @@ public record BoldElement : Isotope.UI.Core.SpanElement, System.IEquatable<Isoto
     public static bool operator ==(Isotope.UI.Core.BoldElement? left, Isotope.UI.Core.BoldElement? right)
     public static bool operator !=(Isotope.UI.Core.BoldElement? left, Isotope.UI.Core.BoldElement? right)
 
-public record BorderElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.BorderElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record BorderElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.BorderElement>
     protected BorderElement(Isotope.UI.Core.BorderElement original)
     public BorderElement(Isotope.UI.Core.Element? Child)
     public Avalonia.Media.IBrush? Background { get; init; }
@@ -797,7 +797,7 @@ public record BorderElement : Isotope.UI.Core.Element, System.IEquatable<Isotope
     public static bool operator ==(Isotope.UI.Core.BorderElement? left, Isotope.UI.Core.BorderElement? right)
     public static bool operator !=(Isotope.UI.Core.BorderElement? left, Isotope.UI.Core.BorderElement? right)
 
-public record ButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ButtonElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record ButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ButtonElement>
     protected ButtonElement(Isotope.UI.Core.ButtonElement original)
     public ButtonElement(object? Content, System.Action? OnClick = null)
     public Isotope.UI.Core.Command? Command { get; init; }
@@ -831,7 +831,7 @@ public sealed record CacheEntry<T> : System.IEquatable<Isotope.UI.Core.CacheEntr
     public static bool operator ==(Isotope.UI.Core.CacheEntry<T>? left, Isotope.UI.Core.CacheEntry<T>? right)
     public static bool operator !=(Isotope.UI.Core.CacheEntry<T>? left, Isotope.UI.Core.CacheEntry<T>? right)
 
-public record CalendarDatePickerElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CalendarDatePickerElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record CalendarDatePickerElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CalendarDatePickerElement>
     protected CalendarDatePickerElement(Isotope.UI.Core.CalendarDatePickerElement original)
     public CalendarDatePickerElement(Isotope.UI.Optional<System.DateTime?> SelectedDate = default, System.Action<System.DateTime?>? OnSelectedDateChanged = null)
     public string? CustomDateFormatString { get; init; }
@@ -856,7 +856,7 @@ public record CalendarDatePickerElement : Isotope.UI.Core.Element, System.IEquat
     public static bool operator ==(Isotope.UI.Core.CalendarDatePickerElement? left, Isotope.UI.Core.CalendarDatePickerElement? right)
     public static bool operator !=(Isotope.UI.Core.CalendarDatePickerElement? left, Isotope.UI.Core.CalendarDatePickerElement? right)
 
-public record CalendarElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CalendarElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record CalendarElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CalendarElement>
     protected CalendarElement(Isotope.UI.Core.CalendarElement original)
     public CalendarElement(System.Collections.Generic.IReadOnlyList<System.DateTime>? SelectedDates = null, System.Action<System.Collections.Generic.IReadOnlyList<System.DateTime>>? OnSelectedDatesChanged = null)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.CalendarElement, Avalonia.Controls.Calendar> Descriptor { get; }
@@ -897,7 +897,7 @@ public record CanvasAttached : System.IEquatable<Isotope.UI.Core.CanvasAttached>
     public static bool operator ==(Isotope.UI.Core.CanvasAttached? left, Isotope.UI.Core.CanvasAttached? right)
     public static bool operator !=(Isotope.UI.Core.CanvasAttached? left, Isotope.UI.Core.CanvasAttached? right)
 
-public record CanvasElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CanvasElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record CanvasElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CanvasElement>
     protected CanvasElement(Isotope.UI.Core.CanvasElement original)
     public CanvasElement(Isotope.UI.Core.Element[] Children)
     public Isotope.UI.Core.Element[] Children { get; init; }
@@ -913,7 +913,7 @@ public record CanvasElement : Isotope.UI.Core.Element, System.IEquatable<Isotope
     public static bool operator ==(Isotope.UI.Core.CanvasElement? left, Isotope.UI.Core.CanvasElement? right)
     public static bool operator !=(Isotope.UI.Core.CanvasElement? left, Isotope.UI.Core.CanvasElement? right)
 
-public record CarouselElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CarouselElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record CarouselElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CarouselElement>
     protected CarouselElement(Isotope.UI.Core.CarouselElement original)
     public CarouselElement(Isotope.UI.Core.Element[] Items)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.CarouselElement, Avalonia.Controls.Carousel> Descriptor { get; }
@@ -935,7 +935,7 @@ public record CarouselElement : Isotope.UI.Core.Element, System.IEquatable<Isoto
     public static bool operator ==(Isotope.UI.Core.CarouselElement? left, Isotope.UI.Core.CarouselElement? right)
     public static bool operator !=(Isotope.UI.Core.CarouselElement? left, Isotope.UI.Core.CarouselElement? right)
 
-public sealed record CarouselElement<T> : Isotope.UI.Core.CarouselElement, System.IEquatable<Isotope.UI.Core.CarouselElement<T>>, System.IEquatable<Isotope.UI.Core.CarouselElement>, System.IEquatable<Isotope.UI.Core.Element>
+public sealed record CarouselElement<T> : Isotope.UI.Core.CarouselElement, System.IEquatable<Isotope.UI.Core.CarouselElement<T>>
     public CarouselElement(System.Collections.Generic.IReadOnlyList<T> itemsSource, System.Func<T, string> keySelector, System.Func<T, int, Isotope.UI.Core.Element> itemTemplate)
     protected override System.Type EqualityContract { get; }
     public System.Collections.Generic.IReadOnlyList<T> ItemsSource { get; }
@@ -948,7 +948,7 @@ public sealed record CarouselElement<T> : Isotope.UI.Core.CarouselElement, Syste
     public static bool operator ==(Isotope.UI.Core.CarouselElement<T>? left, Isotope.UI.Core.CarouselElement<T>? right)
     public static bool operator !=(Isotope.UI.Core.CarouselElement<T>? left, Isotope.UI.Core.CarouselElement<T>? right)
 
-public record CheckBoxElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CheckBoxElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record CheckBoxElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CheckBoxElement>
     protected CheckBoxElement(Isotope.UI.Core.CheckBoxElement original)
     public CheckBoxElement(Isotope.UI.Optional<bool?> IsChecked = default, System.Action<bool?>? OnIsCheckedChanged = null, string? Content = null)
     public string? Content { get; init; }
@@ -973,7 +973,7 @@ public enum ColorScheme
     Dark = 1
     HighContrast = 2
 
-public record ComboBoxElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ComboBoxElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record ComboBoxElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ComboBoxElement>
     protected ComboBoxElement(Isotope.UI.Core.ComboBoxElement original)
     public ComboBoxElement(string[] Items, Isotope.UI.Optional<int> SelectedIndex = default, System.Action<int>? OnSelectedIndexChanged = null)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.ComboBoxElement, Avalonia.Controls.ComboBox> Descriptor { get; }
@@ -1019,7 +1019,7 @@ public sealed record Command : System.IEquatable<Isotope.UI.Core.Command>
     public static bool operator ==(Isotope.UI.Core.Command? left, Isotope.UI.Core.Command? right)
     public static bool operator !=(Isotope.UI.Core.Command? left, Isotope.UI.Core.Command? right)
 
-public record CommandBarButtonData : Isotope.UI.Core.CommandBarItemBase, System.IEquatable<Isotope.UI.Core.CommandBarButtonData>, System.IEquatable<Isotope.UI.Core.CommandBarItemBase>
+public record CommandBarButtonData : Isotope.UI.Core.CommandBarItemBase, System.IEquatable<Isotope.UI.Core.CommandBarButtonData>
     protected CommandBarButtonData(Isotope.UI.Core.CommandBarButtonData original)
     public CommandBarButtonData(string Label, System.Action? OnClick = null, Isotope.UI.Core.IconData? Icon = null)
     public string? AccessKey { get; init; }
@@ -1040,7 +1040,7 @@ public record CommandBarButtonData : Isotope.UI.Core.CommandBarItemBase, System.
     public static bool operator ==(Isotope.UI.Core.CommandBarButtonData? left, Isotope.UI.Core.CommandBarButtonData? right)
     public static bool operator !=(Isotope.UI.Core.CommandBarButtonData? left, Isotope.UI.Core.CommandBarButtonData? right)
 
-public record CommandBarElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CommandBarElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record CommandBarElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CommandBarElement>
     protected CommandBarElement(Isotope.UI.Core.CommandBarElement original)
     public CommandBarElement(Isotope.UI.Core.CommandBarItemBase[]? PrimaryCommands = null, Isotope.UI.Core.CommandBarItemBase[]? SecondaryCommands = null)
     public Isotope.UI.Core.Element? Content { get; init; }
@@ -1062,7 +1062,7 @@ public record CommandBarElement : Isotope.UI.Core.Element, System.IEquatable<Iso
     public static bool operator ==(Isotope.UI.Core.CommandBarElement? left, Isotope.UI.Core.CommandBarElement? right)
     public static bool operator !=(Isotope.UI.Core.CommandBarElement? left, Isotope.UI.Core.CommandBarElement? right)
 
-public record CommandBarFlyoutElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CommandBarFlyoutElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record CommandBarFlyoutElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CommandBarFlyoutElement>
     protected CommandBarFlyoutElement(Isotope.UI.Core.CommandBarFlyoutElement original)
     public CommandBarFlyoutElement(Isotope.UI.Core.Element Target, Isotope.UI.Core.CommandBarItemBase[]? PrimaryCommands = null, Isotope.UI.Core.CommandBarItemBase[]? SecondaryCommands = null)
     protected override System.Type EqualityContract { get; }
@@ -1093,7 +1093,7 @@ public abstract record CommandBarItemBase : System.IEquatable<Isotope.UI.Core.Co
     public static bool operator ==(Isotope.UI.Core.CommandBarItemBase? left, Isotope.UI.Core.CommandBarItemBase? right)
     public static bool operator !=(Isotope.UI.Core.CommandBarItemBase? left, Isotope.UI.Core.CommandBarItemBase? right)
 
-public record CommandBarSeparatorData : Isotope.UI.Core.CommandBarItemBase, System.IEquatable<Isotope.UI.Core.CommandBarItemBase>, System.IEquatable<Isotope.UI.Core.CommandBarSeparatorData>
+public record CommandBarSeparatorData : Isotope.UI.Core.CommandBarItemBase, System.IEquatable<Isotope.UI.Core.CommandBarSeparatorData>
     protected CommandBarSeparatorData(Isotope.UI.Core.CommandBarSeparatorData original)
     public CommandBarSeparatorData()
     protected override System.Type EqualityContract { get; }
@@ -1106,7 +1106,7 @@ public record CommandBarSeparatorData : Isotope.UI.Core.CommandBarItemBase, Syst
     public static bool operator ==(Isotope.UI.Core.CommandBarSeparatorData? left, Isotope.UI.Core.CommandBarSeparatorData? right)
     public static bool operator !=(Isotope.UI.Core.CommandBarSeparatorData? left, Isotope.UI.Core.CommandBarSeparatorData? right)
 
-public record CommandBarToggleButtonData : Isotope.UI.Core.CommandBarItemBase, System.IEquatable<Isotope.UI.Core.CommandBarItemBase>, System.IEquatable<Isotope.UI.Core.CommandBarToggleButtonData>
+public record CommandBarToggleButtonData : Isotope.UI.Core.CommandBarItemBase, System.IEquatable<Isotope.UI.Core.CommandBarToggleButtonData>
     protected CommandBarToggleButtonData(Isotope.UI.Core.CommandBarToggleButtonData original)
     public CommandBarToggleButtonData(string Label, bool IsChecked = false, System.Action<bool>? OnIsCheckedChanged = null, Isotope.UI.Core.IconData? Icon = null)
     protected override System.Type EqualityContract { get; }
@@ -1124,7 +1124,7 @@ public record CommandBarToggleButtonData : Isotope.UI.Core.CommandBarItemBase, S
     public static bool operator ==(Isotope.UI.Core.CommandBarToggleButtonData? left, Isotope.UI.Core.CommandBarToggleButtonData? right)
     public static bool operator !=(Isotope.UI.Core.CommandBarToggleButtonData? left, Isotope.UI.Core.CommandBarToggleButtonData? right)
 
-public record CommandHostElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CommandHostElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record CommandHostElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CommandHostElement>
     protected CommandHostElement(Isotope.UI.Core.CommandHostElement original)
     public CommandHostElement(Isotope.UI.Core.Command[] Commands, Isotope.UI.Core.Element Child)
     public Isotope.UI.Core.Element Child { get; init; }
@@ -1224,7 +1224,7 @@ public abstract class Component
     protected (double Width, double Height) UseWindowSize(Avalonia.Controls.TopLevel topLevel)
     protected Avalonia.Controls.WindowState UseWindowState()
 
-public record ComponentElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ComponentElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record ComponentElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ComponentElement>
     protected ComponentElement(Isotope.UI.Core.ComponentElement original)
     public ComponentElement(System.Type ComponentType, object? Props = null)
     public System.Type ComponentType { get; init; }
@@ -1240,7 +1240,7 @@ public record ComponentElement : Isotope.UI.Core.Element, System.IEquatable<Isot
     public static bool operator ==(Isotope.UI.Core.ComponentElement? left, Isotope.UI.Core.ComponentElement? right)
     public static bool operator !=(Isotope.UI.Core.ComponentElement? left, Isotope.UI.Core.ComponentElement? right)
 
-public record ComponentElement<TProps> : Isotope.UI.Core.ComponentElement, System.IEquatable<Isotope.UI.Core.ComponentElement<TProps>>, System.IEquatable<Isotope.UI.Core.ComponentElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record ComponentElement<TProps> : Isotope.UI.Core.ComponentElement, System.IEquatable<Isotope.UI.Core.ComponentElement<TProps>>
     protected ComponentElement(Isotope.UI.Core.ComponentElement<TProps> original)
     public ComponentElement(System.Type ComponentType, TProps Props)
     protected override System.Type EqualityContract { get; }
@@ -1265,7 +1265,7 @@ public enum ContentDialogButton
     Secondary = 2
     Close = 3
 
-public record ContentDialogElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ContentDialogElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record ContentDialogElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ContentDialogElement>
     protected ContentDialogElement(Isotope.UI.Core.ContentDialogElement original)
     public ContentDialogElement(string Title, Isotope.UI.Core.Element Content, string PrimaryButtonText = "OK")
     public string? CloseButtonText { get; init; }
@@ -1296,7 +1296,7 @@ public enum ContentDialogResult
     Primary = 1
     Secondary = 2
 
-public record ContentFlyoutElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ContentFlyoutElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record ContentFlyoutElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ContentFlyoutElement>
     protected ContentFlyoutElement(Isotope.UI.Core.ContentFlyoutElement original)
     public ContentFlyoutElement(Isotope.UI.Core.Element Content)
     public Isotope.UI.Core.Element Content { get; init; }
@@ -1319,7 +1319,7 @@ public sealed class Context<T> : Isotope.UI.Core.ContextBase
     public Context(T defaultValue, string? name = null)
     public T DefaultValue { get; }
 
-public record DatePickerElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.DatePickerElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record DatePickerElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.DatePickerElement>
     protected DatePickerElement(Isotope.UI.Core.DatePickerElement original)
     public DatePickerElement(Isotope.UI.Optional<System.DateTimeOffset> SelectedDate = default, System.Action<System.DateTimeOffset>? OnSelectedDateChanged = null)
     public string? DayFormat { get; init; }
@@ -1345,7 +1345,7 @@ public record DatePickerElement : Isotope.UI.Core.Element, System.IEquatable<Iso
     public static bool operator ==(Isotope.UI.Core.DatePickerElement? left, Isotope.UI.Core.DatePickerElement? right)
     public static bool operator !=(Isotope.UI.Core.DatePickerElement? left, Isotope.UI.Core.DatePickerElement? right)
 
-public record DropDownButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.DropDownButtonElement>, System.IEquatable<Isotope.UI.Core.Element>
+public record DropDownButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.DropDownButtonElement>
     protected DropDownButtonElement(Isotope.UI.Core.DropDownButtonElement original)
     public DropDownButtonElement(object? Content, Isotope.UI.Core.Element? Flyout = null)
     public object? Content { get; init; }
@@ -1469,7 +1469,7 @@ public record ElementModifiers : System.IEquatable<Isotope.UI.Core.ElementModifi
     public static bool operator ==(Isotope.UI.Core.ElementModifiers? left, Isotope.UI.Core.ElementModifiers? right)
     public static bool operator !=(Isotope.UI.Core.ElementModifiers? left, Isotope.UI.Core.ElementModifiers? right)
 
-public record EllipseElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.EllipseElement>
+public record EllipseElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.EllipseElement>
     protected EllipseElement(Isotope.UI.Core.EllipseElement original)
     public EllipseElement()
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.EllipseElement, Avalonia.Controls.Shapes.Ellipse> Descriptor { get; }
@@ -1486,7 +1486,7 @@ public record EllipseElement : Isotope.UI.Core.Element, System.IEquatable<Isotop
     public static bool operator ==(Isotope.UI.Core.EllipseElement? left, Isotope.UI.Core.EllipseElement? right)
     public static bool operator !=(Isotope.UI.Core.EllipseElement? left, Isotope.UI.Core.EllipseElement? right)
 
-public record EmptyElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.EmptyElement>
+public record EmptyElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.EmptyElement>
     public static readonly Isotope.UI.Core.EmptyElement Instance
     protected EmptyElement(Isotope.UI.Core.EmptyElement original)
     public EmptyElement()
@@ -1500,7 +1500,7 @@ public record EmptyElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.
     public static bool operator ==(Isotope.UI.Core.EmptyElement? left, Isotope.UI.Core.EmptyElement? right)
     public static bool operator !=(Isotope.UI.Core.EmptyElement? left, Isotope.UI.Core.EmptyElement? right)
 
-public record ErrorBoundaryElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.ErrorBoundaryElement>
+public record ErrorBoundaryElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ErrorBoundaryElement>
     protected ErrorBoundaryElement(Isotope.UI.Core.ErrorBoundaryElement original)
     public ErrorBoundaryElement(Isotope.UI.Core.Element Child, System.Func<System.Exception, Isotope.UI.Core.Element> Fallback)
     public Isotope.UI.Core.Element Child { get; init; }
@@ -1516,7 +1516,7 @@ public record ErrorBoundaryElement : Isotope.UI.Core.Element, System.IEquatable<
     public static bool operator ==(Isotope.UI.Core.ErrorBoundaryElement? left, Isotope.UI.Core.ErrorBoundaryElement? right)
     public static bool operator !=(Isotope.UI.Core.ErrorBoundaryElement? left, Isotope.UI.Core.ErrorBoundaryElement? right)
 
-public record ExpanderElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.ExpanderElement>
+public record ExpanderElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ExpanderElement>
     protected ExpanderElement(Isotope.UI.Core.ExpanderElement original)
     public ExpanderElement(object? Header, Isotope.UI.Core.Element Content, Isotope.UI.Optional<bool> IsExpanded = default, System.Action<bool>? OnIsExpandedChanged = null)
     public Isotope.UI.Core.Element Content { get; init; }
@@ -1561,7 +1561,7 @@ public record FlexAttached : System.IEquatable<Isotope.UI.Core.FlexAttached>
     public static bool operator ==(Isotope.UI.Core.FlexAttached? left, Isotope.UI.Core.FlexAttached? right)
     public static bool operator !=(Isotope.UI.Core.FlexAttached? left, Isotope.UI.Core.FlexAttached? right)
 
-public record FlexElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.FlexElement>
+public record FlexElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.FlexElement>
     protected FlexElement(Isotope.UI.Core.FlexElement original)
     public FlexElement(Isotope.UI.Core.Element[] Children)
     public Isotope.UI.Layout.FlexAlign AlignContent { get; init; }
@@ -1585,7 +1585,7 @@ public record FlexElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.U
     public static bool operator ==(Isotope.UI.Core.FlexElement? left, Isotope.UI.Core.FlexElement? right)
     public static bool operator !=(Isotope.UI.Core.FlexElement? left, Isotope.UI.Core.FlexElement? right)
 
-public record FlyoutElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.FlyoutElement>
+public record FlyoutElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.FlyoutElement>
     protected FlyoutElement(Isotope.UI.Core.FlyoutElement original)
     public FlyoutElement(Isotope.UI.Core.Element Target, Isotope.UI.Core.Element Content)
     public Isotope.UI.Core.Element Content { get; init; }
@@ -1617,7 +1617,7 @@ public sealed class FocusRevalidationService
     public System.Collections.Generic.IReadOnlyList<string> RevalidateNowForce()
     public void Unenroll(string key)
 
-public record FontIconData : Isotope.UI.Core.IconData, System.IEquatable<Isotope.UI.Core.FontIconData>, System.IEquatable<Isotope.UI.Core.IconData>
+public record FontIconData : Isotope.UI.Core.IconData, System.IEquatable<Isotope.UI.Core.FontIconData>
     protected FontIconData(Isotope.UI.Core.FontIconData original)
     public FontIconData(string Glyph, Avalonia.Media.FontFamily? FontFamily = null, double? FontSize = null)
     public FontIconData(string Glyph, string? FontFamily, double? FontSize = null)
@@ -1635,7 +1635,7 @@ public record FontIconData : Isotope.UI.Core.IconData, System.IEquatable<Isotope
     public static bool operator ==(Isotope.UI.Core.FontIconData? left, Isotope.UI.Core.FontIconData? right)
     public static bool operator !=(Isotope.UI.Core.FontIconData? left, Isotope.UI.Core.FontIconData? right)
 
-public record FuncElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.FuncElement>
+public record FuncElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.FuncElement>
     protected FuncElement(Isotope.UI.Core.FuncElement original)
     public FuncElement(System.Func<Isotope.UI.Core.RenderContext, Isotope.UI.Core.Element> RenderFunc)
     protected override System.Type EqualityContract { get; }
@@ -1667,7 +1667,7 @@ public record GridAttached : System.IEquatable<Isotope.UI.Core.GridAttached>
     public static bool operator ==(Isotope.UI.Core.GridAttached? left, Isotope.UI.Core.GridAttached? right)
     public static bool operator !=(Isotope.UI.Core.GridAttached? left, Isotope.UI.Core.GridAttached? right)
 
-public record GridElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.GridElement>
+public record GridElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.GridElement>
     protected GridElement(Isotope.UI.Core.GridElement original)
     public GridElement(Isotope.UI.GridSize[] ColumnDefinitions, Isotope.UI.GridSize[] RowDefinitions, Isotope.UI.Core.Element[] Children)
     public Isotope.UI.Core.Element[] Children { get; init; }
@@ -1687,7 +1687,7 @@ public record GridElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.U
     public static bool operator ==(Isotope.UI.Core.GridElement? left, Isotope.UI.Core.GridElement? right)
     public static bool operator !=(Isotope.UI.Core.GridElement? left, Isotope.UI.Core.GridElement? right)
 
-public record GroupElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.GroupElement>
+public record GroupElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.GroupElement>
     protected GroupElement(Isotope.UI.Core.GroupElement original)
     public GroupElement(Isotope.UI.Core.Element[] Children)
     public Isotope.UI.Core.Element[] Children { get; init; }
@@ -1702,10 +1702,10 @@ public record GroupElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.
     public static bool operator ==(Isotope.UI.Core.GroupElement? left, Isotope.UI.Core.GroupElement? right)
     public static bool operator !=(Isotope.UI.Core.GroupElement? left, Isotope.UI.Core.GroupElement? right)
 
-public sealed class HookOrderException : System.InvalidOperationException, System.Runtime.Serialization.ISerializable
+public sealed class HookOrderException : System.InvalidOperationException
     public HookOrderException(string message)
 
-public record HyperlinkButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.HyperlinkButtonElement>
+public record HyperlinkButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.HyperlinkButtonElement>
     protected HyperlinkButtonElement(Isotope.UI.Core.HyperlinkButtonElement original)
     public HyperlinkButtonElement(object? Content, System.Uri? NavigateUri = null, System.Action? OnClick = null)
     public Isotope.UI.Core.Command? Command { get; init; }
@@ -1747,7 +1747,7 @@ public abstract record IconData : System.IEquatable<Isotope.UI.Core.IconData>
     public static bool operator ==(Isotope.UI.Core.IconData? left, Isotope.UI.Core.IconData? right)
     public static bool operator !=(Isotope.UI.Core.IconData? left, Isotope.UI.Core.IconData? right)
 
-public record IconElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.IconElement>
+public record IconElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.IconElement>
     protected IconElement(Isotope.UI.Core.IconElement original)
     public IconElement(Isotope.UI.Core.IconData Data)
     public Isotope.UI.Core.IconData Data { get; init; }
@@ -1762,7 +1762,7 @@ public record IconElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.U
     public static bool operator ==(Isotope.UI.Core.IconElement? left, Isotope.UI.Core.IconElement? right)
     public static bool operator !=(Isotope.UI.Core.IconElement? left, Isotope.UI.Core.IconElement? right)
 
-public record ImageElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.ImageElement>
+public record ImageElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ImageElement>
     protected ImageElement(Isotope.UI.Core.ImageElement original)
     public ImageElement(string Source)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.ImageElement, Avalonia.Controls.Image> Descriptor { get; }
@@ -1779,7 +1779,7 @@ public record ImageElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.
     public static bool operator ==(Isotope.UI.Core.ImageElement? left, Isotope.UI.Core.ImageElement? right)
     public static bool operator !=(Isotope.UI.Core.ImageElement? left, Isotope.UI.Core.ImageElement? right)
 
-public record ImageIconData : Isotope.UI.Core.IconData, System.IEquatable<Isotope.UI.Core.IconData>, System.IEquatable<Isotope.UI.Core.ImageIconData>
+public record ImageIconData : Isotope.UI.Core.IconData, System.IEquatable<Isotope.UI.Core.ImageIconData>
     protected ImageIconData(Isotope.UI.Core.ImageIconData original)
     public ImageIconData(System.Uri Source)
     protected override System.Type EqualityContract { get; }
@@ -1822,7 +1822,7 @@ public sealed class InfiniteResource<TItem>
     public void Refresh()
     public void Retry()
 
-public abstract record InlineElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.InlineElement>
+public abstract record InlineElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.InlineElement>
     protected InlineElement()
     protected InlineElement(Isotope.UI.Core.InlineElement original)
     public Avalonia.Media.IBrush? Background { get; init; }
@@ -1846,7 +1846,7 @@ public abstract record InlineElement : Isotope.UI.Core.Element, System.IEquatabl
     public static implicit operator Isotope.UI.Core.InlineElement?(string? text)
     public static bool operator !=(Isotope.UI.Core.InlineElement? left, Isotope.UI.Core.InlineElement? right)
 
-public record InlineUIContainerElement : Isotope.UI.Core.InlineElement, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.InlineElement>, System.IEquatable<Isotope.UI.Core.InlineUIContainerElement>
+public record InlineUIContainerElement : Isotope.UI.Core.InlineElement, System.IEquatable<Isotope.UI.Core.InlineUIContainerElement>
     protected InlineUIContainerElement(Isotope.UI.Core.InlineUIContainerElement original)
     public InlineUIContainerElement(Isotope.UI.Core.Element? Child = null)
     public Isotope.UI.Core.Element? Child { get; init; }
@@ -1866,7 +1866,7 @@ public static class IsotopeBinding
     public static void WriteSuppressed(Avalonia.Controls.Control target, System.Action mutate)
     public static void WriteSuppressed<T>(T target, System.Action<T> mutate) where T : Avalonia.Controls.Control
 
-public record ItalicElement : Isotope.UI.Core.SpanElement, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.InlineElement>, System.IEquatable<Isotope.UI.Core.ItalicElement>, System.IEquatable<Isotope.UI.Core.SpanElement>
+public record ItalicElement : Isotope.UI.Core.SpanElement, System.IEquatable<Isotope.UI.Core.ItalicElement>
     protected ItalicElement(Isotope.UI.Core.ItalicElement original)
     public ItalicElement(Isotope.UI.Core.InlineElement[] Inlines)
     protected override System.Type EqualityContract { get; }
@@ -1895,7 +1895,7 @@ public record KeyboardAcceleratorData : System.IEquatable<Isotope.UI.Core.Keyboa
     public static bool operator ==(Isotope.UI.Core.KeyboardAcceleratorData? left, Isotope.UI.Core.KeyboardAcceleratorData? right)
     public static bool operator !=(Isotope.UI.Core.KeyboardAcceleratorData? left, Isotope.UI.Core.KeyboardAcceleratorData? right)
 
-public sealed record LazyHStackElement<T> : Isotope.UI.Core.LazyStackElementBase, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.LazyHStackElement<T>>, System.IEquatable<Isotope.UI.Core.LazyStackElementBase>
+public sealed record LazyHStackElement<T> : Isotope.UI.Core.LazyStackElementBase, System.IEquatable<Isotope.UI.Core.LazyHStackElement<T>>
     public LazyHStackElement(System.Collections.Generic.IReadOnlyList<T> ItemsSource, System.Func<T, string> KeySelector, System.Func<T, int, Isotope.UI.Core.Element> ItemTemplate)
     protected override System.Type EqualityContract { get; }
     public double EstimatedItemSize { get; init; }
@@ -1915,7 +1915,7 @@ public sealed record LazyHStackElement<T> : Isotope.UI.Core.LazyStackElementBase
     public static bool operator ==(Isotope.UI.Core.LazyHStackElement<T>? left, Isotope.UI.Core.LazyHStackElement<T>? right)
     public static bool operator !=(Isotope.UI.Core.LazyHStackElement<T>? left, Isotope.UI.Core.LazyHStackElement<T>? right)
 
-public abstract record LazyStackElementBase : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.LazyStackElementBase>
+public abstract record LazyStackElementBase : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.LazyStackElementBase>
     protected LazyStackElementBase()
     protected LazyStackElementBase(Isotope.UI.Core.LazyStackElementBase original)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.LazyStackElementBase, Avalonia.Controls.ItemsControl> Descriptor { get; }
@@ -1932,7 +1932,7 @@ public abstract record LazyStackElementBase : Isotope.UI.Core.Element, System.IE
     public static bool operator ==(Isotope.UI.Core.LazyStackElementBase? left, Isotope.UI.Core.LazyStackElementBase? right)
     public static bool operator !=(Isotope.UI.Core.LazyStackElementBase? left, Isotope.UI.Core.LazyStackElementBase? right)
 
-public sealed record LazyVStackElement<T> : Isotope.UI.Core.LazyStackElementBase, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.LazyStackElementBase>, System.IEquatable<Isotope.UI.Core.LazyVStackElement<T>>
+public sealed record LazyVStackElement<T> : Isotope.UI.Core.LazyStackElementBase, System.IEquatable<Isotope.UI.Core.LazyVStackElement<T>>
     public LazyVStackElement(System.Collections.Generic.IReadOnlyList<T> ItemsSource, System.Func<T, string> KeySelector, System.Func<T, int, Isotope.UI.Core.Element> ItemTemplate)
     protected override System.Type EqualityContract { get; }
     public double EstimatedItemSize { get; init; }
@@ -1952,7 +1952,7 @@ public sealed record LazyVStackElement<T> : Isotope.UI.Core.LazyStackElementBase
     public static bool operator ==(Isotope.UI.Core.LazyVStackElement<T>? left, Isotope.UI.Core.LazyVStackElement<T>? right)
     public static bool operator !=(Isotope.UI.Core.LazyVStackElement<T>? left, Isotope.UI.Core.LazyVStackElement<T>? right)
 
-public record LineBreakElement : Isotope.UI.Core.InlineElement, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.InlineElement>, System.IEquatable<Isotope.UI.Core.LineBreakElement>
+public record LineBreakElement : Isotope.UI.Core.InlineElement, System.IEquatable<Isotope.UI.Core.LineBreakElement>
     protected LineBreakElement(Isotope.UI.Core.LineBreakElement original)
     public LineBreakElement()
     protected override System.Type EqualityContract { get; }
@@ -1965,7 +1965,7 @@ public record LineBreakElement : Isotope.UI.Core.InlineElement, System.IEquatabl
     public static bool operator ==(Isotope.UI.Core.LineBreakElement? left, Isotope.UI.Core.LineBreakElement? right)
     public static bool operator !=(Isotope.UI.Core.LineBreakElement? left, Isotope.UI.Core.LineBreakElement? right)
 
-public record LineElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.LineElement>
+public record LineElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.LineElement>
     protected LineElement(Isotope.UI.Core.LineElement original)
     public LineElement()
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.LineElement, Avalonia.Controls.Shapes.Line> Descriptor { get; }
@@ -1986,7 +1986,7 @@ public record LineElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.U
     public static bool operator ==(Isotope.UI.Core.LineElement? left, Isotope.UI.Core.LineElement? right)
     public static bool operator !=(Isotope.UI.Core.LineElement? left, Isotope.UI.Core.LineElement? right)
 
-public record ListBoxElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.ListBoxElement>
+public record ListBoxElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ListBoxElement>
     protected ListBoxElement(Isotope.UI.Core.ListBoxElement original)
     public ListBoxElement(object[] Items)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.ListBoxElement, Avalonia.Controls.ListBox> Descriptor { get; }
@@ -2010,7 +2010,7 @@ public record ListBoxElement : Isotope.UI.Core.Element, System.IEquatable<Isotop
     public static bool operator ==(Isotope.UI.Core.ListBoxElement? left, Isotope.UI.Core.ListBoxElement? right)
     public static bool operator !=(Isotope.UI.Core.ListBoxElement? left, Isotope.UI.Core.ListBoxElement? right)
 
-public sealed record ListBoxElement<T> : Isotope.UI.Core.ListBoxElement, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.ListBoxElement<T>>, System.IEquatable<Isotope.UI.Core.ListBoxElement>
+public sealed record ListBoxElement<T> : Isotope.UI.Core.ListBoxElement, System.IEquatable<Isotope.UI.Core.ListBoxElement<T>>
     public ListBoxElement(System.Collections.Generic.IReadOnlyList<T> itemsSource, System.Func<T, string> keySelector, System.Func<T, int, Isotope.UI.Core.Element> itemTemplate)
     protected override System.Type EqualityContract { get; }
     public System.Collections.Generic.IReadOnlyList<T> ItemsSource { get; }
@@ -2037,7 +2037,7 @@ public abstract closed record LoadState : System.IEquatable<Isotope.UI.Core.Load
     public static bool operator ==(Isotope.UI.Core.LoadState? left, Isotope.UI.Core.LoadState? right)
     public static bool operator !=(Isotope.UI.Core.LoadState? left, Isotope.UI.Core.LoadState? right)
 
-public sealed record LoadState.EndOfList : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.EndOfList>, System.IEquatable<Isotope.UI.Core.LoadState>
+public sealed record LoadState.EndOfList : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.EndOfList>
     public static readonly Isotope.UI.Core.LoadState.EndOfList Instance
     public EndOfList()
     protected override System.Type EqualityContract { get; }
@@ -2050,7 +2050,7 @@ public sealed record LoadState.EndOfList : Isotope.UI.Core.LoadState, System.IEq
     public static bool operator ==(Isotope.UI.Core.LoadState.EndOfList? left, Isotope.UI.Core.LoadState.EndOfList? right)
     public static bool operator !=(Isotope.UI.Core.LoadState.EndOfList? left, Isotope.UI.Core.LoadState.EndOfList? right)
 
-public sealed record LoadState.Error : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.Error>, System.IEquatable<Isotope.UI.Core.LoadState>
+public sealed record LoadState.Error : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.Error>
     public Error(System.Exception Exception)
     protected override System.Type EqualityContract { get; }
     public System.Exception Exception { get; init; }
@@ -2064,7 +2064,7 @@ public sealed record LoadState.Error : Isotope.UI.Core.LoadState, System.IEquata
     public static bool operator ==(Isotope.UI.Core.LoadState.Error? left, Isotope.UI.Core.LoadState.Error? right)
     public static bool operator !=(Isotope.UI.Core.LoadState.Error? left, Isotope.UI.Core.LoadState.Error? right)
 
-public sealed record LoadState.Idle : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.Idle>, System.IEquatable<Isotope.UI.Core.LoadState>
+public sealed record LoadState.Idle : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.Idle>
     public static readonly Isotope.UI.Core.LoadState.Idle Instance
     public Idle()
     protected override System.Type EqualityContract { get; }
@@ -2077,7 +2077,7 @@ public sealed record LoadState.Idle : Isotope.UI.Core.LoadState, System.IEquatab
     public static bool operator ==(Isotope.UI.Core.LoadState.Idle? left, Isotope.UI.Core.LoadState.Idle? right)
     public static bool operator !=(Isotope.UI.Core.LoadState.Idle? left, Isotope.UI.Core.LoadState.Idle? right)
 
-public sealed record LoadState.Loading : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.Loading>, System.IEquatable<Isotope.UI.Core.LoadState>
+public sealed record LoadState.Loading : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.Loading>
     public static readonly Isotope.UI.Core.LoadState.Loading Instance
     public Loading()
     protected override System.Type EqualityContract { get; }
@@ -2090,7 +2090,7 @@ public sealed record LoadState.Loading : Isotope.UI.Core.LoadState, System.IEqua
     public static bool operator ==(Isotope.UI.Core.LoadState.Loading? left, Isotope.UI.Core.LoadState.Loading? right)
     public static bool operator !=(Isotope.UI.Core.LoadState.Loading? left, Isotope.UI.Core.LoadState.Loading? right)
 
-public record MemoElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.MemoElement>
+public record MemoElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.MemoElement>
     protected MemoElement(Isotope.UI.Core.MemoElement original)
     public MemoElement(System.Func<Isotope.UI.Core.RenderContext, Isotope.UI.Core.Element> RenderFunc, object?[]? Dependencies = null)
     public object?[]? Dependencies { get; init; }
@@ -2121,7 +2121,7 @@ public record MenuBarItemData : System.IEquatable<Isotope.UI.Core.MenuBarItemDat
     public static bool operator ==(Isotope.UI.Core.MenuBarItemData? left, Isotope.UI.Core.MenuBarItemData? right)
     public static bool operator !=(Isotope.UI.Core.MenuBarItemData? left, Isotope.UI.Core.MenuBarItemData? right)
 
-public record MenuElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.MenuElement>
+public record MenuElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.MenuElement>
     protected MenuElement(Isotope.UI.Core.MenuElement original)
     public MenuElement(Isotope.UI.Core.MenuBarItemData[] Items)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.MenuElement, Avalonia.Controls.Menu> Descriptor { get; }
@@ -2137,7 +2137,7 @@ public record MenuElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.U
     public static bool operator ==(Isotope.UI.Core.MenuElement? left, Isotope.UI.Core.MenuElement? right)
     public static bool operator !=(Isotope.UI.Core.MenuElement? left, Isotope.UI.Core.MenuElement? right)
 
-public record MenuFlyoutContentElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.MenuFlyoutContentElement>
+public record MenuFlyoutContentElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.MenuFlyoutContentElement>
     protected MenuFlyoutContentElement(Isotope.UI.Core.MenuFlyoutContentElement original)
     public MenuFlyoutContentElement(Isotope.UI.Core.MenuFlyoutItemBase[] Items)
     protected override System.Type EqualityContract { get; }
@@ -2153,7 +2153,7 @@ public record MenuFlyoutContentElement : Isotope.UI.Core.Element, System.IEquata
     public static bool operator ==(Isotope.UI.Core.MenuFlyoutContentElement? left, Isotope.UI.Core.MenuFlyoutContentElement? right)
     public static bool operator !=(Isotope.UI.Core.MenuFlyoutContentElement? left, Isotope.UI.Core.MenuFlyoutContentElement? right)
 
-public record MenuFlyoutElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.MenuFlyoutElement>
+public record MenuFlyoutElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.MenuFlyoutElement>
     protected MenuFlyoutElement(Isotope.UI.Core.MenuFlyoutElement original)
     public MenuFlyoutElement(Isotope.UI.Core.Element Target, Isotope.UI.Core.MenuFlyoutItemBase[] Items)
     protected override System.Type EqualityContract { get; }
@@ -2181,7 +2181,7 @@ public abstract record MenuFlyoutItemBase : System.IEquatable<Isotope.UI.Core.Me
     public static bool operator ==(Isotope.UI.Core.MenuFlyoutItemBase? left, Isotope.UI.Core.MenuFlyoutItemBase? right)
     public static bool operator !=(Isotope.UI.Core.MenuFlyoutItemBase? left, Isotope.UI.Core.MenuFlyoutItemBase? right)
 
-public record MenuFlyoutItemData : Isotope.UI.Core.MenuFlyoutItemBase, System.IEquatable<Isotope.UI.Core.MenuFlyoutItemBase>, System.IEquatable<Isotope.UI.Core.MenuFlyoutItemData>
+public record MenuFlyoutItemData : Isotope.UI.Core.MenuFlyoutItemBase, System.IEquatable<Isotope.UI.Core.MenuFlyoutItemData>
     protected MenuFlyoutItemData(Isotope.UI.Core.MenuFlyoutItemData original)
     public MenuFlyoutItemData(string Header, System.Action? OnClick = null)
     public string? Description { get; init; }
@@ -2200,7 +2200,7 @@ public record MenuFlyoutItemData : Isotope.UI.Core.MenuFlyoutItemBase, System.IE
     public static bool operator ==(Isotope.UI.Core.MenuFlyoutItemData? left, Isotope.UI.Core.MenuFlyoutItemData? right)
     public static bool operator !=(Isotope.UI.Core.MenuFlyoutItemData? left, Isotope.UI.Core.MenuFlyoutItemData? right)
 
-public record MenuFlyoutSeparatorData : Isotope.UI.Core.MenuFlyoutItemBase, System.IEquatable<Isotope.UI.Core.MenuFlyoutItemBase>, System.IEquatable<Isotope.UI.Core.MenuFlyoutSeparatorData>
+public record MenuFlyoutSeparatorData : Isotope.UI.Core.MenuFlyoutItemBase, System.IEquatable<Isotope.UI.Core.MenuFlyoutSeparatorData>
     protected MenuFlyoutSeparatorData(Isotope.UI.Core.MenuFlyoutSeparatorData original)
     public MenuFlyoutSeparatorData()
     protected override System.Type EqualityContract { get; }
@@ -2213,7 +2213,7 @@ public record MenuFlyoutSeparatorData : Isotope.UI.Core.MenuFlyoutItemBase, Syst
     public static bool operator ==(Isotope.UI.Core.MenuFlyoutSeparatorData? left, Isotope.UI.Core.MenuFlyoutSeparatorData? right)
     public static bool operator !=(Isotope.UI.Core.MenuFlyoutSeparatorData? left, Isotope.UI.Core.MenuFlyoutSeparatorData? right)
 
-public record MenuFlyoutSubItemData : Isotope.UI.Core.MenuFlyoutItemBase, System.IEquatable<Isotope.UI.Core.MenuFlyoutItemBase>, System.IEquatable<Isotope.UI.Core.MenuFlyoutSubItemData>
+public record MenuFlyoutSubItemData : Isotope.UI.Core.MenuFlyoutItemBase, System.IEquatable<Isotope.UI.Core.MenuFlyoutSubItemData>
     protected MenuFlyoutSubItemData(Isotope.UI.Core.MenuFlyoutSubItemData original)
     public MenuFlyoutSubItemData(string Header, Isotope.UI.Core.MenuFlyoutItemBase[] Items)
     protected override System.Type EqualityContract { get; }
@@ -2229,7 +2229,7 @@ public record MenuFlyoutSubItemData : Isotope.UI.Core.MenuFlyoutItemBase, System
     public static bool operator ==(Isotope.UI.Core.MenuFlyoutSubItemData? left, Isotope.UI.Core.MenuFlyoutSubItemData? right)
     public static bool operator !=(Isotope.UI.Core.MenuFlyoutSubItemData? left, Isotope.UI.Core.MenuFlyoutSubItemData? right)
 
-public record ModifiedElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.ModifiedElement>
+public record ModifiedElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ModifiedElement>
     protected ModifiedElement(Isotope.UI.Core.ModifiedElement original)
     public ModifiedElement(Isotope.UI.Core.Element Inner, Isotope.UI.Core.ElementModifiers WrappedModifiers)
     protected override System.Type EqualityContract { get; }
@@ -2245,7 +2245,7 @@ public record ModifiedElement : Isotope.UI.Core.Element, System.IEquatable<Isoto
     public static bool operator ==(Isotope.UI.Core.ModifiedElement? left, Isotope.UI.Core.ModifiedElement? right)
     public static bool operator !=(Isotope.UI.Core.ModifiedElement? left, Isotope.UI.Core.ModifiedElement? right)
 
-public record NavigationHostElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.NavigationHostElement>
+public record NavigationHostElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.NavigationHostElement>
     protected NavigationHostElement(Isotope.UI.Core.NavigationHostElement original)
     public NavigationHostElement(object NavigationHandle, System.Func<object, Isotope.UI.Core.Element> RouteMap)
     public Isotope.UI.Navigation.NavigationCacheMode CacheMode { get; init; }
@@ -2264,7 +2264,7 @@ public record NavigationHostElement : Isotope.UI.Core.Element, System.IEquatable
     public static bool operator ==(Isotope.UI.Core.NavigationHostElement? left, Isotope.UI.Core.NavigationHostElement? right)
     public static bool operator !=(Isotope.UI.Core.NavigationHostElement? left, Isotope.UI.Core.NavigationHostElement? right)
 
-public record NumericUpDownElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.NumericUpDownElement>
+public record NumericUpDownElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.NumericUpDownElement>
     protected NumericUpDownElement(Isotope.UI.Core.NumericUpDownElement original)
     public NumericUpDownElement(Isotope.UI.Optional<double> Value = default, System.Action<double>? OnValueChanged = null)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.NumericUpDownElement, Avalonia.Controls.NumericUpDown> Descriptor { get; }
@@ -2301,7 +2301,7 @@ public sealed record Page<TItem, TCursor> : System.IEquatable<Isotope.UI.Core.Pa
     public static bool operator ==(Isotope.UI.Core.Page<TItem, TCursor>? left, Isotope.UI.Core.Page<TItem, TCursor>? right)
     public static bool operator !=(Isotope.UI.Core.Page<TItem, TCursor>? left, Isotope.UI.Core.Page<TItem, TCursor>? right)
 
-public record PathElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.PathElement>
+public record PathElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.PathElement>
     protected PathElement(Isotope.UI.Core.PathElement original)
     public PathElement()
     public Avalonia.Media.Geometry? Data { get; init; }
@@ -2327,7 +2327,7 @@ public record PathElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.U
     public static bool operator ==(Isotope.UI.Core.PathElement? left, Isotope.UI.Core.PathElement? right)
     public static bool operator !=(Isotope.UI.Core.PathElement? left, Isotope.UI.Core.PathElement? right)
 
-public record PathIconData : Isotope.UI.Core.IconData, System.IEquatable<Isotope.UI.Core.IconData>, System.IEquatable<Isotope.UI.Core.PathIconData>
+public record PathIconData : Isotope.UI.Core.IconData, System.IEquatable<Isotope.UI.Core.PathIconData>
     protected PathIconData(Isotope.UI.Core.PathIconData original)
     public PathIconData(string Data)
     public string Data { get; init; }
@@ -2346,7 +2346,7 @@ public enum PersistedScope
     Window = 0
     Application = 1
 
-public record PipsPagerElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.PipsPagerElement>
+public record PipsPagerElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.PipsPagerElement>
     protected PipsPagerElement(Isotope.UI.Core.PipsPagerElement original)
     public PipsPagerElement(int NumberOfPages)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.PipsPagerElement, Avalonia.Controls.PipsPager> Descriptor { get; }
@@ -2374,7 +2374,7 @@ public sealed class PoolPolicy<TControl> where TControl : class
     public bool IsPoolable { get; init; }
     public System.Action<TControl>? Reset { get; init; }
 
-public record PopupElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.PopupElement>
+public record PopupElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.PopupElement>
     protected PopupElement(Isotope.UI.Core.PopupElement original)
     public PopupElement(Isotope.UI.Core.Element Child)
     public Isotope.UI.Core.Element Child { get; init; }
@@ -2397,7 +2397,7 @@ public record PopupElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.
     public static bool operator ==(Isotope.UI.Core.PopupElement? left, Isotope.UI.Core.PopupElement? right)
     public static bool operator !=(Isotope.UI.Core.PopupElement? left, Isotope.UI.Core.PopupElement? right)
 
-public record ProgressBarElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.ProgressBarElement>
+public record ProgressBarElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ProgressBarElement>
     protected ProgressBarElement(Isotope.UI.Core.ProgressBarElement original)
     public ProgressBarElement(double? Value = null)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.ProgressBarElement, Avalonia.Controls.ProgressBar> Descriptor { get; }
@@ -2433,7 +2433,7 @@ public sealed class QueryCache : System.IDisposable
     public bool TryGet<T>(string key, out Isotope.UI.Core.CacheEntry<T> entry)
     public int Unsubscribe(string key)
 
-public record RadioButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.RadioButtonElement>
+public record RadioButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.RadioButtonElement>
     protected RadioButtonElement(Isotope.UI.Core.RadioButtonElement original)
     public RadioButtonElement(string Content, Isotope.UI.Optional<bool> IsChecked = default, System.Action<bool>? OnIsCheckedChanged = null, string? GroupName = null)
     public string Content { get; init; }
@@ -2453,7 +2453,7 @@ public record RadioButtonElement : Isotope.UI.Core.Element, System.IEquatable<Is
     public static bool operator ==(Isotope.UI.Core.RadioButtonElement? left, Isotope.UI.Core.RadioButtonElement? right)
     public static bool operator !=(Isotope.UI.Core.RadioButtonElement? left, Isotope.UI.Core.RadioButtonElement? right)
 
-public record RadioMenuFlyoutItemData : Isotope.UI.Core.MenuFlyoutItemBase, System.IEquatable<Isotope.UI.Core.MenuFlyoutItemBase>, System.IEquatable<Isotope.UI.Core.RadioMenuFlyoutItemData>
+public record RadioMenuFlyoutItemData : Isotope.UI.Core.MenuFlyoutItemBase, System.IEquatable<Isotope.UI.Core.RadioMenuFlyoutItemData>
     protected RadioMenuFlyoutItemData(Isotope.UI.Core.RadioMenuFlyoutItemData original)
     public RadioMenuFlyoutItemData(string Header, string GroupName, bool IsChecked = false, System.Action? OnClick = null)
     protected override System.Type EqualityContract { get; }
@@ -2482,7 +2482,7 @@ public sealed class Reconciler
     public void ReturnControl<T>(T control, Isotope.UI.Core.PoolPolicy<T>? policy = null) where T : class
     public void UnmountChild(Avalonia.Controls.Control control)
 
-public record RectangleElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.RectangleElement>
+public record RectangleElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.RectangleElement>
     protected RectangleElement(Isotope.UI.Core.RectangleElement original)
     public RectangleElement()
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.RectangleElement, Avalonia.Controls.Shapes.Rectangle> Descriptor { get; }
@@ -2505,7 +2505,7 @@ public class Ref<T>
     public Ref(T initial)
     public T Current { get; set; }
 
-public record RefreshContainerElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.RefreshContainerElement>
+public record RefreshContainerElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.RefreshContainerElement>
     protected RefreshContainerElement(Isotope.UI.Core.RefreshContainerElement original)
     public RefreshContainerElement(Isotope.UI.Core.Element Content)
     public Isotope.UI.Core.Element Content { get; init; }
@@ -2555,7 +2555,7 @@ public record RelativePanelAttached : System.IEquatable<Isotope.UI.Core.Relative
     public static bool operator ==(Isotope.UI.Core.RelativePanelAttached? left, Isotope.UI.Core.RelativePanelAttached? right)
     public static bool operator !=(Isotope.UI.Core.RelativePanelAttached? left, Isotope.UI.Core.RelativePanelAttached? right)
 
-public record RelativePanelElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.RelativePanelElement>
+public record RelativePanelElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.RelativePanelElement>
     protected RelativePanelElement(Isotope.UI.Core.RelativePanelElement original)
     public RelativePanelElement(Isotope.UI.Core.Element[] Children)
     public Isotope.UI.Core.Element[] Children { get; init; }
@@ -2643,7 +2643,7 @@ public enum RenderErrorSource
     Effects = 3
     Cleanup = 4
 
-public record RepeatButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.RepeatButtonElement>
+public record RepeatButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.RepeatButtonElement>
     protected RepeatButtonElement(Isotope.UI.Core.RepeatButtonElement original)
     public RepeatButtonElement(object? Content, System.Action? OnClick = null)
     public Isotope.UI.Core.Command? Command { get; init; }
@@ -2664,7 +2664,7 @@ public record RepeatButtonElement : Isotope.UI.Core.Element, System.IEquatable<I
     public static bool operator ==(Isotope.UI.Core.RepeatButtonElement? left, Isotope.UI.Core.RepeatButtonElement? right)
     public static bool operator !=(Isotope.UI.Core.RepeatButtonElement? left, Isotope.UI.Core.RepeatButtonElement? right)
 
-public record RichTextParagraph : Isotope.UI.Core.SpanElement, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.InlineElement>, System.IEquatable<Isotope.UI.Core.RichTextParagraph>, System.IEquatable<Isotope.UI.Core.SpanElement>
+public record RichTextParagraph : Isotope.UI.Core.SpanElement, System.IEquatable<Isotope.UI.Core.RichTextParagraph>
     protected RichTextParagraph(Isotope.UI.Core.RichTextParagraph original)
     public RichTextParagraph(Isotope.UI.Core.InlineElement[] Inlines)
     protected override System.Type EqualityContract { get; }
@@ -2678,7 +2678,7 @@ public record RichTextParagraph : Isotope.UI.Core.SpanElement, System.IEquatable
     public static bool operator ==(Isotope.UI.Core.RichTextParagraph? left, Isotope.UI.Core.RichTextParagraph? right)
     public static bool operator !=(Isotope.UI.Core.RichTextParagraph? left, Isotope.UI.Core.RichTextParagraph? right)
 
-public record RunElement : Isotope.UI.Core.InlineElement, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.InlineElement>, System.IEquatable<Isotope.UI.Core.RunElement>
+public record RunElement : Isotope.UI.Core.InlineElement, System.IEquatable<Isotope.UI.Core.RunElement>
     protected RunElement(Isotope.UI.Core.RunElement original)
     public RunElement(string Text)
     protected override System.Type EqualityContract { get; }
@@ -2698,7 +2698,7 @@ public enum ScrollMode
     Enabled = 1
     Auto = 2
 
-public record ScrollViewerElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.ScrollViewerElement>
+public record ScrollViewerElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ScrollViewerElement>
     protected ScrollViewerElement(Isotope.UI.Core.ScrollViewerElement original)
     public ScrollViewerElement(Isotope.UI.Core.Element Content)
     public Isotope.UI.Core.Element Content { get; init; }
@@ -2718,7 +2718,7 @@ public record ScrollViewerElement : Isotope.UI.Core.Element, System.IEquatable<I
     public static bool operator ==(Isotope.UI.Core.ScrollViewerElement? left, Isotope.UI.Core.ScrollViewerElement? right)
     public static bool operator !=(Isotope.UI.Core.ScrollViewerElement? left, Isotope.UI.Core.ScrollViewerElement? right)
 
-public record SelectableTextBlockElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.SelectableTextBlockElement>
+public record SelectableTextBlockElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.SelectableTextBlockElement>
     protected SelectableTextBlockElement(Isotope.UI.Core.SelectableTextBlockElement original)
     public SelectableTextBlockElement(string Text)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.SelectableTextBlockElement, Avalonia.Controls.SelectableTextBlock> Descriptor { get; }
@@ -2747,7 +2747,7 @@ public record SelectableTextBlockElement : Isotope.UI.Core.Element, System.IEqua
     public static bool operator ==(Isotope.UI.Core.SelectableTextBlockElement? left, Isotope.UI.Core.SelectableTextBlockElement? right)
     public static bool operator !=(Isotope.UI.Core.SelectableTextBlockElement? left, Isotope.UI.Core.SelectableTextBlockElement? right)
 
-public record SeparatorElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.SeparatorElement>
+public record SeparatorElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.SeparatorElement>
     protected SeparatorElement(Isotope.UI.Core.SeparatorElement original)
     public SeparatorElement()
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.SeparatorElement, Avalonia.Controls.Separator> Descriptor { get; }
@@ -2761,7 +2761,7 @@ public record SeparatorElement : Isotope.UI.Core.Element, System.IEquatable<Isot
     public static bool operator ==(Isotope.UI.Core.SeparatorElement? left, Isotope.UI.Core.SeparatorElement? right)
     public static bool operator !=(Isotope.UI.Core.SeparatorElement? left, Isotope.UI.Core.SeparatorElement? right)
 
-public record SliderElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.SliderElement>
+public record SliderElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.SliderElement>
     protected SliderElement(Isotope.UI.Core.SliderElement original)
     public SliderElement(Isotope.UI.Optional<double> Value = default, double Minimum = 0, double Maximum = 100, System.Action<double>? OnValueChanged = null)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.SliderElement, Avalonia.Controls.Slider> Descriptor { get; }
@@ -2800,7 +2800,7 @@ public readonly record struct SourceLocation : System.IEquatable<Isotope.UI.Core
     public static bool operator ==(Isotope.UI.Core.SourceLocation left, Isotope.UI.Core.SourceLocation right)
     public static bool operator !=(Isotope.UI.Core.SourceLocation left, Isotope.UI.Core.SourceLocation right)
 
-public record SpanElement : Isotope.UI.Core.InlineElement, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.InlineElement>, System.IEquatable<Isotope.UI.Core.SpanElement>
+public record SpanElement : Isotope.UI.Core.InlineElement, System.IEquatable<Isotope.UI.Core.SpanElement>
     protected SpanElement(Isotope.UI.Core.SpanElement original)
     public SpanElement(Isotope.UI.Core.InlineElement[] Inlines)
     protected override System.Type EqualityContract { get; }
@@ -2815,7 +2815,7 @@ public record SpanElement : Isotope.UI.Core.InlineElement, System.IEquatable<Iso
     public static bool operator ==(Isotope.UI.Core.SpanElement? left, Isotope.UI.Core.SpanElement? right)
     public static bool operator !=(Isotope.UI.Core.SpanElement? left, Isotope.UI.Core.SpanElement? right)
 
-public record SplitButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.SplitButtonElement>
+public record SplitButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.SplitButtonElement>
     protected SplitButtonElement(Isotope.UI.Core.SplitButtonElement original)
     public SplitButtonElement(object? Content, System.Action? OnClick = null, Isotope.UI.Core.Element? Flyout = null)
     public Isotope.UI.Core.Command? Command { get; init; }
@@ -2835,7 +2835,7 @@ public record SplitButtonElement : Isotope.UI.Core.Element, System.IEquatable<Is
     public static bool operator ==(Isotope.UI.Core.SplitButtonElement? left, Isotope.UI.Core.SplitButtonElement? right)
     public static bool operator !=(Isotope.UI.Core.SplitButtonElement? left, Isotope.UI.Core.SplitButtonElement? right)
 
-public record SplitViewElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.SplitViewElement>
+public record SplitViewElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.SplitViewElement>
     protected SplitViewElement(Isotope.UI.Core.SplitViewElement original)
     public SplitViewElement(Isotope.UI.Core.Element? Pane = null, Isotope.UI.Core.Element? Content = null)
     public double CompactPaneLength { get; init; }
@@ -2860,7 +2860,7 @@ public record SplitViewElement : Isotope.UI.Core.Element, System.IEquatable<Isot
     public static bool operator ==(Isotope.UI.Core.SplitViewElement? left, Isotope.UI.Core.SplitViewElement? right)
     public static bool operator !=(Isotope.UI.Core.SplitViewElement? left, Isotope.UI.Core.SplitViewElement? right)
 
-public record StackPanelElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.StackPanelElement>
+public record StackPanelElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.StackPanelElement>
     protected StackPanelElement(Isotope.UI.Core.StackPanelElement original)
     public StackPanelElement(Avalonia.Layout.Orientation Orientation, Isotope.UI.Core.Element[] Children)
     public Isotope.UI.Core.Element[] Children { get; init; }
@@ -2912,7 +2912,7 @@ public static class StandardCommand
     public static Isotope.UI.Core.Command Undo(System.Action execute, bool canExecute = true)
     public static Isotope.UI.Core.Command Undo(System.Func<System.Threading.Tasks.Task> executeAsync, bool canExecute = true)
 
-public record TabControlElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.TabControlElement>
+public record TabControlElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.TabControlElement>
     protected TabControlElement(Isotope.UI.Core.TabControlElement original)
     public TabControlElement(Isotope.UI.Core.TabItemData[] Items)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.TabControlElement, Avalonia.Controls.TabControl> Descriptor { get; }
@@ -2947,7 +2947,7 @@ public record TabItemData : System.IEquatable<Isotope.UI.Core.TabItemData>
     public static bool operator ==(Isotope.UI.Core.TabItemData? left, Isotope.UI.Core.TabItemData? right)
     public static bool operator !=(Isotope.UI.Core.TabItemData? left, Isotope.UI.Core.TabItemData? right)
 
-public record TextBlockElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.TextBlockElement>
+public record TextBlockElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.TextBlockElement>
     protected TextBlockElement(Isotope.UI.Core.TextBlockElement original)
     public TextBlockElement(string Text)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.TextBlockElement, Avalonia.Controls.TextBlock> Descriptor { get; }
@@ -2973,7 +2973,7 @@ public record TextBlockElement : Isotope.UI.Core.Element, System.IEquatable<Isot
     public static bool operator ==(Isotope.UI.Core.TextBlockElement? left, Isotope.UI.Core.TextBlockElement? right)
     public static bool operator !=(Isotope.UI.Core.TextBlockElement? left, Isotope.UI.Core.TextBlockElement? right)
 
-public record TextBoxElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.TextBoxElement>
+public record TextBoxElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.TextBoxElement>
     protected TextBoxElement(Isotope.UI.Core.TextBoxElement original)
     public TextBoxElement(Isotope.UI.Optional<string> Text = default, System.Action<string>? OnTextChanged = null, string? PlaceholderText = null)
     public bool? AcceptsReturn { get; init; }
@@ -3053,7 +3053,7 @@ public readonly record struct ThemeRef : System.IEquatable<Isotope.UI.Core.Theme
     public static bool operator ==(Isotope.UI.Core.ThemeRef left, Isotope.UI.Core.ThemeRef right)
     public static bool operator !=(Isotope.UI.Core.ThemeRef left, Isotope.UI.Core.ThemeRef right)
 
-public record TimePickerElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.TimePickerElement>
+public record TimePickerElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.TimePickerElement>
     protected TimePickerElement(Isotope.UI.Core.TimePickerElement original)
     public TimePickerElement(Isotope.UI.Optional<System.TimeSpan> SelectedTime = default, System.Action<System.TimeSpan>? OnSelectedTimeChanged = null)
     public int ClockIdentifier { get; init; }
@@ -3073,7 +3073,7 @@ public record TimePickerElement : Isotope.UI.Core.Element, System.IEquatable<Iso
     public static bool operator ==(Isotope.UI.Core.TimePickerElement? left, Isotope.UI.Core.TimePickerElement? right)
     public static bool operator !=(Isotope.UI.Core.TimePickerElement? left, Isotope.UI.Core.TimePickerElement? right)
 
-public record ToggleButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.ToggleButtonElement>
+public record ToggleButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ToggleButtonElement>
     protected ToggleButtonElement(Isotope.UI.Core.ToggleButtonElement original)
     public ToggleButtonElement(object? Content, bool? IsChecked = false, System.Action<bool?>? OnIsCheckedChanged = null)
     public Isotope.UI.Core.Command? Command { get; init; }
@@ -3094,7 +3094,7 @@ public record ToggleButtonElement : Isotope.UI.Core.Element, System.IEquatable<I
     public static bool operator ==(Isotope.UI.Core.ToggleButtonElement? left, Isotope.UI.Core.ToggleButtonElement? right)
     public static bool operator !=(Isotope.UI.Core.ToggleButtonElement? left, Isotope.UI.Core.ToggleButtonElement? right)
 
-public record ToggleMenuFlyoutItemData : Isotope.UI.Core.MenuFlyoutItemBase, System.IEquatable<Isotope.UI.Core.MenuFlyoutItemBase>, System.IEquatable<Isotope.UI.Core.ToggleMenuFlyoutItemData>
+public record ToggleMenuFlyoutItemData : Isotope.UI.Core.MenuFlyoutItemBase, System.IEquatable<Isotope.UI.Core.ToggleMenuFlyoutItemData>
     protected ToggleMenuFlyoutItemData(Isotope.UI.Core.ToggleMenuFlyoutItemData original)
     public ToggleMenuFlyoutItemData(string Header, bool IsChecked = false, System.Action<bool>? OnIsCheckedChanged = null)
     protected override System.Type EqualityContract { get; }
@@ -3111,7 +3111,7 @@ public record ToggleMenuFlyoutItemData : Isotope.UI.Core.MenuFlyoutItemBase, Sys
     public static bool operator ==(Isotope.UI.Core.ToggleMenuFlyoutItemData? left, Isotope.UI.Core.ToggleMenuFlyoutItemData? right)
     public static bool operator !=(Isotope.UI.Core.ToggleMenuFlyoutItemData? left, Isotope.UI.Core.ToggleMenuFlyoutItemData? right)
 
-public record ToggleSplitButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.ToggleSplitButtonElement>
+public record ToggleSplitButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ToggleSplitButtonElement>
     protected ToggleSplitButtonElement(Isotope.UI.Core.ToggleSplitButtonElement original)
     public ToggleSplitButtonElement(object? Content, Isotope.UI.Optional<bool> IsChecked = default, System.Action<bool>? OnIsCheckedChanged = null, Isotope.UI.Core.Element? Flyout = null)
     public Isotope.UI.Core.Command? Command { get; init; }
@@ -3132,7 +3132,7 @@ public record ToggleSplitButtonElement : Isotope.UI.Core.Element, System.IEquata
     public static bool operator ==(Isotope.UI.Core.ToggleSplitButtonElement? left, Isotope.UI.Core.ToggleSplitButtonElement? right)
     public static bool operator !=(Isotope.UI.Core.ToggleSplitButtonElement? left, Isotope.UI.Core.ToggleSplitButtonElement? right)
 
-public record ToggleSwitchElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.ToggleSwitchElement>
+public record ToggleSwitchElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ToggleSwitchElement>
     protected ToggleSwitchElement(Isotope.UI.Core.ToggleSwitchElement original)
     public ToggleSwitchElement(Isotope.UI.Optional<bool> IsChecked = default, System.Action<bool>? OnIsCheckedChanged = null, string? OnContent = null, string? OffContent = null)
     public string? Content { get; init; }
@@ -3165,7 +3165,7 @@ public readonly record struct TransitionTiming : System.IEquatable<Isotope.UI.Co
     public static bool operator ==(Isotope.UI.Core.TransitionTiming left, Isotope.UI.Core.TransitionTiming right)
     public static bool operator !=(Isotope.UI.Core.TransitionTiming left, Isotope.UI.Core.TransitionTiming right)
 
-public record TreeViewElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.TreeViewElement>
+public record TreeViewElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.TreeViewElement>
     protected TreeViewElement(Isotope.UI.Core.TreeViewElement original)
     public TreeViewElement(Isotope.UI.Core.TreeViewItemData[] Items)
     public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<Isotope.UI.Core.TreeViewElement, Avalonia.Controls.TreeView> Descriptor { get; }
@@ -3201,7 +3201,7 @@ public record TreeViewItemData : System.IEquatable<Isotope.UI.Core.TreeViewItemD
     public static bool operator ==(Isotope.UI.Core.TreeViewItemData? left, Isotope.UI.Core.TreeViewItemData? right)
     public static bool operator !=(Isotope.UI.Core.TreeViewItemData? left, Isotope.UI.Core.TreeViewItemData? right)
 
-public record UnderlineElement : Isotope.UI.Core.SpanElement, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.InlineElement>, System.IEquatable<Isotope.UI.Core.SpanElement>, System.IEquatable<Isotope.UI.Core.UnderlineElement>
+public record UnderlineElement : Isotope.UI.Core.SpanElement, System.IEquatable<Isotope.UI.Core.UnderlineElement>
     protected UnderlineElement(Isotope.UI.Core.UnderlineElement original)
     public UnderlineElement(Isotope.UI.Core.InlineElement[] Inlines)
     protected override System.Type EqualityContract { get; }
@@ -3215,7 +3215,7 @@ public record UnderlineElement : Isotope.UI.Core.SpanElement, System.IEquatable<
     public static bool operator ==(Isotope.UI.Core.UnderlineElement? left, Isotope.UI.Core.UnderlineElement? right)
     public static bool operator !=(Isotope.UI.Core.UnderlineElement? left, Isotope.UI.Core.UnderlineElement? right)
 
-public record UniformGridElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.UniformGridElement>
+public record UniformGridElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.UniformGridElement>
     protected UniformGridElement(Isotope.UI.Core.UniformGridElement original)
     public UniformGridElement(Isotope.UI.Core.Element[] Children)
     public Isotope.UI.Core.Element[] Children { get; init; }
@@ -3236,7 +3236,7 @@ public record UniformGridElement : Isotope.UI.Core.Element, System.IEquatable<Is
     public static bool operator ==(Isotope.UI.Core.UniformGridElement? left, Isotope.UI.Core.UniformGridElement? right)
     public static bool operator !=(Isotope.UI.Core.UniformGridElement? left, Isotope.UI.Core.UniformGridElement? right)
 
-public record ViewboxElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.ViewboxElement>
+public record ViewboxElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ViewboxElement>
     protected ViewboxElement(Isotope.UI.Core.ViewboxElement original)
     public ViewboxElement(Isotope.UI.Core.Element Child)
     public Isotope.UI.Core.Element Child { get; init; }
@@ -3254,7 +3254,7 @@ public record ViewboxElement : Isotope.UI.Core.Element, System.IEquatable<Isotop
     public static bool operator ==(Isotope.UI.Core.ViewboxElement? left, Isotope.UI.Core.ViewboxElement? right)
     public static bool operator !=(Isotope.UI.Core.ViewboxElement? left, Isotope.UI.Core.ViewboxElement? right)
 
-public sealed record VirtualListElement : Isotope.UI.Core.LazyStackElementBase, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.LazyStackElementBase>, System.IEquatable<Isotope.UI.Core.VirtualListElement>
+public sealed record VirtualListElement : Isotope.UI.Core.LazyStackElementBase, System.IEquatable<Isotope.UI.Core.VirtualListElement>
     public VirtualListElement()
     protected override System.Type EqualityContract { get; }
     public double EstimatedItemHeight { get; init; }
@@ -3305,7 +3305,7 @@ public sealed class WindowPersistedScope : Isotope.UI.Core.IPersistedStateScope,
     public void Set<T>(string key, T value)
     public bool TryGet<T>(string key, out T value)
 
-public record WrapPanelElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.WrapPanelElement>
+public record WrapPanelElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.WrapPanelElement>
     protected WrapPanelElement(Isotope.UI.Core.WrapPanelElement original)
     public WrapPanelElement(Isotope.UI.Core.Element[] Children)
     public Isotope.UI.Core.Element[] Children { get; init; }
@@ -3398,7 +3398,7 @@ public interface IElementHandler<TElement, TControl> where TElement : Isotope.UI
     public virtual void Unmount(Isotope.UI.Core.V1Protocol.UnmountContext ctx, TControl control)
     public void Update(Isotope.UI.Core.V1Protocol.UpdateContext ctx, TElement oldEl, TElement newEl, TControl control)
 
-public sealed record Imperative<TElement, TControl> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>>, System.IEquatable<Isotope.UI.Core.V1Protocol.Imperative<TElement, TControl>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
+public sealed record Imperative<TElement, TControl> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.Imperative<TElement, TControl>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
     public Imperative(System.Action<Isotope.UI.Core.V1Protocol.MountContext, TElement, TElement, TControl> Reconcile)
     protected override System.Type EqualityContract { get; }
     public System.Action<Isotope.UI.Core.V1Protocol.MountContext, TElement, TElement, TControl> Reconcile { get; init; }
@@ -3427,7 +3427,7 @@ public sealed record ItemsHostOptions : System.IEquatable<Isotope.UI.Core.V1Prot
     public static bool operator ==(Isotope.UI.Core.V1Protocol.ItemsHostOptions? left, Isotope.UI.Core.V1Protocol.ItemsHostOptions? right)
     public static bool operator !=(Isotope.UI.Core.V1Protocol.ItemsHostOptions? left, Isotope.UI.Core.V1Protocol.ItemsHostOptions? right)
 
-public sealed record ItemsHost<TElement, TControl> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>>, System.IEquatable<Isotope.UI.Core.V1Protocol.ItemsHost<TElement, TControl>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
+public sealed record ItemsHost<TElement, TControl> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.ItemsHost<TElement, TControl>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
     public ItemsHost(System.Func<TElement, System.Collections.Generic.IReadOnlyList<object>> GetItems, System.Func<TControl, System.Collections.Generic.IList<object>> GetCollection)
     protected override System.Type EqualityContract { get; }
     public System.Func<TControl, System.Collections.Generic.IList<object>> GetCollection { get; init; }
@@ -3474,7 +3474,7 @@ public sealed record NamedSlot<TElement, TControl> : System.IEquatable<Isotope.U
     public static bool operator ==(Isotope.UI.Core.V1Protocol.NamedSlot<TElement, TControl>? left, Isotope.UI.Core.V1Protocol.NamedSlot<TElement, TControl>? right)
     public static bool operator !=(Isotope.UI.Core.V1Protocol.NamedSlot<TElement, TControl>? left, Isotope.UI.Core.V1Protocol.NamedSlot<TElement, TControl>? right)
 
-public sealed record NamedSlots<TElement, TControl> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>>, System.IEquatable<Isotope.UI.Core.V1Protocol.NamedSlots<TElement, TControl>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
+public sealed record NamedSlots<TElement, TControl> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.NamedSlots<TElement, TControl>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
     public NamedSlots(System.Collections.Generic.IReadOnlyList<Isotope.UI.Core.V1Protocol.NamedSlot<TElement, TControl>> Slots)
     protected override System.Type EqualityContract { get; }
     public System.Collections.Generic.IReadOnlyList<Isotope.UI.Core.V1Protocol.NamedSlot<TElement, TControl>> Slots { get; init; }
@@ -3488,7 +3488,7 @@ public sealed record NamedSlots<TElement, TControl> : Isotope.UI.Core.V1Protocol
     public static bool operator ==(Isotope.UI.Core.V1Protocol.NamedSlots<TElement, TControl>? left, Isotope.UI.Core.V1Protocol.NamedSlots<TElement, TControl>? right)
     public static bool operator !=(Isotope.UI.Core.V1Protocol.NamedSlots<TElement, TControl>? left, Isotope.UI.Core.V1Protocol.NamedSlots<TElement, TControl>? right)
 
-public sealed record None<TElement, TControl> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>>, System.IEquatable<Isotope.UI.Core.V1Protocol.None<TElement, TControl>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
+public sealed record None<TElement, TControl> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.None<TElement, TControl>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
     public None()
     protected override System.Type EqualityContract { get; }
     public bool Equals(Isotope.UI.Core.V1Protocol.None<TElement, TControl>? other)
@@ -3503,7 +3503,7 @@ public sealed record None<TElement, TControl> : Isotope.UI.Core.V1Protocol.Child
 public static class PanelChildren
     public static System.Collections.Generic.IReadOnlyList<Isotope.UI.Core.Element> Of(System.Collections.Generic.IReadOnlyList<Isotope.UI.Core.Element> children)
 
-public sealed record Panel<TElement, TControl> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>>, System.IEquatable<Isotope.UI.Core.V1Protocol.Panel<TElement, TControl>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
+public sealed record Panel<TElement, TControl> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.Panel<TElement, TControl>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
     public Panel(System.Func<TElement, System.Collections.Generic.IReadOnlyList<Isotope.UI.Core.Element>> GetChildren, System.Func<TControl, Avalonia.Controls.Controls> GetCollection)
     protected override System.Type EqualityContract { get; }
     public System.Func<TElement, System.Collections.Generic.IReadOnlyList<Isotope.UI.Core.Element>> GetChildren { get; init; }
@@ -3520,7 +3520,7 @@ public sealed record Panel<TElement, TControl> : Isotope.UI.Core.V1Protocol.Chil
     public static bool operator ==(Isotope.UI.Core.V1Protocol.Panel<TElement, TControl>? left, Isotope.UI.Core.V1Protocol.Panel<TElement, TControl>? right)
     public static bool operator !=(Isotope.UI.Core.V1Protocol.Panel<TElement, TControl>? left, Isotope.UI.Core.V1Protocol.Panel<TElement, TControl>? right)
 
-public sealed record PreMountedItems<TElement, TControl> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>>, System.IEquatable<Isotope.UI.Core.V1Protocol.PreMountedItems<TElement, TControl>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
+public sealed record PreMountedItems<TElement, TControl> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.PreMountedItems<TElement, TControl>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
     public PreMountedItems(System.Func<TElement, Isotope.UI.Core.Internal.IItemViewSource> GetSource, System.Func<TControl, System.Collections.Generic.IList<object>> GetCollection)
     protected override System.Type EqualityContract { get; }
     public System.Func<TControl, System.Collections.Generic.IList<object>> GetCollection { get; init; }
@@ -3535,7 +3535,7 @@ public sealed record PreMountedItems<TElement, TControl> : Isotope.UI.Core.V1Pro
     public static bool operator ==(Isotope.UI.Core.V1Protocol.PreMountedItems<TElement, TControl>? left, Isotope.UI.Core.V1Protocol.PreMountedItems<TElement, TControl>? right)
     public static bool operator !=(Isotope.UI.Core.V1Protocol.PreMountedItems<TElement, TControl>? left, Isotope.UI.Core.V1Protocol.PreMountedItems<TElement, TControl>? right)
 
-public sealed record SingleContent<TElement, TControl> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>>, System.IEquatable<Isotope.UI.Core.V1Protocol.SingleContent<TElement, TControl>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
+public sealed record SingleContent<TElement, TControl> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.SingleContent<TElement, TControl>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
     public SingleContent(System.Func<TElement, Isotope.UI.Core.Element?> GetChild, System.Action<TControl, Avalonia.Controls.Control?> SetChild)
     protected override System.Type EqualityContract { get; }
     public System.Func<TElement, Isotope.UI.Core.Element?> GetChild { get; init; }
@@ -3551,7 +3551,7 @@ public sealed record SingleContent<TElement, TControl> : Isotope.UI.Core.V1Proto
     public static bool operator ==(Isotope.UI.Core.V1Protocol.SingleContent<TElement, TControl>? left, Isotope.UI.Core.V1Protocol.SingleContent<TElement, TControl>? right)
     public static bool operator !=(Isotope.UI.Core.V1Protocol.SingleContent<TElement, TControl>? left, Isotope.UI.Core.V1Protocol.SingleContent<TElement, TControl>? right)
 
-public sealed record TabItemsHost<TElement, TControl, TItem> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>>, System.IEquatable<Isotope.UI.Core.V1Protocol.TabItemsHost<TElement, TControl, TItem>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
+public sealed record TabItemsHost<TElement, TControl, TItem> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.TabItemsHost<TElement, TControl, TItem>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
     public TabItemsHost(System.Func<TElement, System.Collections.Generic.IReadOnlyList<TItem>> GetItems, System.Func<TControl, System.Collections.Generic.IList<object>> GetCollection, System.Func<TItem, Isotope.UI.Core.Element> GetContent, System.Func<TItem, Avalonia.Controls.Control?, object> CreateContainer, System.Action<TItem, TItem, object>? UpdateContainer = null)
     public System.Func<TItem, Avalonia.Controls.Control?, object> CreateContainer { get; init; }
     protected override System.Type EqualityContract { get; }
@@ -3883,7 +3883,7 @@ public class ListDataSource<T> : Isotope.UI.Data.IDataSource<T>, Isotope.UI.Data
     public Isotope.UI.Data.RowKey GetRowKey(T item)
     public System.Threading.Tasks.Task<T> UpdateAsync(Isotope.UI.Data.RowKey key, T item, System.Threading.CancellationToken cancellationToken = default)
 
-public class ObservableListDataSource<T> : Isotope.UI.Data.Providers.ListDataSource<T>, Isotope.UI.Data.IDataSource<T>, Isotope.UI.Data.IMutableDataSource<T>, Isotope.UI.Data.IObservableDataSource<T>, System.IDisposable
+public class ObservableListDataSource<T> : Isotope.UI.Data.Providers.ListDataSource<T>, Isotope.UI.Data.IObservableDataSource<T>, System.IDisposable
     public ObservableListDataSource(System.Collections.ObjectModel.ObservableCollection<T> collection, System.Func<T, Isotope.UI.Data.RowKey> getRowKey)
     public event System.EventHandler? DataChanged
     public void Dispose()
@@ -4060,7 +4060,7 @@ public static class UseResourceExtensions
 
 namespace Isotope.UI.Hosting
 
-public sealed class IsotopeHostControl : Avalonia.Controls.Decorator, Avalonia.Controls.IResourceHost, Avalonia.Controls.IResourceNode, Avalonia.Controls.ISetInheritanceParent, Avalonia.Controls.ISetLogicalParent, Avalonia.Controls.Templates.IDataTemplateHost, Avalonia.IDataContextProvider, Avalonia.INamed, Avalonia.Input.IInputElement, Avalonia.LogicalTree.ILogical, Avalonia.Styling.ISetterValue, Avalonia.Styling.IStyleHost, Avalonia.Styling.IThemeVariantHost, System.ComponentModel.INotifyPropertyChanged, System.ComponentModel.ISupportInitialize, System.IDisposable
+public sealed class IsotopeHostControl : Avalonia.Controls.Decorator, System.IDisposable
     public IsotopeHostControl(Microsoft.Extensions.Logging.ILogger? logger = null)
     public IsotopeHostControl(System.Func<Isotope.UI.Core.RenderContext, Isotope.UI.Core.Element> rootRender, Microsoft.Extensions.Logging.ILogger? logger = null)
     public Isotope.UI.Core.RenderErrorHandler? EffectiveRenderErrorHandler { get; }
@@ -4312,7 +4312,7 @@ public enum FlexLayoutDirection
     LTR = 1
     RTL = 2
 
-public class FlexPanel : Avalonia.Controls.Panel, Avalonia.Controls.IResourceHost, Avalonia.Controls.IResourceNode, Avalonia.Controls.ISetInheritanceParent, Avalonia.Controls.ISetLogicalParent, Avalonia.Controls.Templates.IDataTemplateHost, Avalonia.IDataContextProvider, Avalonia.INamed, Avalonia.Input.IInputElement, Avalonia.LogicalTree.IChildIndexProvider, Avalonia.LogicalTree.ILogical, Avalonia.Styling.ISetterValue, Avalonia.Styling.IStyleHost, Avalonia.Styling.IThemeVariantHost, System.ComponentModel.INotifyPropertyChanged, System.ComponentModel.ISupportInitialize
+public class FlexPanel : Avalonia.Controls.Panel
     public static readonly Avalonia.StyledProperty<Isotope.UI.Layout.FlexAlign> AlignContentProperty
     public static readonly Avalonia.StyledProperty<Isotope.UI.Layout.FlexAlign> AlignItemsProperty
     public static readonly Avalonia.AttachedProperty<Isotope.UI.Layout.FlexAlign> AlignSelfProperty
@@ -4385,7 +4385,7 @@ public sealed class CacheDiagnosticEvent
     public CacheDiagnosticEvent(object route)
     public object Route { get; }
 
-public sealed record ConnectedTransition : Isotope.UI.Navigation.NavigationTransition, System.IEquatable<Isotope.UI.Navigation.ConnectedTransition>, System.IEquatable<Isotope.UI.Navigation.NavigationTransition>
+public sealed record ConnectedTransition : Isotope.UI.Navigation.NavigationTransition, System.IEquatable<Isotope.UI.Navigation.ConnectedTransition>
     public ConnectedTransition()
     public required string AnimationKey { get; init; }
     protected override System.Type EqualityContract { get; }
@@ -4415,7 +4415,7 @@ public readonly struct DeepLinkResult<TRoute>
     public bool Matched { get; init; }
     public TRoute[] Routes { get; init; }
 
-public sealed record DrillInTransition : Isotope.UI.Navigation.NavigationTransition, System.IEquatable<Isotope.UI.Navigation.DrillInTransition>, System.IEquatable<Isotope.UI.Navigation.NavigationTransition>
+public sealed record DrillInTransition : Isotope.UI.Navigation.NavigationTransition, System.IEquatable<Isotope.UI.Navigation.DrillInTransition>
     public DrillInTransition()
     public System.TimeSpan? Duration { get; init; }
     protected override System.Type EqualityContract { get; }
@@ -4428,7 +4428,7 @@ public sealed record DrillInTransition : Isotope.UI.Navigation.NavigationTransit
     public static bool operator ==(Isotope.UI.Navigation.DrillInTransition? left, Isotope.UI.Navigation.DrillInTransition? right)
     public static bool operator !=(Isotope.UI.Navigation.DrillInTransition? left, Isotope.UI.Navigation.DrillInTransition? right)
 
-public sealed record EntranceTransition : Isotope.UI.Navigation.NavigationTransition, System.IEquatable<Isotope.UI.Navigation.EntranceTransition>, System.IEquatable<Isotope.UI.Navigation.NavigationTransition>
+public sealed record EntranceTransition : Isotope.UI.Navigation.NavigationTransition, System.IEquatable<Isotope.UI.Navigation.EntranceTransition>
     public EntranceTransition()
     protected override System.Type EqualityContract { get; }
     public bool Equals(Isotope.UI.Navigation.EntranceTransition? other)
@@ -4440,7 +4440,7 @@ public sealed record EntranceTransition : Isotope.UI.Navigation.NavigationTransi
     public static bool operator ==(Isotope.UI.Navigation.EntranceTransition? left, Isotope.UI.Navigation.EntranceTransition? right)
     public static bool operator !=(Isotope.UI.Navigation.EntranceTransition? left, Isotope.UI.Navigation.EntranceTransition? right)
 
-public sealed record FadeTransition : Isotope.UI.Navigation.NavigationTransition, System.IEquatable<Isotope.UI.Navigation.FadeTransition>, System.IEquatable<Isotope.UI.Navigation.NavigationTransition>
+public sealed record FadeTransition : Isotope.UI.Navigation.NavigationTransition, System.IEquatable<Isotope.UI.Navigation.FadeTransition>
     public FadeTransition()
     public System.TimeSpan? Duration { get; init; }
     protected override System.Type EqualityContract { get; }
@@ -4597,7 +4597,7 @@ public enum SlideDirection
     FromBottom = 2
     FromTop = 3
 
-public sealed record SlideTransition : Isotope.UI.Navigation.NavigationTransition, System.IEquatable<Isotope.UI.Navigation.NavigationTransition>, System.IEquatable<Isotope.UI.Navigation.SlideTransition>
+public sealed record SlideTransition : Isotope.UI.Navigation.NavigationTransition, System.IEquatable<Isotope.UI.Navigation.SlideTransition>
     public SlideTransition()
     public Isotope.UI.Navigation.SlideDirection Direction { get; init; }
     public float? Distance { get; init; }
@@ -4613,7 +4613,7 @@ public sealed record SlideTransition : Isotope.UI.Navigation.NavigationTransitio
     public static bool operator ==(Isotope.UI.Navigation.SlideTransition? left, Isotope.UI.Navigation.SlideTransition? right)
     public static bool operator !=(Isotope.UI.Navigation.SlideTransition? left, Isotope.UI.Navigation.SlideTransition? right)
 
-public sealed record SpringSlideTransition : Isotope.UI.Navigation.NavigationTransition, System.IEquatable<Isotope.UI.Navigation.NavigationTransition>, System.IEquatable<Isotope.UI.Navigation.SpringSlideTransition>
+public sealed record SpringSlideTransition : Isotope.UI.Navigation.NavigationTransition, System.IEquatable<Isotope.UI.Navigation.SpringSlideTransition>
     public SpringSlideTransition()
     public float DampingRatio { get; init; }
     public Isotope.UI.Navigation.SlideDirection Direction { get; init; }
@@ -4628,7 +4628,7 @@ public sealed record SpringSlideTransition : Isotope.UI.Navigation.NavigationTra
     public static bool operator ==(Isotope.UI.Navigation.SpringSlideTransition? left, Isotope.UI.Navigation.SpringSlideTransition? right)
     public static bool operator !=(Isotope.UI.Navigation.SpringSlideTransition? left, Isotope.UI.Navigation.SpringSlideTransition? right)
 
-public sealed record SuppressTransition : Isotope.UI.Navigation.NavigationTransition, System.IEquatable<Isotope.UI.Navigation.NavigationTransition>, System.IEquatable<Isotope.UI.Navigation.SuppressTransition>
+public sealed record SuppressTransition : Isotope.UI.Navigation.NavigationTransition, System.IEquatable<Isotope.UI.Navigation.SuppressTransition>
     public SuppressTransition()
     protected override System.Type EqualityContract { get; }
     public bool Equals(Isotope.UI.Navigation.SuppressTransition? other)

@@ -10,6 +10,7 @@ public class Signatures
     public required string Name { get; init; }
     public int Count { get; protected set; }
     public string this[int index, string? key] => "";
+    public string? this[string? a, string? b] => null;
     public event EventHandler<string?>? Changed;
     public (int Count, string? Name) Tuple(string? a) => default;
     public (string? Outer, (int Id, string? Inner) Nested)? NestedTuple() => null;
@@ -21,7 +22,8 @@ public class Signatures
     public TKey Constrained<TKey, TValue>(TKey key) where TKey : notnull where TValue : IComparable<TValue>, new() => key;
     public void Refs(ref int a, out string? b, in double c, params object[] rest) => b = null;
     public void Defaults(int n = 3, string s = "x", DayOfWeek day = DayOfWeek.Monday, double? d = null,
-        CancellationToken token = default, string? @ref = null, double ratio = 0.5, char c = 'q', bool on = true) { }
+        CancellationToken token = default, string? @ref = null, double ratio = 0.5, char c = 'q', bool on = true,
+        char nul = '\0', char quote = '\'', string tab = "a\tb\"c", double nan = double.NaN) { }
     public Outer<string?>.Inner<int>? Nested() => null;
     public static Signatures operator +(Signatures a, Signatures b) => a;
     public static implicit operator int(Signatures s) => 0;
@@ -63,6 +65,11 @@ public static class Extensions
         public bool IsEmpty => true;
     }
 
+    extension<T>(List<T> list)
+    {
+        public int CountOf<U>(U item) => 0;
+    }
+
     extension(Signatures)
     {
         public static Signatures Make() => null!;
@@ -85,12 +92,25 @@ public interface IShape
     static abstract IShape Create();
     double Area { get; }
     string Describe() => "";
+    sealed string Helper() => "";
 }
 
 [Obsolete("Use Signatures.")]
 public static class Old
 {
     public static void Gone() { }
+}
+
+public class Names : List<string?>;
+
+public class Strict : List<string>;
+
+public sealed class Required
+{
+    [Obsolete("Use Create.")]
+    public Required() { }
+
+    public required string Id { get; init; }
 }
 
 internal sealed class NotListed

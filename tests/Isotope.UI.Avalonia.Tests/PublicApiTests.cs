@@ -51,11 +51,14 @@ public sealed class PublicApiTests
                 public int Twice()
             extension(Isotope.UI.Avalonia.Tests.ApiFixture.Signatures)
                 public static Isotope.UI.Avalonia.Tests.ApiFixture.Signatures Make()
+            extension<T>(System.Collections.Generic.List<T> list)
+                public int CountOf<U>(U item)
 
         public interface IShape
             public double Area { get; }
             public static abstract Isotope.UI.Avalonia.Tests.ApiFixture.IShape Create()
             public virtual string Describe()
+            public sealed string Helper()
 
         public delegate TResult? Maker<in TArg, out TResult>(TArg arg) where TResult : notnull
 
@@ -65,6 +68,9 @@ public sealed class PublicApiTests
             A = 1
             B = 2
             Both = 3
+
+        public class Names : System.Collections.Generic.List<string?>
+            public Names()
 
         [Obsolete("Use Signatures.")]
         public static class Old
@@ -94,16 +100,21 @@ public sealed class PublicApiTests
             public static bool operator ==(Isotope.UI.Avalonia.Tests.ApiFixture.Point? left, Isotope.UI.Avalonia.Tests.ApiFixture.Point? right)
             public static bool operator !=(Isotope.UI.Avalonia.Tests.ApiFixture.Point? left, Isotope.UI.Avalonia.Tests.ApiFixture.Point? right)
 
+        public sealed class Required
+            [Obsolete("Use Create.")] public Required()
+            public required string Id { get; init; }
+
         public class Signatures
             public const long Max = 5
             public static readonly string?[] Names
             public Signatures()
             public int Count { get; protected set; }
             public string this[int index, string? key] { get; }
+            public string? this[string? a, string? b] { get; }
             public required string Name { get; init; }
             public event System.EventHandler<string?>? Changed
             public TKey Constrained<TKey, TValue>(TKey key) where TKey : notnull where TValue : System.IComparable<TValue>, new()
-            public void Defaults(int n = 3, string s = "x", System.DayOfWeek day = System.DayOfWeek.Monday, double? d = null, System.Threading.CancellationToken token = default, string? @ref = null, double ratio = 0.5, char c = 'q', bool on = true)
+            public void Defaults(int n = 3, string s = "x", System.DayOfWeek day = System.DayOfWeek.Monday, double? d = null, System.Threading.CancellationToken token = default, string? @ref = null, double ratio = 0.5, char c = 'q', bool on = true, char nul = '\0', char quote = '\'', string tab = "a\tb\"c", double nan = double.NaN)
             public System.Collections.Generic.Dictionary<int, string?> Map(int? key, string[]? keys, string?[] names, System.Collections.Generic.List<int?> numbers)
             public T? Maybe<T>(T? value) where T : class
             public T? MaybeStruct<T>(T? value) where T : struct
@@ -127,6 +138,9 @@ public sealed class PublicApiTests
             public override string ToString()
             public static bool operator ==(Isotope.UI.Avalonia.Tests.ApiFixture.Size left, Isotope.UI.Avalonia.Tests.ApiFixture.Size right)
             public static bool operator !=(Isotope.UI.Avalonia.Tests.ApiFixture.Size left, Isotope.UI.Avalonia.Tests.ApiFixture.Size right)
+
+        public class Strict : System.Collections.Generic.List<string>
+            public Strict()
 
         """;
 }

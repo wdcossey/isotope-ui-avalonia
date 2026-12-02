@@ -28,20 +28,50 @@ internal static class PublicApiCheck
         if (expected == actual) return null;
         if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
         {
-            // Only a changed listing is written: `dotnet test` runs each framework at once, and they give the same text.
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, actual);
+            Write(path, actual);
             return null;
         }
         return Describe(name, path, expected, actual);
     }
 
+    /// <summary>
+    /// Writes the listing through a file of its own, then moves it into place: `dotnet test` runs each framework at once,
+    /// and on Windows two writers of one file collide. They give the same text (the compare mode checks that).
+    /// </summary>
+    private static void Write(string path, string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        File.WriteAllText(temp, text);
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(temp, path, overwrite: true);
+                return;
+            }
+            catch (IOException) when (attempt < 20)
+            {
+                Thread.Sleep(50 * attempt);
+            }
+            catch
+            {
+                File.Delete(temp);
+                throw;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The lines added and removed, each member line with its type's line before it, counted as a multiset: a line many
+    /// types share (`public override string ToString()`) still shows when one type gains or loses it.
+    /// </summary>
     private static string Describe(string name, string path, string expected, string actual)
     {
-        var expectedLines = expected.Split('\n');
-        var actualLines = actual.Split('\n');
-        var removed = expectedLines.Except(actualLines, StringComparer.Ordinal).ToList();
-        var added = actualLines.Except(expectedLines, StringComparer.Ordinal).ToList();
+        var expectedLines = WithType(expected);
+        var actualLines = WithType(actual);
+        var removed = Subtract(expectedLines, actualLines);
+        var added = Subtract(actualLines, expectedLines);
         var text = new StringBuilder()
             .Append("The public API of ").Append(name).Append(" differs from api/").Append(Path.GetFileName(path))
             .Append(" (").Append(added.Count).Append(" lines added, ").Append(removed.Count).Append(" removed")
@@ -53,6 +83,31 @@ internal static class PublicApiCheck
         foreach (var line in added.Take(shown)) text.Append("+ ").Append(line).Append('\n');
         if (removed.Count > shown || added.Count > shown) text.Append("(more not shown)\n");
         return text.ToString();
+    }
+
+    private static List<string> WithType(string listing)
+    {
+        var lines = new List<string>();
+        var type = "";
+        foreach (var line in listing.Split('\n'))
+        {
+            if (line.Length == 0) continue;
+            if (line[0] != ' ' && line[0] != '[') type = line;
+            lines.Add(line[0] == ' ' ? type + "\n    " + line : line);
+        }
+        return lines;
+    }
+
+    private static List<string> Subtract(List<string> from, List<string> take)
+    {
+        var counts = take.GroupBy(l => l, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+        var left = new List<string>();
+        foreach (var line in from)
+        {
+            if (counts.TryGetValue(line, out var count) && count > 0) counts[line] = count - 1;
+            else left.Add(line);
+        }
+        return left;
     }
 
     private static string RepoRoot()

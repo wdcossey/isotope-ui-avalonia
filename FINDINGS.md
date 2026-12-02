@@ -168,6 +168,17 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   it found three mistakes in the first version: a `?` inside a tuple was lost, `notnull` was missed when the context
   gave it, and nested types lost their outer type's name. A record struct's synthesized `Equals(object)` shows no
   `?` because the compiler records no nullability for it (.NET's `NullabilityInfoContext` says Unknown too).
+- **Self-review** (one `medium` pass) found ten more issues; nine are fixed and each fix has a fixture case. An
+  indexer's parameters took their nullable context from the property instead of its accessor. A generic member of a
+  generic extension block didn't match its implementation, and the block showed the compiler's `$T0`. The three
+  frameworks' update runs could collide writing one file on Windows: each now writes its own file and moves it into
+  place, which `ISOTOPE_UPDATE_API=1 dotnet test` over all three exercised. The failure message counted repeated lines
+  as a set, and now names each line's type. A base type's nullability was ignored. Escapes were missing in `char`,
+  `string` and `NaN` defaults. An author's own `[Obsolete]` was dropped next to the compiler's. A `sealed` interface
+  member showed as `virtual`.
+- **Left out:** a base list shows only the interfaces a type adds (as C# writes it), and their type arguments carry no
+  `?`: reflection can't read an interface's or a constraint's nullability. Tuples of eight or more elements aren't
+  written as tuples. Neither occurs in the alpha's API.
 - **Measured** from the listings: the library has 326 public types in 18 namespaces and 4,034 member lines. The desktop
   startup has one type (`IsotopeAppDesktop`: a constant and the `extension(IsotopeApp)` block with `CreateDefaultAppBuilder` and two
   `Run` overloads). The devtools have one (`DevtoolsAppBuilderExtensions`: `Flag` and `UseDevtools`). The listings

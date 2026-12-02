@@ -19,7 +19,7 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
   </ItemGroup>
   <ItemGroup>
-    <!-- The public API listing and check (#236), shared with the devtools tests. -->
+    <!-- The public API listing and check (#236), shared with the library tests. -->
     <Compile Include="..\Shared\PublicApi*.cs" Link="Shared\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>

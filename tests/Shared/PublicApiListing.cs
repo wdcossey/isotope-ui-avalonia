@@ -137,8 +137,11 @@ internal static class PublicApiListing
             return bases;
         }
         if (type.BaseType is { } baseType && baseType != typeof(object) && baseType != typeof(ValueType))
-            bases.Add(TypeName(baseType, null));
-        bases.AddRange(type.GetInterfaces().Where(IsVisible).Select(i => TypeName(i, null)).Order(StringComparer.Ordinal));
+            bases.Add(TypeName(baseType, Annotations.Of(type.CustomAttributes, type))); // the type's [Nullable] is its base's
+        // Only the interfaces the type adds to its base's, as C# writes a base list. Reflection can't read the nullability
+        // of an interface's arguments, so a change to that alone doesn't show.
+        var inherited = type.BaseType?.GetInterfaces() ?? [];
+        bases.AddRange(type.GetInterfaces().Except(inherited).Where(IsVisible).Select(i => TypeName(i, null)).Order(StringComparer.Ordinal));
         return bases;
     }
 
@@ -307,7 +310,7 @@ internal static class PublicApiListing
     {
         if (method.IsStatic)
             return method.IsAbstract ? " static abstract" : type.IsInterface && method.IsVirtual ? " static virtual" : " static";
-        if (type.IsInterface) return method.IsAbstract ? "" : " virtual";
+        if (type.IsInterface) return method.IsAbstract ? "" : method.IsVirtual ? " virtual" : " sealed";
         var isOverride = method.GetBaseDefinition().DeclaringType != method.DeclaringType;
         if (method.IsAbstract) return isOverride ? " abstract override" : " abstract";
         if (isOverride) return method.IsFinal ? " sealed override" : " override";
@@ -352,7 +355,9 @@ internal static class PublicApiListing
                 : parameter.CustomAttributes.Any(a => a.AttributeType.Name == "RequiresLocationAttribute") ? "ref readonly "
                 : "ref ");
         }
-        text.Append(TypeName(type, Annotations.Of(parameter.CustomAttributes, parameter.Member)));
+        // An indexer's parameters take their context from its accessor, where the compiler writes it, not the property.
+        var owner = parameter.Member is PropertyInfo indexer ? (MemberInfo?)indexer.GetMethod ?? indexer.SetMethod! : parameter.Member;
+        text.Append(TypeName(type, Annotations.Of(parameter.CustomAttributes, owner)));
         if (!string.IsNullOrEmpty(parameter.Name)) text.Append(' ').Append(ReservedWords.Contains(parameter.Name) ? "@" : "").Append(parameter.Name);
         if (parameter.HasDefaultValue) text.Append(" = ").Append(Literal(parameter.RawDefaultValue, type.IsByRef ? type.GetElementType()! : type));
         return text.ToString();
@@ -371,17 +376,38 @@ internal static class PublicApiListing
         }
         return value switch
         {
-            string s => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", "\\r") + "\"",
-            char c => "'" + c + "'",
+            string s => "\"" + Escape(s, '"') + "\"",
+            char c => "'" + Escape(c.ToString(), '\'') + "'",
             bool b => b ? "true" : "false",
-            float f => f.ToString("R", CultureInfo.InvariantCulture) + "f",
+            double d when double.IsNaN(d) => "double.NaN",
+            double d when double.IsInfinity(d) => d > 0 ? "double.PositiveInfinity" : "double.NegativeInfinity",
+            float f when float.IsNaN(f) => "float.NaN",
+            float f when float.IsInfinity(f) => f > 0 ? "float.PositiveInfinity" : "float.NegativeInfinity",
             double d => d.ToString("R", CultureInfo.InvariantCulture),
+            float f => f.ToString("R", CultureInfo.InvariantCulture) + "f",
             decimal m => m.ToString(CultureInfo.InvariantCulture) + "m",
             Type t => "typeof(" + TypeName(t, null) + ")",
             ReadOnlyCollection<CustomAttributeTypedArgument> items => "[" + string.Join(", ", items.Select(i => Literal(i.Value, i.ArgumentType))) + "]",
             IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
             _ => value.ToString() ?? "",
         };
+    }
+
+    /// <summary>A string or char literal's text as C# escapes it, so a listing stays plain text.</summary>
+    private static string Escape(string text, char quote)
+    {
+        var escaped = new StringBuilder();
+        foreach (var c in text)
+        {
+            escaped.Append(c switch
+            {
+                '\\' => "\\\\", '\0' => "\\0", '\n' => "\\n", '\r' => "\\r", '\t' => "\\t",
+                _ when c == quote => "\\" + c,
+                _ when char.IsControl(c) || char.IsSurrogate(c) => "\\u" + ((int)c).ToString("x4", CultureInfo.InvariantCulture),
+                _ => c.ToString(),
+            });
+        }
+        return escaped.ToString();
     }
 
     private static string? OperatorName(string name) => name switch
@@ -397,8 +423,19 @@ internal static class PublicApiListing
 
     // ---- extension blocks (C# 14) ----
 
-    private static string Key(string name, int arity, IEnumerable<Type> parameters) =>
-        name + "`" + arity + "(" + string.Join(",", parameters.Select(p => p.IsGenericParameter ? "!" + p.GenericParameterPosition : p.ToString())) + ")";
+    /// <summary>
+    /// A method's name, arity and parameter types, to match an extension block's member with the method that implements
+    /// it. A member's own type parameters follow the block's in the implementation: <paramref name="offset"/> moves them.
+    /// </summary>
+    private static string Key(string name, int arity, IEnumerable<Type> parameters, int offset = 0) =>
+        name + "`" + arity + "(" + string.Join(",", parameters.Select(p => Position(p, offset))) + ")";
+
+    private static string Position(Type type, int offset) =>
+        type.IsGenericParameter ? "!" + (type.GenericParameterPosition + (type.IsGenericMethodParameter ? offset : 0))
+        : type.IsGenericType && !type.IsGenericTypeDefinition
+            ? type.GetGenericTypeDefinition().FullName + "[" + string.Join(",", type.GetGenericArguments().Select(a => Position(a, offset))) + "]"
+            : type.HasElementType ? Position(type.GetElementType()!, offset) + (type.IsArray ? "[]" : type.IsByRef ? "&" : "*")
+            : type.ToString();
 
     /// <summary>
     /// An <c>extension(T)</c> block compiles to a nested grouping type that holds its members as declared (with bodies
@@ -429,10 +466,14 @@ internal static class PublicApiListing
                     var parameters = m.GetParameters().Select(p => p.ParameterType);
                     if (!m.IsStatic) parameters = parameters.Prepend(receiver.ParameterType);
                     // The implementation is generic over the block's parameters, then the member's own.
-                    implementations.Add(Key(m.Name, grouping.GetGenericArguments().Length + m.GetGenericArguments().Length, parameters));
+                    var blockArity = grouping.GetGenericArguments().Length;
+                    implementations.Add(Key(m.Name, blockArity + m.GetGenericArguments().Length, parameters, blockArity));
                 }
-                var block = new StringBuilder("    extension").Append(GenericParameters(grouping.GetGenericArguments())).Append('(')
-                    .Append(Parameter(receiver)).Append(')').Append(Constraints(grouping.GetGenericArguments())).Append('\n');
+                // The marker redeclares the grouping's type parameters (`$T0`) with the block's names and constraints as
+                // written, and its receiver uses them.
+                var blockParameters = marker.GetGenericArguments();
+                var block = new StringBuilder("    extension").Append(GenericParameters(blockParameters)).Append('(')
+                    .Append(Parameter(receiver)).Append(')').Append(Constraints(blockParameters)).Append('\n');
                 foreach (var member in members) block.Append("        ").Append(member).Append('\n');
                 blocks.Add(block.ToString());
             }
@@ -450,14 +491,17 @@ internal static class PublicApiListing
     private static IEnumerable<string> Attributes(IEnumerable<CustomAttributeData> attributes)
     {
         var all = attributes.ToList();
-        // The compiler marks what an older compiler mustn't use (required members, ref structs) with an [Obsolete] and a
-        // [CompilerFeatureRequired]: that one isn't the author's.
+        // The compiler marks what an older compiler mustn't use (required members, ref structs) with an [Obsolete] of its
+        // own text and a [CompilerFeatureRequired]: that one isn't the author's (an author's own [Obsolete] stays, and
+        // then the compiler adds none).
         var compilerMarked = all.Any(a => a.AttributeType.Name == "CompilerFeatureRequiredAttribute");
         foreach (var attribute in all)
         {
             switch (attribute.AttributeType.FullName)
             {
-                case "System.ObsoleteAttribute" when compilerMarked:
+                case "System.ObsoleteAttribute" when compilerMarked && attribute.ConstructorArguments is [{ Value: string message }, ..]
+                                                     && (message.StartsWith("Constructors of types with required members", StringComparison.Ordinal)
+                                                         || message.StartsWith("Types with embedded references", StringComparison.Ordinal)):
                     break;
                 case "System.ObsoleteAttribute":
                 case "System.FlagsAttribute":
