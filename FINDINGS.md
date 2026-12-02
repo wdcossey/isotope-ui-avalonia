@@ -145,6 +145,34 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## The sample app shows each area (issue #238, 2026-12-02)
+
+- **What:** ten new pages, so the real-window checklist covers every area the alpha holds: Flyouts (flyouts, a menu
+  flyout, a right-click flyout with its own state, the drop-down, split and toggle split buttons, the popup), Inputs
+  (a controlled text selection, the password box, the auto-complete box, the date and time pickers, the calendar date
+  picker, a range calendar, the pips pager), Focus (`UseFocus`, `UseFocusTrap`, `UseElementFocus`, F5 scoped by
+  `CommandHost`), Pointer (pointer and key events, a pan, drag and drop), Panels (canvas, shapes, relative panel,
+  uniform grid), Animation (the four transitions), Collections (carousel, grid view, refresh container), Navigation
+  (a stack with a slide, a page cache and a cancelled leave), Async data (the three hooks against a pretend server
+  with a switch that fails its next answer) and Windows (the window hooks, drag-move, the aspect ratio and a second
+  window). 23 pages in all; the checklist has 129 lines, 48 of them new, none run in a real window yet.
+- **Found:** the shell's split view was 30 too tall: it grew to fill the column under the menu bar but wouldn't shrink
+  below its content, as CSS's `min-height: auto` doesn't, so it took the window's whole height and the bottom 30 of
+  every page and of the list lay below the window's edge. It shows now that the list is longer than the window; it
+  is `Flex(grow: 1, basis: 0, minHeight: 0)`, and the fit test checks the list's bottom and that no page's control
+  hangs below its edge (outside a scroll viewer).
+- **The page list scrolls:** 23 names at the theme's item height don't fit 680, and the list box element has no item
+  padding to make them; a style in `Program` wouldn't reach the headless tests. The tests scroll an item into view
+  before clicking it, as a user does.
+- **Headless page transitions:** a navigation's transition stood still in a test that only ran the dispatcher's jobs,
+  whatever the transition, as #235 found for the transform transitions: an animation asks for its next frame through
+  a dispatcher timer, which `RunJobs()` on an empty queue doesn't fire. With an empty job posted and the render timer
+  ticked on each pump, every push and pop finished in 260 to 340 ms (a probe of slide and cross-fade, with and without
+  the cache, alone and in a run). The host was never at fault.
+- **Tests:** library 2,183 → 2,193 on each framework: a `SampleAppTests` test per new page (each page's main
+  interaction, and the Windows page in the app's own host, where the window hooks read the window). Drag and drop
+  isn't driven headless (the headless platform has no drag source; `DragDropTests` fakes it), so the checklist has it.
+
 ## Docs pass for the alpha (issue #237, 2026-12-02)
 
 - **What:** each area the alpha holds now has a page or a section of its own, listed in a new index,

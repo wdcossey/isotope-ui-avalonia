@@ -42,15 +42,25 @@ public static class SampleApp
         ("Basics", Basics),
         ("Buttons", ButtonsPage.Render),
         ("Menus", MenusPage.Render),
+        ("Flyouts", FlyoutsPage.Render),
         ("Commands", CommandBarPage.Render),
         ("Dialogs", DialogsPage.Render),
+        ("Inputs", InputsPage.Render),
         ("Numbers", NumbersPage.Render),
+        ("Focus", FocusPage.Render),
+        ("Pointer", PointerPage.Render),
+        ("Panels", PanelsPage.Render),
         ("Split view", SplitViewPage.Render),
         ("Rich text", RichTextPage.Render),
         ("Icons", IconsPage.Render),
         ("Theme", ThemePage.Render),
+        ("Animation", AnimationPage.Render),
         ("Lists", ListsPage.Render),
         ("Long lists", LongListsPage.Render),
+        ("Collections", CollectionsPage.Render),
+        ("Navigation", NavigationPage.Render),
+        ("Async data", AsyncDataPage.Render),
+        ("Windows", WindowsPage.Render),
         ("Errors", ErrorsPage.Render),
     ];
 
@@ -93,7 +103,9 @@ public static class SampleApp
                 OpenPaneLength = PaneWidth,
             })
                 .Provide(ShowTips, tips)
-                .Flex(grow: 1));
+                // Fills the height under the menu bar, and no more: with no basis and no min height, the list's own height
+                // (every page's name) would stretch it past the window's bottom edge.
+                .Flex(grow: 1, basis: 0, minHeight: 0));
     }
 
     /// <summary>A row of controls, eight apart and centred on one line.</summary>

@@ -107,10 +107,15 @@ public sealed class SampleAppTests : IDisposable
     private static IEnumerable<string> GoMarked(DispatcherHost host) =>
         All<AvMenuItem>(MenuBar(host)).Single(i => Equals(i.Header, "Go")).Items.Cast<AvMenuItem>().Where(i => i.IsChecked).Select(i => (string)i.Header!);
 
-    // Selects a page as the user does: a click on its item in the list.
+    // Selects a page as the user does: a click on its item in the list, scrolled into view first (the list is longer than
+    // the window: it scrolls, and only the items in view are realized).
     private static Control Page(DispatcherHost host, string name)
     {
-        Click(Labelled<ListBoxItem>(PageList(host), name));
+        var list = PageList(host);
+        list.ScrollIntoView(Array.FindIndex(SampleApp.Pages, p => p.Name == name));
+        Dispatcher.UIThread.RunJobs();
+        TopLevel.GetTopLevel(list)!.UpdateLayout(); // the scrolled list's layout, before the click finds the item's centre
+        Click(Labelled<ListBoxItem>(list, name));
         return Shown(host, name);
     }
 
@@ -147,7 +152,11 @@ public sealed class SampleAppTests : IDisposable
         var shell = Shell(host);
         Assert.Equal((SplitViewDisplayMode.Inline, true), (shell.DisplayMode, shell.IsPaneOpen));
         var list = PageList(host);
-        Assert.Equal(SampleApp.Pages.Select(p => p.Name), All<ListBoxItem>(list).Select(i => (string)i.Content!));
+        Assert.Equal(SampleApp.Pages.Select(p => p.Name), list.Items.Cast<string>());
+        // The list starts at the top, each item realized in order (the rest scroll into view).
+        var realized = All<ListBoxItem>(list).Select(i => (string)i.Content!).ToList();
+        Assert.True(realized.Count > 5, string.Join(", ", realized));
+        Assert.Equal(SampleApp.Pages.Take(realized.Count).Select(p => p.Name), realized);
         var page = Shown(host, "Basics");
         Assert.Equal(["Basics"], GoMarked(host));
 
@@ -709,6 +718,20 @@ public sealed class SampleAppTests : IDisposable
                         && viewer.HorizontalScrollBarVisibility != ScrollBarVisibility.Disabled;
             return false;
         }
+        static bool InScrollViewer(Control c, Control root)
+        {
+            for (var v = global::Avalonia.VisualTree.VisualExtensions.GetVisualParent(c); v is not null && !ReferenceEquals(v, root); v = global::Avalonia.VisualTree.VisualExtensions.GetVisualParent(v))
+                if (v is ScrollViewer) return true;
+            return false;
+        }
+        // Nothing hangs below the page's bottom edge (#238: the shell was 30 too tall, under the menu bar, so every
+        // page's bottom was outside the window): no shown leaf control, unless it scrolls into view.
+        static IEnumerable<string> Below(Control root) =>
+            All<Control>(root)
+                .Where(c => c.IsEffectivelyVisible && !InScrollViewer(c, root) && !global::Avalonia.VisualTree.VisualExtensions.GetVisualChildren(c).Any())
+                .Select(c => (c, bottom: c.TranslatePoint(new Point(0, c.Bounds.Height), root)?.Y ?? 0))
+                .Where(x => x.bottom > root.Bounds.Height + 0.5)
+                .Select(x => $"{x.c.GetType().Name} ends at {x.bottom} of {root.Bounds.Height}");
         static IEnumerable<string> CutOff(Control root) =>
             All<Control>(root)
                 .Where(c => !ScrollsAcross(c, root))
@@ -721,12 +744,15 @@ public sealed class SampleAppTests : IDisposable
 
         var list = PageList(host);
         Assert.Equal(SampleApp.PaneWidth, list.Bounds.Width);
+        var window = TopLevel.GetTopLevel(list)!;
+        Assert.Equal(window.Bounds.Height, list.TranslatePoint(new Point(0, list.Bounds.Height), window)?.Y); // the list ends at the window's bottom
         Assert.Empty(CutOff(list));
         foreach (var (name, _) in SampleApp.Pages)
         {
             var page = Page(host, name);
             Assert.Equal(SampleApp.WindowWidth - SampleApp.PaneWidth, page.Bounds.Width);
             Assert.True(!CutOff(page).Any(), $"{name}: {string.Join("; ", CutOff(page))}");
+            Assert.True(!Below(page).Any(), $"{name}: {string.Join("; ", Below(page))}");
         }
     }
 
@@ -869,5 +895,370 @@ public sealed class SampleAppTests : IDisposable
         Assert.Contains("The panel works: clicked 0 times", Texts(page)); // a new mount: the failed panel's state went with it
         Assert.Contains("The panel has failed once", Texts(page));
         Assert.Contains("Clicked 1 times", Texts(page));
+    }
+
+    // ── The pages of #238: one per area the alpha holds ──
+
+    // Pumps the dispatcher until the condition holds (async work, transitions), for at most ten seconds. Each pump posts
+    // an empty job and ticks the render timer: an animation (a page transition too) waits for its next frame on a
+    // dispatcher timer, which RunJobs on an empty queue doesn't fire, and headless frames come only from the tick.
+    private static void Until(Func<bool> condition, Func<string> what)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (!condition())
+        {
+            if (DateTime.UtcNow > deadline) throw new TimeoutException("never: " + what());
+            Dispatcher.UIThread.Post(() => { });
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(5);
+        }
+    }
+
+    private static void Type(Window window, Control box, string text)
+    {
+        box.Focus();
+        window.KeyTextInput(text);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaFact]
+    public void Flyouts_page_flyouts_menus_the_context_flyout_the_split_buttons_and_the_popup_work()
+    {
+        var (host, window) = Open();
+        var page = Page(host, "Flyouts");
+        string Last() => Texts(page).Single(t => t.StartsWith("Last: "));
+
+        // A flyout of elements: its check box re-renders the button while the flyout stays open.
+        var filter = Labelled<Button>(page, "Filter");
+        var flyout = Assert.IsType<Flyout>(filter.Flyout);
+        Click(filter);
+        Assert.True(flyout.IsOpen);
+        var unread = All<CheckBox>(Assert.IsAssignableFrom<Control>(flyout.Content)).Single();
+        Click(unread);
+        Assert.Equal("Filter: unread", filter.Content);
+        Assert.True(flyout.IsOpen);
+        flyout.Hide();
+
+        var sort = Labelled<Button>(page, "Sort");
+        Click(sort);
+        Click(Assert.IsType<AvMenuItem>(Assert.IsType<MenuFlyout>(sort.Flyout).Items[1]));
+        Assert.Equal("Last: Sorted by date", Last());
+
+        // The right-click flyout's component keeps the name being typed, and Rename applies it.
+        var file = All<Border>(page).Single(b => b.Child is TextBlock { Text: "notes.txt" });
+        var rename = Assert.IsType<Flyout>(file.ContextFlyout);
+        rename.ShowAt(file);
+        Dispatcher.UIThread.RunJobs();
+        var content = Assert.IsAssignableFrom<Control>(rename.Content);
+        All<TextBox>(content).Single().Text = "todo.txt"; // as typing does
+        Dispatcher.UIThread.RunJobs();
+        Click(Labelled<Button>(content, "Rename"));
+        Assert.Equal("Last: Renamed to todo.txt", Last());
+        Assert.Contains("todo.txt", Texts(page));
+        rename.Hide();
+
+        var export = All<DropDownButton>(page).Single();
+        Click(export);
+        Click(Assert.IsType<AvMenuItem>(Assert.IsType<MenuFlyout>(export.Flyout).Items[0]));
+        Assert.Equal("Last: Exported as PDF", Last());
+
+        var send = All<SplitButton>(page).Single(b => Equals(b.Content, "Send"));
+        Click(All<Button>(send).Single(b => b.Name == "PART_PrimaryButton"));
+        Assert.Equal("Last: Sent", Last());
+        var bold = All<ToggleSplitButton>(page).Single();
+        Click(All<Button>(bold).Single(b => b.Name == "PART_PrimaryButton"));
+        Assert.Equal(("Last: Bold on", true), (Last(), bold.IsChecked));
+
+        // The popup: shown while the state says so.
+        var popup = All<Popup>(page).Single();
+        Assert.False(popup.IsOpen);
+        Click(Labelled<Button>(page, "Save"));
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(popup.IsOpen);
+        Save(window, "sample-flyouts.png");
+    }
+
+    [AvaloniaFact]
+    public void Inputs_page_selection_password_suggestions_pickers_calendar_and_pips_are_controlled()
+    {
+        var (host, window) = Open();
+        var page = Page(host, "Inputs");
+
+        var text = All<TextBox>(page).Single(b => b.Text == "Hello, Isotope");
+        Click(Labelled<Button>(page, "Select all"));
+        Assert.Equal((0, 14), (text.SelectionStart, text.SelectionEnd));
+        Assert.Contains("Selected 0–14: \"Hello, Isotope\"", Texts(page));
+        Click(Labelled<Button>(page, "Select none"));
+        Assert.Equal((0, 0), (text.SelectionStart, text.SelectionEnd));
+
+        var password = All<TextBox>(page).Single(b => b.PlaceholderText == "Password");
+        Assert.NotEqual(default, password.PasswordChar);
+        Type(window, password, "secret");
+        Assert.Contains("The password has 6 characters", Texts(page));
+
+        var fruit = All<AutoCompleteBox>(page).Single();
+        Type(window, All<TextBox>(fruit).Single(), "ap");
+        Assert.Equal(["Apple", "Apricot"], fruit.ItemsSource!.Cast<string>());
+
+        Assert.Contains("Date 2026-12-24, time 09:30", Texts(page));
+        All<DatePicker>(page).Single().SelectedDate = new DateTimeOffset(2027, 1, 2, 0, 0, 0, TimeSpan.Zero);
+        All<TimePicker>(page).Single().SelectedTime = new TimeSpan(18, 5, 0);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("Date 2027-01-02, time 18:05", Texts(page));
+
+        All<CalendarDatePicker>(page).Single().SelectedDate = new DateTime(2027, 3, 1);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("Arrival: 2027-03-01", Texts(page));
+        var calendar = All<Calendar>(page).Single();
+        Assert.Equal(CalendarSelectionMode.SingleRange, calendar.SelectionMode);
+        calendar.SelectedDates.AddRange(new DateTime(2027, 3, 1), new DateTime(2027, 3, 3));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("3 nights from 2027-03-01", Texts(page));
+
+        All<PipsPager>(page).Single().SelectedPageIndex = 2;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("Page 3 of 5", Texts(page));
+        Save(window, "sample-inputs.png");
+    }
+
+    [AvaloniaFact]
+    public void Panels_page_keypad_adds_to_the_chart_and_the_card_lays_out_relative_to_its_avatar()
+    {
+        var (host, window) = Open();
+        var page = Page(host, "Panels");
+        var canvas = All<Canvas>(page).Single();
+        Assert.Equal(PanelsPage.Initial.Length, All<global::Avalonia.Controls.Shapes.Ellipse>(canvas).Count);
+
+        foreach (var key in new[] { "4", "2" }) Click(Labelled<Button>(page, key));
+        Assert.Contains("Typed: 42", Texts(page));
+        Click(Labelled<Button>(page, "#"));
+        Assert.Contains("Values: 20, 60, 40, 80, 42", Texts(page));
+        Assert.Contains("Typed: nothing", Texts(page));
+        Assert.Equal(5, All<global::Avalonia.Controls.Shapes.Ellipse>(canvas).Count);
+        // A dot at (200, 100 - 42), centred: the canvas places it by its coordinates.
+        var dot = All<global::Avalonia.Controls.Shapes.Ellipse>(canvas).Last();
+        Assert.Equal((196.0, 54.0), (Canvas.GetLeft(dot), Canvas.GetTop(dot)));
+
+        var panel = All<RelativePanel>(page).Single();
+        var avatar = All<global::Avalonia.Controls.Shapes.Ellipse>(panel).Single();
+        var name = All<TextBlock>(panel).Single(t => t.Text == "Ada Lovelace");
+        Assert.True(name.Bounds.Left >= avatar.Bounds.Right, $"{name.Bounds} beside {avatar.Bounds}");
+        Click(Labelled<Button>(page, "Follow"));
+        Assert.Contains("Following", Texts(page));
+        Assert.Equal("Unfollow", All<Button>(panel).Single().Content);
+        Save(window, "sample-panels.png");
+    }
+
+    [AvaloniaFact]
+    public void Focus_page_moves_through_the_form_traps_the_focus_in_the_panel_and_scopes_F5()
+    {
+        var (host, window) = Open();
+        var page = Page(host, "Focus");
+        TextBox Box(string placeholder) => All<TextBox>(page).Single(b => b.PlaceholderText == placeholder);
+        IInputElement? Focused() => window.FocusManager!.GetFocusedElement();
+
+        Click(Labelled<Button>(page, "Focus the name"));
+        Assert.Same(Box("Name"), Focused());
+        window.KeyTextInput("Ada");
+        Press(window, PhysicalKey.Enter);
+        Assert.Same(Box("Email"), Focused());
+        window.KeyTextInput("ada@example.com");
+        Press(window, PhysicalKey.Enter); // the last field: submits
+        Assert.Contains("Signed up Ada <ada@example.com>", Texts(page));
+
+        Click(Labelled<Button>(page, "Delete…"));
+        var cancel = Labelled<Button>(page, "Cancel");
+        Assert.Same(cancel, Focused());
+        var panel = cancel.GetVisualAncestorsOfType<Border>().First(b => b.Child is StackPanel);
+        for (var i = 0; i < 4; i++)
+        {
+            Press(window, PhysicalKey.Tab);
+            var at = Assert.IsAssignableFrom<Control>(Focused());
+            Assert.Contains(panel, at.GetVisualAncestorsOfType<Border>());
+        }
+        Press(window, PhysicalKey.Escape);
+        Assert.Contains("Answer: escaped", Texts(page));
+        Assert.False(panel.IsVisible);
+
+        Box("Search mail").Focus();
+        Press(window, PhysicalKey.F5);
+        Assert.Contains("Refreshed: mail", Texts(page));
+        Box("Search events").Focus();
+        Press(window, PhysicalKey.F5);
+        Assert.Contains("Refreshed: calendar", Texts(page));
+    }
+
+    [AvaloniaFact]
+    public void Pointer_page_cell_taps_the_composer_sends_on_Enter_and_the_card_pans()
+    {
+        var (host, window) = Open();
+        var page = Page(host, "Pointer");
+        var cell = All<Border>(page).Single(b => b.Child is TextBlock { Text: "cell" });
+        Click(cell);
+        Assert.Contains("Cell: Tapped", Texts(page));
+        Click(cell, MouseButton.Right);
+        Assert.Contains("Cell: Right-tapped", Texts(page));
+
+        Type(window, All<TextBox>(page).Single(b => b.PlaceholderText == "Message, then Enter"), "hello");
+        Press(window, PhysicalKey.Enter);
+        Assert.Contains("Sent: hello", Texts(page));
+
+        // The pan: the card follows the pointer, then stays where it was let go.
+        var card = All<Border>(page).Single(b => b.Child is TextBlock { Text: "Drag me" });
+        var at = card.TranslatePoint(new Point(10, 10), window)!.Value;
+        window.MouseDown(at, MouseButton.Left);
+        window.MouseMove(at + new Vector(40, 30), RawInputModifiers.LeftMouseButton);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("Card at 40, 30", Texts(page));
+        window.MouseUp(at + new Vector(40, 30), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("Card at 40, 30", Texts(page));
+        Assert.Equal(new Thickness(40, 30, 0, 0), card.Margin);
+        Save(window, "sample-pointer.png");
+    }
+
+    [AvaloniaFact]
+    public void Animation_page_buttons_change_the_values_and_the_transitions_carry_them()
+    {
+        var (host, window) = Open();
+        var page = Page(host, "Animation");
+        var details = All<Border>(page).Single(b => b.Child is TextBlock t && t.Text!.StartsWith("Details"));
+        Assert.Equal(0, details.Opacity);
+        Assert.NotEmpty(details.Transitions!);
+        Click(Labelled<Button>(page, "Show details"));
+        Assert.Equal("Hide details", All<Button>(page).First().Content);
+        Until(() => details.Opacity == 1, () => $"details at opacity {details.Opacity}");
+
+        Click(Labelled<Button>(page, "+45°"));
+        Click(Labelled<Button>(page, "+45°"));
+        Assert.Contains("90°", Texts(page));
+        Click(Labelled<Button>(page, "Grow"));
+        Assert.Equal("Shrink", Labelled<Button>(page, "Shrink").Content);
+        Save(window, "sample-animation.png");
+    }
+
+    [AvaloniaFact]
+    public void Collections_page_carousel_and_grid_share_the_photo_and_a_refresh_reloads()
+    {
+        var (host, window) = Open();
+        var page = Page(host, "Collections");
+        var carousel = All<Carousel>(page).Single();
+        var grid = All<ListBox>(page).Single();
+        Assert.Contains("Photo 1 of 6: Harbour", Texts(page));
+
+        Click(Labelled<Button>(page, "Next"));
+        Assert.Equal((1, 1), (carousel.SelectedIndex, grid.SelectedIndex));
+        Assert.Contains("Photo 2 of 6: Forest", Texts(page));
+
+        Click(grid.ContainerFromIndex(4)!); // a tile turns the carousel to it
+        Assert.Equal((4, 4), (carousel.SelectedIndex, grid.SelectedIndex));
+        Assert.Contains("Photo 5 of 6: Sunset", Texts(page));
+        Click(Labelled<Button>(page, "Previous"));
+        Assert.Equal((3, 3), (carousel.SelectedIndex, grid.SelectedIndex));
+
+        All<RefreshContainer>(page).Single().RequestRefresh();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("Reloaded 1 times", Texts(page));
+        Save(window, "sample-collections.png");
+    }
+
+    [AvaloniaFact]
+    public void Navigation_page_opens_messages_keeps_the_inbox_and_a_draft_stops_leaving()
+    {
+        var (host, window) = Open();
+        var page = Page(host, "Navigation");
+        // Shown texts only: the host keeps cached pages in the tree, hidden.
+        List<string> Visible() => All<TextBlock>(page).Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToList();
+        bool Has(string text) => Visible().Contains(text);
+        Button Back() => Labelled<Button>(page, "Back");
+        Assert.False(Back().IsEnabled);
+
+        Click(Labelled<Button>(page, "Message 2"));
+        Until(() => Has("The text of message 2.") && !Has("Inbox"), () => string.Join(" | ", Visible()));
+        Assert.True(Has("Depth 2: message 2"));
+        Click(Back());
+        Until(() => Has("Message 2 (read)") && !Has("The text of message 2."), () => string.Join(" | ", Texts(page))); // the inbox kept its state
+
+        Click(Labelled<Button>(page, "New message"));
+        Until(() => Has("New message") && !Has("Inbox"), () => string.Join(" | ", Visible()));
+        var draft = All<TextBox>(page).Single(b => b.PlaceholderText == "Write something");
+        Type(window, draft, "Hi");
+        Click(Back());
+        Assert.True(Has("Depth 2: compose"));
+        Assert.True(Has("There's a draft: clear it to leave."));
+        draft.Text = "";
+        Dispatcher.UIThread.RunJobs();
+        Click(Back());
+        Until(() => Has("Depth 1: inbox") && Has("Inbox"), () => string.Join(" | ", Visible()));
+    }
+
+    [AvaloniaFact]
+    public void Async_data_page_loads_switches_adds_fails_and_pages_the_long_list()
+    {
+        var latency = AsyncDataPage.Latency;
+        AsyncDataPage.Latency = TimeSpan.FromMilliseconds(30);
+        try
+        {
+            var (host, window) = Open(); // every page mounts now, this one with its fetches
+            var page = Page(host, "Async data");
+            bool Has(string text) => Texts(page).Contains(text);
+            string All_() => string.Join(" | ", Texts(page));
+
+            Until(() => Has("User 1: Ada"), All_);
+            // (The loading state between is AsyncDataExampleTests' to check: here the click's own layout can outlast the
+            // latency.)
+            Click(Labelled<Button>(page, "Next user"));
+            Until(() => Has("User 2: Grace"), All_);
+
+            Until(() => Has("Water the plants"), All_);
+            Click(Labelled<Button>(page, "Add a task"));
+            Until(() => Has("Water the plants, Task 2"), All_); // the add invalidated the list, which was fetched again
+
+            var fail = All<CheckBox>(page).Single();
+            Click(fail);
+            Assert.True(fail.IsChecked);
+            Click(Labelled<Button>(page, "Add a task"));
+            Until(() => Has("Couldn't add: the server is down"), All_);
+            Assert.False(fail.IsChecked); // the failure used it up
+            Assert.True(Has("Water the plants, Task 2"));
+
+            Until(() => Has($"A long list: {AsyncDataPage.PageSize} of {AsyncDataPage.CommitCount} fetched"), All_);
+            var rows = All<ItemsControl>(page).Single(c => c is not ListBox && c.ItemCount > 0);
+            Assert.Equal(AsyncDataPage.PageSize + 1, rows.ItemCount); // one more row while there are more pages
+            Save(window, "sample-async-data.png");
+        }
+        finally
+        {
+            AsyncDataPage.Latency = latency;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Windows_page_reads_the_window_and_opens_a_second_window_while_checked()
+    {
+        // The app's own host (IsotopeApp.Run's): the window hooks read the window it is in. The headless platform has no
+        // screens, position or covering, so this reads the size and opens the second window; the rest is the developer's
+        // check (README).
+        var before = IsotopeApp.Windows;
+        var host = new IsotopeHostControl(WindowsPage.Render);
+        _hosts.Add(host);
+        var window = new Window { Width = SampleApp.WindowWidth, Height = SampleApp.WindowHeight, Content = host };
+        _windows.Add(window);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        List<string> Shown() => Texts(host);
+        Assert.Contains($"Size {SampleApp.WindowWidth:0} × {SampleApp.WindowHeight:0} (narrower than 900)", Shown());
+        window.Width = 1000;
+        Until(() => Shown().Contains($"Size 1000 × {SampleApp.WindowHeight:0} (900 or wider)"), () => string.Join(" | ", Shown()));
+
+        var second = All<CheckBox>(host).Single(c => Equals(c.Content, "Open a second window"));
+        Click(second);
+        Assert.Contains("\"Second window\" is open", Shown());
+        var opened = Assert.Single(IsotopeApp.Windows.Except(before));
+        Assert.Equal("Second window", opened.Title);
+        Click(second);
+        Assert.Empty(IsotopeApp.Windows.Except(before)); // unmounting the component closed it
+        Assert.DoesNotContain(Shown(), t => t.Contains("Second window"));
     }
 }

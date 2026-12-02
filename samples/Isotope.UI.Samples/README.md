@@ -18,7 +18,9 @@ the first run on Linux, and the first in a real window of the **Publish** accent
 2026-11-24 at `3678918` (#34), except #117's two lines, which haven't been run on Windows. macOS hasn't been run in a
 real window yet. The Long lists page (#121), the first two window lines, which now name it, and the Icons page's bitmap
 row, whose ring was drawn again (#98), haven't been run in a real window, nor have the Theme page, the View menu's
-theme items and the Buttons page's **Send** line (#125, #119), nor the Dialogs page (#144), nor the Commands page (#147), nor the Basics page's two Refs lines (#157). Before a new run, clear the ticks.
+theme items and the Buttons page's **Send** line (#125, #119), nor the Dialogs page (#144), nor the Commands page (#147), nor the Basics page's two Refs lines (#157), nor the ten pages #238 added (Flyouts, Inputs, Focus,
+Pointer, Panels, Animation, Collections, Navigation, Async data and Windows) and the window lines that name them.
+Before a new run, clear the ticks.
 
 ## Checklist
 
@@ -38,10 +40,12 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 ### The window and its menus
 
 - [ ] The window opens titled "Isotope samples", with a menu bar (Go, View) above a list of the pages on the left, each
-  name on one line and none cut off: Basics, Buttons, Menus, Commands, Dialogs, Numbers, Split view, Rich text, Icons, Theme, Lists,
-  Long lists, Errors.
-  Basics is selected, and its page fills the rest of the window; no page is cut off on the right.
-- [ ] Click **Go** with the mouse → its menu drops down, listing the thirteen pages with a radio mark on Basics.
+  name on one line and none cut off: Basics, Buttons, Menus, Flyouts, Commands, Dialogs, Inputs, Numbers, Focus,
+  Pointer, Panels, Split view, Rich text, Icons, Theme, Animation, Lists, Long lists, Collections, Navigation, Async
+  data, Windows, Errors. The list is longer than the window: it scrolls, and its last item, Errors, scrolls fully into
+  view above the window's bottom edge (#238).
+  Basics is selected, and its page fills the rest of the window; no page is cut off on the right or at the bottom.
+- [ ] Click **Go** with the mouse → its menu drops down, listing the twenty-three pages with a radio mark on Basics.
 - [x] Choose **Go > Numbers** → Numbers is selected in the list and its page shows. Click **Buttons** in the list, then
   open **Go** again → the radio mark is on Buttons.
 - [x] Hover over the menu bar with Go open, then over View → the open menu follows the pointer. Esc or a click outside
@@ -97,6 +101,23 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [x] **Delete** → the row goes and "Last command: Deleted …". **Bring the files back** → all three return.
 - [x] Esc, or a click outside, closes an open context menu without choosing anything.
 
+### Flyouts
+
+- [ ] Click **Filter** → a flyout opens below it with "Show" and an "Only unread" check box. Check it → the button
+  reads "Filter: unread" while the flyout stays open. A click outside closes it.
+- [ ] Click **Sort** → a menu: By name, By date, a line, Descending. **By date** → "Last: Sorted by date". Open it
+  again and choose **Descending** → "Last: Descending", and next time it has a check mark.
+- [ ] Right-click **notes.txt** → a flyout with a text box holding "notes.txt" and a **Rename** button. Type a new name
+  and click **Rename** → the file reads the new name and "Last: Renamed to …".
+- [ ] Click **Export** → a menu drops down (As PDF, As text); **As PDF** → "Last: Exported as PDF".
+- [ ] Click the main part of **Send** → "Last: Sent"; click its arrow → a menu with "Send later".
+- [ ] Click the main part of **Bold** → it stays pressed and "Last: Bold on"; again → "Bold off". Its arrow opens
+  "Italic".
+- [ ] Click the arrow of **Zoom 100%** → a flyout with a slider and **Actual size** (disabled). Drag the slider → the
+  button's zoom follows while the flyout stays open, and **Actual size** turns on; click it → back to 100%. Click the
+  main part → "Last: Zoomed to …".
+- [ ] Click **Save** → a "Saved" box pops up under it. Click anywhere outside it → it closes; **Save** opens it again.
+
 ### Commands
 
 - [ ] A grey bar across the page: "notes.txt" on the left; on the right **New**, **Save** and **Undo** with their icons
@@ -144,6 +165,21 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   **Reset** → the second goes, the first says "Reset 1 times." and takes input again; Esc → the first goes too.
 - [ ] Resize the window with a dialog open → the dialog stays in the middle, and the dim covers the whole window.
 
+### Inputs
+
+- [ ] Click **Select all** → the whole of "Hello, Isotope" is highlighted and the line under reads
+  `Selected 0–14: "Hello, Isotope"`. Select part of it with the mouse or Shift+arrows → the line follows. **Select
+  none** → nothing highlighted.
+- [ ] Type in **Password** → dots, not the letters, and "The password has N characters".
+- [ ] Type "ap" in **A fruit** → a drop-down suggests Apple and Apricot. Choose one with the mouse or the arrow keys
+  and Enter → "Chosen: …".
+- [ ] The date picker shows 24 December 2026 and the time picker 09:30. Change each with its pop-up → the line under
+  follows ("Date 2026-12-24, time 09:30" to begin with).
+- [ ] Click the pips under them → the dot moves and "Page N of 5" follows.
+- [ ] Click **Arrival** (on the right) → a calendar drops down; pick a day → "Arrival: …".
+- [ ] In the calendar below it, click one day and Shift+click a later one → the range is highlighted and "N nights from
+  …". Scroll the page if the window is short: everything scrolls together.
+
 ### Numbers
 
 - [x] The box shows 20 with up and down buttons; the slider's thumb is at 20; "Value: 20".
@@ -153,6 +189,34 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [x] Type 150 and press Enter → the box keeps the text 150 but its value doesn't take it: "Value:" and the slider stay
   where they were (Avalonia's NumericUpDown refuses typed text outside its range unless ClipValueToMinMax is on).
 - [x] Empty the box and press Enter → the box stays empty; "Value:" and the slider keep the last number.
+
+### Focus
+
+- [ ] Click **Focus the name** → the caret is in **Name**. Type a name, press Enter → the caret moves to **Email**.
+  Type an address, press Enter → "Signed up … <…>".
+- [ ] Click **Delete…** → a panel opens with "Delete the file?" and the focus on **Cancel**. Press Tab and Shift+Tab
+  several times → the focus goes between Cancel and Delete only, never out of the panel. Press Esc → the panel
+  closes and "Answer: escaped". Open it again and click **Delete** → "Answer: deleted".
+- [ ] Click in **Search mail** and press F5 → "Refreshed: mail"; click in **Search events** and press F5 → "Refreshed:
+  calendar". With the focus elsewhere on the page, F5 does nothing.
+
+### Pointer
+
+- [ ] Press and hold on the grey **cell** → it turns lighter and reads "down"; release → back. Click → "Cell: Tapped";
+  Shift+click → "Shift+tapped"; double-click → "Double-tapped"; right-click → "Right-tapped".
+- [ ] Type in **Message, then Enter** and press Enter → the box clears and "Sent: …" lists it.
+- [ ] Drag **Write** from "To do" onto the green **Done** column → it moves there. Drag the others too; **Reset** puts
+  them back.
+- [ ] Drag the blue **Drag me** card → it follows the pointer, and "Card at X, Y" counts; let go → it stays there. It
+  can't go left of or above where it started. With a touch screen, drag it with a finger too.
+
+### Panels
+
+- [ ] The chart shows a grey base line, a blue line through four dots and "Sales" in its top-left corner.
+- [ ] On the keypad, click 4, 2, then # → "Values: 20, 60, 40, 80, 42": the chart shifts left and a fifth dot appears
+  at 42. * clears what was typed.
+- [ ] The card shows a purple circle, "Ada Lovelace" to its right with "Analyst" under it, and **Follow** at the card's
+  right edge. Click **Follow** → "Following" and **Unfollow**.
 
 ### Split view
 
@@ -207,6 +271,14 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   the Buttons page take the new colour, and so does the Theme page's strip (resolved in a render: the host renders
   its whole tree once on an accent change, #125).
 
+### Animation
+
+- [ ] Click **Show details** → the details box fades in and slides down into place (about a fifth of a second);
+  **Hide details** → it fades and slides back up.
+- [ ] Click **+45°** → the red needle turns smoothly about its bottom end; **-45°** turns it back. The degrees follow.
+- [ ] Click **Grow** → the blue box grows smoothly; **Move right** → it slides right. Click both again before they
+  finish → each turns back from where it was, without a jump.
+
 ### Lists
 
 - [x] Four fruit rows (Apple, Banana, Cherry, Damson), each with "counted 0" and a **+1** button. **+1** on Banana →
@@ -228,6 +300,48 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [ ] **+1** on Task 1 → "counted 1". **Swap the first two** → Task 2 is first and Task 1 second, still "counted 1".
   Scroll the tasks down past Task 1 and back → Task 1 says "counted 0" (a row out of view is unmounted).
 - [ ] The tags scroll sideways with Shift and the mouse wheel, or the horizontal scroll bar, to "tag 200".
+
+### Collections
+
+- [ ] The carousel shows one coloured photo, "Harbour", and "Photo 1 of 6". **Next** → the next photo shows and the
+  line follows; **Previous** goes back; each is disabled at its end.
+- [ ] Click a tile in the grid below → the carousel turns to that photo, and the tile is selected. The grid wraps its
+  tiles onto rows and scrolls.
+- [ ] With a touch screen (or a touchpad that sends touch), pull the grid down from its top → a refresh indicator shows
+  and "Reloaded 1 times". Skip this line without one.
+
+### Navigation
+
+- [ ] Click **Message 2** → its page slides in from the right; "Depth 2: message 2". **Back** → the inbox slides back,
+  with "Message 2 (read)": the inbox kept its state.
+- [ ] Click **New message**, type something, then **Back** → the page stays, with "There's a draft: clear it to
+  leave." Clear the text, then **Back** → the inbox, "Depth 1: inbox".
+
+### Async data
+
+- [ ] When the page first shows, after under a second: "User 1: Ada", the list "Water the plants", and the long list
+  filled with "Commit 1"… with "40 of 200 fetched".
+- [ ] **Next user** → "Loading the user…" for under a second, then "User 2: Grace". Click it quickly several times →
+  only the last user shows (the fetches it no longer needs are cancelled).
+- [ ] **Add a task** → "Adding…" (the button disabled), then the list reads "…, Task 2" (it shows "(updating)" while it
+  is fetched again).
+- [ ] Check **Make the server's next answer fail**, then **Add a task** → "Couldn't add: the server is down", and the
+  box unchecks itself; the list is unchanged.
+- [ ] Scroll the long list down → "Loading…" rows show briefly past each 40, then fill in, and the count rises to 200.
+
+### Windows
+
+- [ ] The lines show the window's size, "State Normal", its position, "active", "Not covered, covered 0 times so far"
+  and each display with
+  its size and DPI. Resize the window → the size follows, and the text in brackets changes as it crosses 900 wide.
+  Move it → the position follows. Click another app → "not active"; back → "active".
+- [ ] Maximize it → "State Maximized"; restore it. Minimize it and restore it → "Not covered, covered 1 times so far":
+  the page saw it covered while it was minimized.
+- [ ] Drag the **Drag this strip to move the window** strip → the window moves with the pointer.
+- [ ] Check **Keep the window 4:3 while resizing**, then resize the window → it keeps a 4:3 shape. Uncheck it →
+  resizing is free again.
+- [ ] Check **Open a second window** → a small window "Second window" opens, and its button counts clicks. Uncheck it
+  → that window closes. Check it, close the second window yourself, then uncheck and check again → it opens again.
 
 ### Errors
 
