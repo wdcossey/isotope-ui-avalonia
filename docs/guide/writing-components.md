@@ -104,11 +104,12 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `When(condition, then)`, `If(condition, then, otherwise)`, `Expr(render)`, `ForEach(items, render)` | the element they choose, `EmptyElement` or a `GroupElement` | none (helpers: `ForEach` keys each element from an `IIsotopeKeyed` item) |
 | `ErrorBoundary(child, fallback)` | `ErrorBoundaryElement` | a `Border` holding the child, or the fallback when the child throws ([Error boundaries](error-boundaries.md)) |
 
-A function component is its render function, as a class component is its type: `page == 0 ? Component(Settings) :
-Component(Tasks)` mounts `Tasks` afresh when the page changes, with its own state, and unmounts `Settings` (its effects'
-cleanups run, and its state goes with it). A lambda written inline, `Component(ctx => Row(ctx, item))`, is the same
-component on every render, so it keeps its state; give two of them in one slot different keys (`.WithKey(...)`) to
-keep them apart.
+A function component is the function given to `Component` (or `Memo`), as a class component is its type:
+`page == 0 ? Component(Settings) : Component(Tasks)` mounts `Tasks` afresh when the page changes, with its own state,
+and unmounts `Settings` (its effects' cleanups run, and its state goes with it). A lambda written inline,
+`Component(ctx => Row(ctx, item))`, is the same component on every render, so it keeps its state, whatever it calls:
+`Component(ctx => pages[page](ctx))` is one component for every page, and runs each page on the last one's hooks. Key
+it by page (`.WithKey(...)`), or pass the page's function itself.
 
 A control library can add its own controls to this vocabulary, with factories and elements of the same kind in its own
 namespace: see [Writing controls for Isotope](writing-controls.md).

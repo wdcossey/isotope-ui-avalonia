@@ -301,8 +301,20 @@ public sealed partial class Reconciler
         return true;
     }
 
+    // Set once a delegate's method couldn't be read (trimmed or AOT metadata: the diagnostics' readers catch the same
+    // exception): from then on function components match by position and key, as upstream's do.
+    private static bool s_renderMethodUnavailable;
+
     private static bool SameRenderMethod(Delegate oldRender, Delegate newRender)
-        => ReferenceEquals(oldRender, newRender) || oldRender.Method == newRender.Method;
+    {
+        if (ReferenceEquals(oldRender, newRender) || s_renderMethodUnavailable) return true;
+        try { return oldRender.Method == newRender.Method; }
+        catch (NotSupportedException)
+        {
+            s_renderMethodUnavailable = true;
+            return true;
+        }
+    }
 
     // ════════════════════════════════════════════════════════════════════
     //  Exit transitions (tier 3: none play, so removal is immediate)

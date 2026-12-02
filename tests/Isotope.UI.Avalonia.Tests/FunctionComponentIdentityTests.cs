@@ -41,50 +41,55 @@ public class FunctionComponentIdentityTests
         return TextBlock($"tasks {count}");
     }
 
-    // A replaced slot mounts the new component before it unmounts the old one (a child list as upstream's does; a single
-    // slot, the root here, will unmount first as upstream's does: #284): the new one's effects run before the old one's
-    // cleanups.
-    private static readonly string[] SwapLog =
-        ["settings mounted", "tasks mounted", "settings unmounted", "settings mounted", "tasks unmounted"];
-
-    [AvaloniaFact]
-    public void Two_function_components_swapped_in_the_root_slot_each_mount_with_their_own_state_both_ways()
+    // Swaps Settings → Tasks → Settings in the slot render builds, changing each one's state on the way: each mounts with
+    // its own state, and the one swapped out is unmounted. Each component's own events are compared, not their
+    // interleaving: a replacement mounts the new one before it unmounts the old (#284 may change that in a single slot).
+    private void SwapBothWays(Func<int, Element> render, params string[] before)
     {
         var page = 0;
-        var host = new TestHost(() => page == 0 ? Component(Settings) : Component(Tasks));
+        var host = new TestHost(() => render(page));
         _setName!("changed");
         host.Flush();
-        Assert.Equal(["settings changed"], host.Texts());
+        Assert.Equal([.. before, "settings changed"], host.Texts());
 
         page = 1;
         host.Render();
-        Assert.Equal(["tasks 0"], host.Texts());
+        Assert.Equal([.. before, "tasks 0"], host.Texts());
         _setCount!(4);
         host.Flush();
-        Assert.Equal(["tasks 4"], host.Texts());
+        Assert.Equal([.. before, "tasks 4"], host.Texts());
 
         page = 0;
         host.Render();
-        Assert.Equal(["settings default"], host.Texts()); // unmounted, so its state went with it, as React's
-        Assert.Equal(SwapLog, _log);
+        Assert.Equal([.. before, "settings default"], host.Texts()); // unmounted, so its state went with it, as React's
+        Assert.Equal(["settings mounted", "settings unmounted", "settings mounted"], _log.Where(e => e.StartsWith("settings")));
+        Assert.Equal(["tasks mounted", "tasks unmounted"], _log.Where(e => e.StartsWith("tasks")));
     }
 
     [AvaloniaFact]
+    public void Two_function_components_swapped_in_the_root_slot_each_mount_with_their_own_state_both_ways()
+        => SwapBothWays(page => page == 0 ? Component(Settings) : Component(Tasks));
+
+    [AvaloniaFact]
     public void Two_function_components_swapped_among_children_each_mount_with_their_own_state_both_ways()
+        => SwapBothWays(page => VStack(TextBlock("header"), page == 0 ? Component(Settings) : Component(Tasks)), "header");
+
+    // No dependencies: a memo with unchanged dependencies would skip its render, so only the identity check mounts Tasks.
+    [AvaloniaFact]
+    public void Two_memo_components_with_no_dependencies_swapped_in_the_root_slot_each_mount_with_their_own_state_both_ways()
+        => SwapBothWays(page => page == 0 ? Memo(Settings) : Memo(Tasks));
+
+    [AvaloniaFact]
+    public void Two_memo_components_swapped_among_children_each_mount_with_their_own_state_both_ways()
+        => SwapBothWays(page => VStack(page == 0 ? Memo(Settings, page) : Memo(Tasks, page)));
+
+    // One lambda that calls whichever page is current is one component whatever it calls (its method is the lambda's):
+    // a key per page keeps them apart, as the guide says.
+    [AvaloniaFact]
+    public void One_lambda_that_calls_either_page_swaps_them_when_keyed_by_page()
     {
-        var page = 0;
-        var host = new TestHost(() => VStack(TextBlock("header"), page == 0 ? Component(Settings) : Component(Tasks)));
-        _setName!("changed");
-        host.Flush();
-
-        page = 1;
-        host.Render();
-        Assert.Equal(["header", "tasks 0"], host.Texts());
-
-        page = 0;
-        host.Render();
-        Assert.Equal(["header", "settings default"], host.Texts());
-        Assert.Equal(SwapLog, _log);
+        Func<RenderContext, Element>[] pages = [Settings, Tasks];
+        SwapBothWays(page => Component(ctx => pages[page](ctx)).WithKey(page == 0 ? "settings" : "tasks"));
     }
 
     [AvaloniaFact]
@@ -115,23 +120,5 @@ public class FunctionComponentIdentityTests
 
         Assert.Equal(["b 2"], host.Texts());
         Assert.Equal(["mounted"], _log);
-    }
-
-    [AvaloniaFact]
-    public void Two_memo_components_swapped_in_one_slot_each_mount_with_their_own_state_both_ways()
-    {
-        var page = 0;
-        var host = new TestHost(() => VStack(page == 0 ? Memo(Settings, page) : Memo(Tasks, page)));
-        _setName!("changed");
-        host.Flush();
-
-        page = 1;
-        host.Render();
-        Assert.Equal(["tasks 0"], host.Texts());
-
-        page = 0;
-        host.Render();
-        Assert.Equal(["settings default"], host.Texts());
-        Assert.Equal(SwapLog, _log);
     }
 }
