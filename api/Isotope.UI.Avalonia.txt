@@ -423,7 +423,7 @@ public static class Factories
     public static Isotope.UI.Core.MenuFlyoutContentElement MenuItems(params Isotope.UI.Core.MenuFlyoutItemBase[] items)
     public static Isotope.UI.Core.MenuFlyoutSeparatorData MenuSeparator()
     public static Isotope.UI.Core.MenuFlyoutSubItemData MenuSubItem(string header, params Isotope.UI.Core.MenuFlyoutItemBase[] items)
-    public static Isotope.UI.Core.NavigationHostElement NavigationHost<TRoute>(Isotope.UI.Navigation.NavigationHandle<TRoute> nav, System.Func<TRoute, Isotope.UI.Core.Element> routeMap)
+    public static Isotope.UI.Core.NavigationHostElement NavigationHost<TRoute>(Isotope.UI.Navigation.NavigationHandle<TRoute> nav, System.Func<TRoute, Isotope.UI.Core.Element> routeMap) where TRoute : notnull
     public static Isotope.UI.Core.NumericUpDownElement NumericUpDown(Isotope.UI.Optional<double> value = default, System.Action<double>? onValueChanged = null)
     public static Isotope.UI.Core.RichTextParagraph Paragraph(params Isotope.UI.Core.InlineElement?[] inlines)
     public static Isotope.UI.Core.TextBoxElement PasswordBox(Isotope.UI.Optional<string> text = default, System.Action<string>? onTextChanged = null, string? placeholderText = null)
@@ -498,10 +498,6 @@ public static class FlexExtensions
 public static class GridExtensions
     public static T Grid<T>(this T el, int row = 0, int column = 0, int rowSpan = 1, int columnSpan = 1) where T : Isotope.UI.Core.Element
 
-public static class GridSizeExtensions
-    public static Isotope.UI.GridSize MaxSize(this Isotope.UI.GridSize size, double max)
-    public static Isotope.UI.GridSize MinSize(this Isotope.UI.GridSize size, double min)
-
 public readonly record struct GridSize : System.IEquatable<Isotope.UI.GridSize>
     public GridSize(double value, Avalonia.Controls.GridUnitType type, double? min = null, double? max = null)
     public static Isotope.UI.GridSize Auto { get; }
@@ -521,6 +517,10 @@ public readonly record struct GridSize : System.IEquatable<Isotope.UI.GridSize>
     public static bool operator ==(Isotope.UI.GridSize left, Isotope.UI.GridSize right)
     public static implicit operator Avalonia.Controls.GridLength(Isotope.UI.GridSize s)
     public static bool operator !=(Isotope.UI.GridSize left, Isotope.UI.GridSize right)
+
+public static class GridSizeExtensions
+    public static Isotope.UI.GridSize MaxSize(this Isotope.UI.GridSize size, double max)
+    public static Isotope.UI.GridSize MinSize(this Isotope.UI.GridSize size, double min)
 
 public static class IsotopeApp
     public static Isotope.UI.AccentButtonLook AccentButtonLook { get; set; }
@@ -654,7 +654,20 @@ public sealed class ApplicationPersistedScope : Isotope.UI.Core.IPersistedStateS
     public int Trim(int targetCount)
     public bool TryGet<T>(string key, out T value)
 
-public sealed record Data : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Data>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>>
+public abstract closed record AsyncValue<T> : System.IEquatable<Isotope.UI.Core.AsyncValue<T>>
+    protected AsyncValue()
+    protected AsyncValue(Isotope.UI.Core.AsyncValue<T> original)
+    protected virtual System.Type EqualityContract { get; }
+    public override bool Equals(object? obj)
+    public virtual bool Equals(Isotope.UI.Core.AsyncValue<T>? other)
+    public override int GetHashCode()
+    public TResult Match<TResult>(System.Func<TResult> loading, System.Func<T, TResult> loaded, System.Func<System.Exception, TResult> error, System.Func<T, TResult>? reloading = null)
+    protected virtual bool PrintMembers(System.Text.StringBuilder builder)
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Core.AsyncValue<T>? left, Isotope.UI.Core.AsyncValue<T>? right)
+    public static bool operator !=(Isotope.UI.Core.AsyncValue<T>? left, Isotope.UI.Core.AsyncValue<T>? right)
+
+public sealed record AsyncValue<T>.Data : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Data>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>>
     public Data(T Value)
     protected override System.Type EqualityContract { get; }
     public T Value { get; init; }
@@ -668,7 +681,7 @@ public sealed record Data : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Iso
     public static bool operator ==(Isotope.UI.Core.AsyncValue<T>.Data? left, Isotope.UI.Core.AsyncValue<T>.Data? right)
     public static bool operator !=(Isotope.UI.Core.AsyncValue<T>.Data? left, Isotope.UI.Core.AsyncValue<T>.Data? right)
 
-public sealed record Error : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Error>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>>
+public sealed record AsyncValue<T>.Error : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Error>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>>
     public Error(System.Exception Exception)
     protected override System.Type EqualityContract { get; }
     public System.Exception Exception { get; init; }
@@ -682,7 +695,7 @@ public sealed record Error : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Is
     public static bool operator ==(Isotope.UI.Core.AsyncValue<T>.Error? left, Isotope.UI.Core.AsyncValue<T>.Error? right)
     public static bool operator !=(Isotope.UI.Core.AsyncValue<T>.Error? left, Isotope.UI.Core.AsyncValue<T>.Error? right)
 
-public sealed record Loading : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Loading>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>>
+public sealed record AsyncValue<T>.Loading : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Loading>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>>
     public static readonly Isotope.UI.Core.AsyncValue<T>.Loading Instance
     public Loading()
     protected override System.Type EqualityContract { get; }
@@ -695,7 +708,7 @@ public sealed record Loading : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<
     public static bool operator ==(Isotope.UI.Core.AsyncValue<T>.Loading? left, Isotope.UI.Core.AsyncValue<T>.Loading? right)
     public static bool operator !=(Isotope.UI.Core.AsyncValue<T>.Loading? left, Isotope.UI.Core.AsyncValue<T>.Loading? right)
 
-public sealed record Reloading : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Reloading>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>>
+public sealed record AsyncValue<T>.Reloading : Isotope.UI.Core.AsyncValue<T>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>.Reloading>, System.IEquatable<Isotope.UI.Core.AsyncValue<T>>
     public Reloading(T Previous)
     protected override System.Type EqualityContract { get; }
     public T Previous { get; init; }
@@ -708,19 +721,6 @@ public sealed record Reloading : Isotope.UI.Core.AsyncValue<T>, System.IEquatabl
     public override string ToString()
     public static bool operator ==(Isotope.UI.Core.AsyncValue<T>.Reloading? left, Isotope.UI.Core.AsyncValue<T>.Reloading? right)
     public static bool operator !=(Isotope.UI.Core.AsyncValue<T>.Reloading? left, Isotope.UI.Core.AsyncValue<T>.Reloading? right)
-
-public abstract closed record AsyncValue<T> : System.IEquatable<Isotope.UI.Core.AsyncValue<T>>
-    protected AsyncValue()
-    protected AsyncValue(Isotope.UI.Core.AsyncValue<T> original)
-    protected virtual System.Type EqualityContract { get; }
-    public override bool Equals(object? obj)
-    public virtual bool Equals(Isotope.UI.Core.AsyncValue<T>? other)
-    public override int GetHashCode()
-    public TResult Match<TResult>(System.Func<TResult> loading, System.Func<T, TResult> loaded, System.Func<System.Exception, TResult> error, System.Func<T, TResult>? reloading = null)
-    protected virtual bool PrintMembers(System.Text.StringBuilder builder)
-    public override string ToString()
-    public static bool operator ==(Isotope.UI.Core.AsyncValue<T>? left, Isotope.UI.Core.AsyncValue<T>? right)
-    public static bool operator !=(Isotope.UI.Core.AsyncValue<T>? left, Isotope.UI.Core.AsyncValue<T>? right)
 
 public record AutoCompleteBoxElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.AutoCompleteBoxElement>, System.IEquatable<Isotope.UI.Core.Element>
     protected AutoCompleteBoxElement(Isotope.UI.Core.AutoCompleteBoxElement original)
@@ -998,6 +998,27 @@ public record ComboBoxElement : Isotope.UI.Core.Element, System.IEquatable<Isoto
     public static bool operator ==(Isotope.UI.Core.ComboBoxElement? left, Isotope.UI.Core.ComboBoxElement? right)
     public static bool operator !=(Isotope.UI.Core.ComboBoxElement? left, Isotope.UI.Core.ComboBoxElement? right)
 
+public sealed record Command : System.IEquatable<Isotope.UI.Core.Command>
+    public Command()
+    public Isotope.UI.Core.KeyboardAcceleratorData? Accelerator { get; init; }
+    public string? AccessKey { get; init; }
+    public bool CanExecute { get; init; }
+    public int DebounceMs { get; init; }
+    public string? Description { get; init; }
+    public System.Action? Execute { get; init; }
+    public System.Func<System.Threading.Tasks.Task>? ExecuteAsync { get; init; }
+    public Isotope.UI.Core.IconData? Icon { get; init; }
+    public bool IsDebouncing { get; }
+    public bool IsEnabled { get; }
+    public bool IsExecuting { get; init; }
+    public required string Label { get; init; }
+    public bool Equals(Isotope.UI.Core.Command? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Core.Command? left, Isotope.UI.Core.Command? right)
+    public static bool operator !=(Isotope.UI.Core.Command? left, Isotope.UI.Core.Command? right)
+
 public record CommandBarButtonData : Isotope.UI.Core.CommandBarItemBase, System.IEquatable<Isotope.UI.Core.CommandBarButtonData>, System.IEquatable<Isotope.UI.Core.CommandBarItemBase>
     protected CommandBarButtonData(Isotope.UI.Core.CommandBarButtonData original)
     public CommandBarButtonData(string Label, System.Action? OnClick = null, Isotope.UI.Core.IconData? Icon = null)
@@ -1120,27 +1141,6 @@ public record CommandHostElement : Isotope.UI.Core.Element, System.IEquatable<Is
     public static bool operator ==(Isotope.UI.Core.CommandHostElement? left, Isotope.UI.Core.CommandHostElement? right)
     public static bool operator !=(Isotope.UI.Core.CommandHostElement? left, Isotope.UI.Core.CommandHostElement? right)
 
-public sealed record Command : System.IEquatable<Isotope.UI.Core.Command>
-    public Command()
-    public Isotope.UI.Core.KeyboardAcceleratorData? Accelerator { get; init; }
-    public string? AccessKey { get; init; }
-    public bool CanExecute { get; init; }
-    public int DebounceMs { get; init; }
-    public string? Description { get; init; }
-    public System.Action? Execute { get; init; }
-    public System.Func<System.Threading.Tasks.Task>? ExecuteAsync { get; init; }
-    public Isotope.UI.Core.IconData? Icon { get; init; }
-    public bool IsDebouncing { get; }
-    public bool IsEnabled { get; }
-    public bool IsExecuting { get; init; }
-    public required string Label { get; init; }
-    public bool Equals(Isotope.UI.Core.Command? other)
-    public override bool Equals(object? obj)
-    public override int GetHashCode()
-    public override string ToString()
-    public static bool operator ==(Isotope.UI.Core.Command? left, Isotope.UI.Core.Command? right)
-    public static bool operator !=(Isotope.UI.Core.Command? left, Isotope.UI.Core.Command? right)
-
 public sealed record Command<T> : System.IEquatable<Isotope.UI.Core.Command<T>>
     public Command()
     public Isotope.UI.Core.KeyboardAcceleratorData? Accelerator { get; init; }
@@ -1161,36 +1161,6 @@ public sealed record Command<T> : System.IEquatable<Isotope.UI.Core.Command<T>>
     public override string ToString()
     public static bool operator ==(Isotope.UI.Core.Command<T>? left, Isotope.UI.Core.Command<T>? right)
     public static bool operator !=(Isotope.UI.Core.Command<T>? left, Isotope.UI.Core.Command<T>? right)
-
-public record ComponentElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ComponentElement>, System.IEquatable<Isotope.UI.Core.Element>
-    protected ComponentElement(Isotope.UI.Core.ComponentElement original)
-    public ComponentElement(System.Type ComponentType, object? Props = null)
-    public System.Type ComponentType { get; init; }
-    protected override System.Type EqualityContract { get; }
-    public object? Props { get; init; }
-    public void Deconstruct(out System.Type ComponentType, out object? Props)
-    public override bool Equals(object? obj)
-    public sealed override bool Equals(Isotope.UI.Core.Element? other)
-    public virtual bool Equals(Isotope.UI.Core.ComponentElement? other)
-    public override int GetHashCode()
-    protected override bool PrintMembers(System.Text.StringBuilder builder)
-    public override string ToString()
-    public static bool operator ==(Isotope.UI.Core.ComponentElement? left, Isotope.UI.Core.ComponentElement? right)
-    public static bool operator !=(Isotope.UI.Core.ComponentElement? left, Isotope.UI.Core.ComponentElement? right)
-
-public record ComponentElement<TProps> : Isotope.UI.Core.ComponentElement, System.IEquatable<Isotope.UI.Core.ComponentElement<TProps>>, System.IEquatable<Isotope.UI.Core.ComponentElement>, System.IEquatable<Isotope.UI.Core.Element>
-    protected ComponentElement(Isotope.UI.Core.ComponentElement<TProps> original)
-    public ComponentElement(System.Type ComponentType, TProps Props)
-    protected override System.Type EqualityContract { get; }
-    public TProps Props { get; init; }
-    public override bool Equals(object? obj)
-    public sealed override bool Equals(Isotope.UI.Core.ComponentElement? other)
-    public virtual bool Equals(Isotope.UI.Core.ComponentElement<TProps>? other)
-    public override int GetHashCode()
-    protected override bool PrintMembers(System.Text.StringBuilder builder)
-    public override string ToString()
-    public static bool operator ==(Isotope.UI.Core.ComponentElement<TProps>? left, Isotope.UI.Core.ComponentElement<TProps>? right)
-    public static bool operator !=(Isotope.UI.Core.ComponentElement<TProps>? left, Isotope.UI.Core.ComponentElement<TProps>? right)
 
 public abstract class Component
     protected Component()
@@ -1230,8 +1200,8 @@ public abstract class Component
     protected T UseMemo<T, T1>(System.Func<T> factory, T1 d1)
     protected T UseMemo<T>(System.Func<T> factory, params object[] dependencies)
     protected Isotope.UI.Hooks.Mutation<TInput, TResult> UseMutation<TInput, TResult>(System.Func<TInput, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>> mutator, Isotope.UI.Hooks.MutationOptions<TInput, TResult>? options = null)
-    protected Isotope.UI.Navigation.NavigationHandle<TRoute> UseNavigation<TRoute>()
-    protected Isotope.UI.Navigation.NavigationHandle<TRoute> UseNavigation<TRoute>(TRoute initial)
+    protected Isotope.UI.Navigation.NavigationHandle<TRoute> UseNavigation<TRoute>() where TRoute : notnull
+    protected Isotope.UI.Navigation.NavigationHandle<TRoute> UseNavigation<TRoute>(TRoute initial) where TRoute : notnull
     protected void UseNavigationLifecycle(System.Action<Isotope.UI.Navigation.NavigatingToContext>? onNavigatingTo = null, System.Action<Isotope.UI.Navigation.NavigatedToContext>? onNavigatedTo = null, System.Action<Isotope.UI.Navigation.NavigatingFromContext>? onNavigatingFrom = null, System.Action<Isotope.UI.Navigation.NavigatedFromContext>? onNavigatedFrom = null)
     protected T UseObservable<T>(T source) where T : System.ComponentModel.INotifyPropertyChanged
     protected TProp UseObservableProperty<T, TProp>(T source, System.Func<T, TProp> selector, string propertyName) where T : System.ComponentModel.INotifyPropertyChanged
@@ -1253,6 +1223,36 @@ public abstract class Component
     protected (double Width, double Height) UseWindowSize()
     protected (double Width, double Height) UseWindowSize(Avalonia.Controls.TopLevel topLevel)
     protected Avalonia.Controls.WindowState UseWindowState()
+
+public record ComponentElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ComponentElement>, System.IEquatable<Isotope.UI.Core.Element>
+    protected ComponentElement(Isotope.UI.Core.ComponentElement original)
+    public ComponentElement(System.Type ComponentType, object? Props = null)
+    public System.Type ComponentType { get; init; }
+    protected override System.Type EqualityContract { get; }
+    public object? Props { get; init; }
+    public void Deconstruct(out System.Type ComponentType, out object? Props)
+    public override bool Equals(object? obj)
+    public sealed override bool Equals(Isotope.UI.Core.Element? other)
+    public virtual bool Equals(Isotope.UI.Core.ComponentElement? other)
+    public override int GetHashCode()
+    protected override bool PrintMembers(System.Text.StringBuilder builder)
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Core.ComponentElement? left, Isotope.UI.Core.ComponentElement? right)
+    public static bool operator !=(Isotope.UI.Core.ComponentElement? left, Isotope.UI.Core.ComponentElement? right)
+
+public record ComponentElement<TProps> : Isotope.UI.Core.ComponentElement, System.IEquatable<Isotope.UI.Core.ComponentElement<TProps>>, System.IEquatable<Isotope.UI.Core.ComponentElement>, System.IEquatable<Isotope.UI.Core.Element>
+    protected ComponentElement(Isotope.UI.Core.ComponentElement<TProps> original)
+    public ComponentElement(System.Type ComponentType, TProps Props)
+    protected override System.Type EqualityContract { get; }
+    public TProps Props { get; init; }
+    public override bool Equals(object? obj)
+    public sealed override bool Equals(Isotope.UI.Core.ComponentElement? other)
+    public virtual bool Equals(Isotope.UI.Core.ComponentElement<TProps>? other)
+    public override int GetHashCode()
+    protected override bool PrintMembers(System.Text.StringBuilder builder)
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Core.ComponentElement<TProps>? left, Isotope.UI.Core.ComponentElement<TProps>? right)
+    public static bool operator !=(Isotope.UI.Core.ComponentElement<TProps>? left, Isotope.UI.Core.ComponentElement<TProps>? right)
 
 public abstract class Component<TProps> : Isotope.UI.Core.Component
     protected Component()
@@ -1362,6 +1362,29 @@ public record DropDownButtonElement : Isotope.UI.Core.Element, System.IEquatable
     public static bool operator ==(Isotope.UI.Core.DropDownButtonElement? left, Isotope.UI.Core.DropDownButtonElement? right)
     public static bool operator !=(Isotope.UI.Core.DropDownButtonElement? left, Isotope.UI.Core.DropDownButtonElement? right)
 
+public abstract record Element : System.IEquatable<Isotope.UI.Core.Element>
+    protected Element()
+    protected Element(Isotope.UI.Core.Element original)
+    public System.Collections.Generic.IReadOnlyDictionary<System.Type, object>? Attached { get; init; }
+    public Isotope.UI.Core.SourceLocation? CallSite { get; init; }
+    public System.Collections.Generic.IReadOnlyDictionary<Isotope.UI.Core.ContextBase, object?>? ContextValues { get; init; }
+    public Isotope.UI.Animation.ElementTransition? ElementTransition { get; init; }
+    protected virtual System.Type EqualityContract { get; }
+    protected internal virtual bool HasCallbacks { get; }
+    public string? Key { get; init; }
+    public Isotope.UI.Core.ElementModifiers? Modifiers { get; init; }
+    public Isotope.UI.Elements.ResourceOverrides? ResourceOverrides { get; init; }
+    public System.Collections.Generic.IReadOnlyDictionary<string, Isotope.UI.Core.ThemeRef>? ThemeBindings { get; init; }
+    public override bool Equals(object? obj)
+    public virtual bool Equals(Isotope.UI.Core.Element? other)
+    public override int GetHashCode()
+    protected virtual bool PrintMembers(System.Text.StringBuilder builder)
+    protected virtual bool ShallowEqualsCore(Isotope.UI.Core.Element other)
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Core.Element? left, Isotope.UI.Core.Element? right)
+    public static implicit operator Isotope.UI.Core.Element(string text)
+    public static bool operator !=(Isotope.UI.Core.Element? left, Isotope.UI.Core.Element? right)
+
 public static class ElementExtensions
     public static TElement Provide<TElement, T>(this TElement element, Isotope.UI.Core.Context<T> context, T value) where TElement : Isotope.UI.Core.Element
     public static TElement WithModifiers<TElement>(this TElement element, System.Func<Isotope.UI.Core.ElementModifiers, Isotope.UI.Core.ElementModifiers> change) where TElement : Isotope.UI.Core.Element
@@ -1445,29 +1468,6 @@ public record ElementModifiers : System.IEquatable<Isotope.UI.Core.ElementModifi
     public override string ToString()
     public static bool operator ==(Isotope.UI.Core.ElementModifiers? left, Isotope.UI.Core.ElementModifiers? right)
     public static bool operator !=(Isotope.UI.Core.ElementModifiers? left, Isotope.UI.Core.ElementModifiers? right)
-
-public abstract record Element : System.IEquatable<Isotope.UI.Core.Element>
-    protected Element()
-    protected Element(Isotope.UI.Core.Element original)
-    public System.Collections.Generic.IReadOnlyDictionary<System.Type, object>? Attached { get; init; }
-    public Isotope.UI.Core.SourceLocation? CallSite { get; init; }
-    public System.Collections.Generic.IReadOnlyDictionary<Isotope.UI.Core.ContextBase, object?>? ContextValues { get; init; }
-    public Isotope.UI.Animation.ElementTransition? ElementTransition { get; init; }
-    protected virtual System.Type EqualityContract { get; }
-    protected internal virtual bool HasCallbacks { get; }
-    public string? Key { get; init; }
-    public Isotope.UI.Core.ElementModifiers? Modifiers { get; init; }
-    public Isotope.UI.Elements.ResourceOverrides? ResourceOverrides { get; init; }
-    public System.Collections.Generic.IReadOnlyDictionary<string, Isotope.UI.Core.ThemeRef>? ThemeBindings { get; init; }
-    public override bool Equals(object? obj)
-    public virtual bool Equals(Isotope.UI.Core.Element? other)
-    public override int GetHashCode()
-    protected virtual bool PrintMembers(System.Text.StringBuilder builder)
-    protected virtual bool ShallowEqualsCore(Isotope.UI.Core.Element other)
-    public override string ToString()
-    public static bool operator ==(Isotope.UI.Core.Element? left, Isotope.UI.Core.Element? right)
-    public static implicit operator Isotope.UI.Core.Element(string text)
-    public static bool operator !=(Isotope.UI.Core.Element? left, Isotope.UI.Core.Element? right)
 
 public record EllipseElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.EllipseElement>
     protected EllipseElement(Isotope.UI.Core.EllipseElement original)
@@ -2025,7 +2025,19 @@ public sealed record ListBoxElement<T> : Isotope.UI.Core.ListBoxElement, System.
     public static bool operator ==(Isotope.UI.Core.ListBoxElement<T>? left, Isotope.UI.Core.ListBoxElement<T>? right)
     public static bool operator !=(Isotope.UI.Core.ListBoxElement<T>? left, Isotope.UI.Core.ListBoxElement<T>? right)
 
-public sealed record EndOfList : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.EndOfList>, System.IEquatable<Isotope.UI.Core.LoadState>
+public abstract closed record LoadState : System.IEquatable<Isotope.UI.Core.LoadState>
+    protected LoadState()
+    protected LoadState(Isotope.UI.Core.LoadState original)
+    protected virtual System.Type EqualityContract { get; }
+    public override bool Equals(object? obj)
+    public virtual bool Equals(Isotope.UI.Core.LoadState? other)
+    public override int GetHashCode()
+    protected virtual bool PrintMembers(System.Text.StringBuilder builder)
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Core.LoadState? left, Isotope.UI.Core.LoadState? right)
+    public static bool operator !=(Isotope.UI.Core.LoadState? left, Isotope.UI.Core.LoadState? right)
+
+public sealed record LoadState.EndOfList : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.EndOfList>, System.IEquatable<Isotope.UI.Core.LoadState>
     public static readonly Isotope.UI.Core.LoadState.EndOfList Instance
     public EndOfList()
     protected override System.Type EqualityContract { get; }
@@ -2038,7 +2050,7 @@ public sealed record EndOfList : Isotope.UI.Core.LoadState, System.IEquatable<Is
     public static bool operator ==(Isotope.UI.Core.LoadState.EndOfList? left, Isotope.UI.Core.LoadState.EndOfList? right)
     public static bool operator !=(Isotope.UI.Core.LoadState.EndOfList? left, Isotope.UI.Core.LoadState.EndOfList? right)
 
-public sealed record Error : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.Error>, System.IEquatable<Isotope.UI.Core.LoadState>
+public sealed record LoadState.Error : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.Error>, System.IEquatable<Isotope.UI.Core.LoadState>
     public Error(System.Exception Exception)
     protected override System.Type EqualityContract { get; }
     public System.Exception Exception { get; init; }
@@ -2052,7 +2064,7 @@ public sealed record Error : Isotope.UI.Core.LoadState, System.IEquatable<Isotop
     public static bool operator ==(Isotope.UI.Core.LoadState.Error? left, Isotope.UI.Core.LoadState.Error? right)
     public static bool operator !=(Isotope.UI.Core.LoadState.Error? left, Isotope.UI.Core.LoadState.Error? right)
 
-public sealed record Idle : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.Idle>, System.IEquatable<Isotope.UI.Core.LoadState>
+public sealed record LoadState.Idle : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.Idle>, System.IEquatable<Isotope.UI.Core.LoadState>
     public static readonly Isotope.UI.Core.LoadState.Idle Instance
     public Idle()
     protected override System.Type EqualityContract { get; }
@@ -2065,7 +2077,7 @@ public sealed record Idle : Isotope.UI.Core.LoadState, System.IEquatable<Isotope
     public static bool operator ==(Isotope.UI.Core.LoadState.Idle? left, Isotope.UI.Core.LoadState.Idle? right)
     public static bool operator !=(Isotope.UI.Core.LoadState.Idle? left, Isotope.UI.Core.LoadState.Idle? right)
 
-public sealed record Loading : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.Loading>, System.IEquatable<Isotope.UI.Core.LoadState>
+public sealed record LoadState.Loading : Isotope.UI.Core.LoadState, System.IEquatable<Isotope.UI.Core.LoadState.Loading>, System.IEquatable<Isotope.UI.Core.LoadState>
     public static readonly Isotope.UI.Core.LoadState.Loading Instance
     public Loading()
     protected override System.Type EqualityContract { get; }
@@ -2077,18 +2089,6 @@ public sealed record Loading : Isotope.UI.Core.LoadState, System.IEquatable<Isot
     public override string ToString()
     public static bool operator ==(Isotope.UI.Core.LoadState.Loading? left, Isotope.UI.Core.LoadState.Loading? right)
     public static bool operator !=(Isotope.UI.Core.LoadState.Loading? left, Isotope.UI.Core.LoadState.Loading? right)
-
-public abstract closed record LoadState : System.IEquatable<Isotope.UI.Core.LoadState>
-    protected LoadState()
-    protected LoadState(Isotope.UI.Core.LoadState original)
-    protected virtual System.Type EqualityContract { get; }
-    public override bool Equals(object? obj)
-    public virtual bool Equals(Isotope.UI.Core.LoadState? other)
-    public override int GetHashCode()
-    protected virtual bool PrintMembers(System.Text.StringBuilder builder)
-    public override string ToString()
-    public static bool operator ==(Isotope.UI.Core.LoadState? left, Isotope.UI.Core.LoadState? right)
-    public static bool operator !=(Isotope.UI.Core.LoadState? left, Isotope.UI.Core.LoadState? right)
 
 public record MemoElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.MemoElement>
     protected MemoElement(Isotope.UI.Core.MemoElement original)
@@ -2604,8 +2604,8 @@ public sealed class RenderContext
     public T UseMemo<T, T1, T2>(System.Func<T> factory, T1 d1, T2 d2)
     public T UseMemo<T, T1>(System.Func<T> factory, T1 d1)
     public T UseMemo<T>(System.Func<T> factory, params object[] dependencies)
-    public Isotope.UI.Navigation.NavigationHandle<TRoute> UseNavigation<TRoute>()
-    public Isotope.UI.Navigation.NavigationHandle<TRoute> UseNavigation<TRoute>(TRoute initial)
+    public Isotope.UI.Navigation.NavigationHandle<TRoute> UseNavigation<TRoute>() where TRoute : notnull
+    public Isotope.UI.Navigation.NavigationHandle<TRoute> UseNavigation<TRoute>(TRoute initial) where TRoute : notnull
     public void UseNavigationLifecycle(System.Action<Isotope.UI.Navigation.NavigatingToContext>? onNavigatingTo = null, System.Action<Isotope.UI.Navigation.NavigatedToContext>? onNavigatedTo = null, System.Action<Isotope.UI.Navigation.NavigatingFromContext>? onNavigatingFrom = null, System.Action<Isotope.UI.Navigation.NavigatedFromContext>? onNavigatedFrom = null)
     public T UseObservable<T>(T source) where T : System.ComponentModel.INotifyPropertyChanged
     public TProp UseObservableProperty<T, TProp>(T source, System.Func<T, TProp> selector, string propertyName) where T : System.ComponentModel.INotifyPropertyChanged
@@ -2626,6 +2626,14 @@ public sealed class RenderContext
     public (double Width, double Height) UseWindowSize(Avalonia.Controls.TopLevel topLevel)
     public Avalonia.Controls.WindowState UseWindowState()
 
+public sealed class RenderError
+    public string? ComponentName { get; }
+    public System.Exception Exception { get; }
+    public bool IsHostLevel { get; }
+    public bool IsPropagationRequested { get; }
+    public Isotope.UI.Core.RenderErrorSource Source { get; }
+    public void Propagate()
+
 public delegate Isotope.UI.Core.Element? RenderErrorHandler(Isotope.UI.Core.RenderError error)
 
 public enum RenderErrorSource
@@ -2634,14 +2642,6 @@ public enum RenderErrorSource
     Reconcile = 2
     Effects = 3
     Cleanup = 4
-
-public sealed class RenderError
-    public string? ComponentName { get; }
-    public System.Exception Exception { get; }
-    public bool IsHostLevel { get; }
-    public bool IsPropagationRequested { get; }
-    public Isotope.UI.Core.RenderErrorSource Source { get; }
-    public void Propagate()
 
 public record RepeatButtonElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.RepeatButtonElement>
     protected RepeatButtonElement(Isotope.UI.Core.RepeatButtonElement original)
@@ -3001,18 +3001,6 @@ public record TextBoxElement : Isotope.UI.Core.Element, System.IEquatable<Isotop
     public static bool operator ==(Isotope.UI.Core.TextBoxElement? left, Isotope.UI.Core.TextBoxElement? right)
     public static bool operator !=(Isotope.UI.Core.TextBoxElement? left, Isotope.UI.Core.TextBoxElement? right)
 
-public readonly record struct ThemeRef : System.IEquatable<Isotope.UI.Core.ThemeRef>
-    public ThemeRef(string ResourceKey)
-    public string ResourceKey { get; init; }
-    public void Deconstruct(out string ResourceKey)
-    public bool Equals(Isotope.UI.Core.ThemeRef other)
-    public override bool Equals(object obj)
-    public override int GetHashCode()
-    public static Avalonia.Media.IBrush? Resolve(string resourceKey, bool isDark)
-    public override string ToString()
-    public static bool operator ==(Isotope.UI.Core.ThemeRef left, Isotope.UI.Core.ThemeRef right)
-    public static bool operator !=(Isotope.UI.Core.ThemeRef left, Isotope.UI.Core.ThemeRef right)
-
 public static class Theme
     public static Isotope.UI.Core.ThemeRef Accent { get; }
     public static Isotope.UI.Core.ThemeRef AccentDisabled { get; }
@@ -3052,6 +3040,18 @@ public static class Theme
     public static Isotope.UI.Core.ThemeRef TertiaryText { get; }
     public static void NotifyResourcesChanged()
     public static Isotope.UI.Core.ThemeRef Ref(string resourceKey)
+
+public readonly record struct ThemeRef : System.IEquatable<Isotope.UI.Core.ThemeRef>
+    public ThemeRef(string ResourceKey)
+    public string ResourceKey { get; init; }
+    public void Deconstruct(out string ResourceKey)
+    public bool Equals(Isotope.UI.Core.ThemeRef other)
+    public override bool Equals(object obj)
+    public override int GetHashCode()
+    public static Avalonia.Media.IBrush? Resolve(string resourceKey, bool isDark)
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Core.ThemeRef left, Isotope.UI.Core.ThemeRef right)
+    public static bool operator !=(Isotope.UI.Core.ThemeRef left, Isotope.UI.Core.ThemeRef right)
 
 public record TimePickerElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.Element>, System.IEquatable<Isotope.UI.Core.TimePickerElement>
     protected TimePickerElement(Isotope.UI.Core.TimePickerElement original)
@@ -3335,10 +3335,6 @@ public static class IsotopeDiagnostics
     public static System.Collections.Generic.IReadOnlyList<Isotope.UI.Core.Diagnostics.KeyedListDiagnostic> RecentKeyedListWarnings { get; }
     public static void ClearRecentKeyedListWarnings()
 
-public enum KeyedListDiagnosticKind
-    NullKey = 0
-    DuplicateKey = 1
-
 public sealed record KeyedListDiagnostic : System.IEquatable<Isotope.UI.Core.Diagnostics.KeyedListDiagnostic>
     public KeyedListDiagnostic(System.DateTime TimestampUtc, string? ControlContext, Isotope.UI.Core.Diagnostics.KeyedListDiagnosticKind Kind, System.Collections.Generic.IReadOnlyList<string> SampleKeys, int Count)
     public Isotope.UI.Core.SourceLocation? CallSite { get; init; }
@@ -3355,6 +3351,10 @@ public sealed record KeyedListDiagnostic : System.IEquatable<Isotope.UI.Core.Dia
     public override string ToString()
     public static bool operator ==(Isotope.UI.Core.Diagnostics.KeyedListDiagnostic? left, Isotope.UI.Core.Diagnostics.KeyedListDiagnostic? right)
     public static bool operator !=(Isotope.UI.Core.Diagnostics.KeyedListDiagnostic? left, Isotope.UI.Core.Diagnostics.KeyedListDiagnostic? right)
+
+public enum KeyedListDiagnosticKind
+    NullKey = 0
+    DuplicateKey = 1
 
 namespace Isotope.UI.Core.Internal
 
@@ -3604,7 +3604,7 @@ public sealed class ControlDescriptor<TElement, TControl> where TElement : Isoto
     public Isotope.UI.Core.PoolPolicy<TControl>? PoolPolicy { get; init; }
     public System.Collections.Generic.IReadOnlyList<Isotope.UI.Core.V1Protocol.Descriptor.PropEntry<TElement, TControl>> Properties { get; }
     public Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<TElement, TControl> CoercingOneWay<TValue>(System.Func<TElement, TValue> get, System.Action<TControl, TValue> set, System.Func<TControl, TValue, bool> coercesController, System.Collections.Generic.IEqualityComparer<TValue>? comparer = null)
-    public Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<TElement, TControl> CollectionDiffControlled<TPayload, TItem, TKey, TDelegate>(System.Func<TElement, System.Collections.Generic.IReadOnlyList<TItem>> get, System.Func<TControl, System.Collections.Generic.IList<TItem>> getVector, System.Func<TItem, TKey> key, System.Action<TControl, TDelegate> subscribe, System.Func<TElement, System.Delegate?> callbackPresent, TDelegate trampoline, System.Func<TPayload, bool> slotIsNull, System.Action<TPayload, TDelegate> setSlot, System.Collections.Generic.IEqualityComparer<TKey>? keyComparer = null) where TPayload : class, new() where TDelegate : System.Delegate
+    public Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<TElement, TControl> CollectionDiffControlled<TPayload, TItem, TKey, TDelegate>(System.Func<TElement, System.Collections.Generic.IReadOnlyList<TItem>> get, System.Func<TControl, System.Collections.Generic.IList<TItem>> getVector, System.Func<TItem, TKey> key, System.Action<TControl, TDelegate> subscribe, System.Func<TElement, System.Delegate?> callbackPresent, TDelegate trampoline, System.Func<TPayload, bool> slotIsNull, System.Action<TPayload, TDelegate> setSlot, System.Collections.Generic.IEqualityComparer<TKey>? keyComparer = null) where TPayload : class, new() where TKey : notnull where TDelegate : System.Delegate
     public Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<TElement, TControl> Controlled<TValue, TArgs>(System.Func<TElement, Isotope.UI.Optional<TValue>> get, System.Action<TControl, TValue> set, System.Action<Avalonia.Controls.Control, System.EventHandler<TArgs>> subscribe, System.Action<Avalonia.Controls.Control, System.EventHandler<TArgs>> unsubscribe, System.Func<TElement, System.Action<TValue>?> callback, System.Func<TControl, TValue> readBack, System.Collections.Generic.IEqualityComparer<TValue>? comparer = null)
     public Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<TElement, TControl> HandCodedControlled<TPayload, TValue, TDelegate>(System.Func<TElement, Isotope.UI.Optional<TValue>> get, System.Action<TControl, TValue> set, System.Func<TControl, TValue> readBack, System.Action<TControl, TDelegate> subscribe, System.Func<TElement, System.Action<TValue>?> callback, TDelegate trampoline, System.Func<TPayload, bool> slotIsNull, System.Action<TPayload, TDelegate> setSlot, System.Collections.Generic.IEqualityComparer<TValue>? comparer = null, bool valueDiffEcho = false, bool armOnMount = false) where TPayload : class, new() where TDelegate : System.Delegate
     public Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<TElement, TControl> HandCodedEvent<TPayload, TDelegate>(System.Action<TControl, TDelegate> subscribe, System.Func<TElement, System.Delegate?> callbackPresent, TDelegate trampoline, System.Func<TPayload, bool> slotIsNull, System.Action<TPayload, TDelegate> setSlot) where TPayload : class, new() where TDelegate : System.Delegate
@@ -3931,9 +3931,9 @@ public sealed record ResourceOverrides : System.IEquatable<Isotope.UI.Elements.R
 namespace Isotope.UI.Hooks
 
 public static class ComponentUseMemoCellsExtensions
-    public static Isotope.UI.Core.Element[] UseMemoCells<T>(this Isotope.UI.Core.Component component, System.Collections.Generic.IReadOnlyList<T> items, System.Func<T, int, Isotope.UI.Core.Element> builder, params object[] dependencies)
-    public static Isotope.UI.Core.Element[] UseMemoCellsByIndex<T>(this Isotope.UI.Core.Component component, System.Collections.Generic.IReadOnlyList<T> items, System.Collections.Generic.IReadOnlyList<int> changedIndices, System.Func<T, int, Isotope.UI.Core.Element> builder, params object[] dependencies)
-    public static Isotope.UI.Core.Element[] UseMemoCellsByKey<T, TKey>(this Isotope.UI.Core.Component component, System.Collections.Generic.IReadOnlyList<T> items, System.Func<T, TKey> keySelector, System.Func<T, int, Isotope.UI.Core.Element> builder, params object[] dependencies)
+    public static Isotope.UI.Core.Element[] UseMemoCells<T>(this Isotope.UI.Core.Component component, System.Collections.Generic.IReadOnlyList<T> items, System.Func<T, int, Isotope.UI.Core.Element> builder, params object[] dependencies) where T : notnull
+    public static Isotope.UI.Core.Element[] UseMemoCellsByIndex<T>(this Isotope.UI.Core.Component component, System.Collections.Generic.IReadOnlyList<T> items, System.Collections.Generic.IReadOnlyList<int> changedIndices, System.Func<T, int, Isotope.UI.Core.Element> builder, params object[] dependencies) where T : notnull
+    public static Isotope.UI.Core.Element[] UseMemoCellsByKey<T, TKey>(this Isotope.UI.Core.Component component, System.Collections.Generic.IReadOnlyList<T> items, System.Func<T, TKey> keySelector, System.Func<T, int, Isotope.UI.Core.Element> builder, params object[] dependencies) where T : notnull where TKey : notnull
 
 public sealed record FocusAttached : System.IEquatable<Isotope.UI.Hooks.FocusAttached>
     public FocusAttached(string FieldName, Isotope.UI.Hooks.FocusManager Manager, bool AutoFocus = false)
@@ -4046,9 +4046,9 @@ public static class UseInfiniteResourceExtensions
     public static Isotope.UI.Core.InfiniteResource<TItem> UseInfiniteResource<TItem, TCursor>(this Isotope.UI.Core.RenderContext ctx, System.Func<TCursor?, System.Threading.CancellationToken, System.Threading.Tasks.Task<Isotope.UI.Core.Page<TItem, TCursor>>> fetchPage, object[] deps, Isotope.UI.Core.InfiniteResourceOptions? options = null, Isotope.UI.Hooks.IHookDispatcher? dispatcher = null, System.Func<int, TCursor?>? cursorFromPageIndex = null)
 
 public static class UseMemoCellsExtensions
-    public static Isotope.UI.Core.Element[] UseMemoCells<T>(this Isotope.UI.Core.RenderContext ctx, System.Collections.Generic.IReadOnlyList<T> items, System.Func<T, int, Isotope.UI.Core.Element> builder, params object[] dependencies)
-    public static Isotope.UI.Core.Element[] UseMemoCellsByIndex<T>(this Isotope.UI.Core.RenderContext ctx, System.Collections.Generic.IReadOnlyList<T> items, System.Collections.Generic.IReadOnlyList<int> changedIndices, System.Func<T, int, Isotope.UI.Core.Element> builder, params object[] dependencies)
-    public static Isotope.UI.Core.Element[] UseMemoCellsByKey<T, TKey>(this Isotope.UI.Core.RenderContext ctx, System.Collections.Generic.IReadOnlyList<T> items, System.Func<T, TKey> keySelector, System.Func<T, int, Isotope.UI.Core.Element> builder, params object[] dependencies)
+    public static Isotope.UI.Core.Element[] UseMemoCells<T>(this Isotope.UI.Core.RenderContext ctx, System.Collections.Generic.IReadOnlyList<T> items, System.Func<T, int, Isotope.UI.Core.Element> builder, params object[] dependencies) where T : notnull
+    public static Isotope.UI.Core.Element[] UseMemoCellsByIndex<T>(this Isotope.UI.Core.RenderContext ctx, System.Collections.Generic.IReadOnlyList<T> items, System.Collections.Generic.IReadOnlyList<int> changedIndices, System.Func<T, int, Isotope.UI.Core.Element> builder, params object[] dependencies) where T : notnull
+    public static Isotope.UI.Core.Element[] UseMemoCellsByKey<T, TKey>(this Isotope.UI.Core.RenderContext ctx, System.Collections.Generic.IReadOnlyList<T> items, System.Func<T, TKey> keySelector, System.Func<T, int, Isotope.UI.Core.Element> builder, params object[] dependencies) where T : notnull where TKey : notnull
 
 public static class UseMutationExtensions
     public static Isotope.UI.Hooks.Mutation<TInput, TResult> UseMutation<TInput, TResult>(this Isotope.UI.Core.RenderContext ctx, System.Func<TInput, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>> mutator, Isotope.UI.Core.QueryCache? cache, Isotope.UI.Hooks.MutationOptions<TInput, TResult>? options = null, Isotope.UI.Hooks.IHookDispatcher? dispatcher = null)
@@ -4177,23 +4177,6 @@ public enum PanAxis
     Horizontal = 1
     Vertical = 2
 
-public sealed record PanGestureConfig : System.IEquatable<Isotope.UI.Input.PanGestureConfig>
-    public PanGestureConfig(System.Action<Isotope.UI.Input.PanGesture> OnChanged)
-    public Isotope.UI.Input.PanAxis Axis { get; init; }
-    public double MinimumDistance { get; init; }
-    public System.Action<Isotope.UI.Input.PanGesture>? OnBegan { get; init; }
-    public System.Action<Isotope.UI.Input.PanGesture>? OnCancelled { get; init; }
-    public System.Action<Isotope.UI.Input.PanGesture> OnChanged { get; init; }
-    public System.Action<Isotope.UI.Input.PanGesture>? OnEnded { get; init; }
-    public bool WithInertia { get; init; }
-    public void Deconstruct(out System.Action<Isotope.UI.Input.PanGesture> OnChanged)
-    public bool Equals(Isotope.UI.Input.PanGestureConfig? other)
-    public override bool Equals(object? obj)
-    public override int GetHashCode()
-    public override string ToString()
-    public static bool operator ==(Isotope.UI.Input.PanGestureConfig? left, Isotope.UI.Input.PanGestureConfig? right)
-    public static bool operator !=(Isotope.UI.Input.PanGestureConfig? left, Isotope.UI.Input.PanGestureConfig? right)
-
 public readonly record struct PanGesture : System.IEquatable<Isotope.UI.Input.PanGesture>
     public PanGesture(Avalonia.Point Translation, Avalonia.Point Delta, Avalonia.Point Velocity, Avalonia.Point Position, Avalonia.Point StartPosition, Isotope.UI.Input.GesturePhase Phase, bool IsInertial)
     public Avalonia.Point Delta { get; init; }
@@ -4211,20 +4194,22 @@ public readonly record struct PanGesture : System.IEquatable<Isotope.UI.Input.Pa
     public static bool operator ==(Isotope.UI.Input.PanGesture left, Isotope.UI.Input.PanGesture right)
     public static bool operator !=(Isotope.UI.Input.PanGesture left, Isotope.UI.Input.PanGesture right)
 
-public sealed record PinchGestureConfig : System.IEquatable<Isotope.UI.Input.PinchGestureConfig>
-    public PinchGestureConfig(System.Action<Isotope.UI.Input.PinchGesture> OnChanged)
-    public System.Action<Isotope.UI.Input.PinchGesture>? OnBegan { get; init; }
-    public System.Action<Isotope.UI.Input.PinchGesture>? OnCancelled { get; init; }
-    public System.Action<Isotope.UI.Input.PinchGesture> OnChanged { get; init; }
-    public System.Action<Isotope.UI.Input.PinchGesture>? OnEnded { get; init; }
+public sealed record PanGestureConfig : System.IEquatable<Isotope.UI.Input.PanGestureConfig>
+    public PanGestureConfig(System.Action<Isotope.UI.Input.PanGesture> OnChanged)
+    public Isotope.UI.Input.PanAxis Axis { get; init; }
+    public double MinimumDistance { get; init; }
+    public System.Action<Isotope.UI.Input.PanGesture>? OnBegan { get; init; }
+    public System.Action<Isotope.UI.Input.PanGesture>? OnCancelled { get; init; }
+    public System.Action<Isotope.UI.Input.PanGesture> OnChanged { get; init; }
+    public System.Action<Isotope.UI.Input.PanGesture>? OnEnded { get; init; }
     public bool WithInertia { get; init; }
-    public void Deconstruct(out System.Action<Isotope.UI.Input.PinchGesture> OnChanged)
-    public bool Equals(Isotope.UI.Input.PinchGestureConfig? other)
+    public void Deconstruct(out System.Action<Isotope.UI.Input.PanGesture> OnChanged)
+    public bool Equals(Isotope.UI.Input.PanGestureConfig? other)
     public override bool Equals(object? obj)
     public override int GetHashCode()
     public override string ToString()
-    public static bool operator ==(Isotope.UI.Input.PinchGestureConfig? left, Isotope.UI.Input.PinchGestureConfig? right)
-    public static bool operator !=(Isotope.UI.Input.PinchGestureConfig? left, Isotope.UI.Input.PinchGestureConfig? right)
+    public static bool operator ==(Isotope.UI.Input.PanGestureConfig? left, Isotope.UI.Input.PanGestureConfig? right)
+    public static bool operator !=(Isotope.UI.Input.PanGestureConfig? left, Isotope.UI.Input.PanGestureConfig? right)
 
 public readonly record struct PinchGesture : System.IEquatable<Isotope.UI.Input.PinchGesture>
     public PinchGesture(double Scale, double ScaleDelta, Avalonia.Point Center, Isotope.UI.Input.GesturePhase Phase, bool IsInertial)
@@ -4241,20 +4226,20 @@ public readonly record struct PinchGesture : System.IEquatable<Isotope.UI.Input.
     public static bool operator ==(Isotope.UI.Input.PinchGesture left, Isotope.UI.Input.PinchGesture right)
     public static bool operator !=(Isotope.UI.Input.PinchGesture left, Isotope.UI.Input.PinchGesture right)
 
-public sealed record RotateGestureConfig : System.IEquatable<Isotope.UI.Input.RotateGestureConfig>
-    public RotateGestureConfig(System.Action<Isotope.UI.Input.RotateGesture> OnChanged)
-    public System.Action<Isotope.UI.Input.RotateGesture>? OnBegan { get; init; }
-    public System.Action<Isotope.UI.Input.RotateGesture>? OnCancelled { get; init; }
-    public System.Action<Isotope.UI.Input.RotateGesture> OnChanged { get; init; }
-    public System.Action<Isotope.UI.Input.RotateGesture>? OnEnded { get; init; }
+public sealed record PinchGestureConfig : System.IEquatable<Isotope.UI.Input.PinchGestureConfig>
+    public PinchGestureConfig(System.Action<Isotope.UI.Input.PinchGesture> OnChanged)
+    public System.Action<Isotope.UI.Input.PinchGesture>? OnBegan { get; init; }
+    public System.Action<Isotope.UI.Input.PinchGesture>? OnCancelled { get; init; }
+    public System.Action<Isotope.UI.Input.PinchGesture> OnChanged { get; init; }
+    public System.Action<Isotope.UI.Input.PinchGesture>? OnEnded { get; init; }
     public bool WithInertia { get; init; }
-    public void Deconstruct(out System.Action<Isotope.UI.Input.RotateGesture> OnChanged)
-    public bool Equals(Isotope.UI.Input.RotateGestureConfig? other)
+    public void Deconstruct(out System.Action<Isotope.UI.Input.PinchGesture> OnChanged)
+    public bool Equals(Isotope.UI.Input.PinchGestureConfig? other)
     public override bool Equals(object? obj)
     public override int GetHashCode()
     public override string ToString()
-    public static bool operator ==(Isotope.UI.Input.RotateGestureConfig? left, Isotope.UI.Input.RotateGestureConfig? right)
-    public static bool operator !=(Isotope.UI.Input.RotateGestureConfig? left, Isotope.UI.Input.RotateGestureConfig? right)
+    public static bool operator ==(Isotope.UI.Input.PinchGestureConfig? left, Isotope.UI.Input.PinchGestureConfig? right)
+    public static bool operator !=(Isotope.UI.Input.PinchGestureConfig? left, Isotope.UI.Input.PinchGestureConfig? right)
 
 public readonly record struct RotateGesture : System.IEquatable<Isotope.UI.Input.RotateGesture>
     public RotateGesture(double Angle, double AngleDelta, Avalonia.Point Center, Isotope.UI.Input.GesturePhase Phase, bool IsInertial)
@@ -4270,6 +4255,21 @@ public readonly record struct RotateGesture : System.IEquatable<Isotope.UI.Input
     public override string ToString()
     public static bool operator ==(Isotope.UI.Input.RotateGesture left, Isotope.UI.Input.RotateGesture right)
     public static bool operator !=(Isotope.UI.Input.RotateGesture left, Isotope.UI.Input.RotateGesture right)
+
+public sealed record RotateGestureConfig : System.IEquatable<Isotope.UI.Input.RotateGestureConfig>
+    public RotateGestureConfig(System.Action<Isotope.UI.Input.RotateGesture> OnChanged)
+    public System.Action<Isotope.UI.Input.RotateGesture>? OnBegan { get; init; }
+    public System.Action<Isotope.UI.Input.RotateGesture>? OnCancelled { get; init; }
+    public System.Action<Isotope.UI.Input.RotateGesture> OnChanged { get; init; }
+    public System.Action<Isotope.UI.Input.RotateGesture>? OnEnded { get; init; }
+    public bool WithInertia { get; init; }
+    public void Deconstruct(out System.Action<Isotope.UI.Input.RotateGesture> OnChanged)
+    public bool Equals(Isotope.UI.Input.RotateGestureConfig? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Input.RotateGestureConfig? left, Isotope.UI.Input.RotateGestureConfig? right)
+    public static bool operator !=(Isotope.UI.Input.RotateGestureConfig? left, Isotope.UI.Input.RotateGestureConfig? right)
 
 public static class TypedElementRef
     public static Isotope.UI.Input.ElementRef<T> Create<T>() where T : Avalonia.Controls.Control
@@ -4404,7 +4404,7 @@ public sealed class DeepLinkDiagnosticEvent
     public string Path { get; }
     public int RouteCount { get; }
 
-public sealed class DeepLinkMap<TRoute>
+public sealed class DeepLinkMap<TRoute> where TRoute : notnull
     public DeepLinkMap()
     public Isotope.UI.Navigation.DeepLinkMap<TRoute> Map(string pattern, System.Func<Isotope.UI.Navigation.RouteArgs, TRoute> factory)
     public Isotope.UI.Navigation.DeepLinkMap<TRoute> Map(string pattern, System.Func<Isotope.UI.Navigation.RouteArgs, TRoute> factory, System.Func<TRoute[]> backStackFactory)
@@ -4512,7 +4512,7 @@ public static class NavigationDiagnostics
     public static event System.EventHandler<Isotope.UI.Navigation.TransitionDiagnosticEvent>? TransitionCompleted
     public static event System.EventHandler<Isotope.UI.Navigation.TransitionDiagnosticEvent>? TransitionStarted
 
-public sealed record NavigationEventArgs<TRoute> : System.IEquatable<Isotope.UI.Navigation.NavigationEventArgs<TRoute>>
+public sealed record NavigationEventArgs<TRoute> : System.IEquatable<Isotope.UI.Navigation.NavigationEventArgs<TRoute>> where TRoute : notnull
     public NavigationEventArgs(TRoute Route, TRoute PreviousRoute, Isotope.UI.Navigation.NavigationMode Mode, Isotope.UI.Navigation.NavigateOptions? Options = null)
     public Isotope.UI.Navigation.NavigationMode Mode { get; init; }
     public Isotope.UI.Navigation.NavigateOptions? Options { get; init; }
@@ -4526,7 +4526,7 @@ public sealed record NavigationEventArgs<TRoute> : System.IEquatable<Isotope.UI.
     public static bool operator ==(Isotope.UI.Navigation.NavigationEventArgs<TRoute>? left, Isotope.UI.Navigation.NavigationEventArgs<TRoute>? right)
     public static bool operator !=(Isotope.UI.Navigation.NavigationEventArgs<TRoute>? left, Isotope.UI.Navigation.NavigationEventArgs<TRoute>? right)
 
-public sealed class NavigationHandle<TRoute>
+public sealed class NavigationHandle<TRoute> where TRoute : notnull
     public System.Collections.Generic.IReadOnlyList<TRoute> BackStack { get; }
     public bool CanGoBack { get; }
     public bool CanGoForward { get; }
@@ -4550,7 +4550,7 @@ public enum NavigationMode
     Reset = 3
     Forward = 4
 
-public sealed record NavigationState<TRoute> : System.IEquatable<Isotope.UI.Navigation.NavigationState<TRoute>>
+public sealed record NavigationState<TRoute> : System.IEquatable<Isotope.UI.Navigation.NavigationState<TRoute>> where TRoute : notnull
     public NavigationState(System.Collections.Generic.IReadOnlyList<TRoute> BackStack, TRoute Current, System.Collections.Generic.IReadOnlyList<TRoute> ForwardStack)
     public System.Collections.Generic.IReadOnlyList<TRoute> BackStack { get; init; }
     public TRoute Current { get; init; }

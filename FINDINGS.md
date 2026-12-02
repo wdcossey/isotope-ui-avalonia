@@ -156,9 +156,18 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   and protected members of public types, one per line in C# syntax. Nullable annotations and tuple element names are
   read from the compiler's `[Nullable]`, `[NullableContext]` and `[TupleElementNames]` attributes: .NET's
   `NullabilityInfoContext` marks every unconstrained `T` as `T?`, and has no tuple names (`UseState` returns
-  `(T Value, Action<T> Set)`). An `extension(IsotopeApp)` block is shown as written, without the static methods that
-  implement it. `closed` records are marked. The compiler's own `[Obsolete]` on constructors of types with required
-  members, and on ref structs, is left out.
+  `(T Value, Action<T> Set)`). The flags follow Roslyn's layout: one per position in a depth-first walk, none for a
+  value type that isn't generic or for `Nullable<T>` itself, and 0 for another generic value type (a tuple). An
+  `extension(IsotopeApp)` block is shown as written, without the static methods that implement it. `closed` records
+  are marked. `notnull` comes from the parameter's own flag or its nullable context. A nested type is named
+  `Outer<T>.Inner`. The compiler's own `[Obsolete]` on constructors of types with required members, and on ref
+  structs, is left out.
+- **The listing is tested on its own:** a fixture of each shape (tuples, nested and nullable; `T`, `T?` and
+  `notnull`; records and record structs; extension blocks; indexers; `ref`/`out`/`in`/`params`; defaults; operators;
+  nested generics; static abstract and default interface members) is compared with the C# it should read as. Writing
+  it found three mistakes in the first version: a `?` inside a tuple was lost, `notnull` was missed when the context
+  gave it, and nested types lost their outer type's name. A record struct's synthesized `Equals(object)` shows no
+  `?` because the compiler records no nullability for it (.NET's `NullabilityInfoContext` says Unknown too).
 - **Measured** from the listings: the library has 326 public types in 18 namespaces and 4,034 member lines. The desktop
   startup has one type (`IsotopeAppDesktop`: a constant and the `extension(IsotopeApp)` block with `CreateDefaultAppBuilder` and two
   `Run` overloads). The devtools have one (`DevtoolsAppBuilderExtensions`: `Flag` and `UseDevtools`). The listings
@@ -166,7 +175,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **What the listing shows about the alpha's API:** upstream's engine protocol is public: `Isotope.UI.Core.V1Protocol`
   (21 types) and `.Descriptor` (6), and `Isotope.UI.Core.Internal` (2 interfaces) is public despite its name. Both
   come from vendored files as upstream ships them. They stay public until a decision says otherwise.
-- **Tests:** library 2,165 → 2,167 on each framework, devtools 35 → 36.
+- **Tests:** library 2,165 → 2,168 on each framework, devtools 35 → 36.
 
 ## Collections: carousel, refresh container, grid view (issue #229, 2026-12-01)
 

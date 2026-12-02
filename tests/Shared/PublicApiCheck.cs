@@ -12,8 +12,14 @@ internal static class PublicApiCheck
 {
     public const string UpdateVariable = "ISOTOPE_UPDATE_API";
 
+    /// <summary>Fails the test, with the lines added and removed, when the listing doesn't match.</summary>
+    public static void Verify(Assembly assembly)
+    {
+        if (Compare(assembly) is { } failure) Xunit.Assert.Fail(failure);
+    }
+
     /// <summary>Returns the failure message, or <c>null</c> when the listing matches (or was just written).</summary>
-    public static string? Compare(Assembly assembly)
+    private static string? Compare(Assembly assembly)
     {
         var name = assembly.GetName().Name!;
         var path = Path.Combine(RepoRoot(), "api", name + ".txt");

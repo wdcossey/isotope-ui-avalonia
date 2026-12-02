@@ -18,15 +18,19 @@ internal static class PublicApiListing
     private const BindingFlags Declared =
         BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-    public static string For(Assembly assembly)
+    public static string For(Assembly assembly) =>
+        "// The public API of " + assembly.GetName().Name
+        + ". Written by PublicApiTests (#236): update it with ISOTOPE_UPDATE_API=1, never by hand.\n"
+        + For(assembly.GetTypes());
+
+    /// <summary>The listing of those of <paramref name="types"/> a user can see, without the header.</summary>
+    public static string For(IEnumerable<Type> types)
     {
         var text = new StringBuilder();
-        text.Append("// The public API of ").Append(assembly.GetName().Name)
-            .Append(". Written by PublicApiTests (#236): update it with ISOTOPE_UPDATE_API=1, never by hand.\n");
-        var types = assembly.GetTypes().Where(t => IsVisible(t) && !IsCompilerGenerated(t))
+        var visible = types.Where(t => IsVisible(t) && !IsCompilerGenerated(t))
             .OrderBy(t => t.Namespace, StringComparer.Ordinal).ThenBy(TypeKey, StringComparer.Ordinal);
         string? ns = null;
-        foreach (var type in types)
+        foreach (var type in visible)
         {
             if (type.Namespace != ns)
             {
@@ -39,7 +43,8 @@ internal static class PublicApiListing
         return text.ToString();
     }
 
-    private static string TypeKey(Type type) => NestedName(type) + "`" + type.GetGenericArguments().Length;
+    // `Outer`1+Inner`1` after `Outer`1`: a nested type after its outer type, and overloads on arity apart.
+    private static string TypeKey(Type type) => type.FullName ?? type.Name;
 
     private static bool IsVisible(Type type)
     {
@@ -67,12 +72,13 @@ internal static class PublicApiListing
         {
             var invoke = type.GetMethod("Invoke")!;
             text.Append(Access(type)).Append(" delegate ").Append(ReturnType(invoke)).Append(' ')
-                .Append(Name(type)).Append(GenericParameters(type)).Append(Parameters(invoke.GetParameters(), false, '(', ')'))
+                .Append(NestedName(type)).Append(GenericParameters(type)).Append(Parameters(invoke.GetParameters(), false, '(', ')'))
                 .Append(Constraints(type.GetGenericArguments())).Append('\n');
             return;
         }
+        // A nested type is named with its outer types (`Outer.Inner`), so its block reads on its own.
         text.Append(Access(type)).Append(TypeModifiers(type)).Append(' ').Append(Kind(type)).Append(' ')
-            .Append(Name(type)).Append(GenericParameters(type));
+            .Append(NestedName(type)).Append(GenericParameters(type));
         var bases = Bases(type);
         if (bases.Count > 0) text.Append(" : ").Append(string.Join(", ", bases));
         text.Append(Constraints(type.GetGenericArguments())).Append('\n');
@@ -93,7 +99,7 @@ internal static class PublicApiListing
         : "class";
 
     private static string NestedName(Type type) =>
-        type.IsNested ? NestedName(type.DeclaringType!) + "." + Name(type) : Name(type);
+        type.IsNested ? NestedName(type.DeclaringType!) + GenericParameters(type.DeclaringType!) + "." + Name(type) : Name(type);
 
     private static string Name(Type type)
     {
@@ -165,8 +171,10 @@ internal static class PublicApiListing
             var flags = p.GenericParameterAttributes;
             if (p.CustomAttributes.Any(a => a.AttributeType.Name == "IsUnmanagedAttribute")) parts.Add("unmanaged");
             else if ((flags & GenericParameterAttributes.NotNullableValueTypeConstraint) != 0) parts.Add("struct");
-            else if ((flags & GenericParameterAttributes.ReferenceTypeConstraint) != 0) parts.Add("class");
-            else if (NullableFlags(p.CustomAttributes) is [1]) parts.Add("notnull");
+            // A parameter's own flag, or its method's or type's context: 1 on an otherwise unconstrained one is
+            // `notnull`, 2 on a class constraint is `class?`.
+            else if ((flags & GenericParameterAttributes.ReferenceTypeConstraint) != 0) parts.Add(ParameterFlag(p) == 2 ? "class?" : "class");
+            else if (ParameterFlag(p) == 1 && p.GetGenericParameterConstraints().Length == 0) parts.Add("notnull");
             parts.AddRange(p.GetGenericParameterConstraints().Where(c => c != typeof(ValueType))
                 .Select(c => TypeName(c, null)).Order(StringComparer.Ordinal));
             if ((flags & GenericParameterAttributes.DefaultConstructorConstraint) != 0
@@ -176,6 +184,9 @@ internal static class PublicApiListing
         }
         return text.ToString();
     }
+
+    private static byte? ParameterFlag(Type parameter) =>
+        (NullableFlags(parameter.CustomAttributes) ?? NullableContext((MemberInfo?)parameter.DeclaringMethod ?? parameter.DeclaringType))?[0];
 
     // ---- members ----
 
@@ -497,9 +508,12 @@ internal static class PublicApiListing
     {
         if (type.IsByRef) return TypeName(type.GetElementType()!, annotations);
         if (type.IsPointer) return TypeName(type.GetElementType()!, annotations) + "*";
-        // Each position takes one flag, value types included (theirs is always 0), in a depth-first walk.
-        var mark = annotations?.NextIsAnnotated() == true && !type.IsValueType ? "?" : "";
+        // Each position takes one flag in a depth-first walk (Roslyn's nullable-metadata.md), except a value type that
+        // isn't generic (int, a plain struct), which takes none, and Nullable<T>, whose argument stands for it. Another
+        // generic value type (a tuple) takes one, always 0, before its arguments.
         if (Nullable.GetUnderlyingType(type) is { } underlying) return TypeName(underlying, annotations) + "?";
+        var takesFlag = !type.IsValueType || type.IsGenericType;
+        var mark = takesFlag && annotations?.NextIsAnnotated() == true && !type.IsValueType ? "?" : "";
         if (type.IsArray)
         {
             return TypeName(type.GetElementType()!, annotations) + "[" + new string(',', type.GetArrayRank() - 1) + "]" + mark;
@@ -543,6 +557,17 @@ internal static class PublicApiListing
         };
     }
 
+    /// <summary>The nearest <c>[NullableContext]</c>: the member's, else its type's, else an outer type's.</summary>
+    private static byte[]? NullableContext(MemberInfo? member)
+    {
+        for (; member is not null; member = member.DeclaringType)
+        {
+            var context = member.CustomAttributes.FirstOrDefault(a => a.AttributeType.FullName == "System.Runtime.CompilerServices.NullableContextAttribute");
+            if (context?.ConstructorArguments[0].Value is byte value) return [value];
+        }
+        return null;
+    }
+
     /// <summary>
     /// The compiler's record of one signature position's annotations: <c>[Nullable]</c> flags (0 oblivious, 1 not
     /// annotated, 2 annotated; one flag stands for every position), falling back to the nearest
@@ -559,20 +584,10 @@ internal static class PublicApiListing
         public static Annotations Of(IEnumerable<CustomAttributeData> attributes, MemberInfo owner)
         {
             var list = attributes.ToList();
-            var flags = NullableFlags(list) ?? Context(owner) ?? [0];
+            var flags = NullableFlags(list) ?? NullableContext(owner) ?? [0];
             var names = list.FirstOrDefault(a => a.AttributeType == typeof(TupleElementNamesAttribute))?.ConstructorArguments[0].Value
                 is ReadOnlyCollection<CustomAttributeTypedArgument> tuple ? tuple.Select(n => (string?)n.Value).ToArray() : [];
             return new Annotations(flags, names);
-        }
-
-        private static byte[]? Context(MemberInfo? member)
-        {
-            for (; member is not null; member = member.DeclaringType)
-            {
-                var context = member.CustomAttributes.FirstOrDefault(a => a.AttributeType.FullName == "System.Runtime.CompilerServices.NullableContextAttribute");
-                if (context?.ConstructorArguments[0].Value is byte value) return [value];
-            }
-            return null;
         }
 
         public bool NextIsAnnotated() => (flags.Length == 1 ? flags[0] : flag < flags.Length ? flags[flag++] : 0) == 2;

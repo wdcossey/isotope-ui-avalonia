@@ -11,5 +11,5 @@ public sealed class PublicApiTests
 {
     [Fact]
     public void Devtools_api_matches_its_listing() =>
-        Assert.Null(PublicApiCheck.Compare(typeof(DevtoolsAppBuilderExtensions).Assembly));
+        PublicApiCheck.Verify(typeof(DevtoolsAppBuilderExtensions).Assembly);
 }
