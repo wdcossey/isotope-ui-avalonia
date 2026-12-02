@@ -70,6 +70,10 @@ Never without the developer's go-ahead in the conversation:
 3. **Measure, don't estimate:** every number in FINDINGS.md says how it was measured (command or script, which is
    committed under `tools/` or the spike's folder).
 4. **Document** in the same branch: FINDINGS.md section for the spike.
+5. **Public API:** a change to the public API of the library, the desktop startup or the devtools updates its listing in
+   `api/` in the same branch (`ISOTOPE_UPDATE_API=1 dotnet test` on the library and devtools tests; #236), so the
+   change shows in the PR's diff. Read the listing's diff before committing it: a line there that the issue didn't ask
+   for is a finding.
 
 ## 4. Self-review
 

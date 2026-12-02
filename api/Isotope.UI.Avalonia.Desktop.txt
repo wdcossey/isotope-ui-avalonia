@@ -1,0 +1,10 @@
+// The public API of Isotope.UI.Avalonia.Desktop. Written by PublicApiTests (#236): update it with ISOTOPE_UPDATE_API=1, never by hand.
+
+namespace Isotope.UI
+
+public static class IsotopeAppDesktop
+    public const string DefaultTitle = "Isotope App"
+    extension(Isotope.UI.IsotopeApp)
+        public static Avalonia.AppBuilder CreateDefaultAppBuilder()
+        public static int Run(string title, System.Func<Isotope.UI.Core.RenderContext, Isotope.UI.Core.Element> rootRender, double? width = null, double? height = null, bool fullScreen = false, System.Func<Avalonia.Controls.WindowIcon>? icon = null, System.Action<Isotope.UI.Hosting.IsotopeHostControl>? configure = null)
+        public static int Run<TRoot>(string title = "Isotope App", double? width = null, double? height = null, bool fullScreen = false, System.Func<Avalonia.Controls.WindowIcon>? icon = null, System.Action<Isotope.UI.Hosting.IsotopeHostControl>? configure = null) where TRoot : Isotope.UI.Core.Component, new()

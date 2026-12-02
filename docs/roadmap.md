@@ -65,7 +65,7 @@ samples", 2026-12-01).
 
 ### Readiness and release
 
-- #236 a public API snapshot test
+- #236 a public API snapshot test (done: `api/` lists the three packages' public API; the tests fail on a difference)
 - #237 docs pass, and the README's status
 - #238 the sample app shows each area
 - #239 real-window checklist runs on Windows and Linux

@@ -145,6 +145,29 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Public API snapshot (issue #236, 2026-12-02)
+
+- **What:** `api/` holds a text listing of the public API of each package the alpha publishes: the library, the desktop
+  startup and the devtools. `PublicApiTests` (in the library's tests and the devtools tests) writes the listing from the
+  built assembly and fails on any difference, showing the lines added and removed. A PR that changes the API on purpose
+  runs the tests with `ISOTOPE_UPDATE_API=1` and commits `api/`, so the change shows in its diff (PROCESS §3).
+- **How:** written over reflection in `tests/Shared/PublicApiListing.cs`, so no package is added (PublicApiGenerator or
+  the public API analyzers would each be a new dependency, and their Roslyn would lag the C# 15 compiler). It lists public
+  and protected members of public types, one per line in C# syntax. Nullable annotations and tuple element names are
+  read from the compiler's `[Nullable]`, `[NullableContext]` and `[TupleElementNames]` attributes: .NET's
+  `NullabilityInfoContext` marks every unconstrained `T` as `T?`, and has no tuple names (`UseState` returns
+  `(T Value, Action<T> Set)`). An `extension(IsotopeApp)` block is shown as written, without the static methods that
+  implement it. `closed` records are marked. The compiler's own `[Obsolete]` on constructors of types with required
+  members, and on ref structs, is left out.
+- **Measured** from the listings: the library has 326 public types in 18 namespaces and 4,034 member lines. The desktop
+  startup has one type (`IsotopeAppDesktop`: a constant and the `extension(IsotopeApp)` block with `CreateDefaultAppBuilder` and two
+  `Run` overloads). The devtools have one (`DevtoolsAppBuilderExtensions`: `Flag` and `UseDevtools`). The listings
+  are the same on net9.0, net10.0 and net11.0: each framework's run compared against the same files and passed.
+- **What the listing shows about the alpha's API:** upstream's engine protocol is public: `Isotope.UI.Core.V1Protocol`
+  (21 types) and `.Descriptor` (6), and `Isotope.UI.Core.Internal` (2 interfaces) is public despite its name. Both
+  come from vendored files as upstream ships them. They stay public until a decision says otherwise.
+- **Tests:** library 2,165 → 2,167 on each framework, devtools 35 → 36.
+
 ## Collections: carousel, refresh container, grid view (issue #229, 2026-12-01)
 
 - **What:** Reactor's FlipView is Avalonia's `Carousel(...)` (`CarouselElement`, `CarouselElement<T>`): every page
