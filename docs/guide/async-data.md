@@ -40,11 +40,11 @@ picks one; with no `reloading` handler, a reload shows the loading one. `AsyncVa
 with C# 15 a `switch` over its four records needs no default arm.
 
 Keep the dependencies values that compare equal from one render to the next (ids, strings, records): a new list or
-lambda on each render is a new dependency each time, and fetches each time.
+lambda on each render is a new dependency each time, and fetches each time. With a `CacheKey` (below), the key replaces
+the dependencies: only a change of the key fetches again, so put everything that selects the data in it.
 
-`ResourceOptions` tunes it: `StaleTime` (how long a value counts as fresh; zero by default, so a remount fetches
-again), `CacheTime` (how long a value is kept after its last user unmounts; five minutes by
-default), `RetryCount`, `RefetchOnMount`, and `CacheKey` (below). Use `UseResource` only to read: it may retry and fetch
+`ResourceOptions` tunes it: `CacheKey`, `StaleTime` and `CacheTime` (the cache, below), `RetryCount` and
+`RefetchOnMount`. Use `UseResource` only to read: it may retry and fetch
 again, so a fetcher that changes something would change it twice.
 
 ## Writing: UseMutation
@@ -69,8 +69,11 @@ public static Element TodoList(RenderContext ctx, ITodos todos)
             loaded: titles => TextBlock(string.Join(", ", titles)),
             error: ex => TextBlock($"Couldn't load the list: {ex.Message}"),
             reloading: titles => TextBlock(string.Join(", ", titles) + " (updating)")),
-        Button(add.IsPending ? "Adding…" : "Add", () => _ = add.RunAsync("Buy milk"))
-            .IsEnabled(!add.IsPending),
+        Button(add.IsPending ? "Adding…" : "Add", async () =>
+        {
+            try { await add.RunAsync("Buy milk"); }
+            catch (Exception) { } // a failed add shows from add.Error, below
+        }).IsEnabled(!add.IsPending),
         add.Error is { } error ? TextBlock($"Couldn't add: {error.Message}") : null);
 }
 ```
@@ -84,9 +87,10 @@ public static Element TodoList(RenderContext ctx, ITodos todos)
 - `InvalidateKeys` names cache keys to invalidate when the mutator succeeds (not when it fails: the data didn't
   change). A `UseResource` with one of those `CacheKey`s fetches again, showing `Reloading` with the old value meanwhile.
 
-`RunAsync` returns the mutator's task, which faults when it fails: the error is in `Error` and `OnError` too, so the
-example discards the task. Unmounting the component cancels a mutator still running, and a cancelled one reports no
-error.
+`RunAsync` returns a task that completes with the mutator's result or faults with its error, which is in `Error` and
+`OnError` too. Await it, as the example does, rather than discard it: a faulted task that nothing observes raises
+`TaskScheduler.UnobservedTaskException` when it is collected. Unmounting the component cancels a mutator still
+running, and a cancelled one reports no error.
 
 ## Long lists: UseInfiniteResource
 
@@ -111,21 +115,25 @@ public static Element CommitLog(RenderContext ctx, ICommits commits)
 ```
 
 `UseInfiniteResource(fetchPage, deps)` reads a list a page at a time: the fetcher takes a cursor (null for the first
-page) and returns a `Page(items, nextCursor, totalCount)`, where a null next cursor ends the list. Pages load in order,
-since each page's cursor comes from the one before. The `InfiniteResource` it returns has `Items` (null where a page
+page) and returns a `Page(items, nextCursor, totalCount)`, where a null next cursor ends the list. Every page but the
+last must hold `PageSize` items (`InfiniteResourceOptions`, 50 by default), since a row's page is its index over the
+page size: set it to the server's page size. Pages load in order, since each page's cursor comes from the one before. The `InfiniteResource` it returns has `Items` (null where a page
 isn't loaded yet), `ItemAt(i)`, `HasMore`, `TotalCount` (when the pages give one) and `LoadState` (`Idle`, `Loading`,
 `Error` or `EndOfList`, for a footer). `ItemAt(i)` fetches the page row `i` needs, so rendering a row is enough;
 `EnsureRange(first, last)` fetches a range's pages at once, and fits a `VirtualList`'s `onVisibleRangeChanged`;
 `FetchNext()` fetches the next page; `Refresh()` starts again from the first
-page; `Retry()` fetches a failed page again. `InfiniteResourceOptions` sets the `PageSize` and how many pages stay
-loaded (`MaxLoadedPages`).
+page; `Retry()` fetches a failed page again. `InfiniteResourceOptions` also sets how many pages stay loaded
+(`MaxLoadedPages`).
 
 ## The cache
 
-Results are kept in a `QueryCache`, so a component that mounts again shows what it had at once and refreshes it. By
-default each hook has its own entry. A `CacheKey` (`UseResource`) or `CacheKeyPrefix` (`UseInfiniteResource`) shares one
-between hooks that should show the same data, and is what `InvalidateKeys` names: include what selects the data in the
-key (`$"user:{userId}"`), since two hooks with one key read one entry. The app has one cache
+Results are kept in a `QueryCache`. Without a key, a hook's entry is its own, for as long as its component is mounted:
+a component that mounts again starts from `Loading`. A `CacheKey` (`UseResource`) or `CacheKeyPrefix`
+(`UseInfiniteResource`) names the entry instead: hooks with one key share it, `InvalidateKeys` names it, and it
+outlives its component. A component that mounts again then shows the cached value at once, and fetches it again once
+it is older than `StaleTime` (zero by default: always); an entry no component uses is dropped after `CacheTime` (five
+minutes by default). Include what selects the data in the key (`$"user:{userId}"`), since the key replaces the
+dependencies. The app has one cache
 (`AppContexts.QueryCache`); `.Provide(AppContexts.QueryCache, new QueryCache())` gives a subtree its own, as each test of
 this page does.
 

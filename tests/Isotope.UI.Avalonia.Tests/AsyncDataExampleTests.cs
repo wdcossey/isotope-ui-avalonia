@@ -132,19 +132,39 @@ public sealed class AsyncDataExampleTests : IDisposable
         Assert.True(button.IsEnabled);
     }
 
+    // The example awaits RunAsync: a failed add's task, discarded, would raise UnobservedTaskException when collected,
+    // in whichever test ran then (#273).
     [AvaloniaFact]
-    public void UseMutation_shows_a_failed_add_and_leaves_the_list()
+    public void UseMutation_shows_a_failed_add_leaves_the_list_and_observes_the_failure()
     {
-        var todos = new Todos();
-        var host = Host(ctx => TodoList(ctx, todos));
-        todos.Reply();
-        Until(host, () => host.Texts() is ["Write the docs"]);
+        var failure = new InvalidOperationException("offline");
+        var unobserved = 0;
+        void Count(object? sender, UnobservedTaskExceptionEventArgs e)
+        {
+            if (e.Exception.InnerExceptions.Contains(failure)) unobserved++;
+        }
+        TaskScheduler.UnobservedTaskException += Count;
+        try
+        {
+            var todos = new Todos();
+            var host = Host(ctx => TodoList(ctx, todos));
+            todos.Reply();
+            Until(host, () => host.Texts() is ["Write the docs"]);
 
-        TestHost.Click(host.All<Button>()[0]);
-        host.Flush();
-        todos.Adds[0].Add.SetException(new InvalidOperationException("offline"));
-        Until(host, () => host.Texts() is ["Write the docs", "Couldn't add: offline"]);
-        Assert.Single(todos.Lists);
+            TestHost.Click(host.All<Button>()[0]);
+            host.Flush();
+            todos.Adds[0].Add.SetException(failure);
+            Until(host, () => host.Texts() is ["Write the docs", "Couldn't add: offline"]);
+            Assert.Single(todos.Lists);
+
+            host.Unmount();
+            UnobservedTasks.Surface();
+            Assert.Equal(0, unobserved);
+        }
+        finally
+        {
+            TaskScheduler.UnobservedTaskException -= Count;
+        }
     }
 
     private sealed class Commits : ICommits

@@ -49,8 +49,11 @@ internal static class AsyncDataExamples
                 loaded: titles => TextBlock(string.Join(", ", titles)),
                 error: ex => TextBlock($"Couldn't load the list: {ex.Message}"),
                 reloading: titles => TextBlock(string.Join(", ", titles) + " (updating)")),
-            Button(add.IsPending ? "Adding…" : "Add", () => _ = add.RunAsync("Buy milk"))
-                .IsEnabled(!add.IsPending),
+            Button(add.IsPending ? "Adding…" : "Add", async () =>
+            {
+                try { await add.RunAsync("Buy milk"); }
+                catch (Exception) { } // a failed add shows from add.Error, below
+            }).IsEnabled(!add.IsPending),
             add.Error is { } error ? TextBlock($"Couldn't add: {error.Message}") : null);
     }
     #endregion

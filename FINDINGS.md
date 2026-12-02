@@ -165,7 +165,17 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   control libraries' generated descriptors; `Core.Internal` will most likely become internal).
 - **Checked:** every relative link and heading anchor in the README, the CHANGELOG, `docs/` and the guide resolves (a
   script that builds GitHub's anchors from the headings). The MCP server embeds the two new pages (its 112 tests pass).
+- **Self-review** (one `medium` pass) found seven issues; six are fixed. The mutation example discarded `RunAsync`'s
+  task, so a failed add left a faulted task nobody observed (#273's trap: it raised `UnobservedTaskException` in a later
+  test): it awaits it now, and its test fails if the failure goes unobserved (it did, with the task discarded). Three
+  claims were wrong against the hooks' source: without a `CacheKey` an entry belongs to the mounted component (its key
+  holds a GUID per instance), so a remount starts from `Loading`; a `CacheKey` replaces the dependencies, so a change of
+  dependencies alone doesn't fetch; and every page but the last must hold `PageSize` items, since rows map to pages by
+  it. The index said every block is run (they are compiled and checked) and missed three areas. Waived: the MCP server
+  lists the index as a guide named `README`; every guide's links are relative, and its names are the guide names.
 - **Tests:** library 2,176 → 2,183 on each framework (5 example tests, and the snippet check for the two new pages).
+  Each example test fails with its example broken (no dependencies, the wrong invalidation key, no error line, no row
+  for the next page, the add's task discarded), and the snippet check fails on a changed block.
 
 ## Function components swapped in one slot (issue #282, 2026-12-02)
 
