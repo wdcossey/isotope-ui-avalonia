@@ -1166,6 +1166,7 @@ public abstract class Component
     protected Component()
     public abstract Isotope.UI.Core.Element Render()
     protected internal virtual bool ShouldUpdate()
+    protected Isotope.UI.Hooks.AnnounceHandle UseAnnounce()
     protected bool UseBreakpoint(Avalonia.Controls.TopLevel topLevel, double minWidth)
     protected bool UseBreakpoint(double minWidth)
     protected System.Action UseCallback(System.Action callback, params object[] dependencies)
@@ -1191,6 +1192,7 @@ public abstract class Component
     protected void UseEffect<T1>(System.Func<System.Action> effectWithCleanup, T1 d1)
     protected TSnapshot UseExternalStore<TSnapshot>(System.Func<System.Action, System.Action> subscribe, System.Func<TSnapshot> getSnapshot, System.Collections.Generic.IEqualityComparer<TSnapshot>? comparer = null)
     protected bool UseHighContrast()
+    protected string? UseHighContrastScheme()
     protected Isotope.UI.Core.InfiniteResource<TItem> UseInfiniteResource<TItem, TCursor>(System.Func<TCursor?, System.Threading.CancellationToken, System.Threading.Tasks.Task<Isotope.UI.Core.Page<TItem, TCursor>>> fetchPage, object[] deps, Isotope.UI.Core.InfiniteResourceOptions? options = null)
     protected bool UseIsActive()
     protected bool UseIsCovered()
@@ -1210,6 +1212,7 @@ public abstract class Component
     protected Avalonia.Controls.Window? UseOpenWindow(Isotope.UI.WindowKey key, string title, System.Func<Isotope.UI.Core.RenderContext, Isotope.UI.Core.Element> rootRender, double? width = null, double? height = null)
     protected (T Value, System.Action<T> Set) UsePersisted<T>(string key, T initialValue)
     protected (T Value, System.Action<T> Set) UsePersisted<T>(string key, T initialValue, Isotope.UI.Core.PersistedScope scope)
+    protected bool UseReducedMotion()
     protected (T Value, System.Action<System.Func<T, T>> Update) UseReducer<T>(T initialValue, bool threadSafe = false)
     protected (TState Value, System.Action<TAction> Dispatch) UseReducer<TState, TAction>(System.Func<TState, TAction, TState> reducer, TState initialValue, bool threadSafe = false)
     protected Isotope.UI.Core.Ref<T> UseRef<T>(T initialValue = default)
@@ -2597,6 +2600,7 @@ public sealed class RenderContext
     public void UseEffect<T1>(System.Func<System.Action> effectWithCleanup, T1 d1)
     public TSnapshot UseExternalStore<TSnapshot>(System.Func<System.Action, System.Action> subscribe, System.Func<TSnapshot> getSnapshot, System.Collections.Generic.IEqualityComparer<TSnapshot>? comparer = null)
     public bool UseHighContrast()
+    public string? UseHighContrastScheme()
     public bool UseIsActive()
     public bool UseIsCovered()
     public bool UseIsDarkTheme()
@@ -2614,6 +2618,7 @@ public sealed class RenderContext
     public Avalonia.Controls.Window? UseOpenWindow(Isotope.UI.WindowKey key, string title, System.Func<Isotope.UI.Core.RenderContext, Isotope.UI.Core.Element> rootRender, double? width = null, double? height = null)
     public (T Value, System.Action<T> Set) UsePersisted<T>(string key, T initialValue)
     public (T Value, System.Action<T> Set) UsePersisted<T>(string key, T initialValue, Isotope.UI.Core.PersistedScope scope)
+    public bool UseReducedMotion()
     public (T Value, System.Action<System.Func<T, T>> Update) UseReducer<T>(T initialValue, bool threadSafe = false)
     public (TState Value, System.Action<TAction> Dispatch) UseReducer<TState, TAction>(System.Func<TState, TAction, TState> reducer, TState initialValue, bool threadSafe = false)
     public Isotope.UI.Core.Ref<T> UseRef<T>(T initialValue = default)
@@ -3930,6 +3935,11 @@ public sealed record ResourceOverrides : System.IEquatable<Isotope.UI.Elements.R
 
 namespace Isotope.UI.Hooks
 
+public sealed class AnnounceHandle
+    public Isotope.UI.Core.Element Region { get; }
+    public void Announce(string message)
+    public void Announce(string message, bool assertive)
+
 public static class ComponentUseMemoCellsExtensions
     public static Isotope.UI.Core.Element[] UseMemoCells<T>(this Isotope.UI.Core.Component component, System.Collections.Generic.IReadOnlyList<T> items, System.Func<T, int, Isotope.UI.Core.Element> builder, params object[] dependencies) where T : notnull
     public static Isotope.UI.Core.Element[] UseMemoCellsByIndex<T>(this Isotope.UI.Core.Component component, System.Collections.Generic.IReadOnlyList<T> items, System.Collections.Generic.IReadOnlyList<int> changedIndices, System.Func<T, int, Isotope.UI.Core.Element> builder, params object[] dependencies) where T : notnull
@@ -4025,6 +4035,10 @@ public sealed record ResourceOptions : System.IEquatable<Isotope.UI.Hooks.Resour
     public static bool operator ==(Isotope.UI.Hooks.ResourceOptions? left, Isotope.UI.Hooks.ResourceOptions? right)
     public static bool operator !=(Isotope.UI.Hooks.ResourceOptions? left, Isotope.UI.Hooks.ResourceOptions? right)
 
+public static class UseAnnounceExtensions
+    public static Isotope.UI.Hooks.AnnounceHandle UseAnnounce(this Isotope.UI.Core.Component component)
+    public static Isotope.UI.Hooks.AnnounceHandle UseAnnounce(this Isotope.UI.Core.RenderContext ctx)
+
 public static class UseElementFocusExtensions
     public static (Isotope.UI.Input.ElementRef Ref, System.Action RequestFocus) UseElementFocus(this Isotope.UI.Core.Component component, Avalonia.Input.NavigationMethod state = Avalonia.Input.NavigationMethod.Unspecified)
     public static (Isotope.UI.Input.ElementRef Ref, System.Action RequestFocus) UseElementFocus(this Isotope.UI.Core.RenderContext ctx, Avalonia.Input.NavigationMethod state = Avalonia.Input.NavigationMethod.Unspecified)
@@ -4060,6 +4074,11 @@ public static class UseResourceExtensions
 
 namespace Isotope.UI.Hosting
 
+public interface IAccessibilityPreferences
+    public string? HighContrastScheme { get; }
+    public bool ReducedMotion { get; }
+    public System.IDisposable? Watch(Avalonia.Controls.TopLevel? topLevel, System.Action changed)
+
 public sealed class IsotopeHostControl : Avalonia.Controls.Decorator, System.IDisposable
     public IsotopeHostControl(Microsoft.Extensions.Logging.ILogger? logger = null)
     public IsotopeHostControl(System.Func<Isotope.UI.Core.RenderContext, Isotope.UI.Core.Element> rootRender, Microsoft.Extensions.Logging.ILogger? logger = null)
@@ -4071,6 +4090,9 @@ public sealed class IsotopeHostControl : Avalonia.Controls.Decorator, System.IDi
     public void Mount(System.Func<Isotope.UI.Core.RenderContext, Isotope.UI.Core.Element> rootRender)
     protected override void OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
     protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+
+public static class IsotopePlatformServices
+    public static Isotope.UI.Hosting.IAccessibilityPreferences AccessibilityPreferences { get; set; }
 
 namespace Isotope.UI.Input
 

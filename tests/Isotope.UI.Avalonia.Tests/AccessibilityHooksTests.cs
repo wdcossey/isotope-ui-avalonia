@@ -16,15 +16,17 @@ using static Isotope.UI.Factories;
 namespace Isotope.UI.Avalonia.Tests;
 
 /// <summary>
-/// The accessibility hooks of #231, headless: <c>UseReducedMotion</c> and <c>UseHighContrastScheme</c> read a test's
-/// stand-in for what Avalonia doesn't report (headless has no OS to ask) on the first render and follow it;
-/// <c>UseAnnounce</c>'s live region raises the automation name change a screen reader announces. Hosts set the
-/// process-wide <see cref="IsotopeApp.UIDispatcher"/>, so these run alone and restore it.
+/// The accessibility hooks of #231, headless: <c>UseReducedMotion</c> and <c>UseHighContrastScheme</c> read the
+/// registered platform service for what Avalonia doesn't report (here a registered fake: headless has no OS to ask) on
+/// the first render and follow it; <c>UseAnnounce</c>'s live region raises the automation name change a screen reader
+/// announces. Hosts set the process-wide <see cref="IsotopeApp.UIDispatcher"/>, and the tests register a process-wide
+/// service, so these run alone and restore both.
 /// </summary>
 [Collection(ReactorAppGlobals.Name)]
 public sealed class AccessibilityHooksTests : IDisposable
 {
     private readonly DispatcherQueue? _previousDispatcher = IsotopeApp.UIDispatcher;
+    private readonly IAccessibilityPreferences _previousPreferences = IsotopePlatformServices.AccessibilityPreferences;
     private readonly List<Window> _windows = new();
     private readonly List<IsotopeHostControl> _hosts = new();
 
@@ -34,6 +36,7 @@ public sealed class AccessibilityHooksTests : IDisposable
         foreach (var w in _windows) w.Close();
         Pump();
         IsotopeApp.UIDispatcher = _previousDispatcher;
+        IsotopePlatformServices.AccessibilityPreferences = _previousPreferences;
     }
 
     private static void Pump() => Dispatcher.UIThread.RunJobs();
@@ -70,12 +73,15 @@ public sealed class AccessibilityHooksTests : IDisposable
         public bool ReducedMotion { get; private set; }
         public string? HighContrastScheme { get; private set; }
         public int Handlers;
-        private EventHandler? _changed;
+        public readonly List<TopLevel?> WatchedFrom = new();
+        private readonly List<Action> _watchers = new();
 
-        public event EventHandler? Changed
+        public IDisposable? Watch(TopLevel? topLevel, Action changed)
         {
-            add { _changed += value; Handlers++; }
-            remove { _changed -= value; Handlers--; }
+            WatchedFrom.Add(topLevel);
+            _watchers.Add(changed);
+            Handlers++;
+            return Subscriptions.Event(() => { }, () => { _watchers.Remove(changed); Handlers--; });
         }
 
         public FakePreferences With(bool reducedMotion = false, string? scheme = null)
@@ -88,7 +94,7 @@ public sealed class AccessibilityHooksTests : IDisposable
         public void Set(bool reducedMotion, string? scheme = null)
         {
             With(reducedMotion, scheme);
-            _changed?.Invoke(this, EventArgs.Empty);
+            foreach (var watcher in _watchers.ToArray()) watcher();
         }
     }
 
@@ -118,7 +124,7 @@ public sealed class AccessibilityHooksTests : IDisposable
     public void UseReducedMotion_reads_the_preference_on_the_first_render_follows_it_and_unsubscribes()
     {
         var prefs = new FakePreferences().With(reducedMotion: true);
-        var m = Mount(ctx => TextBlock(ctx.UseReducedMotion() ? "still" : "moving"), h => h.AccessibilityOverride = prefs);
+        var m = Mount(ctx => TextBlock(ctx.UseReducedMotion() ? "still" : "moving"), h => IsotopePlatformServices.AccessibilityPreferences = prefs);
         Assert.Equal("still", m.Text);
         Assert.Equal(1, m.Renders);
         Assert.Equal(1, prefs.Handlers);
@@ -138,12 +144,49 @@ public sealed class AccessibilityHooksTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void UseReducedMotion_without_a_fake_reads_the_OS()
+    public void The_watch_is_given_the_hosts_top_level()
     {
-        var m = Mount(ctx => TextBlock(ctx.UseReducedMotion().ToString()));
-        Assert.Equal(OsAccessibility.ReducedMotion().ToString(), m.Text);
-        // Only Windows is read; elsewhere the preference isn't reported.
-        if (!OperatingSystem.IsWindows()) Assert.Equal("False", m.Text);
+        var prefs = new FakePreferences();
+        var m = Mount(ctx => TextBlock(ctx.UseReducedMotion().ToString()), h => IsotopePlatformServices.AccessibilityPreferences = prefs);
+        Assert.Equal(TopLevel.GetTopLevel(m.Host), Assert.Single(prefs.WatchedFrom));
+        Assert.NotNull(prefs.WatchedFrom[0]);
+    }
+
+    [AvaloniaFact]
+    public void With_no_service_registered_nothing_is_reported()
+    {
+        // The default: the core reads no OS.
+        IsotopePlatformServices.AccessibilityPreferences = null;
+        Assert.IsType<NoAccessibilityPreferences>(IsotopePlatformServices.AccessibilityPreferences);
+        var colors = new FakeColorValues();
+        colors.Set(ColorContrastPreference.High, PlatformThemeVariant.Dark);
+        var m = Mount(ctx => TextBlock($"{ctx.UseReducedMotion()} {ctx.UseHighContrastScheme() ?? "none"}"),
+            h => h.ColorValuesOverride = colors);
+        Assert.Equal("False High Contrast Black", m.Text);
+    }
+
+    [AvaloniaFact]
+    public void Setting_null_restores_the_default()
+    {
+        IsotopePlatformServices.AccessibilityPreferences = new FakePreferences().With(reducedMotion: true);
+        IsotopePlatformServices.AccessibilityPreferences = null;
+        Assert.IsType<NoAccessibilityPreferences>(IsotopePlatformServices.AccessibilityPreferences);
+    }
+
+    [AvaloniaFact]
+    public void A_component_keeps_following_the_service_it_watched()
+    {
+        var first = new FakePreferences().With(reducedMotion: true);
+        var m = Mount(ctx => TextBlock(ctx.UseReducedMotion() ? "still" : "moving"),
+            h => IsotopePlatformServices.AccessibilityPreferences = first);
+        Assert.Equal("still", m.Text);
+        // A service registered later is read at the next render, but the change signal still comes from the first.
+        IsotopePlatformServices.AccessibilityPreferences = new FakePreferences();
+        first.Set(reducedMotion: false);
+        Pump();
+        Assert.Equal("moving", m.Text);
+        m.Host.Dispose();
+        Assert.Equal(0, first.Handlers);
     }
 
     // ── UseHighContrastScheme ──
@@ -157,7 +200,7 @@ public sealed class AccessibilityHooksTests : IDisposable
         {
             h.WatchesColorValues = false; // the host's own refresh off (#125): the hook has to follow by itself
             h.ColorValuesOverride = colors;
-            h.AccessibilityOverride = prefs;
+            IsotopePlatformServices.AccessibilityPreferences = prefs;
         });
         Assert.Equal("none", m.Text);
 
@@ -183,7 +226,7 @@ public sealed class AccessibilityHooksTests : IDisposable
         var m = Mount(ctx => TextBlock(ctx.UseHighContrastScheme() ?? "none"), h =>
         {
             h.ColorValuesOverride = colors;
-            h.AccessibilityOverride = new FakePreferences();
+            IsotopePlatformServices.AccessibilityPreferences = new FakePreferences();
         });
         Assert.Equal("High Contrast Black", m.Text);
 
@@ -193,16 +236,20 @@ public sealed class AccessibilityHooksTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Outside_a_host_the_accessibility_hooks_read_the_app_and_the_OS()
+    public void Outside_a_host_the_accessibility_hooks_read_the_app_and_the_service()
     {
+        var prefs = new FakePreferences().With(reducedMotion: true, scheme: "Desert");
+        IsotopePlatformServices.AccessibilityPreferences = prefs;
         string? seen = null;
         var host = new TestHost(() => Component(ctx =>
         {
             seen = $"{ctx.UseReducedMotion()} {ctx.UseHighContrastScheme() ?? "none"}";
             return TextBlock(seen);
         }));
-        // Headless platform settings report no contrast preference.
-        Assert.Equal($"{OsAccessibility.ReducedMotion()} none", seen);
+        // Headless platform settings report no contrast preference, so the scheme isn't read. Each hook watches, with no
+        // top level to watch from.
+        Assert.Equal("True none", seen);
+        Assert.Equal([null, null], prefs.WatchedFrom);
         host.Unmount();
     }
 
@@ -229,7 +276,7 @@ public sealed class AccessibilityHooksTests : IDisposable
         var m = Mount(_ => new ComponentElement(typeof(AccessibilityProbe)), h =>
         {
             h.ColorValuesOverride = colors;
-            h.AccessibilityOverride = prefs;
+            IsotopePlatformServices.AccessibilityPreferences = prefs;
         });
         var texts = m.Host.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToArray();
         Assert.Contains("True Aquatic", texts);
@@ -461,12 +508,41 @@ public sealed class AccessibilityHooksTests : IDisposable
     public void Guide_reduced_motion_example_shows_a_still_text_when_less_motion_is_asked_for()
     {
         var prefs = new FakePreferences();
-        var m = Mount(PlatformHookExamples.Loading, h => h.AccessibilityOverride = prefs);
+        var m = Mount(PlatformHookExamples.Loading, h => IsotopePlatformServices.AccessibilityPreferences = prefs);
         Assert.IsType<ProgressBar>(m.Host.Child);
 
         prefs.Set(reducedMotion: true);
         Pump();
         Assert.Equal("Loading...", m.Text);
+    }
+
+    [AvaloniaFact]
+    public void Guide_service_example_reduces_motion_over_the_platform_and_follows_both()
+    {
+        var platform = new FakePreferences().With(scheme: "Desert");
+        IsotopePlatformServices.AccessibilityPreferences = platform;
+        var setting = PlatformHookExamples.RegisterMotionSetting();
+        Assert.Same(setting, IsotopePlatformServices.AccessibilityPreferences);
+        var m = Mount(PlatformHookExamples.Loading);
+        Assert.IsType<ProgressBar>(m.Host.Child);
+        Assert.Equal(1, platform.Handlers);
+
+        setting.Set(reduce: true);
+        Pump();
+        Assert.Equal("Loading...", m.Text);
+
+        setting.Set(reduce: false);
+        Pump();
+        Assert.IsType<ProgressBar>(m.Host.Child);
+
+        platform.Set(reducedMotion: true, scheme: "Desert");
+        Pump();
+        Assert.Equal("Loading...", m.Text);
+        Assert.Equal("Desert", setting.HighContrastScheme);
+
+        m.Host.Dispose();
+        Assert.Equal(0, platform.Handlers);
+        setting.Set(reduce: true); // no watcher left: nothing to call
     }
 
     [AvaloniaFact]

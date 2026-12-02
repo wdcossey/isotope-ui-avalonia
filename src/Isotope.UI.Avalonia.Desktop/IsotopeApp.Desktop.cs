@@ -27,10 +27,11 @@ public static class IsotopeAppDesktop
     {
         /// <summary>
         /// The builder the one-line <c>Run</c> overloads use: an <see cref="Application"/> with the Fluent theme, on the
-        /// platform Avalonia detects (<c>UsePlatformDetect</c>). Pass it, configured further, to
+        /// platform Avalonia detects (<c>UsePlatformDetect</c>), with the platform's services registered
+        /// (<c>UseIsotopePlatformServices</c>). Pass it, configured further, to
         /// <c>IsotopeApp.Run(builder, …)</c> to keep the defaults and add to them.
         /// </summary>
-        public static AppBuilder CreateDefaultAppBuilder() => AppBuilder.Configure<DefaultApplication>().UsePlatformDetect();
+        public static AppBuilder CreateDefaultAppBuilder() => AppBuilder.Configure<DefaultApplication>().UsePlatformDetect().UseIsotopePlatformServices();
 
         /// <summary>
         /// Runs an app whose one window holds a <typeparamref name="TRoot"/> component, as upstream's

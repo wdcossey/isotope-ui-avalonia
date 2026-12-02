@@ -22,7 +22,9 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
   of a long list built again only for the items that changed (`UseMemoCells`, `UseMemoCellsByKey`,
   `UseMemoCellsByIndex`).
 - **Platform hooks**, with Reactor's names: theme and colour scheme, high contrast, displays and DPI, and windows
-  (`UseOpenWindow`, `UseWindowDragMove`, `UseWindowAspectRatio`, `UseIsCovered`). Reactor's theme tokens (`Theme.*`)
+  (`UseOpenWindow`, `UseWindowDragMove`, `UseWindowAspectRatio`, `UseIsCovered`). Accessibility: `UseReducedMotion`
+  and `UseHighContrastScheme`, read through a platform service (`IsotopePlatformServices.AccessibilityPreferences`;
+  the desktop package registers Windows' own), and `UseAnnounce` for screen reader announcements (#231). Reactor's theme tokens (`Theme.*`)
   and named text styles, a subtree in another theme (`.RequestedThemeVariant(...)`) and per-control resource overrides
   (`.Resources(...)`).
 - **59 controls**, with Avalonia's names: text, selectable and rich text, images and icons; shapes (rectangle, ellipse,

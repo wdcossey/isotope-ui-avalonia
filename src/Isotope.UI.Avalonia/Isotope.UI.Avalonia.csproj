@@ -46,6 +46,8 @@
     <!-- The devtools package (#63) reads the reconciler's component nodes and the hook tables, and checks at start-up that
          its version is this library's. -->
     <InternalsVisibleTo Include="Isotope.UI.Devtools" />
+    <!-- The desktop package (#231) registers its platform services only over the defaults, not over an app's own. -->
+    <InternalsVisibleTo Include="Isotope.UI.Avalonia.Desktop" />
   </ItemGroup>
   <ItemGroup>
     <!-- Upstream's wrappers generator, built for Avalonia: generates the descriptors of the element records. -->

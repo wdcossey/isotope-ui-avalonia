@@ -1,7 +1,9 @@
+using Avalonia.Controls;
 using Avalonia.Input;
 using Isotope.UI;
 using Isotope.UI.Core;
 using Isotope.UI.Hooks;
+using Isotope.UI.Hosting;
 using static Isotope.UI.Factories;
 
 namespace Isotope.UI.Avalonia.Tests;
@@ -45,6 +47,44 @@ internal static class PlatformHookExamples
         return ctx.UseReducedMotion()
             ? TextBlock("Loading...")
             : ProgressIndeterminate();
+    }
+    #endregion
+
+    #region platform-accessibility-service
+    // The app's own "Reduce motion" switch, over what the platform reports.
+    public sealed class AppMotionSetting(IAccessibilityPreferences platform) : IAccessibilityPreferences
+    {
+        private Action? _changed;
+        private bool _reduce;
+
+        public void Set(bool reduce)
+        {
+            _reduce = reduce;
+            _changed?.Invoke();
+        }
+
+        public bool ReducedMotion => _reduce || platform.ReducedMotion;
+        public string? HighContrastScheme => platform.HighContrastScheme;
+
+        public IDisposable? Watch(TopLevel? topLevel, Action changed)
+        {
+            _changed += changed;
+            var fromPlatform = platform.Watch(topLevel, changed);
+            return new Unwatch(() => { _changed -= changed; fromPlatform?.Dispose(); });
+        }
+
+        private sealed class Unwatch(Action undo) : IDisposable
+        {
+            public void Dispose() => undo();
+        }
+    }
+
+    // At startup, after the app builder (which registers the platform's own), before the first window:
+    public static AppMotionSetting RegisterMotionSetting()
+    {
+        var setting = new AppMotionSetting(IsotopePlatformServices.AccessibilityPreferences);
+        IsotopePlatformServices.AccessibilityPreferences = setting;
+        return setting;
     }
     #endregion
 

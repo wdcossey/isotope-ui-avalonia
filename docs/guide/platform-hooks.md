@@ -83,16 +83,65 @@ public static Element Loading(RenderContext ctx)
 }
 ```
 
-Avalonia 12 doesn't report either setting below, so Isotope reads the OS where it can:
+Avalonia 12 doesn't report either setting, and Isotope's core reads no OS: both come from a platform service,
+`IsotopePlatformServices.AccessibilityPreferences` (an `IAccessibilityPreferences`, in `Isotope.UI.Hosting`).
+Isotope.UI.Avalonia.Desktop registers Windows' own: `IsotopeApp.CreateDefaultAppBuilder()` (which the one-line `Run`
+uses) does it, and an app that builds its own `AppBuilder` adds `.UseIsotopePlatformServices()`. With no service
+registered, nothing is reported:
 
 | Platform | `UseReducedMotion()` | `UseHighContrastScheme()` while high contrast is on |
 |---|---|---|
-| Windows | "Show animations" is off (Settings, Accessibility, Visual effects; `SPI_GETCLIENTAREAANIMATION`, which upstream reads through `UISettings.AnimationsEnabled`), followed through the window's `WM_SETTINGCHANGE` | the OS's name for the scheme (`SPI_GETHIGHCONTRAST`), or the stand-in below while the OS gives none |
-| macOS, Linux, mobile, browser | always `false`: not read yet | `"High Contrast Black"` or `"High Contrast White"`, from the platform's theme variant |
+| Windows, with the desktop package's service | "Show animations" is off (Settings, Accessibility, Visual effects; `SPI_GETCLIENTAREAANIMATION`, which upstream reads through `UISettings.AnimationsEnabled`), followed through the window's `WM_SETTINGCHANGE` | the OS's name for the scheme (`SPI_GETHIGHCONTRAST`), or the stand-in below while the OS gives none |
+| macOS, Linux, mobile, browser, or no service | always `false`: no service reads it yet | `"High Contrast Black"` or `"High Contrast White"`, from the platform's theme variant |
 
 Whether high contrast is on is Avalonia's `ContrastPreference` on every platform, as `UseHighContrast()` reads it.
 Windows sends `WM_SETTINGCHANGE` to top-level windows only, so in a host embedded in another toolkit's window, and
 outside a window, the two are read on each render but a change isn't followed.
+
+An app can register its own service, to read a platform Isotope doesn't yet or to add a setting of its own. Register
+it after the app builder and before the first window opens: a component keeps watching the service it read first.
+`ReducedMotion` and `HighContrastScheme` are read on the UI thread at each render; `Watch` calls back when either may
+have changed (a call with nothing changed re-renders nothing), and is given the component's top level, for a platform
+that signals through a window:
+
+<!-- snippet: platform-accessibility-service -->
+```csharp
+// The app's own "Reduce motion" switch, over what the platform reports.
+public sealed class AppMotionSetting(IAccessibilityPreferences platform) : IAccessibilityPreferences
+{
+    private Action? _changed;
+    private bool _reduce;
+
+    public void Set(bool reduce)
+    {
+        _reduce = reduce;
+        _changed?.Invoke();
+    }
+
+    public bool ReducedMotion => _reduce || platform.ReducedMotion;
+    public string? HighContrastScheme => platform.HighContrastScheme;
+
+    public IDisposable? Watch(TopLevel? topLevel, Action changed)
+    {
+        _changed += changed;
+        var fromPlatform = platform.Watch(topLevel, changed);
+        return new Unwatch(() => { _changed -= changed; fromPlatform?.Dispose(); });
+    }
+
+    private sealed class Unwatch(Action undo) : IDisposable
+    {
+        public void Dispose() => undo();
+    }
+}
+
+// At startup, after the app builder (which registers the platform's own), before the first window:
+public static AppMotionSetting RegisterMotionSetting()
+{
+    var setting = new AppMotionSetting(IsotopePlatformServices.AccessibilityPreferences);
+    IsotopePlatformServices.AccessibilityPreferences = setting;
+    return setting;
+}
+```
 
 ## Screen reader announcements
 
@@ -317,7 +366,8 @@ What differs from upstream's hooks:
 - **`UseWindow`** follows the host, so it takes hook slots like the others (upstream's is a plain read, with no slot).
 - **`UseClosingGuard`** keeps one registration while mounted and asks the latest render's predicate (upstream
   re-registers when the predicate changes).
-- **`UseReducedMotion`** reads Windows' setting as upstream does, and is `false` on other platforms (above).
+- **`UseReducedMotion`** reads Windows' setting as upstream does, through the desktop package's service, and is
+  `false` where no service reads it (above).
 - **`UseHighContrastScheme`** stands in upstream's names for a dark or a light scheme where the platform names none,
   so it is `null` exactly when high contrast is off, as upstream's. It may be called with `UseHighContrast` (upstream
   asks for one or the other).

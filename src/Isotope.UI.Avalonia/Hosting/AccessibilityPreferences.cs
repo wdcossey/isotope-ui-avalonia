@@ -1,139 +1,68 @@
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using System.Runtime.Versioning;
+using System.Diagnostics.CodeAnalysis;
 using Avalonia.Controls;
 
 namespace Isotope.UI.Hosting;
 
 // The accessibility preferences Avalonia 12 doesn't report (#231): reduced motion, and the high contrast scheme's name
-// (Avalonia reports only whether contrast is high: PlatformColorValues.ContrastPreference). Read from the OS where Isotope
-// can (Windows), or from a test's stand-in. Tier 3, written for Avalonia; the hooks are in RenderContext.PlatformHooks.cs.
+// (Avalonia reports only whether contrast is high: PlatformColorValues.ContrastPreference). The core reads no OS: a
+// platform service answers, registered at startup (Isotope.UI.Avalonia.Desktop registers Windows' own), and with none
+// registered nothing is reported. Tier 3, written for Avalonia; the hooks are in RenderContext.PlatformHooks.cs.
 
-/// <summary>A test's stand-in for the preferences Avalonia doesn't report (headless has no OS to ask).</summary>
-internal interface IAccessibilityPreferences
+/// <summary>
+/// The accessibility preferences Avalonia doesn't report, read from the platform: whether the user asked for less
+/// motion, and the high contrast scheme's name. <c>UseReducedMotion</c> and <c>UseHighContrastScheme</c> read the one
+/// registered as <see cref="IsotopePlatformServices.AccessibilityPreferences"/>. Implement it to read a platform Isotope
+/// doesn't, and register it at startup. Called on the UI thread.
+/// </summary>
+public interface IAccessibilityPreferences
 {
-    /// <summary>Whether the user asked for less motion.</summary>
+    /// <summary>Whether the user asked for less motion; <c>false</c> where the platform doesn't say.</summary>
     bool ReducedMotion { get; }
 
-    /// <summary>The high contrast scheme's name while high contrast is on, or <c>null</c> when the platform names none.</summary>
+    /// <summary>
+    /// The high contrast scheme's name while high contrast is on, or <c>null</c> when it's off or the platform names
+    /// none. Whether high contrast is on comes from Avalonia: <c>UseHighContrastScheme</c> reads this only then.
+    /// </summary>
     string? HighContrastScheme { get; }
 
-    /// <summary>Raised when either changes.</summary>
-    event EventHandler? Changed;
+    /// <summary>
+    /// Calls <paramref name="changed"/> when either preference may have changed, until the result is disposed; a call
+    /// with nothing changed is allowed (the hooks re-render only on a real change). <paramref name="topLevel"/> is the
+    /// top level the watching component is in, for a platform that signals a change through a window, or <c>null</c>
+    /// for a component outside one. Returns <c>null</c> when no change can be followed.
+    /// </summary>
+    IDisposable? Watch(TopLevel? topLevel, Action changed);
 }
 
 /// <summary>
-/// The OS's own answers, where Isotope reads them: on Windows, the "Show animations" setting
-/// (<c>SPI_GETCLIENTAREAANIMATION</c>, which upstream reads through <c>UISettings.AnimationsEnabled</c>) and the high
-/// contrast scheme's name (<c>SPI_GETHIGHCONTRAST</c>), and a window's <c>WM_SETTINGCHANGE</c> for a change of either.
-/// Elsewhere nothing is read: no reduced motion, and no scheme name.
+/// The platform services Isotope reads what Avalonia doesn't report through. Each has a default that reports nothing;
+/// a platform package registers its own at startup (<c>IsotopeApp.CreateDefaultAppBuilder()</c> in
+/// Isotope.UI.Avalonia.Desktop, or its <c>UseIsotopePlatformServices()</c> on an app's own builder), and an app may
+/// register its own. Set them before the first window opens: a component already rendered keeps watching the one it
+/// read.
 /// </summary>
-internal static partial class OsAccessibility
+public static class IsotopePlatformServices
 {
-    /// <summary><c>true</c> when the OS asks for less motion; <c>false</c> where Isotope can't read it (all but Windows).</summary>
-    public static bool ReducedMotion() => OperatingSystem.IsWindows() && Win32.ClientAreaAnimation() == false;
-
-    /// <summary>The OS's high contrast scheme name while high contrast is on (Windows only), else <c>null</c>.</summary>
-    public static string? HighContrastScheme() => OperatingSystem.IsWindows() ? Win32.HighContrastScheme() : null;
+    private static IAccessibilityPreferences s_accessibility = NoAccessibilityPreferences.Instance;
 
     /// <summary>
-    /// Calls <paramref name="changed"/> on each <c>WM_SETTINGCHANGE</c> the top level's window receives (Windows sends it
-    /// to every top-level window when a system setting changes, these two included). Null for a top level that isn't a
-    /// Win32 window (other platforms, headless).
+    /// The accessibility preferences <c>UseReducedMotion</c> and <c>UseHighContrastScheme</c> read. The default reports
+    /// nothing (no reduced motion, no scheme name); setting <c>null</c> restores it.
     /// </summary>
-    public static IDisposable? SubscribeSettingChanges(TopLevel? topLevel, Action changed)
+    [AllowNull]
+    public static IAccessibilityPreferences AccessibilityPreferences
     {
-        if (topLevel is null || !OperatingSystem.IsWindows() || topLevel.TryGetPlatformHandle()?.HandleDescriptor != "HWND")
-            return null;
-        var watch = s_settingWatches.GetValue(topLevel, static t => new SettingWatch(t));
-        return Subscriptions.Event(() => watch.Add(changed), () => watch.Remove(changed));
+        get => Volatile.Read(ref s_accessibility);
+        set => Volatile.Write(ref s_accessibility, value ?? NoAccessibilityPreferences.Instance);
     }
+}
 
-    // One window procedure hook per window, however many hooks watch it (the window calls it for every message), which
-    // calls each watcher on WM_SETTINGCHANGE. On the UI thread only, as the hooks' effects and the window's messages are.
-    private static readonly ConditionalWeakTable<TopLevel, SettingWatch> s_settingWatches = new();
+/// <summary>The default: with no service registered, no reduced motion and no scheme name are reported.</summary>
+internal sealed class NoAccessibilityPreferences : IAccessibilityPreferences
+{
+    public static readonly NoAccessibilityPreferences Instance = new();
 
-    private sealed class SettingWatch(TopLevel topLevel)
-    {
-        private readonly List<Action> _watchers = new();
-        private Win32Properties.CustomWndProcHookCallback? _hook;
-
-        public void Add(Action changed)
-        {
-            _watchers.Add(changed);
-            if (_hook is not null) return;
-            _hook = OnMessage;
-            Win32Properties.AddWndProcHookCallback(topLevel, _hook);
-        }
-
-        public void Remove(Action changed)
-        {
-            _watchers.Remove(changed);
-            if (_watchers.Count > 0 || _hook is null) return;
-            Win32Properties.RemoveWndProcHookCallback(topLevel, _hook);
-            _hook = null;
-        }
-
-        private nint OnMessage(nint hWnd, uint msg, nint wParam, nint lParam, ref bool handled)
-        {
-            if (msg == Win32.WM_SETTINGCHANGE)
-                foreach (var watcher in _watchers.ToArray()) watcher();
-            return 0;
-        }
-    }
-
-    [SupportedOSPlatform("windows")]
-    private static partial class Win32
-    {
-        public const uint WM_SETTINGCHANGE = 0x001A;
-        private const uint SPI_GETHIGHCONTRAST = 0x0042;
-        private const uint SPI_GETCLIENTAREAANIMATION = 0x1042;
-        private const uint HCF_HIGHCONTRASTON = 0x1;
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct HIGHCONTRASTW
-        {
-            public uint cbSize;
-            public uint dwFlags;
-            public nint lpszDefaultScheme;
-        }
-
-        [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static partial bool SystemParametersInfo(uint action, uint param, out int value, uint winIni);
-
-        [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static partial bool SystemParametersInfo(uint action, uint param, ref HIGHCONTRASTW value, uint winIni);
-
-        /// <summary>Whether the OS shows animations; null when it can't say.</summary>
-        public static bool? ClientAreaAnimation()
-        {
-            try
-            {
-                return SystemParametersInfo(SPI_GETCLIENTAREAANIMATION, 0, out var enabled, 0) ? enabled != 0 : null;
-            }
-            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
-            {
-                return null; // a Windows without user32's SystemParametersInfoW (Nano Server): not reported
-            }
-        }
-
-        /// <summary>The scheme's name while high contrast is on; null when it's off, or the OS gives no name.</summary>
-        public static string? HighContrastScheme()
-        {
-            try
-            {
-                var hc = new HIGHCONTRASTW { cbSize = (uint)Marshal.SizeOf<HIGHCONTRASTW>() };
-                if (!SystemParametersInfo(SPI_GETHIGHCONTRAST, hc.cbSize, ref hc, 0) || (hc.dwFlags & HCF_HIGHCONTRASTON) == 0)
-                    return null;
-                var name = hc.lpszDefaultScheme == 0 ? null : Marshal.PtrToStringUni(hc.lpszDefaultScheme);
-                return string.IsNullOrEmpty(name) ? null : name;
-            }
-            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
-            {
-                return null;
-            }
-        }
-    }
+    public bool ReducedMotion => false;
+    public string? HighContrastScheme => null;
+    public IDisposable? Watch(TopLevel? topLevel, Action changed) => null;
 }

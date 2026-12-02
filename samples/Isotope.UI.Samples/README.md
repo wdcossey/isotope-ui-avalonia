@@ -19,7 +19,8 @@ the first run on Linux, and the first in a real window of the **Publish** accent
 real window yet. The Long lists page (#121), the first two window lines, which now name it, and the Icons page's bitmap
 row, whose ring was drawn again (#98), haven't been run in a real window, nor have the Theme page, the View menu's
 theme items and the Buttons page's **Send** line (#125, #119), nor the Dialogs page (#144), nor the Commands page (#147), nor the Basics page's two Refs lines (#157), nor the ten pages #238 added (Flyouts, Inputs, Focus,
-Pointer, Panels, Animation, Collections, Navigation, Async data and Windows) and the window lines that name them.
+Pointer, Panels, Animation, Collections, Navigation, Async data and Windows) and the window lines that name them, nor
+the Theme page's three accessibility lines (#231).
 Before a new run, clear the ticks.
 
 ## Checklist
@@ -273,6 +274,15 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [ ] Change the system's accent colour (on Windows, Settings > Personalization > Colors) → **Publish** and **Send** on
   the Buttons page take the new colour, and so does the Theme page's strip (resolved in a render: the host renders
   its whole tree once on an accent change, #125).
+- [ ] Below the strip, the page says "Less motion: off. Contrast scheme: none." On Windows, turn **Animation effects**
+  off (Settings > Accessibility > Visual effects) → "Less motion: on." without touching the app; turn it back on →
+  "off". On Linux or macOS it stays "off" (no service reads it there yet).
+- [ ] On Windows, turn a contrast theme on → "Contrast scheme:" names it (on Windows 11: Aquatic, Desert, Dusk or Night
+  sky; on Windows 10, "High Contrast Black" and the like); switch to another → the new name; off → "none". On Linux
+  or macOS, with the system's contrast setting on (if it has one) → "High Contrast Black" or "High Contrast White".
+- [ ] With a screen reader on (Narrator: Ctrl+Win+Enter; or NVDA, Orca, VoiceOver), click **Announce** → it says "Hello
+  from the Theme page", which the screen doesn't show; click again → it says it again. On Linux or macOS, note
+  whether it does (Avalonia's Linux bridge doesn't pass the live setting; macOS hasn't been tried).
 
 ### Animation
 

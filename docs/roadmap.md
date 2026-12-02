@@ -51,7 +51,8 @@ samples", 2026-12-01).
 ### D. Hooks
 
 - #230 UseFocus, UseFocusTrap (done; Tab cycles inside an active trap)
-- #231 UseReducedMotion, UseHighContrastScheme, UseAnnounce
+- #231 UseReducedMotion, UseHighContrastScheme, UseAnnounce (done: the two preferences come from a platform service,
+  which the desktop package registers on Windows; the core reads no OS)
 - #232 UseOpenWindow, UseWindowDragMove, UseWindowAspectRatio, UseIsCovered (done; on Avalonia's API only: the drag is
   `BeginMoveDrag` from a press, the ratio is kept after each user resize, covered means minimized or hidden)
 - #233 UseMemoCells and its variants (done; upstream's hooks compiled as they are, with their tests)

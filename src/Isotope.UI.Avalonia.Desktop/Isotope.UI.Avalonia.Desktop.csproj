@@ -13,6 +13,8 @@
          framework. No ClosedTypeAttributes polyfill: this project has no closed hierarchies. -->
     <LangVersion>15</LangVersion>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- LibraryImport's generated marshalling for Windows' accessibility settings (Platform/, #231). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <!-- The package (#52; shared metadata in src/Directory.Build.props). -->
   <PropertyGroup>

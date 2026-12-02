@@ -49,7 +49,8 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   Form fields take the focus by name and a container can hold it (`UseFocus`, `UseFocusTrap`).
   The cells of a long list are built again only for the items that changed (`UseMemoCells`, `UseMemoCellsByKey`,
   `UseMemoCellsByIndex`).
-- **Platform hooks**, with Reactor's names, written for Avalonia: theme and colour scheme, high contrast, windows
+- **Platform hooks**, with Reactor's names, written for Avalonia: theme and colour scheme, high contrast and its
+  scheme's name, reduced motion (read on Windows; a platform service elsewhere), screen reader announcements, windows
   (and opening more, dragging by an element, a fixed aspect ratio), displays and DPI ([guide](docs/guide/platform-hooks.md)), Reactor's theme tokens (`Theme.*`, [guide](docs/guide/theme-tokens.md)), a subtree in another theme (`.RequestedThemeVariant(ThemeVariant.Dark)`), per-control resource overrides
   (`.Resources(r => r.Set("ButtonBackground", "#0078D4"))`), and its named text styles (`Title`, `Body`,
   `Caption`…, [guide](docs/guide/text-styles.md)).
@@ -80,7 +81,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   ([guide](docs/guide/devtools.md)).
 - **Navigation:** `NavigationHost` renders a `UseNavigation` stack's current route, with a page cache, transitions and
   lifecycle callbacks ([guide](docs/guide/navigation.md)).
-- **Tests:** 2,194 headless library tests, 698 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
+- **Tests:** 2,222 headless library tests, 698 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
 
 Not there yet: published packages (they build and are checked on every push; [releasing](docs/releasing.md)); forms
 and validation, localization, and the rest of Reactor's animation (layout animation, springs, enter and exit
