@@ -145,6 +145,49 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Public API snapshot (issue #236, 2026-12-02)
+
+- **What:** `api/` holds a text listing of the public API of each package the alpha publishes: the library, the desktop
+  startup and the devtools. `PublicApiTests` (in the library's tests and the devtools tests) writes the listing from the
+  built assembly and fails on any difference, showing the lines added and removed. A PR that changes the API on purpose
+  runs the tests with `ISOTOPE_UPDATE_API=1` and commits `api/`, so the change shows in its diff (PROCESS §3).
+- **How:** written over reflection in `tests/Shared/PublicApiListing.cs`, so no package is added (PublicApiGenerator or
+  the public API analyzers would each be a new dependency, and their Roslyn would lag the C# 15 compiler). It lists public
+  and protected members of public types, one per line in C# syntax. Nullable annotations and tuple element names are
+  read from the compiler's `[Nullable]`, `[NullableContext]` and `[TupleElementNames]` attributes: .NET's
+  `NullabilityInfoContext` marks every unconstrained `T` as `T?`, and has no tuple names (`UseState` returns
+  `(T Value, Action<T> Set)`). The flags follow Roslyn's layout: one per position in a depth-first walk, none for a
+  value type that isn't generic or for `Nullable<T>` itself, and 0 for another generic value type (a tuple). An
+  `extension(IsotopeApp)` block is shown as written, without the static methods that implement it. `closed` records
+  are marked. `notnull` comes from the parameter's own flag or its nullable context. A nested type is named
+  `Outer<T>.Inner`. The compiler's own `[Obsolete]` on constructors of types with required members, and on ref
+  structs, is left out.
+- **The listing is tested on its own:** a fixture of each shape (tuples, nested and nullable; `T`, `T?` and
+  `notnull`; records and record structs; extension blocks; indexers; `ref`/`out`/`in`/`params`; defaults; operators;
+  nested generics; static abstract and default interface members) is compared with the C# it should read as. Writing
+  it found three mistakes in the first version: a `?` inside a tuple was lost, `notnull` was missed when the context
+  gave it, and nested types lost their outer type's name. A record struct's synthesized `Equals(object)` shows no
+  `?` because the compiler records no nullability for it (.NET's `NullabilityInfoContext` says Unknown too).
+- **Self-review** (one `medium` pass) found ten more issues; nine are fixed and each fix has a fixture case. An
+  indexer's parameters took their nullable context from the property instead of its accessor. A generic member of a
+  generic extension block didn't match its implementation, and the block showed the compiler's `$T0`. The three
+  frameworks' update runs could collide writing one file on Windows: each now writes its own file and moves it into
+  place, which `ISOTOPE_UPDATE_API=1 dotnet test` over all three exercised. The failure message counted repeated lines
+  as a set, and now names each line's type. A base type's nullability was ignored. Escapes were missing in `char`,
+  `string` and `NaN` defaults. An author's own `[Obsolete]` was dropped next to the compiler's. A `sealed` interface
+  member showed as `virtual`.
+- **Left out:** a base list shows only the interfaces a type adds (as C# writes it), and their type arguments carry no
+  `?`: reflection can't read an interface's or a constraint's nullability. Tuples of eight or more elements aren't
+  written as tuples. Neither occurs in the alpha's API.
+- **Measured** from the listings: the library has 326 public types in 18 namespaces and 4,034 member lines. The desktop
+  startup has one type (`IsotopeAppDesktop`: a constant and the `extension(IsotopeApp)` block with `CreateDefaultAppBuilder` and two
+  `Run` overloads). The devtools have one (`DevtoolsAppBuilderExtensions`: `Flag` and `UseDevtools`). The listings
+  are the same on net9.0, net10.0 and net11.0: each framework's run compared against the same files and passed.
+- **What the listing shows about the alpha's API:** upstream's engine protocol is public: `Isotope.UI.Core.V1Protocol`
+  (21 types) and `.Descriptor` (6), and `Isotope.UI.Core.Internal` (2 interfaces) is public despite its name. Both
+  come from vendored files as upstream ships them. They stay public until a decision says otherwise.
+- **Tests:** library 2,165 → 2,168 on each framework, devtools 35 → 36.
+
 ## Collections: carousel, refresh container, grid view (issue #229, 2026-12-01)
 
 - **What:** Reactor's FlipView is Avalonia's `Carousel(...)` (`CarouselElement`, `CarouselElement<T>`): every page

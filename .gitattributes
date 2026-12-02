@@ -1,3 +1,5 @@
 # Files scripts parse line by line: always LF, so a Windows checkout doesn't add \r.
 UPSTREAM.lock text eol=lf
 *.sh text eol=lf
+# The public API listings (#236): written by the tests with \n, compared as text.
+api/*.txt text eol=lf
