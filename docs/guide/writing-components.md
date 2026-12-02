@@ -104,12 +104,21 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `When(condition, then)`, `If(condition, then, otherwise)`, `Expr(render)`, `ForEach(items, render)` | the element they choose, `EmptyElement` or a `GroupElement` | none (helpers: `ForEach` keys each element from an `IIsotopeKeyed` item) |
 | `ErrorBoundary(child, fallback)` | `ErrorBoundaryElement` | a `Border` holding the child, or the fallback when the child throws ([Error boundaries](error-boundaries.md)) |
 
+A function component is the function given to `Component` (or `Memo`), as a class component is its type:
+`page == 0 ? Component(Settings) : Component(Tasks)` mounts `Tasks` afresh when the page changes, with its own state,
+and unmounts `Settings` (its effects' cleanups run, and its state goes with it). A lambda written inline,
+`Component(ctx => Row(ctx, item))`, is the same component on every render, so it keeps its state, whatever it calls:
+`Component(ctx => pages[page](ctx))` is one component for every page, and runs each page on the last one's hooks. Key
+it by page (`.WithKey(...)`), or pass the page's function itself. A method is one component on any object, too:
+`Component(a.Render)` and `Component(b.Render)` in one slot share their state unless they have different keys.
+
 A control library can add its own controls to this vocabulary, with factories and elements of the same kind in its own
 namespace: see [Writing controls for Isotope](writing-controls.md).
 
 > **Coming from Reactor?** `Component(render)` is an Isotope addition: it wraps an inline function as a component, the
 > same element upstream's `RenderEachTime(render)` builds. Both exist here, and `RenderEachTime` works as it does in
-> Reactor. Factories, elements and modifiers take Avalonia's names where Reactor's differ: `TabControl` and `TabItem`
+> Reactor, except that a different render function in the same slot mounts afresh (Reactor ran it on the first
+> function's hooks, and threw `HookOrderException`; #282). `Memo(render, ...)` does the same. Factories, elements and modifiers take Avalonia's names where Reactor's differ: `TabControl` and `TabItem`
 > for `TabView` and `Tab`, `NumericUpDown` for `NumberBox`, `AutoCompleteBox` for `AutoSuggestBox`, `ProgressBar` for
 > `Progress`, `ScrollViewer` for `ScrollView`, `TreeViewItem` for `TreeNode`, `CommandBarButton`, `CommandBarToggleButton` and `CommandBarSeparator` for
 > `AppBarButton`, `AppBarToggleButton` and `AppBarSeparator`, `.HorizontalAlignment` and

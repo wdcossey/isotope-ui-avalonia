@@ -79,7 +79,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   ([guide](docs/guide/devtools.md)).
 - **Navigation:** `NavigationHost` renders a `UseNavigation` stack's current route, with a page cache, transitions and
   lifecycle callbacks ([guide](docs/guide/navigation.md)).
-- **Tests:** 2,168 headless library tests, 698 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
+- **Tests:** 2,176 headless library tests, 698 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
 
 Not there yet: more controls (grid views, flip views…), tracked from what the migration tool finds missing in
 upstream's samples (#35); the rest of Reactor's animation (layout animation, springs, enter and exit transitions…); and published packages (they build and are checked on every push;

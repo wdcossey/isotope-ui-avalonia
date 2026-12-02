@@ -290,7 +290,44 @@ public sealed partial class Reconciler
             && IconElement.KindOf(oldIcon.Data) != IconElement.KindOf(newIcon.Data)) return false;
         if (oldEl is ComponentElement oldComp && newEl is ComponentElement newComp)
             return oldComp.ComponentType == newComp.ComponentType;
+        // #282: a function component is its render function's method, as a class component is its type and React's
+        // component is its function: another method in the slot mounts afresh, with its own hooks, where upstream matches
+        // by position and key only (and the second function ran on the first one's hook state). A lambda created on each
+        // render is a new delegate of the same method, so it keeps its state.
+        if (oldEl is FuncElement oldFunc && newEl is FuncElement newFunc)
+            return SameRenderMethod(oldFunc.RenderFunc, newFunc.RenderFunc);
+        if (oldEl is MemoElement oldMemo && newEl is MemoElement newMemo)
+            return SameRenderMethod(oldMemo.RenderFunc, newMemo.RenderFunc);
         return true;
+    }
+
+    // Set once a delegate's method couldn't be read (trimmed or AOT metadata: the diagnostics' readers catch the same
+    // exception): from then on function components match by position and key, as upstream's do. Process-wide, as a
+    // fallback per pair would throw on every render of that component.
+    private static bool s_renderMethodUnavailable;
+
+    private static bool SameRenderMethod(Delegate oldRender, Delegate newRender)
+    {
+        if (ReferenceEquals(oldRender, newRender) || s_renderMethodUnavailable) return true;
+        try { return RenderMethod(oldRender) == RenderMethod(newRender); }
+        catch (NotSupportedException)
+        {
+            s_renderMethodUnavailable = true;
+            return true;
+        }
+    }
+
+    // A delegate made from another delegate (`pages[i].Invoke`, or `new Func<RenderContext, Element>(page)` from another
+    // delegate type) is bound to that one's Invoke, the same method for every page: the function is the inner delegate's.
+    private static System.Reflection.MethodInfo RenderMethod(Delegate render)
+    {
+        var method = render.Method;
+        while (render.Target is Delegate inner && method.Name == "Invoke" && method.DeclaringType == inner.GetType())
+        {
+            render = inner;
+            method = render.Method;
+        }
+        return method;
     }
 
     // ════════════════════════════════════════════════════════════════════
