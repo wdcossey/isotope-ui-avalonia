@@ -426,6 +426,15 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   escape into the literal character, which reads as nothing in source and docs. After writing glyphs, check with
   `grep -P '[\x{E000}-\x{F8FF}]'` and put the escapes back (#193, 2026-12-01).
 
+- **`Task.Run(work).Wait()` may run `work` on the waiting thread:** the scheduler inlines a task that hasn't started,
+  so a test of "a call from another thread" can run it on the UI thread and pass with the thread handling broken. Use
+  `new Thread(work)` with `Start()` and `Join()` (#231, 2026-12-02).
+
+- **Avalonia keeps only the last window procedure hook's result:** `Win32Properties.AddWndProcHookCallback` chains
+  hooks into one delegate and returns the last one's value when any set `handled`, so a library's hook that answers
+  every message overrides an app's own. To watch a broadcast such as `WM_SETTINGCHANGE`, use a hidden top-level window
+  of your own (a message-only window gets no broadcasts) (#231, 2026-12-02).
+
 ## Working with the developer
 
 - **Push back with evidence** before building, then follow the answer.

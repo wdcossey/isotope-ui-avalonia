@@ -70,7 +70,18 @@ public sealed class AccessibilityHooksTests : IDisposable
 
     private sealed class FakePreferences : IAccessibilityPreferences
     {
-        public bool ReducedMotion { get; private set; }
+        private bool _reducedMotion;
+        public readonly List<int> ReadOn = new(); // the threads ReducedMotion was read on
+
+        public bool ReducedMotion
+        {
+            get
+            {
+                lock (ReadOn) ReadOn.Add(Environment.CurrentManagedThreadId);
+                return _reducedMotion;
+            }
+            private set => _reducedMotion = value;
+        }
         public string? HighContrastScheme { get; private set; }
         public int Handlers;
         public readonly List<TopLevel?> WatchedFrom = new();
@@ -189,12 +200,17 @@ public sealed class AccessibilityHooksTests : IDisposable
         }, h => IsotopePlatformServices.AccessibilityPreferences = prefs);
         Assert.Equal("moving", m.Text);
 
-        Task.Run(() => prefs.Set(reducedMotion: true)).Wait();
+        // A thread of its own: Task.Run(...).Wait() may run the task inline, on this thread.
+        var other = new Thread(() => prefs.Set(reducedMotion: true));
+        other.Start();
+        other.Join();
         Assert.Equal(1, m.Renders); // not read or rendered off the UI thread
         Pump();
         Assert.Equal("still", m.Text);
         Assert.Equal(2, m.Renders);
         Assert.All(renderThreads, id => Assert.Equal(renderThreads[0], id));
+        // The preference itself is read on the UI thread only: the signal is moved there before the hook reads.
+        lock (prefs.ReadOn) Assert.All(prefs.ReadOn, id => Assert.Equal(renderThreads[0], id));
     }
 
     [AvaloniaFact]
