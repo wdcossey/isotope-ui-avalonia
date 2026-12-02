@@ -50,10 +50,12 @@ public static class PointerPage
         return VStack(4,
             TextBox(draft, setDraft, placeholderText: "Message, then Enter")
                 .Width(220)
-                .OnKeyDown((_, e) =>
+                .OnKeyDown((sender, e) =>
                 {
-                    if (e.Key != Key.Enter || draft.Length == 0) return;
-                    setSent([.. sent, draft]);
+                    // The box's own text: a key typed just before Enter may not have rendered into draft yet.
+                    var text = ((global::Avalonia.Controls.TextBox)sender).Text ?? "";
+                    if (e.Key != Key.Enter || text.Length == 0) return;
+                    setSent([.. sent, text]);
                     setDraft("");
                     e.Handled = true;
                 }),
@@ -93,11 +95,17 @@ public static class PointerPage
     {
         var (rest, setRest) = ctx.UseState(new Point(0, 0)); // where the last pan left the card
         var (drag, setDrag) = ctx.UseState(new Point(0, 0)); // the pan in progress
-        // Kept to the right of and below where it starts, so it stays on the page.
+        // Kept to the right of and below where it starts; "Put the card back" brings it home from wherever it went.
         static Point Clamp(Point p) => new(Math.Max(p.X, 0), Math.Max(p.Y, 0));
         var at = Clamp(new Point(rest.X + drag.X, rest.Y + drag.Y));
         return VStack(4,
-            TextBlock($"Card at {at.X:0}, {at.Y:0}"),
+            SampleApp.Row(
+                TextBlock($"Card at {at.X:0}, {at.Y:0}"),
+                Button("Put the card back", () =>
+                {
+                    setRest(new Point(0, 0));
+                    setDrag(new Point(0, 0));
+                })),
             Border(TextBlock("Drag me").Foreground(Brushes.White))
                 .Size(120, 60)
                 .Background(Brushes.SteelBlue)

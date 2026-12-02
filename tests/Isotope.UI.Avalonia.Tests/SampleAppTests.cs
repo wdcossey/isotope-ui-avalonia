@@ -31,6 +31,7 @@ public sealed class SampleAppTests : IDisposable
 {
     private readonly List<Window> _windows = new();
     private readonly List<IsotopeHostControl> _hosts = new();
+    private readonly List<DispatcherHost> _apps = new();
 
     // View > Dark theme sets the app's theme (#125), and an IsotopeHostControl sets the UI dispatcher: put both back.
     private readonly ThemeVariant? _appTheme = Application.Current!.RequestedThemeVariant;
@@ -38,6 +39,8 @@ public sealed class SampleAppTests : IDisposable
 
     public void Dispose()
     {
+        // Unmounted first: the Async data page's fetches are cancelled, rather than landing in a later test (#238).
+        foreach (var a in _apps) a.Unmount();
         foreach (var w in _windows) w.Close();
         foreach (var h in _hosts) h.Dispose();
         IsotopeApp.UIDispatcher = _previousDispatcher;
@@ -48,6 +51,7 @@ public sealed class SampleAppTests : IDisposable
     private (DispatcherHost Host, Window Window) Open()
     {
         var host = new DispatcherHost(() => new FuncElement(SampleApp.Root));
+        _apps.Add(host);
         var window = new Window
         {
             Width = SampleApp.WindowWidth, Height = SampleApp.WindowHeight, SizeToContent = SizeToContent.Manual, Background = Brushes.White, Content = host.Root,
@@ -745,7 +749,7 @@ public sealed class SampleAppTests : IDisposable
         var list = PageList(host);
         Assert.Equal(SampleApp.PaneWidth, list.Bounds.Width);
         var window = TopLevel.GetTopLevel(list)!;
-        Assert.Equal(window.Bounds.Height, list.TranslatePoint(new Point(0, list.Bounds.Height), window)?.Y); // the list ends at the window's bottom
+        Assert.Equal(window.Bounds.Height, list.TranslatePoint(new Point(0, list.Bounds.Height), window)!.Value.Y, 0.5); // the list ends at the window's bottom
         Assert.Empty(CutOff(list));
         foreach (var (name, _) in SampleApp.Pages)
         {
@@ -1014,7 +1018,7 @@ public sealed class SampleAppTests : IDisposable
         Assert.Equal(CalendarSelectionMode.SingleRange, calendar.SelectionMode);
         calendar.SelectedDates.AddRange(new DateTime(2027, 3, 1), new DateTime(2027, 3, 3));
         Dispatcher.UIThread.RunJobs();
-        Assert.Contains("3 nights from 2027-03-01", Texts(page));
+        Assert.Contains("3 days from 2027-03-01", Texts(page));
 
         All<PipsPager>(page).Single().SelectedPageIndex = 2;
         Dispatcher.UIThread.RunJobs();
@@ -1116,6 +1120,8 @@ public sealed class SampleAppTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Assert.Contains("Card at 40, 30", Texts(page));
         Assert.Equal(new Thickness(40, 30, 0, 0), card.Margin);
+        Click(Labelled<Button>(page, "Put the card back"));
+        Assert.Contains("Card at 0, 0", Texts(page));
         Save(window, "sample-pointer.png");
     }
 
@@ -1158,13 +1164,14 @@ public sealed class SampleAppTests : IDisposable
         Click(Labelled<Button>(page, "Previous"));
         Assert.Equal((3, 3), (carousel.SelectedIndex, grid.SelectedIndex));
 
-        // A Ctrl+click on the selected tile clears the list box's selection: the page keeps its photo.
+        // A Ctrl+click on the selected tile clears the list box's selection: the page keeps its photo. The grid isn't given
+        // 3 again: a controlled value equal to the last render's isn't re-applied.
         var selected = grid.ContainerFromIndex(3)!;
         var centre = selected.TranslatePoint(new Point(selected.Bounds.Width / 2, selected.Bounds.Height / 2), window)!.Value;
         window.MouseDown(centre, MouseButton.Left, RawInputModifiers.Control);
         window.MouseUp(centre, MouseButton.Left, RawInputModifiers.Control);
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(3, carousel.SelectedIndex);
+        Assert.Equal((3, -1), (carousel.SelectedIndex, grid.SelectedIndex));
         Assert.Contains("Photo 4 of 6: Glacier", Texts(page));
 
         All<RefreshContainer>(page).Single().RequestRefresh();
@@ -1255,8 +1262,8 @@ public sealed class SampleAppTests : IDisposable
     [AvaloniaFact]
     public void Async_data_page_shows_each_loading_state_and_counts_no_row_before_it_arrives()
     {
-        // A server that never answers in the test's time: every hook stays loading (the fetches are cancelled when the
-        // window closes and the page unmounts).
+        // A server that never answers in the test's time: every hook stays loading (Dispose unmounts the app, which
+        // cancels the fetches).
         var latency = AsyncDataPage.Latency;
         AsyncDataPage.Latency = TimeSpan.FromHours(1);
         try
@@ -1312,4 +1319,5 @@ public sealed class SampleAppTests : IDisposable
         Until(() => Shown().Contains($"Size 900 × {SampleApp.WindowHeight:0} (900 or wider)"), () => string.Join(" | ", Shown()));
         Assert.Empty(IsotopeApp.Windows.Except(before));
     }
+
 }

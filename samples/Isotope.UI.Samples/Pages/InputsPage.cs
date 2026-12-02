@@ -25,7 +25,7 @@ public static class InputsPage
         var (date, setDate) = ctx.UseState(new DateTimeOffset(2026, 12, 24, 0, 0, 0, TimeSpan.Zero));
         var (time, setTime) = ctx.UseState(new TimeSpan(9, 30, 0));
         var (arrival, setArrival) = ctx.UseState<DateTime?>(null);
-        var (nights, setNights) = ctx.UseState<IReadOnlyList<DateTime>>([]);
+        var (days, setDays) = ctx.UseState<IReadOnlyList<DateTime>>([]);
         var (page, setPage) = ctx.UseState(0);
         var matches = query.Length == 0 ? [] : Fruit.Where(f => f.StartsWith(query, StringComparison.OrdinalIgnoreCase)).ToArray();
 
@@ -54,8 +54,8 @@ public static class InputsPage
         var right = VStack(8,
             CalendarDatePicker(arrival, setArrival).PlaceholderText("Arrival"),
             TextBlock("Arrival: " + (arrival?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "none")),
-            Calendar(nights, setNights).SelectionMode(CalendarSelectionMode.SingleRange),
-            TextBlock(nights.Count == 0 ? "No nights chosen" : string.Create(CultureInfo.InvariantCulture, $"{nights.Count} nights from {nights.Min():yyyy-MM-dd}")));
+            Calendar(days, setDays).SelectionMode(CalendarSelectionMode.SingleRange),
+            TextBlock(days.Count == 0 ? "No days chosen" : string.Create(CultureInfo.InvariantCulture, $"{days.Count} days from {days.Min():yyyy-MM-dd}")));
 
         return ScrollViewer(
             (FlexRow(left.Width(300), right) with { ColumnGap = 24 }).Margin(12));

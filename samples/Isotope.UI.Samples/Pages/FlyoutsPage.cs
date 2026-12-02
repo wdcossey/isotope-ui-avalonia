@@ -49,7 +49,8 @@ public static class FlyoutsPage
                     Background = Brushes.Transparent, // so a right-click anywhere on it finds it
                     BorderBrush = Brushes.Gray, BorderThickness = 1, CornerRadius = 3, Padding = new Thickness(8, 4),
                 })
-                    // A component inside the flyout keeps its own state (the text being typed) while it is open.
+                    // A component inside the flyout keeps its own state (the text being typed) for as long as it is
+                    // mounted: dismissed and opened again, the flyout still holds what was typed.
                     .ContextFlyout(ContentFlyout(Component(c =>
                     {
                         var (text, setText) = c.UseState(name);

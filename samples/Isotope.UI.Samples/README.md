@@ -107,8 +107,9 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   reads "Filter: unread" while the flyout stays open. A click outside closes it.
 - [ ] Click **Sort** → a menu: By name, By date, a line, Descending. **By date** → "Last: Sorted by date". Open it
   again and choose **Descending** → "Last: Descending", and next time it has a check mark.
-- [ ] Right-click **notes.txt** → a flyout with a text box holding "notes.txt" and a **Rename** button. Type a new name
-  and click **Rename** → the file reads the new name and "Last: Renamed to …".
+- [ ] Right-click **notes.txt** → a flyout with a text box holding "notes.txt" and a **Rename** button. Type something,
+  click outside, then right-click again → the box still holds what you typed (the flyout's component keeps its state).
+  Type a new name and click **Rename** → the file reads the new name and "Last: Renamed to …".
 - [ ] Click **Export** → a menu drops down (As PDF, As text); **As PDF** → "Last: Exported as PDF".
 - [ ] Click the main part of **Send** → "Last: Sent"; click its arrow → a menu with "Send later".
 - [ ] Click the main part of **Bold** → it stays pressed and "Last: Bold on"; again → "Bold off". Its arrow opens
@@ -177,8 +178,8 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   follows ("Date 2026-12-24, time 09:30" to begin with).
 - [ ] Click the pips under them → the dot moves and "Page N of 5" follows.
 - [ ] Click **Arrival** (on the right) → a calendar drops down; pick a day → "Arrival: …".
-- [ ] In the calendar below it, click one day and Shift+click a later one → the range is highlighted and "N nights from
-  …". Scroll the page if the window is short: everything scrolls together.
+- [ ] In the calendar below it, click one day and Shift+click a later one → the range is highlighted and "N days from
+  …" (both ends counted). Scroll the page if the window is short: everything scrolls together.
 
 ### Numbers
 
@@ -209,7 +210,8 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   them back.
 - [ ] Drag the blue **Drag me** card → it follows the pointer, and "Card at X, Y" counts; let go → it stays there. It
   can't go left of or above where it started. Start a drag and press Alt+Tab before letting go → the card goes back
-  to where the drag started. With a touch screen, drag it with a finger too.
+  to where the drag started. Drag it far down or right, then click **Put the card back** → "Card at 0, 0". With a
+  touch screen, drag it with a finger too.
 
 ### Panels
 
@@ -307,7 +309,8 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [ ] The carousel shows one coloured photo, "Harbour", and "Photo 1 of 6". **Next** → the next photo shows and the
   line follows; **Previous** goes back; each is disabled at its end.
 - [ ] Click a tile in the grid below → the carousel turns to that photo, and the tile is selected. The grid wraps its
-  tiles onto rows and scrolls. Ctrl+click the selected tile → the photo stays.
+  tiles onto rows and scrolls. Ctrl+click the selected tile → its highlight goes and the photo stays;
+  click any tile → selected again.
 - [ ] With a touch screen (or a touchpad that sends touch), pull the grid down from its top → a refresh indicator shows
   and "Reloaded 1 times". Skip this line without one.
 

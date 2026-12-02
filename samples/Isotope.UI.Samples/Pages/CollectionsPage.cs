@@ -28,7 +28,9 @@ public static class CollectionsPage
     {
         var (page, setPage) = ctx.UseState(0);
         var (reloads, setReloads) = ctx.UseState(0);
-        // A Ctrl+click on the selected tile clears the grid's selection (-1): the page keeps the photo it shows.
+        // A Ctrl+click on the selected tile clears the grid's selection (-1): the page keeps the photo it shows. (The grid
+        // isn't given the index again: a controlled value equal to the last render's isn't re-applied. AlwaysSelected
+        // isn't the answer either: Avalonia then selects the first tile.)
         void Show(int index) { if (index >= 0) setPage(index); }
 
         Element Tile(Photo p, double width, double height) =>

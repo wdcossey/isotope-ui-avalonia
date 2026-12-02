@@ -178,6 +178,15 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   again at the next render, as `UseOpenWindow` does, so closing it now unchecks its box; a failed add took a task
   number; the Inputs page's dates followed the machine's calendar (now invariant); a checklist line said the chart
   shifts on the fifth value; the count of new checklist lines was wrong; and the two traps went into LESSONS.
+  The `medium` pass found eight; six are fixed. The sample tests now unmount the app they open (`DispatcherHost`
+  gained `Unmount`), so the Async data page's fetches are cancelled rather than landing in a later test; the composer
+  sends the box's own text (a key typed just before Enter may not have rendered); the card has **Put the card back**;
+  the calendar's line counts days, not nights; and the list's bottom is compared within half a pixel. The rename
+  flyout keeping a dismissed draft is now a checked line: its component stays mounted, so it keeps its state. Not
+  fixed: after a Ctrl+click on the selected tile the grid shows no selection (a controlled value equal to the last
+  render's isn't re-applied, and `AlwaysSelected` makes Avalonia select the first tile, as the shell's list does on a
+  Ctrl+click: #288); and `AsyncDataPage.Latency` is a static the tests set, safe while every test that opens the app
+  is in the one serialized collection.
 - **Tests:** library 2,183 → 2,194 on each framework: a `SampleAppTests` test per new page (each page's main
   interaction, and the Windows page in the app's own host, where the window hooks read the window), and one with a
   server that doesn't answer, for the loading states. Each fails with its page broken (19 breaks, among them each
