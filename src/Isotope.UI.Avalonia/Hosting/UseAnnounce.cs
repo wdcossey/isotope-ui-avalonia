@@ -23,9 +23,10 @@ public sealed class AnnounceHandle
     private volatile TextBlock? _region;
 
     /// <summary>
-    /// The live region: a hidden, zero-size text block that screen readers read each announcement from. Include it
+    /// The live region: a hidden, zero-size text block that screen readers read each announcement from. Include it once,
     /// anywhere in the component's tree: it shows nothing and takes no room, though a stack's spacing counts it as a
-    /// child. The same element on every render.
+    /// child. The same element on every render. Rendered in two places, announcements go to the copy that mounted or
+    /// updated last, and stop when that one unmounts.
     /// </summary>
     public Element Region { get; }
 

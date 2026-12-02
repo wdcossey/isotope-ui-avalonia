@@ -31,7 +31,7 @@ Every code block on this page is a region of the test project, run by `PlatformH
 | `UseIsDarkTheme()` | `UseColorScheme() == ColorScheme.Dark` | as above | as above |
 | `UseHighContrast()` | `true` when the platform asks for high contrast (`PlatformColorValues.ContrastPreference`) | the preference changes | the app's platform settings |
 | `UseHighContrastScheme()` | the high contrast scheme's name while `UseHighContrast()` is `true`, else `null` ([below](#less-motion-and-high-contrast)) | the preference or the scheme changes | as above |
-| `UseReducedMotion()` | `true` when the user asked for less motion ([below](#less-motion-and-high-contrast)) | the preference changes | read, not followed |
+| `UseReducedMotion()` | `true` when the user asked for less motion ([below](#less-motion-and-high-contrast)) | the preference changes | read; followed only by a service that can watch without a window |
 | `UseWindow()` | the Avalonia `Window` the host is in | the host moves to another window, or out of one | `null` |
 | `UseWindowSize()`, `UseWindowSize(topLevel)` | the top level's client size in DIPs, `(Width, Height)` | it resizes | `(0, 0)` |
 | `UseBreakpoint(minWidth)`, `UseBreakpoint(topLevel, minWidth)` | `true` when the width is at least `minWidth` | the width crosses `minWidth` | `false` |
@@ -99,10 +99,14 @@ Windows sends `WM_SETTINGCHANGE` to top-level windows only, so in a host embedde
 outside a window, the two are read on each render but a change isn't followed.
 
 An app can register its own service, to read a platform Isotope doesn't yet or to add a setting of its own. Register
-it after the app builder and before the first window opens: a component keeps watching the service it read first.
-`ReducedMotion` and `HighContrastScheme` are read on the UI thread at each render; `Watch` calls back when either may
-have changed (a call with nothing changed re-renders nothing), and is given the component's top level, for a platform
-that signals through a window:
+it before the first window opens: a component watches the service registered when its host joined its window, until
+the host moves to another. To wrap the platform's own, as below, create the builder first
+(`IsotopeApp.CreateDefaultAppBuilder()`, or `.UseIsotopePlatformServices()` on your own), register, then pass the
+builder to `IsotopeApp.Run(builder, ...)`: the one-line `Run` creates its builder inside, so a service registered
+before it wraps nothing, and the platform's own then doesn't replace it. `ReducedMotion` and `HighContrastScheme` are
+read on the UI thread at each render; `Watch` calls back when either may have changed, from any thread (a call with
+nothing changed re-renders nothing), and is given the component's top level, for a platform that signals through a
+window:
 
 <!-- snippet: platform-accessibility-service -->
 ```csharp
@@ -145,8 +149,8 @@ public static AppMotionSetting RegisterMotionSetting()
 
 ## Screen reader announcements
 
-`UseAnnounce()` returns a handle, the same on every render: put its `Region` anywhere in the tree (a hidden, zero-size
-live region), and call `Announce(message)` to have screen readers say something the screen doesn't, such as the result
+`UseAnnounce()` returns a handle, the same on every render: put its `Region` once anywhere in the tree (a hidden,
+zero-size live region; rendered in two places, announcements go to the one that mounted last), and call `Announce(message)` to have screen readers say something the screen doesn't, such as the result
 of an action. `Announce(message, assertive: true)` interrupts what the screen reader is saying; the default waits.
 
 <!-- snippet: platform-announce -->

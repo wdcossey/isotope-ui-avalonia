@@ -802,7 +802,7 @@
     {
       "id": "drop-RenderContext-UseHighContrast",
       "drop": "public bool UseHighContrast\\(\\)",
-      "why": "Accessibility-settings hook: tier 3 (rewritten for Avalonia later), not part of the hooks core.",
+      "why": "Accessibility-settings hook: tier 3, rewritten for Avalonia (Hosting/RenderContext.PlatformHooks.cs), not part of the hooks core.",
       "files": [
         "src/Reactor/Core/RenderContext.cs"
       ]
@@ -810,7 +810,7 @@
     {
       "id": "drop-RenderContext-UseHighContrastScheme",
       "drop": "public string\\? UseHighContrastScheme\\(\\)",
-      "why": "Accessibility-settings hook: tier 3 (rewritten for Avalonia later), not part of the hooks core.",
+      "why": "Accessibility-settings hook: tier 3, rewritten for Avalonia (Hosting/RenderContext.PlatformHooks.cs), not part of the hooks core.",
       "files": [
         "src/Reactor/Core/RenderContext.cs"
       ]
@@ -818,7 +818,7 @@
     {
       "id": "drop-RenderContext-UseHighContrastState",
       "drop": "private HighContrastState UseHighContrastState\\(\\)",
-      "why": "Accessibility-settings hook: tier 3 (rewritten for Avalonia later), not part of the hooks core.",
+      "why": "Accessibility-settings hook: tier 3, rewritten for Avalonia (Hosting/PlatformHooks.cs), not part of the hooks core.",
       "files": [
         "src/Reactor/Core/RenderContext.cs"
       ]
@@ -834,7 +834,7 @@
     {
       "id": "drop-RenderContext-UseReducedMotion",
       "drop": "public bool UseReducedMotion\\(\\)",
-      "why": "Accessibility-settings hook: tier 3 (rewritten for Avalonia later), not part of the hooks core.",
+      "why": "Accessibility-settings hook: tier 3, rewritten for Avalonia (Hosting/RenderContext.PlatformHooks.cs), not part of the hooks core.",
       "files": [
         "src/Reactor/Core/RenderContext.cs"
       ]
@@ -842,7 +842,7 @@
     {
       "id": "drop-RenderContext-UseReducedMotionState",
       "drop": "private ReducedMotionState UseReducedMotionState\\(\\)",
-      "why": "Accessibility-settings hook: tier 3 (rewritten for Avalonia later), not part of the hooks core.",
+      "why": "Accessibility-settings hook: tier 3, rewritten for Avalonia (Hosting/PlatformHooks.cs), not part of the hooks core.",
       "files": [
         "src/Reactor/Core/RenderContext.cs"
       ]
@@ -850,7 +850,7 @@
     {
       "id": "drop-RenderContext-ReducedMotionState",
       "drop": "private sealed class ReducedMotionState\\b",
-      "why": "Accessibility-settings hook state (WinUI UISettings): tier 3 (rewritten for Avalonia later), not part of the hooks core.",
+      "why": "Accessibility-settings hook state (WinUI UISettings): tier 3, rewritten for Avalonia (Hosting/PlatformHooks.cs, through a platform service (Hosting/AccessibilityPreferences.cs)), not part of the hooks core.",
       "files": [
         "src/Reactor/Core/RenderContext.cs"
       ]
@@ -1258,7 +1258,7 @@
     {
       "id": "drop-Component-UseReducedMotion",
       "drop": "protected bool UseReducedMotion\\(\\)",
-      "why": "Accessibility-settings hook: tier 3 (rewritten for Avalonia later), not part of the hooks core. Component's forwarder to the RenderContext hook dropped above.",
+      "why": "Accessibility-settings hook: tier 3, rewritten for Avalonia (Hosting/Component.PlatformHooks.cs), not part of the hooks core. Component's forwarder to the RenderContext hook dropped above.",
       "files": [
         "src/Reactor/Core/Component.cs"
       ]
@@ -1282,7 +1282,7 @@
     {
       "id": "drop-Component-UseAnnounce",
       "drop": "protected Hooks\\.AnnounceHandle UseAnnounce\\(\\)",
-      "why": "Screen-reader announcements (Hooks/UseAnnounce.cs, a generated WinUI wrapper): tier 3 (rewritten for Avalonia later), not part of the hooks core. Component's forwarder to the RenderContext hook dropped above.",
+      "why": "Screen-reader announcements (Hooks/UseAnnounce.cs, a generated WinUI wrapper): tier 3, rewritten for Avalonia (Hosting/UseAnnounce.cs and Hosting/Component.PlatformHooks.cs), not part of the hooks core. Component's forwarder to the RenderContext hook dropped above.",
       "files": [
         "src/Reactor/Core/Component.cs"
       ]
@@ -1290,7 +1290,7 @@
     {
       "id": "drop-Component-UseHighContrast",
       "drop": "protected bool UseHighContrast\\(\\)",
-      "why": "Accessibility-settings hook: tier 3 (rewritten for Avalonia later), not part of the hooks core. Component's forwarder to the RenderContext hook dropped above.",
+      "why": "Accessibility-settings hook: tier 3, rewritten for Avalonia (Hosting/Component.PlatformHooks.cs), not part of the hooks core. Component's forwarder to the RenderContext hook dropped above.",
       "files": [
         "src/Reactor/Core/Component.cs"
       ]
@@ -1298,7 +1298,7 @@
     {
       "id": "drop-Component-UseHighContrastScheme",
       "drop": "protected string\\? UseHighContrastScheme\\(\\)",
-      "why": "Accessibility-settings hook: tier 3 (rewritten for Avalonia later), not part of the hooks core. Component's forwarder to the RenderContext hook dropped above.",
+      "why": "Accessibility-settings hook: tier 3, rewritten for Avalonia (Hosting/Component.PlatformHooks.cs), not part of the hooks core. Component's forwarder to the RenderContext hook dropped above.",
       "files": [
         "src/Reactor/Core/Component.cs"
       ]
