@@ -30,7 +30,8 @@ public static class IsotopePlatformServicesExtensions
     // The platform's service, if it has one, over the default only: an app's own stays.
     internal static void Register(IAccessibilityPreferences? accessibility)
     {
-        if (accessibility is not null && IsotopePlatformServices.AccessibilityPreferences is NoAccessibilityPreferences)
+        if (accessibility is not null && ReferenceEquals(IsotopePlatformServices.AccessibilityPreferences,
+                IsotopePlatformServices.DefaultAccessibilityPreferences))
             IsotopePlatformServices.AccessibilityPreferences = accessibility;
     }
 }

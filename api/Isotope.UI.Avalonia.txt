@@ -4093,6 +4093,7 @@ public sealed class IsotopeHostControl : Avalonia.Controls.Decorator, System.IDi
 
 public static class IsotopePlatformServices
     public static Isotope.UI.Hosting.IAccessibilityPreferences AccessibilityPreferences { get; set; }
+    public static Isotope.UI.Hosting.IAccessibilityPreferences DefaultAccessibilityPreferences { get; }
 
 namespace Isotope.UI.Input
 

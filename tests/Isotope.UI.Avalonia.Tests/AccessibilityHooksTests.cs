@@ -170,7 +170,31 @@ public sealed class AccessibilityHooksTests : IDisposable
     {
         IsotopePlatformServices.AccessibilityPreferences = new FakePreferences().With(reducedMotion: true);
         IsotopePlatformServices.AccessibilityPreferences = null;
-        Assert.IsType<NoAccessibilityPreferences>(IsotopePlatformServices.AccessibilityPreferences);
+        Assert.Same(IsotopePlatformServices.DefaultAccessibilityPreferences, IsotopePlatformServices.AccessibilityPreferences);
+        var none = IsotopePlatformServices.DefaultAccessibilityPreferences;
+        Assert.False(none.ReducedMotion);
+        Assert.Null(none.HighContrastScheme);
+        Assert.Null(none.Watch(null, () => { }));
+    }
+
+    [AvaloniaFact]
+    public void A_signal_from_another_thread_is_handled_on_the_UI_thread()
+    {
+        var prefs = new FakePreferences();
+        var renderThreads = new List<int>();
+        var m = Mount(ctx =>
+        {
+            renderThreads.Add(Environment.CurrentManagedThreadId);
+            return TextBlock(ctx.UseReducedMotion() ? "still" : "moving");
+        }, h => IsotopePlatformServices.AccessibilityPreferences = prefs);
+        Assert.Equal("moving", m.Text);
+
+        Task.Run(() => prefs.Set(reducedMotion: true)).Wait();
+        Assert.Equal(1, m.Renders); // not read or rendered off the UI thread
+        Pump();
+        Assert.Equal("still", m.Text);
+        Assert.Equal(2, m.Renders);
+        Assert.All(renderThreads, id => Assert.Equal(renderThreads[0], id));
     }
 
     [AvaloniaFact]

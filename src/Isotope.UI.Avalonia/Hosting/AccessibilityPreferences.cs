@@ -26,8 +26,9 @@ public interface IAccessibilityPreferences
     string? HighContrastScheme { get; }
 
     /// <summary>
-    /// Calls <paramref name="changed"/> when either preference may have changed, until the result is disposed; a call
-    /// with nothing changed is allowed (the hooks re-render only on a real change). <paramref name="topLevel"/> is the
+    /// Calls <paramref name="changed"/> when either preference may have changed, until the result is disposed, from any
+    /// thread (the hooks move it to the UI thread); a call with nothing changed is allowed (the hooks re-render only on
+    /// a real change). <paramref name="topLevel"/> is the
     /// top level the watching component is in, for a platform that signals a change through a window, or <c>null</c>
     /// for a component outside one. Returns <c>null</c> when no change can be followed.
     /// </summary>
@@ -38,12 +39,19 @@ public interface IAccessibilityPreferences
 /// The platform services Isotope reads what Avalonia doesn't report through. Each has a default that reports nothing;
 /// a platform package registers its own at startup (<c>IsotopeApp.CreateDefaultAppBuilder()</c> in
 /// Isotope.UI.Avalonia.Desktop, or its <c>UseIsotopePlatformServices()</c> on an app's own builder), and an app may
-/// register its own. Set them before the first window opens: a component already rendered keeps watching the one it
-/// read.
+/// register its own. Set them before the first window opens: a component watches the one registered when its host
+/// joined its window, until the host moves to another.
 /// </summary>
 public static class IsotopePlatformServices
 {
     private static IAccessibilityPreferences s_accessibility = NoAccessibilityPreferences.Instance;
+
+    /// <summary>
+    /// The default accessibility preferences, which report nothing (no reduced motion, no scheme name, no change). A
+    /// platform package compares <see cref="AccessibilityPreferences"/> with it to register its own only over the
+    /// default, not over an app's.
+    /// </summary>
+    public static IAccessibilityPreferences DefaultAccessibilityPreferences => NoAccessibilityPreferences.Instance;
 
     /// <summary>
     /// The accessibility preferences <c>UseReducedMotion</c> and <c>UseHighContrastScheme</c> read. The default reports

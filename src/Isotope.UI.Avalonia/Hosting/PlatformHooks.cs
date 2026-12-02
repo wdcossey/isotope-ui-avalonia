@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Platform;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Isotope.UI.Core;
 using Isotope.UI.Core.Diagnostics;
 
@@ -307,7 +308,12 @@ internal static class PlatformReads
     {
         // App-wide, as the colour values: not watched by a detached host.
         if (!v.MayWatchApp) return null;
-        return IsotopePlatformServices.AccessibilityPreferences.Watch(v.TopLevel, changed);
+        // A service may signal from any thread (an OS watcher's own): the cells read and render on the UI thread.
+        return IsotopePlatformServices.AccessibilityPreferences.Watch(v.TopLevel, () =>
+        {
+            if (Dispatcher.UIThread.CheckAccess()) changed();
+            else Dispatcher.UIThread.Post(changed);
+        });
     }
 
     // ── Window ──
