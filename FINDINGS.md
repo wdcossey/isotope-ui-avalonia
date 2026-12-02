@@ -192,6 +192,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   server that doesn't answer, for the loading states. Each fails with its page broken (19 breaks, among them each
   review fix but the pan's cancel and the invariant dates, which aren't driven headless). Drag and drop isn't driven
   headless either (the headless platform has no drag source; `DragDropTests` fakes it), so the checklist has it.
+  CI's first run failed one test on Ubuntu (net9.0): a headless Ctrl+click on the grid's selected tile left it
+  selected there, though it cleared it locally and on Windows. The test now clears the selection directly (-1, as the
+  deselect does), which is what the page's guard is about.
 
 ## Docs pass for the alpha (issue #237, 2026-12-02)
 
