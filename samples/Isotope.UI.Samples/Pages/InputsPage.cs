@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Controls;
 using Isotope.UI;
 using Isotope.UI.Core;
@@ -46,15 +47,15 @@ public static class InputsPage
             TextBlock("Chosen: " + (fruit.Length == 0 ? "nothing" : fruit)),
             DatePicker(date, setDate),
             TimePicker(time, setTime),
-            TextBlock($"Date {date:yyyy-MM-dd}, time {time:hh\\:mm}"),
+            TextBlock(string.Create(CultureInfo.InvariantCulture, $"Date {date:yyyy-MM-dd}, time {time:hh\\:mm}")),
             PipsPager(5, page, setPage),
             TextBlock($"Page {page + 1} of 5"));
 
         var right = VStack(8,
             CalendarDatePicker(arrival, setArrival).PlaceholderText("Arrival"),
-            TextBlock("Arrival: " + (arrival?.ToString("yyyy-MM-dd") ?? "none")),
+            TextBlock("Arrival: " + (arrival?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "none")),
             Calendar(nights, setNights).SelectionMode(CalendarSelectionMode.SingleRange),
-            TextBlock(nights.Count == 0 ? "No nights chosen" : $"{nights.Count} nights from {nights.Min():yyyy-MM-dd}"));
+            TextBlock(nights.Count == 0 ? "No nights chosen" : string.Create(CultureInfo.InvariantCulture, $"{nights.Count} nights from {nights.Min():yyyy-MM-dd}")));
 
         return ScrollViewer(
             (FlexRow(left.Width(300), right) with { ColumnGap = 24 }).Margin(12));

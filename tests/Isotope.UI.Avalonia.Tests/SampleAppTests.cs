@@ -1042,7 +1042,7 @@ public sealed class SampleAppTests : IDisposable
 
         var panel = All<RelativePanel>(page).Single();
         var avatar = All<global::Avalonia.Controls.Shapes.Ellipse>(panel).Single();
-        var name = All<TextBlock>(panel).Single(t => t.Text == "Ada Lovelace");
+        var name = All<TextBlock>(panel).Single(t => t.Text == "Ada");
         Assert.True(name.Bounds.Left >= avatar.Bounds.Right, $"{name.Bounds} beside {avatar.Bounds}");
         Click(Labelled<Button>(page, "Follow"));
         Assert.Contains("Following", Texts(page));
@@ -1080,6 +1080,7 @@ public sealed class SampleAppTests : IDisposable
         Press(window, PhysicalKey.Escape);
         Assert.Contains("Answer: escaped", Texts(page));
         Assert.False(panel.IsVisible);
+        Assert.Same(Labelled<Button>(page, "Delete…"), Focused()); // back where it came from
 
         Box("Search mail").Focus();
         Press(window, PhysicalKey.F5);
@@ -1157,6 +1158,15 @@ public sealed class SampleAppTests : IDisposable
         Click(Labelled<Button>(page, "Previous"));
         Assert.Equal((3, 3), (carousel.SelectedIndex, grid.SelectedIndex));
 
+        // A Ctrl+click on the selected tile clears the list box's selection: the page keeps its photo.
+        var selected = grid.ContainerFromIndex(3)!;
+        var centre = selected.TranslatePoint(new Point(selected.Bounds.Width / 2, selected.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(centre, MouseButton.Left, RawInputModifiers.Control);
+        window.MouseUp(centre, MouseButton.Left, RawInputModifiers.Control);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(3, carousel.SelectedIndex);
+        Assert.Contains("Photo 4 of 6: Glacier", Texts(page));
+
         All<RefreshContainer>(page).Single().RequestRefresh();
         Dispatcher.UIThread.RunJobs();
         Assert.Contains("Reloaded 1 times", Texts(page));
@@ -1220,13 +1230,44 @@ public sealed class SampleAppTests : IDisposable
             Assert.True(fail.IsChecked);
             Click(Labelled<Button>(page, "Add a task"));
             Until(() => Has("Couldn't add: the server is down"), All_);
-            Assert.False(fail.IsChecked); // the failure used it up
+            Until(() => fail.IsChecked == false, All_); // the failure used it up
             Assert.True(Has("Water the plants, Task 2"));
+            Click(Labelled<Button>(page, "Add a task"));
+            Until(() => Has("Water the plants, Task 2, Task 3"), All_); // the failed add took no number
 
-            Until(() => Has($"A long list: {AsyncDataPage.PageSize} of {AsyncDataPage.CommitCount} fetched"), All_);
+            // Any request uses the failure up, and the box follows whichever did.
+            Click(fail);
+            Click(Labelled<Button>(page, "Next user"));
+            Until(() => Has("Couldn't load the user: the server is down"), All_);
+            Until(() => fail.IsChecked == false, All_);
+
+            Until(() => Has("Commit 1") && Has($"A long list: {AsyncDataPage.PageSize} of {AsyncDataPage.CommitCount} fetched"), All_);
             var rows = All<ItemsControl>(page).Single(c => c is not ListBox && c.ItemCount > 0);
             Assert.Equal(AsyncDataPage.PageSize + 1, rows.ItemCount); // one more row while there are more pages
             Save(window, "sample-async-data.png");
+        }
+        finally
+        {
+            AsyncDataPage.Latency = latency;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Async_data_page_shows_each_loading_state_and_counts_no_row_before_it_arrives()
+    {
+        // A server that never answers in the test's time: every hook stays loading (the fetches are cancelled when the
+        // window closes and the page unmounts).
+        var latency = AsyncDataPage.Latency;
+        AsyncDataPage.Latency = TimeSpan.FromHours(1);
+        try
+        {
+            var (host, _) = Open();
+            var page = Page(host, "Async data");
+            Assert.Contains("Loading the user…", Texts(page));
+            Assert.Contains("Loading the list…", Texts(page));
+            // The first page is being fetched: its rows are placeholders, and none counts as fetched.
+            Assert.Contains($"A long list: 0 of {AsyncDataPage.CommitCount} fetched", Texts(page));
+            Assert.Contains("Loading…", Texts(page));
         }
         finally
         {
@@ -1260,5 +1301,15 @@ public sealed class SampleAppTests : IDisposable
         Click(second);
         Assert.Empty(IsotopeApp.Windows.Except(before)); // unmounting the component closed it
         Assert.DoesNotContain(Shown(), t => t.Contains("Second window"));
+
+        // Closed by the user: the box follows, rather than the next render opening it again.
+        Click(second);
+        Assert.Single(IsotopeApp.Windows.Except(before)).Close();
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(second.IsChecked);
+        Assert.Empty(IsotopeApp.Windows.Except(before));
+        window.Width = 900; // a render of the page, as a resize makes
+        Until(() => Shown().Contains($"Size 900 × {SampleApp.WindowHeight:0} (900 or wider)"), () => string.Join(" | ", Shown()));
+        Assert.Empty(IsotopeApp.Windows.Except(before));
     }
 }

@@ -48,14 +48,22 @@ public static class FocusPage
         var (answer, setAnswer) = ctx.UseState("nothing");
         var trap = ctx.UseFocusTrap(open);
         var (cancel, focusCancel) = ctx.UseElementFocus();
-        ctx.UseEffect(() => { if (open) focusCancel(); }, open); // the trap doesn't move the focus in
+        var (opener, focusOpener) = ctx.UseElementFocus();
+        var wasOpen = ctx.UseRef(false);
+        ctx.UseEffect(() =>
+        {
+            // The trap doesn't move the focus in, nor back out: in to Cancel on opening, back to Delete… on closing.
+            if (open) focusCancel();
+            else if (wasOpen.Current) focusOpener();
+            wasOpen.Current = open;
+        }, open);
         void Close(string what)
         {
             setOpen(false);
             setAnswer(what);
         }
         return VStack(8,
-            HStack(8, Button("Delete…", () => setOpen(true)), TextBlock("Answer: " + answer)),
+            HStack(8, Button("Delete…", () => setOpen(true)).Ref(opener), TextBlock("Answer: " + answer)),
             Border(
                 VStack(8,
                     TextBlock("Delete the file?"),

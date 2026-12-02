@@ -108,6 +108,8 @@ public static class PointerPage
                     {
                         setRest(Clamp(new Point(rest.X + g.Translation.X, rest.Y + g.Translation.Y)));
                         setDrag(new Point(0, 0));
-                    }));
+                    },
+                    // The pointer was taken away mid-pan (another window took it): the card goes back to where it was.
+                    onCancelled: _ => setDrag(new Point(0, 0))));
     }
 }

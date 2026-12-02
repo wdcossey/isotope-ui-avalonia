@@ -28,6 +28,8 @@ public static class CollectionsPage
     {
         var (page, setPage) = ctx.UseState(0);
         var (reloads, setReloads) = ctx.UseState(0);
+        // A Ctrl+click on the selected tile clears the grid's selection (-1): the page keeps the photo it shows.
+        void Show(int index) { if (index >= 0) setPage(index); }
 
         Element Tile(Photo p, double width, double height) =>
             Border(TextBlock(p.Title).Foreground(Brushes.White))
@@ -37,14 +39,14 @@ public static class CollectionsPage
 
         return VStack(10,
             TextBlock("Previous and Next turn the carousel; a tile in the grid turns it to that photo."),
-            Carousel(Photos, p => p.Id, (p, _) => Tile(p, 300, 120)) with { SelectedIndex = page, OnSelectedIndexChanged = setPage },
+            Carousel(Photos, p => p.Id, (p, _) => Tile(p, 300, 120)) with { SelectedIndex = page, OnSelectedIndexChanged = Show },
             SampleApp.Row(
                 Button("Previous", () => setPage(Math.Max(page - 1, 0))).IsEnabled(page > 0),
                 Button("Next", () => setPage(Math.Min(page + 1, Photos.Length - 1))).IsEnabled(page < Photos.Length - 1),
                 TextBlock($"Photo {page + 1} of {Photos.Length}: {Photos[page].Title}")),
             // With touch, pull the grid down to reload it.
             RefreshContainer(
-                GridView(Photos, p => p.Id, (p, _) => Tile(p, 110, 60)) with { SelectedIndex = page, OnSelectedIndexChanged = setPage },
+                GridView(Photos, p => p.Id, (p, _) => Tile(p, 110, 60)) with { SelectedIndex = page, OnSelectedIndexChanged = Show },
                 () => setReloads(reloads + 1))
                 .Height(170),
             TextBlock($"Reloaded {reloads} times"))

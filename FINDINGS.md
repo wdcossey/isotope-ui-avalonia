@@ -155,7 +155,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   uniform grid), Animation (the four transitions), Collections (carousel, grid view, refresh container), Navigation
   (a stack with a slide, a page cache and a cancelled leave), Async data (the three hooks against a pretend server
   with a switch that fails its next answer) and Windows (the window hooks, drag-move, the aspect ratio and a second
-  window). 23 pages in all; the checklist has 129 lines, 48 of them new, none run in a real window yet.
+  window). 23 pages in all; the checklist has 129 lines, 43 of them new (86 before; `grep -cE '^- \[( |x)\]'`), none run in a real window yet.
 - **Found:** the shell's split view was 30 too tall: it grew to fill the column under the menu bar but wouldn't shrink
   below its content, as CSS's `min-height: auto` doesn't, so it took the window's whole height and the bottom 30 of
   every page and of the list lay below the window's edge. It shows now that the list is longer than the window; it
@@ -169,9 +169,20 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   a dispatcher timer, which `RunJobs()` on an empty queue doesn't fire. With an empty job posted and the render timer
   ticked on each pump, every push and pop finished in 260 to 340 ms (a probe of slide and cross-fade, with and without
   the cache, alone and in a run). The host was never at fault.
-- **Tests:** library 2,183 → 2,193 on each framework: a `SampleAppTests` test per new page (each page's main
-  interaction, and the Windows page in the app's own host, where the window hooks read the window). Drag and drop
-  isn't driven headless (the headless platform has no drag source; `DragDropTests` fakes it), so the checklist has it.
+- **Self-review** (`high`, then `medium`): the `high` pass found eleven issues, all fixed. Four were the pages' own
+  faults: a Ctrl+click on the grid's selected tile set the photo to -1 and threw in the render (the shell's list
+  ignores -1 for the same reason); the long list counted the placeholder rows of a page in flight as fetched; the
+  "next answer fails" box stayed checked when a request other than the add used it up (the server now says so); and a
+  pan cancelled mid-drag left the card at its offset (`onCancelled` now puts it back). The rest: closing the delete
+  panel left the focus on a hidden button (it goes back to **Delete…**); a second window the user closed would open
+  again at the next render, as `UseOpenWindow` does, so closing it now unchecks its box; a failed add took a task
+  number; the Inputs page's dates followed the machine's calendar (now invariant); a checklist line said the chart
+  shifts on the fifth value; the count of new checklist lines was wrong; and the two traps went into LESSONS.
+- **Tests:** library 2,183 → 2,194 on each framework: a `SampleAppTests` test per new page (each page's main
+  interaction, and the Windows page in the app's own host, where the window hooks read the window), and one with a
+  server that doesn't answer, for the loading states. Each fails with its page broken (19 breaks, among them each
+  review fix but the pan's cancel and the invariant dates, which aren't driven headless). Drag and drop isn't driven
+  headless either (the headless platform has no drag source; `DragDropTests` fakes it), so the checklist has it.
 
 ## Docs pass for the alpha (issue #237, 2026-12-02)
 

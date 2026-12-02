@@ -45,15 +45,27 @@ public static class WindowsPage
                 .OnPointerPressed((_, _) => drag()),
             CheckBox(keepShape, setKeepShape, "Keep the window 4:3 while resizing"),
             CheckBox(second, setSecond, "Open a second window"),
-            second ? Component(SecondWindow) : null)
+            second ? Component(c => SecondWindow(c, () => setSecond(false))) : null)
             .Margin(12);
     }
 
-    // Mounted while its check box is checked: the window stays open while it is, and closes when it goes.
-    public static Element SecondWindow(RenderContext ctx)
+    // Mounted while its check box is checked: the window stays open while it is, and closes when it goes. A window the
+    // user closes would open again at this component's next render (UseOpenWindow's rule), so closing it unchecks the
+    // box instead: the box follows the window.
+    public static Element SecondWindow(RenderContext ctx, Action closedByUser)
     {
         var window = ctx.UseOpenWindow("sample-second", "Second window", Inside, width: 320, height: 200);
-        ctx.UseEffect(() => () => window?.Close(), window);
+        ctx.UseEffect(() =>
+        {
+            if (window is null) return () => { };
+            void Closed(object? sender, EventArgs e) => closedByUser();
+            window.Closed += Closed;
+            return () =>
+            {
+                window.Closed -= Closed; // its own close, below, isn't the user's
+                window.Close();
+            };
+        }, window);
         return TextBlock(window is null ? "No second window here (no desktop)" : $"\"{window.Title}\" is open");
     }
 

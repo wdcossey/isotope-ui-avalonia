@@ -43,7 +43,7 @@ public static class PanelsPage
         var card = RelativePanel(
             Ellipse().Size(48, 48).Fill("SlateBlue")
                 .RelativePanel("avatar", alignLeftWithPanel: true, alignVerticalCenterWithPanel: true),
-            TextBlock("Ada Lovelace").SemiBold()
+            TextBlock("Ada").SemiBold()
                 .RelativePanel("name", rightOf: "avatar", alignTopWith: "avatar"),
             TextBlock(following ? "Following" : "Analyst")
                 .RelativePanel("role", rightOf: "avatar", below: "name"),

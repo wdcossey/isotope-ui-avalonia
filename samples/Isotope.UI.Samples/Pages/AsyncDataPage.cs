@@ -1,3 +1,4 @@
+using Avalonia.Threading;
 using Isotope.UI;
 using Isotope.UI.Core;
 using Isotope.UI.Hooks;
@@ -27,6 +28,9 @@ public static class AsyncDataPage
         public bool FailNext { get; set; }
         public int Requests => _requests;
 
+        /// <summary>Called when an answer fails on purpose, using up <see cref="FailNext"/> (on the UI thread).</summary>
+        public Action? FailedOnPurpose { get; set; }
+
         private async Task Answer(CancellationToken ct)
         {
             Interlocked.Increment(ref _requests);
@@ -34,6 +38,7 @@ public static class AsyncDataPage
             if (FailNext)
             {
                 FailNext = false;
+                if (FailedOnPurpose is { } failed) Dispatcher.UIThread.Post(failed);
                 throw new InvalidOperationException("the server is down");
             }
         }
@@ -76,6 +81,7 @@ public static class AsyncDataPage
         var server = ctx.UseMemo(() => new Server());
         var cache = ctx.UseMemo(() => new QueryCache()); // this page's own cache, not the app's
         var (failNext, setFailNext) = ctx.UseState(false);
+        server.FailedOnPurpose = () => setFailNext(false); // whichever request used it up, the box follows
         return VStack(12,
             TextBlock($"The pretend server answers after {Latency.TotalMilliseconds:0} ms."),
             CheckBox(failNext, on =>
@@ -84,7 +90,7 @@ public static class AsyncDataPage
                 setFailNext(on);
             }, "Make the server's next answer fail"),
             FlexRow(
-                VStack(12, Component(c => UserCard(c, server)), Component(c => TodoList(c, server, () => setFailNext(server.FailNext)))).Width(320),
+                VStack(12, Component(c => UserCard(c, server)), Component(c => TodoList(c, server))).Width(320),
                 Component(c => CommitLog(c, server)).Width(260)) with { ColumnGap = 16 })
             .Provide(AppContexts.QueryCache, cache)
             .Margin(12);
@@ -106,7 +112,7 @@ public static class AsyncDataPage
                 error: ex => TextBlock($"Couldn't load the user: {ex.Message}")));
     }
 
-    public static Element TodoList(RenderContext ctx, Server server, Action failed)
+    public static Element TodoList(RenderContext ctx, Server server)
     {
         // Cached under "todos"; an add that succeeds invalidates it, so the list is fetched again.
         var list = ctx.UseResource(server.ListTodosAsync, [], new ResourceOptions(CacheKey: "todos"));
@@ -122,10 +128,12 @@ public static class AsyncDataPage
                 reloading: titles => TextBlock(string.Join(", ", titles) + " (updating)")),
             Button(add.IsPending ? "Adding…" : "Add a task", async () =>
             {
-                setCount(count + 1);
-                try { await add.RunAsync($"Task {count + 1}"); }
+                try
+                {
+                    await add.RunAsync($"Task {count + 1}");
+                    setCount(count + 1); // a failed add takes no number
+                }
                 catch (Exception) { } // a failed add shows from add.Error, below
-                failed(); // the check box follows the server: a failure uses up FailNext
             }).IsEnabled(!add.IsPending),
             add.Error is { } error ? TextBlock($"Couldn't add: {error.Message}") : null);
     }
@@ -133,8 +141,10 @@ public static class AsyncDataPage
     public static Element CommitLog(RenderContext ctx, Server server)
     {
         var log = ctx.UseInfiniteResource<string, string>(server.GetCommitsAsync, ["main"], new InfiniteResourceOptions(PageSize));
+        // Items holds a placeholder (null) for each row of a page still being fetched: count the rows that arrived.
+        var fetched = log.Items.Count(item => item is not null);
         return VStack(6,
-            TextBlock($"A long list: {log.Items.Count} of {CommitCount} fetched").SemiBold(),
+            TextBlock($"A long list: {fetched} of {CommitCount} fetched").SemiBold(),
             VirtualList(
                 itemCount: log.Items.Count + (log.HasMore ? 1 : 0), // one more row while there are more pages
                 renderItem: i => TextBlock(log.ItemAt(i) ?? "Loading…"), // ItemAt fetches the page a row needs

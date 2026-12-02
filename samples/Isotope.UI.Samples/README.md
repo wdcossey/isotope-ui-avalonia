@@ -196,7 +196,7 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   Type an address, press Enter → "Signed up … <…>".
 - [ ] Click **Delete…** → a panel opens with "Delete the file?" and the focus on **Cancel**. Press Tab and Shift+Tab
   several times → the focus goes between Cancel and Delete only, never out of the panel. Press Esc → the panel
-  closes and "Answer: escaped". Open it again and click **Delete** → "Answer: deleted".
+  closes, "Answer: escaped", and the focus is back on **Delete…**. Open it again and click **Delete** → "Answer: deleted".
 - [ ] Click in **Search mail** and press F5 → "Refreshed: mail"; click in **Search events** and press F5 → "Refreshed:
   calendar". With the focus elsewhere on the page, F5 does nothing.
 
@@ -208,14 +208,15 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [ ] Drag **Write** from "To do" onto the green **Done** column → it moves there. Drag the others too; **Reset** puts
   them back.
 - [ ] Drag the blue **Drag me** card → it follows the pointer, and "Card at X, Y" counts; let go → it stays there. It
-  can't go left of or above where it started. With a touch screen, drag it with a finger too.
+  can't go left of or above where it started. Start a drag and press Alt+Tab before letting go → the card goes back
+  to where the drag started. With a touch screen, drag it with a finger too.
 
 ### Panels
 
 - [ ] The chart shows a grey base line, a blue line through four dots and "Sales" in its top-left corner.
-- [ ] On the keypad, click 4, 2, then # → "Values: 20, 60, 40, 80, 42": the chart shifts left and a fifth dot appears
-  at 42. * clears what was typed.
-- [ ] The card shows a purple circle, "Ada Lovelace" to its right with "Analyst" under it, and **Follow** at the card's
+- [ ] On the keypad, click 4, 2, then # → "Values: 20, 60, 40, 80, 42": a fifth dot appears at the right, at 42. Add
+  another → the chart keeps the last five: it shifts left. * clears what was typed.
+- [ ] The card shows a purple circle, "Ada" to its right with "Analyst" under it, and **Follow** at the card's
   right edge. Click **Follow** → "Following" and **Unfollow**.
 
 ### Split view
@@ -306,7 +307,7 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [ ] The carousel shows one coloured photo, "Harbour", and "Photo 1 of 6". **Next** → the next photo shows and the
   line follows; **Previous** goes back; each is disabled at its end.
 - [ ] Click a tile in the grid below → the carousel turns to that photo, and the tile is selected. The grid wraps its
-  tiles onto rows and scrolls.
+  tiles onto rows and scrolls. Ctrl+click the selected tile → the photo stays.
 - [ ] With a touch screen (or a touchpad that sends touch), pull the grid down from its top → a refresh indicator shows
   and "Reloaded 1 times". Skip this line without one.
 
@@ -320,13 +321,14 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 ### Async data
 
 - [ ] When the page first shows, after under a second: "User 1: Ada", the list "Water the plants", and the long list
-  filled with "Commit 1"… with "40 of 200 fetched".
+  filled with "Commit 1"… with "40 of 200 fetched" (0 until the first page arrives).
 - [ ] **Next user** → "Loading the user…" for under a second, then "User 2: Grace". Click it quickly several times →
   only the last user shows (the fetches it no longer needs are cancelled).
 - [ ] **Add a task** → "Adding…" (the button disabled), then the list reads "…, Task 2" (it shows "(updating)" while it
   is fetched again).
 - [ ] Check **Make the server's next answer fail**, then **Add a task** → "Couldn't add: the server is down", and the
-  box unchecks itself; the list is unchanged.
+  box unchecks itself; the list is unchanged. The next add is "Task 3": a failed add takes no number. Check it again
+  and click **Next user** → "Couldn't load the user: the server is down", and the box unchecks itself.
 - [ ] Scroll the long list down → "Loading…" rows show briefly past each 40, then fill in, and the count rises to 200.
 
 ### Windows
@@ -341,7 +343,8 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [ ] Check **Keep the window 4:3 while resizing**, then resize the window → it keeps a 4:3 shape. Uncheck it →
   resizing is free again.
 - [ ] Check **Open a second window** → a small window "Second window" opens, and its button counts clicks. Uncheck it
-  → that window closes. Check it, close the second window yourself, then uncheck and check again → it opens again.
+  → that window closes. Check it again, then close the second window with its own close button → the box unchecks
+  itself; check it → it opens again.
 
 ### Errors
 
