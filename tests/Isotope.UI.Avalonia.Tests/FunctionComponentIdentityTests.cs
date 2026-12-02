@@ -12,6 +12,8 @@ namespace Isotope.UI.Avalonia.Tests;
 /// </summary>
 public class FunctionComponentIdentityTests
 {
+    private delegate Element Page(RenderContext ctx);
+
     private readonly List<string> _log = [];
     private Action<string>? _setName;
     private Action<int>? _setCount;
@@ -90,6 +92,22 @@ public class FunctionComponentIdentityTests
     {
         Func<RenderContext, Element>[] pages = [Settings, Tasks];
         SwapBothWays(page => Component(ctx => pages[page](ctx)).WithKey(page == 0 ? "settings" : "tasks"));
+    }
+
+    // Keyed children match by key first (upstream's ChildReconciler), then by CanUpdate: the same key with another
+    // function mounts afresh too.
+    [AvaloniaFact]
+    public void Two_function_components_under_one_key_among_keyed_children_each_mount_with_their_own_state_both_ways()
+        => SwapBothWays(page => VStack(
+            TextBlock("header").WithKey("header"),
+            (page == 0 ? Component(Settings) : Component(Tasks)).WithKey("page")), "header");
+
+    // A delegate bound to another delegate's Invoke is that delegate's function, not Invoke (shared by every page).
+    [AvaloniaFact]
+    public void Pages_passed_through_another_delegate_type_each_mount_with_their_own_state_both_ways()
+    {
+        Page[] pages = [Settings, Tasks];
+        SwapBothWays(page => Component(pages[page].Invoke));
     }
 
     [AvaloniaFact]

@@ -302,18 +302,32 @@ public sealed partial class Reconciler
     }
 
     // Set once a delegate's method couldn't be read (trimmed or AOT metadata: the diagnostics' readers catch the same
-    // exception): from then on function components match by position and key, as upstream's do.
+    // exception): from then on function components match by position and key, as upstream's do. Process-wide, as a
+    // fallback per pair would throw on every render of that component.
     private static bool s_renderMethodUnavailable;
 
     private static bool SameRenderMethod(Delegate oldRender, Delegate newRender)
     {
         if (ReferenceEquals(oldRender, newRender) || s_renderMethodUnavailable) return true;
-        try { return oldRender.Method == newRender.Method; }
+        try { return RenderMethod(oldRender) == RenderMethod(newRender); }
         catch (NotSupportedException)
         {
             s_renderMethodUnavailable = true;
             return true;
         }
+    }
+
+    // A delegate made from another delegate (`pages[i].Invoke`, or `new Func<RenderContext, Element>(page)` from another
+    // delegate type) is bound to that one's Invoke, the same method for every page: the function is the inner delegate's.
+    private static System.Reflection.MethodInfo RenderMethod(Delegate render)
+    {
+        var method = render.Method;
+        while (render.Target is Delegate inner && method.Name == "Invoke" && method.DeclaringType == inner.GetType())
+        {
+            render = inner;
+            method = render.Method;
+        }
+        return method;
     }
 
     // ════════════════════════════════════════════════════════════════════

@@ -159,25 +159,33 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   reconciler's included, so one rule covers a slot, children and keyed lists. Two inline lambdas in one slot are the
   same component only if they are the same lambda; a delegate to the same method on two objects is one component, and
   so is one lambda that calls whichever page is current (`ctx => pages[page](ctx)`): those still need a key per page
-  (the guide and the known issues say so; a test keys one).
+  (the guide and the known issues say so; a test keys one). A delegate bound to another delegate's `Invoke`
+  (`pages[i].Invoke`, or another delegate type converted) is compared by the inner delegate's method, as every page
+  would otherwise share `Invoke` (review pass 2). A delegate compiled on each render (an expression tree, a
+  `DynamicMethod`) is a new method each time, so it mounts afresh on each render.
 - **Where the method can't be read** (trimmed or AOT metadata; upstream's `DiagnosticText` and the devtools' tree walk
   catch the same `NotSupportedException`), the first failure turns the rule off and components match by position and
-  key, as upstream's do. No test reaches it: the JIT always reads a delegate's method.
+  key, as upstream's do. No test reaches it: the JIT always reads a delegate's method. The switch is process-wide (a
+  fallback per pair would throw on every render of that component).
 - **Cost, measured:** `Delegate.Method` on two new delegates and the compare took 97–108 ns over creating them (26–27
   ns), in a Release console app on net10.0, 1M pairs, rounds 2 and 3 of 3. A render of 1,000 inline components pays
   about 0.1 ms more. Kept.
 - **Hot reload:** an edit that makes the compiler emit a new method for a lambda (a change to what it captures) now
   mounts that component afresh, losing its state, where before it kept the old hooks. Isotope's reconciler has no
-  hot-reload support yet (tier 3).
+  hot-reload support yet (tier 3). The known issues list it.
 - **Found on the way, not changed:** a replacement mounts the new component, running its effects, before the old
   one's cleanups run (React runs the cleanups first). Upstream's child lists do the same, but its single slot (the
-  root, a component's output) unmounts first, where the seam's `ReconcileSlot` has mounted first since #1 with no
-  reason recorded: #284 tracks it, and the known issues list it.
-- **Tests:** library 2,168 → 2,174 on each framework (6 new in `FunctionComponentIdentityTests`: the swap both ways in
-  the root slot and among children, with `Component` and with `Memo` (one with no dependencies, which would otherwise
-  skip its render), a lambda that calls either page and is keyed by page, and an inline lambda that keeps its state).
-  With the rule reverted, the four swap tests fail; comparing delegates instead of methods fails all six; dropping
-  the key check fails the keyed one.
+  root, a component's output) unmounts first, and the seam's `ReconcileSlot` has mounted first since #1. Unmounting
+  first there passes every test but #157's, which pins the order on purpose (a replacement takes the element ref
+  before the old control unmounts), so it changes a #157 rule and is left to #284 (review pass 2 flagged it; waived
+  here: control and class component swaps already ran in this order, and a function component swap threw before).
+  The known issues list it.
+- **Tests:** library 2,168 → 2,176 on each framework (8 new in `FunctionComponentIdentityTests`: the swap both ways in
+  the root slot, among children and among keyed children, with `Component` and with `Memo` (one with no dependencies,
+  which would otherwise skip its render), pages passed through another delegate type's `Invoke`, a lambda that calls
+  either page and is keyed by page, and an inline lambda that keeps its state).
+  With the rule reverted, the six swap tests fail; without unwrapping `Invoke`, the `Invoke` test fails; comparing
+  delegates instead of methods failed all six tests of pass 1's set; dropping the key check fails the keyed one.
 
 ## Public API snapshot (issue #236, 2026-12-02)
 

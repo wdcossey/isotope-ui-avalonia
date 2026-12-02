@@ -109,7 +109,8 @@ A function component is the function given to `Component` (or `Memo`), as a clas
 and unmounts `Settings` (its effects' cleanups run, and its state goes with it). A lambda written inline,
 `Component(ctx => Row(ctx, item))`, is the same component on every render, so it keeps its state, whatever it calls:
 `Component(ctx => pages[page](ctx))` is one component for every page, and runs each page on the last one's hooks. Key
-it by page (`.WithKey(...)`), or pass the page's function itself.
+it by page (`.WithKey(...)`), or pass the page's function itself. A method is one component on any object, too:
+`Component(a.Render)` and `Component(b.Render)` in one slot share their state unless they have different keys.
 
 A control library can add its own controls to this vocabulary, with factories and elements of the same kind in its own
 namespace: see [Writing controls for Isotope](writing-controls.md).

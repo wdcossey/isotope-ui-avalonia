@@ -33,7 +33,10 @@ Components:
 - A different render function in the same slot (`page == 0 ? Component(Settings) : Component(Tasks)`, or the same with
   `Memo`) mounts afresh with its own state, as in React. Reactor keeps the first function's hooks and throws
   `HookOrderException`; keying each one was its workaround, and still works (#282). A lambda is one component
-  whatever it calls, so `Component(ctx => pages[page](ctx))` still needs a key per page.
+  whatever it calls, so `Component(ctx => pages[page](ctx))` still needs a key per page, and so do
+  `Component(a.Render)` and `Component(b.Render)`, one method on two objects.
+- Under hot reload (`dotnet watch`), an edit that changes what an inline lambda captures makes it another function:
+  that component mounts afresh and loses its state.
 - When a component replaces another, the new one mounts, and its effects run, before the old one's cleanups run.
   Reactor does the same among a panel's children, but in a slot that holds one control (the root, a component's
   output) it unmounts the old one first (#284).
