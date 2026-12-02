@@ -28,6 +28,15 @@ adds is in [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Behaves differently
 
+Components:
+
+- A different render function in the same slot (`page == 0 ? Component(Settings) : Component(Tasks)`, or the same with
+  `Memo`) mounts afresh with its own state, as in React. Reactor keeps the first function's hooks and throws
+  `HookOrderException`; keying each one was its workaround, and still works (#282).
+- When a component replaces another, the new one mounts, and its effects run, before the old one's cleanups run.
+  Reactor does the same among a panel's children, but in a slot that holds one control (the root, a component's
+  output) it unmounts the old one first (#284).
+
 Keyboard shortcuts:
 
 - While the focus is in a windowed popup, the page's shortcuts don't run (WinUI runs them).

@@ -104,12 +104,19 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `When(condition, then)`, `If(condition, then, otherwise)`, `Expr(render)`, `ForEach(items, render)` | the element they choose, `EmptyElement` or a `GroupElement` | none (helpers: `ForEach` keys each element from an `IIsotopeKeyed` item) |
 | `ErrorBoundary(child, fallback)` | `ErrorBoundaryElement` | a `Border` holding the child, or the fallback when the child throws ([Error boundaries](error-boundaries.md)) |
 
+A function component is its render function, as a class component is its type: `page == 0 ? Component(Settings) :
+Component(Tasks)` mounts `Tasks` afresh when the page changes, with its own state, and unmounts `Settings` (its effects'
+cleanups run, and its state goes with it). A lambda written inline, `Component(ctx => Row(ctx, item))`, is the same
+component on every render, so it keeps its state; give two of them in one slot different keys (`.WithKey(...)`) to
+keep them apart.
+
 A control library can add its own controls to this vocabulary, with factories and elements of the same kind in its own
 namespace: see [Writing controls for Isotope](writing-controls.md).
 
 > **Coming from Reactor?** `Component(render)` is an Isotope addition: it wraps an inline function as a component, the
 > same element upstream's `RenderEachTime(render)` builds. Both exist here, and `RenderEachTime` works as it does in
-> Reactor. Factories, elements and modifiers take Avalonia's names where Reactor's differ: `TabControl` and `TabItem`
+> Reactor, except that a different render function in the same slot mounts afresh (Reactor ran it on the first
+> function's hooks, and threw `HookOrderException`; #282). `Memo(render, ...)` does the same. Factories, elements and modifiers take Avalonia's names where Reactor's differ: `TabControl` and `TabItem`
 > for `TabView` and `Tab`, `NumericUpDown` for `NumberBox`, `AutoCompleteBox` for `AutoSuggestBox`, `ProgressBar` for
 > `Progress`, `ScrollViewer` for `ScrollView`, `TreeViewItem` for `TreeNode`, `CommandBarButton`, `CommandBarToggleButton` and `CommandBarSeparator` for
 > `AppBarButton`, `AppBarToggleButton` and `AppBarSeparator`, `.HorizontalAlignment` and

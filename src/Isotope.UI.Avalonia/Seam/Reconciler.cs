@@ -290,8 +290,19 @@ public sealed partial class Reconciler
             && IconElement.KindOf(oldIcon.Data) != IconElement.KindOf(newIcon.Data)) return false;
         if (oldEl is ComponentElement oldComp && newEl is ComponentElement newComp)
             return oldComp.ComponentType == newComp.ComponentType;
+        // #282: a function component is its render function's method, as a class component is its type and React's
+        // component is its function: another method in the slot mounts afresh, with its own hooks, where upstream matches
+        // by position and key only (and the second function ran on the first one's hook state). A lambda created on each
+        // render is a new delegate of the same method, so it keeps its state.
+        if (oldEl is FuncElement oldFunc && newEl is FuncElement newFunc)
+            return SameRenderMethod(oldFunc.RenderFunc, newFunc.RenderFunc);
+        if (oldEl is MemoElement oldMemo && newEl is MemoElement newMemo)
+            return SameRenderMethod(oldMemo.RenderFunc, newMemo.RenderFunc);
         return true;
     }
+
+    private static bool SameRenderMethod(Delegate oldRender, Delegate newRender)
+        => ReferenceEquals(oldRender, newRender) || oldRender.Method == newRender.Method;
 
     // ════════════════════════════════════════════════════════════════════
     //  Exit transitions (tier 3: none play, so removal is immediate)

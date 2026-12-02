@@ -145,6 +145,27 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Function components swapped in one slot (issue #282, 2026-12-02)
+
+- **Found:** a root that rendered `page == 0 ? Component(Settings) : Component(Tasks)` threw `HookOrderException` when the
+  page changed: the reconciler kept the first function's node and ran the second function on its hooks.
+- **Upstream does the same:** its `Reconciler.CanUpdate` matches a `FuncElement` or `MemoElement` by element type and
+  key only (a class component by its type too), and it resets a component's hooks after a `HookOrderException` only
+  inside a hot-reload pass. So this was upstream's rule, not a seam mistake.
+- **Decided (the developer, 2026-12-02): Isotope differs.** `CanUpdate` (the seam, `Reconciler.cs`) compares a
+  function or memo component's render method (`RenderFunc.Method`): another method mounts afresh, with its own hooks,
+  and the old one unmounts, as React does with another function. The method, not the delegate, so a lambda written
+  inline, a new delegate on each render, keeps its state. Every match goes through `CanUpdate`, the vendored child
+  reconciler's included, so one rule covers a slot, children and keyed lists. Two inline lambdas in one slot are the
+  same component only if they are the same lambda; a delegate to the same method on two objects is one component
+  (key them apart).
+- **Found on the way, not changed:** a replacement mounts the new component, running its effects, before the old
+  one's cleanups run (React runs the cleanups first). Upstream's child lists do the same, but its single slot (the
+  root, a component's output) unmounts first, where the seam's `ReconcileSlot` has mounted first since #1 with no
+  reason recorded: #284 tracks it, and the known issues list it.
+- **Tests:** library 2,168 → 2,172 on each framework (4 new in `FunctionComponentIdentityTests`: the swap both ways in
+  the root slot, among children, and with `Memo`, and an inline lambda that keeps its state).
+
 ## Public API snapshot (issue #236, 2026-12-02)
 
 - **What:** `api/` holds a text listing of the public API of each package the alpha publishes: the library, the desktop
