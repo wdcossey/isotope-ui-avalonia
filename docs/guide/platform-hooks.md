@@ -91,11 +91,11 @@ registered, nothing is reported:
 
 | Platform | `UseReducedMotion()` | `UseHighContrastScheme()` while high contrast is on |
 |---|---|---|
-| Windows, with the desktop package's service | "Show animations" is off (Settings, Accessibility, Visual effects; `SPI_GETCLIENTAREAANIMATION`, which upstream reads through `UISettings.AnimationsEnabled`), followed through the window's `WM_SETTINGCHANGE` | the OS's name for the scheme (`SPI_GETHIGHCONTRAST`), or the stand-in below while the OS gives none |
+| Windows, with the desktop package's service | "Show animations" is off (Settings, Accessibility, Visual effects; `SPI_GETCLIENTAREAANIMATION`, which upstream reads through `UISettings.AnimationsEnabled`), followed through `WM_SETTINGCHANGE`, which a hidden window of Isotope's own receives (no hook goes on the app's windows) | the OS's name for the scheme (`SPI_GETHIGHCONTRAST`), or the stand-in below while the OS gives none |
 | macOS, Linux, mobile, browser, or no service | always `false`: no service reads it yet | `"High Contrast Black"` or `"High Contrast White"`, from the platform's theme variant |
 
 Whether high contrast is on is Avalonia's `ContrastPreference` on every platform, as `UseHighContrast()` reads it.
-Windows sends `WM_SETTINGCHANGE` to top-level windows only, so in a host embedded in another toolkit's window, and
+On Windows a change is followed for a host in an Avalonia window; in a host embedded in another toolkit's window, and
 outside a window, the two are read on each render but a change isn't followed.
 
 An app can register its own service, to read a platform Isotope doesn't yet or to add a setting of its own. Register
@@ -150,7 +150,8 @@ public static AppMotionSetting RegisterMotionSetting()
 ## Screen reader announcements
 
 `UseAnnounce()` returns a handle, the same on every render: put its `Region` once anywhere in the tree (a hidden,
-zero-size live region; rendered in two places, announcements go to the one that mounted last), and call `Announce(message)` to have screen readers say something the screen doesn't, such as the result
+zero-size live region; rendered in two places, announcements go to the copy that mounted or updated last, and stop
+when that one unmounts), and call `Announce(message)` to have screen readers say something the screen doesn't, such as the result
 of an action. `Announce(message, assertive: true)` interrupts what the screen reader is saying; the default waits.
 
 <!-- snippet: platform-announce -->

@@ -87,4 +87,32 @@ public sealed class DesktopPlatformServicesTests : IDisposable
         }
         finally { window.Close(); }
     }
+
+    [AvaloniaFact]
+    public void Windows_setting_changes_reach_the_watchers_through_a_hidden_window_of_its_own()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Windows only");
+            return;
+        }
+        // Made on this (the UI) thread; a message sent from the same thread is delivered at once, with no message loop.
+        var window = SettingChangeWindow.Shared;
+        Assert.NotNull(window);
+        Assert.NotEqual(0, window.Handle);
+        var before = SettingChangeWindow.WatcherCount;
+        var calls = 0;
+        var watch = window.Add(() => calls++);
+        SettingChangeWindow.SendMessage(window.Handle, SettingChangeWindow.WM_SETTINGCHANGE, 0, 0);
+        Assert.Equal(1, calls);
+        SettingChangeWindow.SendMessage(window.Handle, 0x0400 /* WM_USER: not a setting change */, 0, 0);
+        Assert.Equal(1, calls);
+
+        watch.Dispose();
+        watch.Dispose(); // twice: removed once
+        Assert.Equal(before, SettingChangeWindow.WatcherCount);
+        SettingChangeWindow.SendMessage(window.Handle, SettingChangeWindow.WM_SETTINGCHANGE, 0, 0);
+        Assert.Equal(1, calls);
+        Assert.Same(window, SettingChangeWindow.Shared);
+    }
 }

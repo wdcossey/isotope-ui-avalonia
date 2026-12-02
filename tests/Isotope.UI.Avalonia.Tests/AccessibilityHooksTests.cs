@@ -379,6 +379,9 @@ public sealed class AccessibilityHooksTests : IDisposable
     {
         var m = Mount(ctx => VStack(ctx.UseAnnounce().Region, TextBlock("content")));
         var region = Region(m.Host);
+        // Its automation peer exists from the mount, before any client asks: only a peer reports the text change.
+        Assert.NotNull(ControlAutomationPeer.FromElement(region));
+        Assert.Null(ControlAutomationPeer.FromElement(m.Host.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "content")));
         Assert.Equal(0, region.Bounds.Width);
         Assert.Equal(0, region.Bounds.Height);
         Assert.Equal(0, region.Opacity);

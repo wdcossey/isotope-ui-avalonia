@@ -1,4 +1,5 @@
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Isotope.UI.Core;
@@ -47,6 +48,10 @@ public sealed class AnnounceHandle
         // Polite on the mount; an update keeps the last announcement's setting.
         if (AutomationProperties.GetLiveSetting(region) == AutomationLiveSetting.Off)
             AutomationProperties.SetLiveSetting(region, AutomationLiveSetting.Polite);
+        // Avalonia makes a control's automation peer when an automation client first asks for it, and only a peer
+        // reports the text change a screen reader announces: a hidden region a screen reader never visits would have
+        // none, so it gets one now (the same one a client would get).
+        ControlAutomationPeer.CreatePeerForElement(region);
         _region = region;
     }
 
@@ -70,7 +75,7 @@ public sealed class AnnounceHandle
         if (_region is not { } region) return;
         if (!region.CheckAccess())
         {
-            Dispatcher.UIThread.Post(() => AnnounceCore(message, assertive));
+            region.Dispatcher.Post(() => AnnounceCore(message, assertive));
             return;
         }
         AnnounceCore(message, assertive);
