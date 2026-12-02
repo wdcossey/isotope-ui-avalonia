@@ -145,6 +145,57 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## The sample app shows each area (issue #238, 2026-12-02)
+
+- **What:** ten new pages, so the real-window checklist covers every area the alpha holds: Flyouts (flyouts, a menu
+  flyout, a right-click flyout with its own state, the drop-down, split and toggle split buttons, the popup), Inputs
+  (a controlled text selection, the password box, the auto-complete box, the date and time pickers, the calendar date
+  picker, a range calendar, the pips pager), Focus (`UseFocus`, `UseFocusTrap`, `UseElementFocus`, F5 scoped by
+  `CommandHost`), Pointer (pointer and key events, a pan, drag and drop), Panels (canvas, shapes, relative panel,
+  uniform grid), Animation (the four transitions), Collections (carousel, grid view, refresh container), Navigation
+  (a stack with a slide, a page cache and a cancelled leave), Async data (the three hooks against a pretend server
+  with a switch that fails its next answer) and Windows (the window hooks, drag-move, the aspect ratio and a second
+  window). 23 pages in all; the checklist has 129 lines, 43 of them new (86 before; `grep -cE '^- \[( |x)\]'`), none run in a real window yet.
+- **Found:** the shell's split view was 30 too tall: it grew to fill the column under the menu bar but wouldn't shrink
+  below its content, as CSS's `min-height: auto` doesn't, so it took the window's whole height and the bottom 30 of
+  every page and of the list lay below the window's edge. It shows now that the list is longer than the window; it
+  is `Flex(grow: 1, basis: 0, minHeight: 0)`, and the fit test checks the list's bottom and that no page's control
+  hangs below its edge (outside a scroll viewer).
+- **The page list scrolls:** 23 names at the theme's item height don't fit 680, and the list box element has no item
+  padding to make them; a style in `Program` wouldn't reach the headless tests. The tests scroll an item into view
+  before clicking it, as a user does.
+- **Headless page transitions:** a navigation's transition stood still in a test that only ran the dispatcher's jobs,
+  whatever the transition, as #235 found for the transform transitions: an animation asks for its next frame through
+  a dispatcher timer, which `RunJobs()` on an empty queue doesn't fire. With an empty job posted and the render timer
+  ticked on each pump, every push and pop finished in 260 to 340 ms (a probe of slide and cross-fade, with and without
+  the cache, alone and in a run). The host was never at fault.
+- **Self-review** (`high`, then `medium`): the `high` pass found eleven issues, all fixed. Four were the pages' own
+  faults: a Ctrl+click on the grid's selected tile set the photo to -1 and threw in the render (the shell's list
+  ignores -1 for the same reason); the long list counted the placeholder rows of a page in flight as fetched; the
+  "next answer fails" box stayed checked when a request other than the add used it up (the server now says so); and a
+  pan cancelled mid-drag left the card at its offset (`onCancelled` now puts it back). The rest: closing the delete
+  panel left the focus on a hidden button (it goes back to **Delete…**); a second window the user closed would open
+  again at the next render, as `UseOpenWindow` does, so closing it now unchecks its box; a failed add took a task
+  number; the Inputs page's dates followed the machine's calendar (now invariant); a checklist line said the chart
+  shifts on the fifth value; the count of new checklist lines was wrong; and the two traps went into LESSONS.
+  The `medium` pass found eight; six are fixed. The sample tests now unmount the app they open (`DispatcherHost`
+  gained `Unmount`), so the Async data page's fetches are cancelled rather than landing in a later test; the composer
+  sends the box's own text (a key typed just before Enter may not have rendered); the card has **Put the card back**;
+  the calendar's line counts days, not nights; and the list's bottom is compared within half a pixel. The rename
+  flyout keeping a dismissed draft is now a checked line: its component stays mounted, so it keeps its state. Not
+  fixed: after a Ctrl+click on the selected tile the grid shows no selection (a controlled value equal to the last
+  render's isn't re-applied, and `AlwaysSelected` makes Avalonia select the first tile, as the shell's list does on a
+  Ctrl+click: #288); and `AsyncDataPage.Latency` is a static the tests set, safe while every test that opens the app
+  is in the one serialized collection.
+- **Tests:** library 2,183 → 2,194 on each framework: a `SampleAppTests` test per new page (each page's main
+  interaction, and the Windows page in the app's own host, where the window hooks read the window), and one with a
+  server that doesn't answer, for the loading states. Each fails with its page broken (19 breaks, among them each
+  review fix but the pan's cancel and the invariant dates, which aren't driven headless). Drag and drop isn't driven
+  headless either (the headless platform has no drag source; `DragDropTests` fakes it), so the checklist has it.
+  CI's first run failed one test on Ubuntu (net9.0): a headless Ctrl+click on the grid's selected tile left it
+  selected there, though it cleared it locally and on Windows. The test now clears the selection directly (-1, as the
+  deselect does), which is what the page's guard is about.
+
 ## Docs pass for the alpha (issue #237, 2026-12-02)
 
 - **What:** each area the alpha holds now has a page or a section of its own, listed in a new index,

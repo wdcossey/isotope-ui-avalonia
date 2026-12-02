@@ -13,6 +13,7 @@ internal sealed class DispatcherHost
     private readonly Func<Element> _render;
     private Element? _last;
     private bool _queued;
+    private bool _unmounted;
 
     public DispatcherHost(Func<Element> render)
     {
@@ -24,14 +25,29 @@ internal sealed class DispatcherHost
     public Border Root { get; } = new();
     public int Renders { get; private set; }
 
+    /// <summary>
+    /// Tears the tree down as an app's host does when it goes: effect cleanups run (a fetch in flight is cancelled), and
+    /// a state change after it renders nothing.
+    /// </summary>
+    public void Unmount()
+    {
+        if (_unmounted) return;
+        _unmounted = true;
+        if (Root.Child is { } child)
+        {
+            Reconciler.UnmountChild(child);
+            Root.Child = null;
+        }
+    }
+
     private void RequestRender()
     {
-        if (_queued) return;
+        if (_queued || _unmounted) return;
         _queued = true;
         Dispatcher.UIThread.Post(() =>
         {
             _queued = false;
-            Render();
+            if (!_unmounted) Render();
         });
     }
 

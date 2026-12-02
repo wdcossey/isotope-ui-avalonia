@@ -238,6 +238,15 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   thread is an `[AvaloniaFact]`. xUnit v3 orders tests by a seed (`-diagnostics` prints it; `:<seed>` replays an
   order): to reproduce an order-dependent flake, pin the seed and run only the suspect pair with `-method`.
   (2026-12-01)
+- **A flex child with `grow` and no `basis` or min size doesn't shrink below its content**, as CSS's `min-height: auto`
+  doesn't: the sample app's split view (`Flex(grow: 1)` under the menu bar) took its content's height and ran 30 past
+  the window's bottom once the page list was long (#238). To fill what's left and no more, give it
+  `Flex(grow: 1, basis: 0, minHeight: 0)` (or `minWidth: 0` in a row). (2026-12-02)
+- **A headless test that waits on an animation (a page transition too) must post a job and tick the render timer on
+  each pump.** An animation asks for its next frame through a dispatcher timer, which `RunJobs()` on an empty queue
+  doesn't fire: a navigation's transition never finished, which looked like a host fault (#238). Pump with
+  `Dispatcher.UIThread.Post(() => { })`, `AvaloniaHeadlessPlatform.ForceRenderTimerTick()`, then `RunJobs()`.
+  (2026-12-02)
 
 ## Git, GitHub and merging
 
