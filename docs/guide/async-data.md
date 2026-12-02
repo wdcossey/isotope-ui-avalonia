@@ -103,9 +103,9 @@ public static Element CommitLog(RenderContext ctx, ICommits commits)
     var log = ctx.UseInfiniteResource<string, string>(commits.GetPageAsync, ["main"]);
     return VirtualList(
         itemCount: log.Items.Count + (log.HasMore ? 1 : 0), // one more row while there are more pages
-        renderItem: i => TextBlock(log.ItemAt(i) ?? "Loading…"),
+        renderItem: i => TextBlock(log.ItemAt(i) ?? "Loading…"), // ItemAt fetches the page a row needs
         itemHeight: 30,
-        onVisibleRangeChanged: log.EnsureRange) // fetches the pages the rows in view need
+        onVisibleRangeChanged: log.EnsureRange) // the pages of all the rows in view at once
         .Height(300);
 }
 ```
@@ -114,8 +114,9 @@ public static Element CommitLog(RenderContext ctx, ICommits commits)
 page) and returns a `Page(items, nextCursor, totalCount)`, where a null next cursor ends the list. Pages load in order,
 since each page's cursor comes from the one before. The `InfiniteResource` it returns has `Items` (null where a page
 isn't loaded yet), `ItemAt(i)`, `HasMore`, `TotalCount` (when the pages give one) and `LoadState` (`Idle`, `Loading`,
-`Error` or `EndOfList`, for a footer). `EnsureRange(first, last)` fetches what a range of rows needs, and fits a
-`VirtualList`'s `onVisibleRangeChanged`; `FetchNext()` fetches the next page; `Refresh()` starts again from the first
+`Error` or `EndOfList`, for a footer). `ItemAt(i)` fetches the page row `i` needs, so rendering a row is enough;
+`EnsureRange(first, last)` fetches a range's pages at once, and fits a `VirtualList`'s `onVisibleRangeChanged`;
+`FetchNext()` fetches the next page; `Refresh()` starts again from the first
 page; `Retry()` fetches a failed page again. `InfiniteResourceOptions` sets the `PageSize` and how many pages stay
 loaded (`MaxLoadedPages`).
 
