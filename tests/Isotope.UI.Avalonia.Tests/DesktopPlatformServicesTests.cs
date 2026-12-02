@@ -55,6 +55,14 @@ public sealed class DesktopPlatformServicesTests : IDisposable
         IsotopePlatformServices.AccessibilityPreferences = own;
         AppBuilder.Configure<Application>().UseIsotopePlatformServices();
         Assert.Same(own, IsotopePlatformServices.AccessibilityPreferences);
+        // On every OS: the platform's service replaces only the default.
+        IsotopePlatformServicesExtensions.Register(new AppsOwn());
+        Assert.Same(own, IsotopePlatformServices.AccessibilityPreferences);
+
+        IsotopePlatformServices.AccessibilityPreferences = null;
+        var platforms = new AppsOwn();
+        IsotopePlatformServicesExtensions.Register(platforms);
+        Assert.Same(platforms, IsotopePlatformServices.AccessibilityPreferences);
     }
 
     [AvaloniaFact]

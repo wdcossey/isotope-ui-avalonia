@@ -24,9 +24,13 @@ public static class IsotopePlatformServicesExtensions
         return builder;
     }
 
-    internal static void RegisterPlatformServices()
+    internal static void RegisterPlatformServices() =>
+        Register(OperatingSystem.IsWindows() ? new WindowsAccessibilityPreferences() : null);
+
+    // The platform's service, if it has one, over the default only: an app's own stays.
+    internal static void Register(IAccessibilityPreferences? accessibility)
     {
-        if (OperatingSystem.IsWindows() && IsotopePlatformServices.AccessibilityPreferences is NoAccessibilityPreferences)
-            IsotopePlatformServices.AccessibilityPreferences = new WindowsAccessibilityPreferences();
+        if (accessibility is not null && IsotopePlatformServices.AccessibilityPreferences is NoAccessibilityPreferences)
+            IsotopePlatformServices.AccessibilityPreferences = accessibility;
     }
 }
