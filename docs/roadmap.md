@@ -66,7 +66,8 @@ samples", 2026-12-01).
 ### Readiness and release
 
 - #236 a public API snapshot test (done: `api/` lists the three packages' public API; the tests fail on a difference)
-- #237 docs pass, and the README's status
+- #237 docs pass, and the README's status (done: a guide index, an async data page, a heading per area in Writing
+  components, the README's status brought up to date)
 - #238 the sample app shows each area
 - #239 real-window checklist runs on Windows and Linux
 - #240 release config: `-alpha` versions, the three packages, known issues and a CHANGELOG (done: untagged builds

@@ -16,6 +16,8 @@ adds is in [`CHANGELOG.md`](../CHANGELOG.md).
 - ItemsRepeater (Avalonia's is a separate package, not added; GridView mounts every item, no virtualized grid) (#229).
 - Hooks: `UseReducedMotion`, `UseHighContrastScheme` and `UseAnnounce` (#231).
 - Reactor's `.WithFlyout(...)` modifier (#250).
+- Async data: Reactor's `Pending` element, and `ResourceOptions.RefetchOnWindowFocus`, which Isotope's host doesn't
+  trigger yet (#286).
 - Forms and validation (#201); localization (`UseIntl`, `LocaleProvider`); PropertyGrid; masked text; the tray icon.
 - Animation beyond opacity, scale, rotation and translation: layout animation, springs, enter and exit transitions and
   interaction states.

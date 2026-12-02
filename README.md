@@ -32,7 +32,8 @@ public static Element Counter(RenderContext ctx)
 The factories (`using static Isotope.UI.Factories;`), elements and modifiers take Avalonia's names (`TabControl`,
 `NumericUpDown`, `.HorizontalAlignment(...)`), and so do their parameters and the elements' members (`Text`, `Minimum`,
 `IsChecked`), with Avalonia's value types. `VStack`, `HStack` and names with no Avalonia counterpart keep Reactor's. See
-[Writing components](docs/guide/writing-components.md) for the vocabulary, a todo app and an example of each hook.
+[Writing components](docs/guide/writing-components.md) for the vocabulary, a todo app and an example of each hook, and
+[the guide's index](docs/guide/README.md) for every area.
 
 This is the premise of Microsoft.UI.Reactor, which offers it on WinUI 3, and it is the premise of Isotope on Avalonia 12.
 Avalonia's mainstream model is XAML with MVVM. Its declarative options either use F# (Avalonia.FuncUI) or stay with
@@ -42,7 +43,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
 ## What works today
 
 - **Hooks:** `UseState`, `UseReducer`, `UseEffect`, `UseMemo`, `UseCallback`, `UseRef`, `UseContext`, and async data
-  (`UseResource`, `UseMutation`, `UseInfiniteResource`). They come from Reactor's own engine, vendored unchanged or
+  (`UseResource`, `UseMutation`, `UseInfiniteResource`, [guide](docs/guide/async-data.md)). They come from Reactor's own engine, vendored unchanged or
   through deterministic transforms, so their semantics and fixes track upstream. Element refs and mount callbacks reach
   the real control when that is needed (`.Ref`, `UseElementRef`, `.OnMount`, `.OnUnmount`, `FocusManager.Focus`).
   Form fields take the focus by name and a container can hold it (`UseFocus`, `UseFocusTrap`).
@@ -79,11 +80,13 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   ([guide](docs/guide/devtools.md)).
 - **Navigation:** `NavigationHost` renders a `UseNavigation` stack's current route, with a page cache, transitions and
   lifecycle callbacks ([guide](docs/guide/navigation.md)).
-- **Tests:** 2,176 headless library tests, 698 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
+- **Tests:** 2,183 headless library tests, 698 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
 
-Not there yet: more controls (grid views, flip views…), tracked from what the migration tool finds missing in
-upstream's samples (#35); the rest of Reactor's animation (layout animation, springs, enter and exit transitions…); and published packages (they build and are checked on every push;
-[releasing](docs/releasing.md)).
+Not there yet: published packages (they build and are checked on every push; [releasing](docs/releasing.md)); forms
+and validation, localization, and the rest of Reactor's animation (layout animation, springs, enter and exit
+transitions); a few of Reactor's controls (tracked from what the migration tool finds missing in upstream's samples,
+#35); and macOS hasn't been run yet. The [known issues](docs/known-issues.md) list each gap, and where Isotope behaves
+differently from Reactor. Until 1.0, the API may change in any release.
 
 ## Try it
 

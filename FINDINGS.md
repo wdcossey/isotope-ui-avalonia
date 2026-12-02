@@ -145,6 +145,26 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Docs pass for the alpha (issue #237, 2026-12-02)
+
+- **What:** each area the alpha holds now has a page or a section of its own, listed in a new index,
+  `docs/guide/README.md` (an area per row, from the CHANGELOG's list). The one area with no docs at all, the async data
+  hooks (`UseResource`, `UseMutation`, `UseInfiniteResource`), has its own page, `docs/guide/async-data.md`, written
+  for Isotope from the hooks' sources and upstream's page; its three examples are regions of the test project, run
+  headless by `AsyncDataExampleTests`. Writing components' vocabulary (1,100 lines with no heading) has a heading per
+  area, so each one has an anchor the index links to; nothing else in it moved, but the function component paragraph,
+  now under its heading.
+- **Kept as one page:** splitting Writing components into several would change the MCP server's guide names (its
+  tests and agents read `writing-components`), the migration's messages that point to its "WinUI symbols" section, and
+  the example files that name it. The headings and the index give each area a place without that.
+- **Found:** Isotope's host never calls `FocusRevalidationService.RevalidateNow()`, so `RefetchOnWindowFocus` does
+  nothing (upstream's `ReactorHost` does it on window activation), and Reactor's `Pending` element isn't ported (#286;
+  the page and the known issues say so). The README's "not there yet" still listed grid views and flip views, which
+  #229 added; its status now points to the guide index and the known issues and says the API may change until 1.0.
+- **Checked:** every relative link and heading anchor in the README, the CHANGELOG, `docs/` and the guide resolves (a
+  script that builds GitHub's anchors from the headings). The MCP server embeds the two new pages (its 112 tests pass).
+- **Tests:** library 2,176 → 2,183 on each framework (5 example tests, and the snippet check for the two new pages).
+
 ## Function components swapped in one slot (issue #282, 2026-12-02)
 
 - **Found:** a root that rendered `page == 0 ? Component(Settings) : Component(Tasks)` threw `HookOrderException` when the
