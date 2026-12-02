@@ -1,4 +1,6 @@
 using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
@@ -36,6 +38,8 @@ public sealed class SampleAppTests : IDisposable
     // View > Dark theme sets the app's theme (#125), and an IsotopeHostControl sets the UI dispatcher: put both back.
     private readonly ThemeVariant? _appTheme = Application.Current!.RequestedThemeVariant;
     private readonly DispatcherQueue? _previousDispatcher = IsotopeApp.UIDispatcher;
+    // The Theme page's accessibility test registers a fake platform service (#231).
+    private readonly IAccessibilityPreferences _previousPreferences = IsotopePlatformServices.AccessibilityPreferences;
 
     public void Dispose()
     {
@@ -45,6 +49,7 @@ public sealed class SampleAppTests : IDisposable
         foreach (var h in _hosts) h.Dispose();
         IsotopeApp.UIDispatcher = _previousDispatcher;
         Application.Current!.RequestedThemeVariant = _appTheme;
+        IsotopePlatformServices.AccessibilityPreferences = _previousPreferences;
         Dispatcher.UIThread.RunJobs();
     }
 
@@ -424,6 +429,57 @@ public sealed class SampleAppTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("Theme: light. High contrast: off.", Readout(host));
         Assert.Equal(Token(Theme.Accent, ThemeVariant.Light), ColorOf(swatch.Background));
+    }
+
+    private sealed class FakePreferences : IAccessibilityPreferences
+    {
+        public bool ReducedMotion { get; private set; }
+        public string? HighContrastScheme { get; private set; }
+        private Action? _changed;
+
+        public IDisposable? Watch(TopLevel? topLevel, Action changed)
+        {
+            _changed += changed;
+            return null; // the test never unwatches
+        }
+
+        public void Set(bool reducedMotion, string? scheme)
+        {
+            (ReducedMotion, HighContrastScheme) = (reducedMotion, scheme);
+            _changed?.Invoke();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Theme_page_reads_the_accessibility_preferences_and_announces()
+    {
+        // The platform's service and contrast faked (#231): the readout follows both, and Announce sets the live region
+        // a screen reader reads.
+        var prefs = new FakePreferences();
+        IsotopePlatformServices.AccessibilityPreferences = prefs;
+        var colors = new FakeColorValues();
+        var host = new IsotopeHostControl(ThemePage.Render) { ColorValuesOverride = colors };
+        _hosts.Add(host);
+        var window = new Window { Width = 600, Height = 500, Content = host };
+        _windows.Add(window);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        string Readout() => Texts(host).Single(t => t.StartsWith("Less motion: ", StringComparison.Ordinal));
+        Assert.Equal("Less motion: off. Contrast scheme: none.", Readout());
+
+        prefs.Set(reducedMotion: true, scheme: "Night sky");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Less motion: on. Contrast scheme: none.", Readout()); // the scheme only while contrast is high
+
+        colors.Set(ColorContrastPreference.High);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Less motion: on. Contrast scheme: Night sky.", Readout());
+
+        var region = All<TextBlock>(host).Single(t => AutomationProperties.GetLiveSetting(t) == AutomationLiveSetting.Polite);
+        Assert.Equal("", region.Text);
+        Click(All<Button>(host).Single(b => b.Content as string == "Announce"));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(ThemePage.AnnouncedText, ControlAutomationPeer.CreatePeerForElement(region).GetName());
     }
 
     [AvaloniaFact]

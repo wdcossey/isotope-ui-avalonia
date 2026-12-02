@@ -1488,11 +1488,12 @@ result arrives. See [Async data](async-data.md).
 
 ### Platform hooks
 
-The theme, the window and the displays, with Reactor's names: `UseColorScheme`, `UseIsDarkTheme`, `UseHighContrast`,
-`UseWindow`, `UseWindowSize`, `UseBreakpoint`, `UseWindowState`, `UseIsActive`, `UseWindowPosition`, `UseDpi`,
-`UseDisplays`, `UseClosingGuard` and `UseIsCovered`. Each reads its value during the render and re-renders the component
-when it changes. `UseOpenWindow`, `UseWindowDragMove` and `UseWindowAspectRatio` open, move and shape windows. See
-[Platform hooks](platform-hooks.md) for what each returns, examples, and what differs from Reactor.
+The theme, the accessibility settings, the window and the displays, with Reactor's names: `UseColorScheme`,
+`UseIsDarkTheme`, `UseHighContrast`, `UseHighContrastScheme`, `UseReducedMotion`, `UseWindow`, `UseWindowSize`,
+`UseBreakpoint`, `UseWindowState`, `UseIsActive`, `UseWindowPosition`, `UseDpi`, `UseDisplays`, `UseClosingGuard` and
+`UseIsCovered`. Each reads its value during the render and re-renders the component when it changes. `UseAnnounce` has
+screen readers announce a message. `UseOpenWindow`, `UseWindowDragMove` and `UseWindowAspectRatio` open, move and shape
+windows. See [Platform hooks](platform-hooks.md) for what each returns, examples, and what differs from Reactor.
 
 ## Running an app
 

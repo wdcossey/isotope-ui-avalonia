@@ -60,7 +60,7 @@ public class ReactorApiMigrationTests
         const string reactor = Usings + """
             static class Pages
             {
-                public static Element Motion(RenderContext ctx) => TextBlock(ctx.UseReducedMotion() ? "still" : "moving");
+                public static Element Back(RenderContext ctx) => TextBlock(ctx.UseSystemBackButton() ? "back" : "page");
                 // One of the app's own: it binds, so it isn't Reactor's.
                 public static bool UseMine(this RenderContext ctx) => true;
                 public static Element Mine(RenderContext ctx) => TextBlock(ctx.UseMine().ToString());
@@ -77,15 +77,15 @@ public class ReactorApiMigrationTests
                     return TextBlock("Hello");
                 }
                 // A static member can't call a component's hook.
-                static object Helper() => UseReducedMotion();
+                static object Helper() => UseSystemBackButton();
             }
             """;
         var described = Migrate.Analyze(reactor).Describe();
-        Assert.Contains("ISOMIG013: 'RenderContext' has no member 'UseReducedMotion' in Isotope: Avalonia 12 exposes no reduced-motion preference (docs/guide/platform-hooks.md).", described);
+        Assert.Contains("ISOMIG013: 'RenderContext' has no member 'UseSystemBackButton' in Isotope: not in Isotope yet: Avalonia has TopLevel.BackRequested, on the window UseWindow() gives (docs/guide/platform-hooks.md).", described);
         Assert.Contains(described, d => d.StartsWith("ISOMIG013: 'Component' has no member 'UseIntl' in Isotope: upstream's IntlAccessor isn't in Isotope", StringComparison.Ordinal));
         // Neither the app's own hook nor a name that isn't one of Reactor's.
         Assert.DoesNotContain(described, d => d.Contains("UseMine", StringComparison.Ordinal) || d.Contains("UseNotAHook", StringComparison.Ordinal)
-            || d.Contains("UseTrayIcon", StringComparison.Ordinal) || d.Contains("'Component' has no member 'UseReducedMotion'", StringComparison.Ordinal));
+            || d.Contains("UseTrayIcon", StringComparison.Ordinal) || d.Contains("'Component' has no member 'UseSystemBackButton'", StringComparison.Ordinal));
     }
 
     [Fact]

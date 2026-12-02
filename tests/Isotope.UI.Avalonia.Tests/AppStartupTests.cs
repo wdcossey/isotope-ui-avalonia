@@ -24,11 +24,14 @@ namespace Isotope.UI.Avalonia.Tests;
 public sealed class AppStartupTests : IDisposable
 {
     private readonly DispatcherQueue? _previousDispatcher = IsotopeApp.UIDispatcher;
+    // The default builder registers the platform's services (#231): Windows' accessibility preferences there.
+    private readonly IAccessibilityPreferences _previousPreferences = IsotopePlatformServices.AccessibilityPreferences;
 
     public void Dispose()
     {
         IsotopeApp.StartForTest = null;
         IsotopeApp.UIDispatcher = _previousDispatcher;
+        IsotopePlatformServices.AccessibilityPreferences = _previousPreferences;
     }
 
     private sealed record Started(AppBuilder Builder, string[] Args, Func<Window> OpenMainWindow, ApartmentState Apartment);

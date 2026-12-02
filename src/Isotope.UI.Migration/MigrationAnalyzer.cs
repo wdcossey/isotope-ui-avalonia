@@ -896,7 +896,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
                     var info = model.GetSymbolInfo(inv, ctx.CancellationToken);
                     var name = simple.Identifier.ValueText;
                     var location = simple.Identifier.GetLocation();
-                    // A Reactor hook a class component calls on itself (UseReducedMotion()), which Isotope's Component lacks (#191):
+                    // A Reactor hook a class component calls on itself (UseIntl()), which Isotope's Component lacks (#191):
                     // in an instance member of a class derived from it.
                     if (info.Symbol is null && info.CandidateSymbols.IsEmpty && _t.ReactorApi.HookNotes.ContainsKey(name) && !IsFactoryEntry(name)
                         && Unbound(model, simple) && EnclosingMember(model.GetEnclosingSymbol(inv.SpanStart, ctx.CancellationToken)) is { IsStatic: false } member

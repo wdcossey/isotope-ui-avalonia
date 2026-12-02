@@ -14,6 +14,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Isotope.UI.Avalonia\Isotope.UI.Avalonia.csproj" />
+    <!-- The platform's services (#231): Windows' accessibility preferences, for the Theme page. -->
+    <ProjectReference Include="..\..\src\Isotope.UI.Avalonia.Desktop\Isotope.UI.Avalonia.Desktop.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The Icons page's bitmap (#91), drawn for this app. -->

@@ -75,8 +75,8 @@ What it reports, with no fix:
 
 - WinUI-only controls (`TitleBar`, `NavigationView`, `InfoBar`…), with an alternative.
 - Reactor controls Isotope doesn't have yet (`src/Isotope.UI.Migration/Tables/reactor-controls.json`).
-- Reactor's hooks and types Isotope doesn't have (#191, #194): an unbound `ctx.UseReducedMotion()`, or `UseIntl()` in a
-  class component (ISOMIG013), and an unbound `SymbolIconData` or `InfoBarElement` (ISOMIG018), each with what to use
+- Reactor's hooks and types Isotope doesn't have (#191, #194): an unbound `ctx.UseSystemBackButton()`, or `UseIntl()`
+  in a class component (ISOMIG013), and an unbound `SymbolIconData` or `InfoBarElement` (ISOMIG018), each with what to use
   instead where there is something. A name Isotope (or Avalonia) has a type of only misses a using, which the compiler
   says. The names come from upstream's source (`src/Isotope.UI.Migration/Tables/reactor-api.json`, written by
   `node tools/migration/reactor-api.mjs`; when an upstream sync changes them, the samples job's node tests fail until it
@@ -162,7 +162,7 @@ The analyzer binds to Isotope's types, so it runs in the project *after* its ref
 | ISOMIG010 | no | A type, factory or modifier Isotope removed, with the table's note |
 | ISOMIG011 | no | A WinUI-only control, with an alternative |
 | ISOMIG012 | no | A Reactor control Isotope doesn't have yet |
-| ISOMIG013 | no | A member or modifier Isotope doesn't have; past a missing modifier in a chain, each later one of Reactor's modifiers, found by name; a Reactor hook Isotope doesn't have (`ctx.UseReducedMotion()`, or `UseIntl()` in a class component), with what to use instead |
+| ISOMIG013 | no | A member or modifier Isotope doesn't have; past a missing modifier in a chain, each later one of Reactor's modifiers, found by name; a Reactor hook Isotope doesn't have (`ctx.UseSystemBackButton()`, or `UseIntl()` in a class component), with what to use instead |
 | ISOMIG014 | yes | `icon: WindowIcon.FromPath(path)` is `icon: () => new Avalonia.Controls.WindowIcon(path)` |
 | ISOMIG015 | no | WinUI startup, or a Reactor startup Isotope doesn't have (several windows, `WindowSpec`) |
 | ISOMIG016 | no | A WinUI name the migration's table doesn't list: Avalonia may still have it |
@@ -216,7 +216,7 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | | Before the fixes | After |
 |---|---|---|
 | Files that build | 51 of 358 | 141 of 358 |
-| Compile errors | 13,699 | 2,576 |
+| Compile errors | 13,699 | 2,571 |
 | Projects that build | 1 of 36 | 3 of 36 |
 | Files that built before the fixes and not after | | 0 |
 | Failed `dotnet format` runs | | 0 |
@@ -229,11 +229,11 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | ISOMIG010 | 90 |
 | ISOMIG011 | 120 |
 | ISOMIG012 | 13 |
-| ISOMIG013 | 122 |
+| ISOMIG013 | 117 |
 | ISOMIG015 | 13 |
 | ISOMIG016 | 38 |
 | ISOMIG018 | 145 |
-| All | 869 |
+| All | 864 |
 <!-- end samples-baseline -->
 
 - The files that build before the fixes use no Reactor or WinUI names (the chat sample's model, for one).

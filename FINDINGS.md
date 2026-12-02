@@ -145,6 +145,34 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Accessibility hooks through a platform service (issue #231, 2026-12-02)
+
+- **What:** `UseReducedMotion`, `UseHighContrastScheme` and `UseAnnounce`, with Reactor's names. The first draft (PR
+  #260) read Windows' settings from the core with `LibraryImport` and a window hook; the developer decided against OS
+  code in the core (2026-12-01), so the two preferences now come from a platform service: the core defines
+  `IAccessibilityPreferences` and `IsotopePlatformServices.AccessibilityPreferences`, whose default reports nothing, and
+  Isotope.UI.Avalonia.Desktop registers Windows' reader (`SPI_GETCLIENTAREAANIMATION`, `SPI_GETHIGHCONTRAST`,
+  `WM_SETTINGCHANGE`) from `CreateDefaultAppBuilder()`, or `.UseIsotopePlatformServices()` on an app's own builder, and
+  only over the default. Tests register a fake service instead of a host override. The sample app registers it too,
+  and its Theme page shows both preferences and an **Announce** button, with three new checklist lines (132 in all).
+- **Found by the reviews:** Avalonia chains every window procedure hook (`Win32Properties.AddWndProcHookCallback`) into
+  one delegate and returns the last one's result when any set `handled`, so a hook that answers every message, as the
+  draft's did, overrides an app's own (custom chrome's `WM_NCHITTEST`, for one). Windows' changes now reach a hidden
+  top-level window of Isotope's own (a message-only window gets no broadcasts), one per process, made on the UI thread.
+  Avalonia makes automation peers when a client first asks, and only a peer reports the text change a screen reader
+  announces, so the announce region makes its peer at mount (not checked with a screen reader: a checklist line).
+  Making the hooks bind five more calls in upstream's samples, so the samples baseline moves: compile errors after the
+  fixes 2,576 → 2,571, ISOMIG013 122 → 117.
+- **Tests:** library 2,194 → 2,225 on each framework (15 skipped here, the two new Windows-only ones among them: the
+  Windows reader, and the hidden window's delivery through `SendMessage`, which CI's Windows legs run). 16 deliberate
+  breaks each failed at least one test. Not provable on Linux: the Windows-only tests, the default builder's
+  registration (on Linux it registers nothing either way) and `Announce` posting to the region's own dispatcher
+  (headless has one). A `Task.Run(...).Wait()` in the off-thread test ran inline on the UI thread, so the test passed
+  with the fix broken; it uses a thread of its own now.
+- **Review:** `high` (179,280 tokens): 7 findings, all fixed (the region rendered twice is documented, not changed).
+  `medium` (125,583 tokens): 4 findings, all fixed.
+- **Not checked:** no real window or screen reader here. The Theme page's three lines are for the next run.
+
 ## The sample app shows each area (issue #238, 2026-12-02)
 
 - **What:** ten new pages, so the real-window checklist covers every area the alpha holds: Flyouts (flyouts, a menu

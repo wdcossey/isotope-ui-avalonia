@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Platform;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Isotope.UI.Core;
 using Isotope.UI.Core.Diagnostics;
 
@@ -278,6 +279,41 @@ internal static class PlatformReads
         if (PlatformView.App?.PlatformSettings is { } settings)
             return Subscriptions.Event(() => settings.ColorValuesChanged += Handler, () => settings.ColorValuesChanged -= Handler);
         return null;
+    }
+
+    // ── Accessibility preferences Avalonia doesn't report (#231) ──
+
+    // Read from the registered platform service: the core reads no OS (IsotopePlatformServices).
+    public static bool ReducedMotion(PlatformView v) => IsotopePlatformServices.AccessibilityPreferences.ReducedMotion;
+
+    // Upstream's names for Windows 10's two built-in schemes, for a platform that names none: Avalonia says only whether
+    // the high contrast theme is dark or light.
+    internal const string DarkSchemeStandIn = "High Contrast Black";
+    internal const string LightSchemeStandIn = "High Contrast White";
+
+    public static string? HighContrastScheme(PlatformView v)
+    {
+        // Null unless the platform asks for high contrast, as UseHighContrast reads it.
+        if (ColorValues(v) is not { ContrastPreference: ColorContrastPreference.High } values) return null;
+        var name = IsotopePlatformServices.AccessibilityPreferences.HighContrastScheme;
+        return name ?? (values.ThemeVariant == PlatformThemeVariant.Dark ? DarkSchemeStandIn : LightSchemeStandIn);
+    }
+
+    public static IDisposable? SubscribeReducedMotion(PlatformView v, Action changed) => SubscribePreferences(v, changed);
+
+    public static IDisposable? SubscribeHighContrastScheme(PlatformView v, Action changed) =>
+        Subscriptions.All(SubscribeColorValues(v, changed), SubscribePreferences(v, changed));
+
+    private static IDisposable? SubscribePreferences(PlatformView v, Action changed)
+    {
+        // App-wide, as the colour values: not watched by a detached host.
+        if (!v.MayWatchApp) return null;
+        // A service may signal from any thread (an OS watcher's own): the cells read and render on the UI thread.
+        return IsotopePlatformServices.AccessibilityPreferences.Watch(v.TopLevel, () =>
+        {
+            if (Dispatcher.UIThread.CheckAccess()) changed();
+            else Dispatcher.UIThread.Post(changed);
+        });
     }
 
     // ── Window ──

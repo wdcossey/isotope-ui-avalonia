@@ -85,7 +85,7 @@ public class ReactorNameTests
     [InlineData("TextBoxElement.PlaceholderText", "Same name")]
     [InlineData("OriginalSource", "WinUI member: `Microsoft.UI.Xaml.RoutedEventArgs.OriginalSource` is `Avalonia.Interactivity.RoutedEventArgs.Source` in Avalonia.")]
     // #191, #194: Reactor's hooks and types Isotope lacks, from the migration's Reactor API table, with its notes.
-    [InlineData("UseReducedMotion", "Hook: `UseReducedMotion` is Reactor's hook, and Isotope doesn't have it: Avalonia 12 exposes no reduced-motion preference")]
+    [InlineData("UseSystemBackButton", "Hook: `UseSystemBackButton` is Reactor's hook, and Isotope doesn't have it: not in Isotope yet: Avalonia has TopLevel.BackRequested")]
     [InlineData("RenderContext.UseIntl", "Hook: `UseIntl` is Reactor's hook, and Isotope doesn't have it: upstream's IntlAccessor isn't in Isotope")]
     [InlineData("Component.UseTrayIcon", "Hook: `UseTrayIcon` is Reactor's hook, and Isotope doesn't have it: not in Isotope yet: Avalonia has TrayIcon")]
     // #193: Isotope has StandardCommand, with Reactor's name.

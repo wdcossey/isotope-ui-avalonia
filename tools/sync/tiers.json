@@ -19,7 +19,7 @@
     {
       "path": "src/Reactor/Hooks/UseAnnounce.cs",
       "tier": 3,
-      "note": "Spike A: rewrite (a source-generated WinUI wrapper)"
+      "note": "Spike A: rewrite (a source-generated WinUI wrapper); in the library since #231 (src/Isotope.UI.Avalonia/Hosting/UseAnnounce.cs)"
     },
     {
       "path": "src/Reactor/Yoga/FlexPanel.cs",

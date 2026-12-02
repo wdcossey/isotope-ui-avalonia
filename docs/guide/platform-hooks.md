@@ -1,12 +1,13 @@
 # Platform hooks
 
-Hooks that read the platform a component runs on: its theme, its window and its displays; the window hooks that
-[open more windows](#more-windows) and [move and shape them](#window-chrome); and the [focus](#focus) hooks, which move
-the keyboard focus. They keep Microsoft.UI.Reactor's names, return Avalonia's types, and work wherever
-Avalonia runs (nothing here is Windows-only). Each one is a method of `RenderContext`, called at the top of a component
-like any other hook, and a protected method of `Component` with the same name, for class components (as upstream's).
-The focus hooks are extension methods instead, as upstream's: import `Isotope.UI.Hooks`, and in a class component write
-`this.UseFocus()`.
+Hooks that read the platform a component runs on: its theme, its accessibility settings, its window and its displays;
+one that speaks to screen readers; the window hooks that [open more windows](#more-windows) and
+[move and shape them](#window-chrome); and the [focus](#focus) hooks, which move the keyboard focus. They keep
+Microsoft.UI.Reactor's names, return Avalonia's types, and work wherever Avalonia runs (nothing here is Windows-only;
+where a platform doesn't report a setting, the page says so). Each one is a method of `RenderContext`, called at the top
+of a component like any other hook, and a protected method of `Component` with the same name, for class components (as
+upstream's). The focus hooks are extension methods instead, as upstream's: import `Isotope.UI.Hooks`, and in a class
+component write `this.UseFocus()`.
 
 Every code block on this page is a region of the test project, run by `PlatformHooksTests` in a headless window.
 
@@ -29,6 +30,8 @@ Every code block on this page is a region of the test project, run by `PlatformH
 | `UseColorScheme()` | `ColorScheme.Light` or `Dark`: the host's theme variant (it inherits the window's and the app's) | the theme variant changes | the app's theme |
 | `UseIsDarkTheme()` | `UseColorScheme() == ColorScheme.Dark` | as above | as above |
 | `UseHighContrast()` | `true` when the platform asks for high contrast (`PlatformColorValues.ContrastPreference`) | the preference changes | the app's platform settings |
+| `UseHighContrastScheme()` | the high contrast scheme's name while `UseHighContrast()` is `true`, else `null` ([below](#less-motion-and-high-contrast)) | the preference or the scheme changes | as above |
+| `UseReducedMotion()` | `true` when the user asked for less motion ([below](#less-motion-and-high-contrast)) | the preference changes | read; followed only by a service that can watch without a window |
 | `UseWindow()` | the Avalonia `Window` the host is in | the host moves to another window, or out of one | `null` |
 | `UseWindowSize()`, `UseWindowSize(topLevel)` | the top level's client size in DIPs, `(Width, Height)` | it resizes | `(0, 0)` |
 | `UseBreakpoint(minWidth)`, `UseBreakpoint(topLevel, minWidth)` | `true` when the width is at least `minWidth` | the width crosses `minWidth` | `false` |
@@ -63,6 +66,123 @@ public static Element Adaptive(RenderContext ctx)
         : VStack(8, summary, TextBlock("Details below"));
 }
 ```
+
+## Less motion and high contrast
+
+`UseReducedMotion()` is `true` when the user asked for less motion: skip entrance and exit animations, stop what moves
+on its own, and keep only short fades.
+
+<!-- snippet: platform-reduced-motion -->
+```csharp
+public static Element Loading(RenderContext ctx)
+{
+    // With less motion asked for, a still text says what the moving bar would.
+    return ctx.UseReducedMotion()
+        ? TextBlock("Loading...")
+        : ProgressIndeterminate();
+}
+```
+
+Avalonia 12 doesn't report either setting, and Isotope's core reads no OS: both come from a platform service,
+`IsotopePlatformServices.AccessibilityPreferences` (an `IAccessibilityPreferences`, in `Isotope.UI.Hosting`).
+Isotope.UI.Avalonia.Desktop registers Windows' own: `IsotopeApp.CreateDefaultAppBuilder()` (which the one-line `Run`
+uses) does it, and an app that builds its own `AppBuilder` adds `.UseIsotopePlatformServices()`. With no service
+registered, nothing is reported:
+
+| Platform | `UseReducedMotion()` | `UseHighContrastScheme()` while high contrast is on |
+|---|---|---|
+| Windows, with the desktop package's service | "Show animations" is off (Settings, Accessibility, Visual effects; `SPI_GETCLIENTAREAANIMATION`, which upstream reads through `UISettings.AnimationsEnabled`), followed through `WM_SETTINGCHANGE`, which a hidden window of Isotope's own receives (no hook goes on the app's windows) | the OS's name for the scheme (`SPI_GETHIGHCONTRAST`), or the stand-in below while the OS gives none |
+| macOS, Linux, mobile, browser, or no service | always `false`: no service reads it yet | `"High Contrast Black"` or `"High Contrast White"`, from the platform's theme variant |
+
+Whether high contrast is on is Avalonia's `ContrastPreference` on every platform, as `UseHighContrast()` reads it.
+On Windows a change is followed for a host in an Avalonia window; in a host embedded in another toolkit's window, and
+outside a window, the two are read on each render but a change isn't followed.
+
+An app can register its own service, to read a platform Isotope doesn't yet or to add a setting of its own. Register
+it before the first window opens: a component watches the service registered when its host joined its window, until
+the host moves to another. To wrap the platform's own, as below, create the builder first
+(`IsotopeApp.CreateDefaultAppBuilder()`, or `.UseIsotopePlatformServices()` on your own), register, then pass the
+builder to `IsotopeApp.Run(builder, ...)`: the one-line `Run` creates its builder inside, so a service registered
+before it wraps nothing, and the platform's own then doesn't replace it. `ReducedMotion` and `HighContrastScheme` are
+read on the UI thread at each render; `Watch` calls back when either may have changed, from any thread (a call with
+nothing changed re-renders nothing), and is given the component's top level, for a platform that signals through a
+window:
+
+<!-- snippet: platform-accessibility-service -->
+```csharp
+// The app's own "Reduce motion" switch, over what the platform reports.
+public sealed class AppMotionSetting(IAccessibilityPreferences platform) : IAccessibilityPreferences
+{
+    private Action? _changed;
+    private bool _reduce;
+
+    public void Set(bool reduce)
+    {
+        _reduce = reduce;
+        _changed?.Invoke();
+    }
+
+    public bool ReducedMotion => _reduce || platform.ReducedMotion;
+    public string? HighContrastScheme => platform.HighContrastScheme;
+
+    public IDisposable? Watch(TopLevel? topLevel, Action changed)
+    {
+        _changed += changed;
+        var fromPlatform = platform.Watch(topLevel, changed);
+        return new Unwatch(() => { _changed -= changed; fromPlatform?.Dispose(); });
+    }
+
+    private sealed class Unwatch(Action undo) : IDisposable
+    {
+        public void Dispose() => undo();
+    }
+}
+
+// At startup, after the app builder (which registers the platform's own), before the first window:
+public static AppMotionSetting RegisterMotionSetting()
+{
+    var setting = new AppMotionSetting(IsotopePlatformServices.AccessibilityPreferences);
+    IsotopePlatformServices.AccessibilityPreferences = setting;
+    return setting;
+}
+```
+
+## Screen reader announcements
+
+`UseAnnounce()` returns a handle, the same on every render: put its `Region` once anywhere in the tree (a hidden,
+zero-size live region; rendered in two places, announcements go to the copy that mounted or updated last, and stop
+when that one unmounts), and call `Announce(message)` to have screen readers say something the screen doesn't, such as the result
+of an action. `Announce(message, assertive: true)` interrupts what the screen reader is saying; the default waits.
+
+<!-- snippet: platform-announce -->
+```csharp
+public static Element Inbox(RenderContext ctx)
+{
+    var (count, setCount) = ctx.UseState(0);
+    var announce = ctx.UseAnnounce();
+    return VStack(
+        announce.Region,   // hidden: the live region screen readers read from
+        TextBlock($"{count} new"),
+        Button("Refresh", () =>
+        {
+            setCount(count + 1);
+            announce.Announce($"{count + 1} new messages");
+        }));
+}
+```
+
+`UseAnnounce` is in the `Isotope.UI.Hooks` namespace. `Announce` may be called from any thread (off the UI thread it
+is posted there); calls before the region mounts, or after it unmounts, are ignored. The same message twice is
+announced twice. The region takes no room, but a stack's spacing still counts it as a child.
+
+The region is a `TextBlock` whose `AutomationProperties.LiveSetting` is polite or assertive, and each announcement
+sets its text. What a screen reader does with that is the platform's, in Avalonia 12.1:
+
+- **Windows:** Avalonia raises UI Automation's live region event for it, the event Narrator and NVDA announce; not
+  checked with either yet.
+- **macOS:** Avalonia passes the name change and the live setting to its native side; not checked with VoiceOver yet.
+- **Linux:** Avalonia's AT-SPI bridge sends the name change but not the live setting, so Orca isn't expected to read
+  it.
 
 ## Keeping unsaved work
 
@@ -251,6 +371,15 @@ What differs from upstream's hooks:
 - **`UseWindow`** follows the host, so it takes hook slots like the others (upstream's is a plain read, with no slot).
 - **`UseClosingGuard`** keeps one registration while mounted and asks the latest render's predicate (upstream
   re-registers when the predicate changes).
+- **`UseReducedMotion`** reads Windows' setting as upstream does, through the desktop package's service, and is
+  `false` where no service reads it (above).
+- **`UseHighContrastScheme`** stands in upstream's names for a dark or a light scheme where the platform names none,
+  so it is `null` exactly when high contrast is off, as upstream's. It may be called with `UseHighContrast` (upstream
+  asks for one or the other).
+- **`UseAnnounce`** sets a live region's text; upstream raises WinUI's notification event first, which Avalonia 12
+  doesn't have, and falls back to the same live region. A repeated message is announced again (upstream's fallback
+  doesn't). Upstream's region is in the raw view of the automation tree; this one is in the control view, as live
+  regions on the web are, so a screen reader that browses the window can also reach the last announcement.
 - **`UseOpenWindow`** returns Avalonia's `Window` (upstream: `ReactorWindow`) and takes the title, the root and the size
   as parameters: Isotope has no `WindowSpec` yet. It opens nothing under a lifetime that isn't a desktop one (upstream
   has only desktop windows).
@@ -271,8 +400,6 @@ What differs from upstream's hooks:
 
 Not on Avalonia (yet):
 
-- `UseReducedMotion` and `UseHighContrastScheme`: Avalonia 12 exposes neither a reduced-motion preference nor the high
-  contrast scheme's name.
 - `UseIntl`: upstream's `IntlAccessor` isn't vendored.
 - `UseSystemBackButton` (Avalonia has `TopLevel.BackRequested`), `UseTrayIcon` (Avalonia has `TrayIcon`) and the file
   pickers (Avalonia has `StorageProvider`): later issues.

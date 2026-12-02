@@ -10,8 +10,9 @@ internal static class Program
     public static int Main(string[] args) =>
         IsotopeApp.Run(BuildAvaloniaApp(), "Isotope samples", SampleApp.Root, args, width: SampleApp.WindowWidth, height: SampleApp.WindowHeight);
 
-    // The app's Application, platform and theme; IsotopeApp.Run adds the window and the root component.
-    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UsePlatformDetect();
+    // The app's Application, platform and theme, and the platform's services (on Windows, the accessibility preferences
+    // the Theme page reads); IsotopeApp.Run adds the window and the root component.
+    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UsePlatformDetect().UseIsotopePlatformServices();
 }
 
 /// <summary>The Fluent theme gives the controls their look.</summary>

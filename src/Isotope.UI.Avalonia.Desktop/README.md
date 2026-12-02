@@ -8,6 +8,10 @@ function components and hooks for Avalonia 12.
 `IsotopeApp.CreateDefaultAppBuilder()`: an Avalonia app with the Fluent theme on the platform Avalonia detects. Pass that
 builder, configured further, to `IsotopeApp.Run(builder, ...)` to keep the defaults and add to them.
 
+The default builder also registers the platform's services: what Isotope reads from the OS where Avalonia doesn't
+report it. On Windows, that's reduced motion and the high contrast scheme's name, for `UseReducedMotion()` and
+`UseHighContrastScheme()`. An app that builds its own `AppBuilder` adds `.UseIsotopePlatformServices()`.
+
 Targets `net9.0`, `net10.0` and `net11.0`. `IsotopeApp.Run` and `CreateDefaultAppBuilder` are C# 14 extension members:
 an app on `net9.0` (C# 13 by default) sets `<LangVersion>14</LangVersion>`, which needs the .NET 10 SDK or later.
 
