@@ -161,6 +161,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   nothing (upstream's `ReactorHost` does it on window activation), and Reactor's `Pending` element isn't ported (#286;
   the page and the known issues say so). The README's "not there yet" still listed grid views and flip views, which
   #229 added; its status now points to the guide index and the known issues and says the API may change until 1.0.
+- **The public API note:** the known issues now have a section on it (see #236 below: `V1Protocol` stays public for
+  control libraries' generated descriptors; `Core.Internal` will most likely become internal).
 - **Checked:** every relative link and heading anchor in the README, the CHANGELOG, `docs/` and the guide resolves (a
   script that builds GitHub's anchors from the headings). The MCP server embeds the two new pages (its 112 tests pass).
 - **Tests:** library 2,176 → 2,183 on each framework (5 example tests, and the snippet check for the two new pages).
@@ -247,7 +249,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   are the same on net9.0, net10.0 and net11.0: each framework's run compared against the same files and passed.
 - **What the listing shows about the alpha's API:** upstream's engine protocol is public: `Isotope.UI.Core.V1Protocol`
   (21 types) and `.Descriptor` (6), and `Isotope.UI.Core.Internal` (2 interfaces) is public despite its name. Both
-  come from vendored files as upstream ships them. They stay public until a decision says otherwise.
+  come from vendored files as upstream ships them. Decided (the developer, 2026-12-02, after #237 found it): both stay
+  public. The descriptors the generator writes into a third-party control library call `V1Protocol` directly
+  (`ControlRegistry`, `ControlDescriptor`, `DescriptorHandler`, `Panel`, `SingleContent`, the items hosts), so making
+  it internal would break every such library; `Core.Internal` isn't used by generated code and will most likely
+  become internal later. The known issues say so.
 - **Tests:** library 2,165 → 2,168 on each framework, devtools 35 → 36.
 
 ## Collections: carousel, refresh container, grid view (issue #229, 2026-12-01)

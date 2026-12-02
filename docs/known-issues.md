@@ -28,6 +28,14 @@ adds is in [`CHANGELOG.md`](../CHANGELOG.md).
   from the repository.
 - A package icon.
 
+## The public API
+
+- Until 1.0, any release may change the API. `api/` lists it, and a change to it shows in the release's diff.
+- `Isotope.UI.Core.V1Protocol` and `Isotope.UI.Core.V1Protocol.Descriptor` are public: the descriptors the generator
+  writes into a control library ([Writing controls](guide/writing-controls.md)) use them. An app doesn't need them.
+- `Isotope.UI.Core.Internal` (`IItemViewSource`, `IKeyedItemSource`) is public as Reactor ships it, and will most
+  likely become internal in a later release: don't build on it.
+
 ## Behaves differently
 
 Components:
