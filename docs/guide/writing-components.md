@@ -104,14 +104,6 @@ no counterpart, and for the stack shortcuts `VStack` and `HStack`. Factory param
 | `When(condition, then)`, `If(condition, then, otherwise)`, `Expr(render)`, `ForEach(items, render)` | the element they choose, `EmptyElement` or a `GroupElement` | none (helpers: `ForEach` keys each element from an `IIsotopeKeyed` item) |
 | `ErrorBoundary(child, fallback)` | `ErrorBoundaryElement` | a `Border` holding the child, or the fallback when the child throws ([Error boundaries](error-boundaries.md)) |
 
-A function component is the function given to `Component` (or `Memo`), as a class component is its type:
-`page == 0 ? Component(Settings) : Component(Tasks)` mounts `Tasks` afresh when the page changes, with its own state,
-and unmounts `Settings` (its effects' cleanups run, and its state goes with it). A lambda written inline,
-`Component(ctx => Row(ctx, item))`, is the same component on every render, so it keeps its state, whatever it calls:
-`Component(ctx => pages[page](ctx))` is one component for every page, and runs each page on the last one's hooks. Key
-it by page (`.WithKey(...)`), or pass the page's function itself. A method is one component on any object, too:
-`Component(a.Render)` and `Component(b.Render)` in one slot share their state unless they have different keys.
-
 A control library can add its own controls to this vocabulary, with factories and elements of the same kind in its own
 namespace: see [Writing controls for Isotope](writing-controls.md).
 
@@ -129,6 +121,16 @@ namespace: see [Writing controls for Isotope](writing-controls.md).
 > Members and parameters take Avalonia's names too (`Text` for `Content`, `Minimum` for `Min`, `IsChecked` for `IsOn`,
 > one `Content` for `Label` and `ContentElement`). `tools/naming/renames.json` lists every one, with the reason for each
 > name kept, and the migration tool (#33) reads it.
+
+### Children, components and controlled inputs
+
+A function component is the function given to `Component` (or `Memo`), as a class component is its type:
+`page == 0 ? Component(Settings) : Component(Tasks)` mounts `Tasks` afresh when the page changes, with its own state,
+and unmounts `Settings` (its effects' cleanups run, and its state goes with it). A lambda written inline,
+`Component(ctx => Row(ctx, item))`, is the same component on every render, so it keeps its state, whatever it calls:
+`Component(ctx => pages[page](ctx))` is one component for every page, and runs each page on the last one's hooks. Key
+it by page (`.WithKey(...)`), or pass the page's function itself. A method is one component on any object, too:
+`Component(a.Render)` and `Component(b.Render)` in one slot share their state unless they have different keys.
 
 Children may be `null`, so `show ? TextBlock("Saved") : null` is a child that comes and goes. Its unkeyed siblings
 keep their controls when it does. An input control (`TextBox`, `AutoCompleteBox`, `Slider`, `NumericUpDown`, `CheckBox`, `ToggleSwitch`,
@@ -162,6 +164,8 @@ public static Element Quote(RenderContext ctx)
 }
 ```
 
+### Buttons, grids and modifiers
+
 A button (`Button`, `ToggleButton`, `RepeatButton`, `HyperlinkButton`, `DropDownButton`, `SplitButton`,
 `ToggleSplitButton`) takes a string or any element as its content:
 `Button(HStack(Image("save.png"), TextBlock("Save")), onSave)`. An element content, a tab's content and a split view's
@@ -187,6 +191,8 @@ a `Flex` container, `.Flex(grow: 1, ...)` sets a child's flex data, and inside a
 `.Canvas(left, top)` and `.RelativePanel(name, ...)` place a child (see panels and shapes below). Container settings that have no factory parameter
 are set with `with`: `FlexRow(...) with { ColumnGap = 8 }`.
 
+### Auto-complete box
+
 An auto-complete box reports what the user types to `onTextChanged`, a suggestion they pick to `OnSuggestionChosen`,
 and Enter to `onQuerySubmitted`. Its suggestions are a function of the state, so derive them from the typed text:
 
@@ -203,6 +209,8 @@ public static Element FruitPicker(RenderContext ctx, string[] fruit)
         TextBlock($"Chosen: {chosen}"));
 }
 ```
+
+### Commands and shortcuts
 
 A `Command` bundles an action with its label, enabled state, description and shortcut. `Button(command)`,
 `MenuItem(command)` and `.Command(command)` on any button use it: a click runs it, the button is disabled while
@@ -285,6 +293,8 @@ public static Element MailAndCalendar(RenderContext ctx)
 > `CommandHost` keeps Reactor's shape and its rule that the host takes its key while the focus is inside it, even when
 > the command can't run; an `ExecuteAsync` runs too, and a host's shortcut goes before any button's on the same key.
 
+### Text
+
 Text is styled with upstream's modifiers, which take Avalonia's value types: `.FontSize(20)`, `.Bold()`,
 `.SemiBold()`, `.FontWeight(FontWeight.Light)`, `.FontStyle(FontStyle.Italic)`, `.FontFamily("Consolas")`,
 `.TextWrapping()`, `.TextAlignment(...)`, `.TextTrimming(TextTrimming.CharacterEllipsis)`, `.LineHeight(...)` and
@@ -304,6 +314,8 @@ public static Element Notice(string title, string body, bool urgent, Action dism
 > **Coming from Reactor?** `TextBlockElement.Weight` is `FontWeight`, and its `HorizontalAlignment` member is the
 > `.HorizontalAlignment(...)` modifier. A text block has no `IsTextSelectionEnabled` (Avalonia's `SelectableTextBlock` is another
 > control), and no `CharacterSpacing` or `TextDecorations` yet.
+
+### Rich text
 
 Rich text is a text block made of inlines: `TextBlock("Hello, ", Bold("world"))`, where a string is a run. The inlines
 are Avalonia's: `Run`, `Span`, `Bold`, `Italic`, `Underline`, `LineBreak`, and `InlineUIContainer(element)`, which puts an
@@ -334,6 +346,8 @@ public static Element ReleaseNote(RenderContext ctx)
 > line of its own, with no `Margin`, `TextIndent`, `TextAlignment` or `LineHeight`. There is no `Hyperlink` inline: put a
 > `HyperlinkButton` in an `InlineUIContainer`. Avalonia lays the text out again whenever one of its inlines changes, and
 > an element inside keeps its state but loses focus.
+
+### Icons
 
 Icons are `Icon(data)`, where the data says what the icon shows: `PathIcon("M 0,0 L 24,0 L 12,20 Z")` a shape, an
 Avalonia `PathIcon` filled with the foreground and scaled to the icon's size (20 by 20 in the Fluent theme);
@@ -383,6 +397,8 @@ public static Element SaveSymbol() => Icon(FontIcon("\uE74E", "Segoe Fluent Icon
 > size, 20. Its font is a name, as upstream's (null is the default), or Avalonia's `FontFamily`, and a glyph is centred in
 > a box sized with `.Width(...)` and `.Height(...)`, as WinUI's is. An `ImageIcon` or `BitmapIcon` URI is
 > a file or an `avares://` resource (WinUI's `ms-appx:///` isn't).
+
+### List boxes and grid views
 
 List boxes take strings, elements or data items. `ListBox(items, selectedIndex, onSelectedIndexChanged)` lists strings;
 `ListBox(TextBlock("Apples"), TextBlock("Pears"))` lists elements, reconciled as a panel's children are (by key, else by
@@ -486,6 +502,8 @@ public static Element Gallery(RenderContext ctx, IReadOnlyList<Photo> photos, Ac
 > `PullDirection`. `ItemsRepeater` isn't in Isotope yet (Avalonia's is a separate package): use `LazyVStack` or
 > `LazyHStack` for a stack, `GridView` for a grid.
 
+### Long lists
+
 For long lists, the lazy stacks build and mount only the items Avalonia shows. `LazyVStack(items, keySelector,
 itemTemplate)` and `LazyHStack(...)` take data items, as a typed list box does, and `VirtualList(itemCount, renderItem)`
 takes a count and builds an item from its index, for items that come a page at a time or are too many to build up front
@@ -536,6 +554,8 @@ Isotope's internal rows; `.Set(c => ...)` reaches the control.
 > `viewBuilder` is `itemTemplate` (as `ListBox<T>`'s). `VirtualList`'s `estimatedItemHeight` and the lazy stacks'
 > `EstimatedItemSize` are accepted but do nothing: Avalonia's panel estimates from the items it has measured.
 > `VirtualList` returns a `VirtualListElement`, not a component, and `VirtualListRef.Repeater` is `ItemsControl`.
+
+### Layout and accessibility
 
 Layout has upstream's modifiers too: `.Padding(...)` (one value, horizontal and vertical, or per side:
 `.Padding(top: 8)`), `.WithBorder("Gray", 2)`, `.BorderBrush(...)`, `.BorderThickness(...)`, `.CornerRadius(...)`,
@@ -596,6 +616,8 @@ the Fluent class keeps its own accent (`#0078D7` with white text in both).
 `IsotopeApp.AccentButtonLook = AccentButtonLook.Brushes` makes it the look of every `.AccentButton()` that names none
 (a change re-renders every host once); the default is the theme's class.
 
+### Reactor's common members
+
 Reactor's common members that Avalonia's controls lack are here with Reactor's names (#223). `.Header("Volume")` on a
 slider or a combo box shows the text above it, inside the control, as WinUI's header: the control's template is shown
 under a text block, so the control's size, margin, alignment and focus rectangle include the header; it has WinUI's header colours and
@@ -626,6 +648,8 @@ public static Element SettingsPanel(RenderContext ctx)
         .HorizontalScrollMode(ScrollMode.Disabled);
 }
 ```
+
+### Shapes and panels
 
 `Rectangle()` and `Ellipse()` are Avalonia's shapes, with `.Fill(...)`, `.Stroke(...)` (a brush or a colour string)
 and `.StrokeThickness(...)` (a stroke is 1 wide unless set, as WinUI's; Avalonia's own is 0); a rectangle's `RadiusX` and `RadiusY` round
@@ -729,6 +753,8 @@ public static Element Toolbar() =>
 > `WrapPanel(...)`, whose `ItemWidth` and `ItemHeight` give every item the same cell. `InterspersedGrid` isn't here:
 > build its `Grid`, with a star track for each item and a fixed one for each separator.
 
+### Dialogs
+
 `ContentDialog(title, content, primaryButtonText)` is a modal dialog, Isotope's own (Avalonia's core has none), drawn
 inside the window over the dimmed page, which takes no pointer or keyboard input while it is open. It is shown from
 state, as Reactor's: `IsOpen` opens and closes it, and a button, Esc or Enter closes it and reports how to `OnClosed`
@@ -766,6 +792,8 @@ public static Element DeleteButton(RenderContext ctx, Action delete)
 > one is on top. It has no `.Set(...)`, as there is no Avalonia dialog control to run it on, and its card takes theme
 > tokens from the window's and the app's resources, and its text the window's font, not the resources or font set on the
 > controls around its element (it follows their theme variant and flow direction).
+
+### Command bars
 
 A command bar is Avalonia's `CommandBar`: `CommandBar(primaryCommands, secondaryCommands)` puts the primary commands
 in the bar and the secondary ones in the overflow menu its "..." button opens, with `Content` (an element) at its start.
@@ -836,6 +864,8 @@ public static Element EditButton(Action<string> edit) =>
 > flyout's own `PrimaryCommands` reaches them through the bar. Reactor's `FlyoutPlacementMode.Auto` is no placement
 > (null).
 
+### Drop-down and split buttons
+
 Three buttons open a flyout. `DropDownButton(content, flyout)` opens it when clicked. `SplitButton(content, onClick,
 flyout)` has two parts: a click on the primary part calls `onClick` (Avalonia's `Click`), and its arrow opens the flyout.
 `ToggleSplitButton(content, isChecked, onIsCheckedChanged, flyout)` is a split button whose primary part stays pressed:
@@ -884,6 +914,8 @@ public static Element ZoomButton(RenderContext ctx, Action<int> zoom)
 > **Coming from Reactor?** The three keep their names, and `Label` and `ContentElement` are one `Content`, as on the other
 > buttons. `Flyout` takes the same elements as Reactor's.
 
+### Password box, calendars and pips pager
+
 Avalonia has no PasswordBox: a password box is a `TextBox` with its `PasswordChar` set. `PasswordBox(text,
 onTextChanged, placeholderText)` is Reactor's factory for one, showing `●` for each character; it builds a
 `TextBoxElement`, so the text box's modifiers apply, `.PasswordChar('*')` changes the character (or makes any text box a
@@ -920,6 +952,8 @@ public static Element Booking(RenderContext ctx)
 > `.IsTodayHighlighted()` is set (Avalonia's default; Reactor's did). A pips pager's `PreviousButtonVisibility` and
 > `NextButtonVisibility` are Avalonia's booleans, and Avalonia shows both buttons where WinUI hid them. WinUI-only
 > members (`NumberOfWeeksInView`, `IsGroupLabelVisible`, `WrapMode`…) are reported by the migration.
+
+### Flyouts and popups
 
 A flyout pops content up from a target: `Flyout(target, content)` is an Avalonia `Flyout`, and
 `MenuFlyout(target, items...)` an Avalonia `MenuFlyout` of menu items (the same `MenuItem(...)`, `ToggleMenuItem`,
@@ -1012,6 +1046,8 @@ public static Element SavedNotice(RenderContext ctx)
 > changes: Reactor's writes it whenever the popup's own differs, so a popup the user dismissed opened again on the next
 > render while the state stayed true. For `.LightDismiss()`, obsolete in Reactor, use `.IsLightDismissEnabled()`.
 
+### Input events
+
 Input events chain onto any element too, named after Avalonia's events: `.OnPointerPressed(...)`,
 `.OnPointerReleased(...)`, `.OnPointerMoved(...)`, `.OnPointerEntered(...)`, `.OnPointerExited(...)`,
 `.OnPointerCaptureLost(...)`, `.OnPointerWheelChanged(...)`, `.OnTapped(...)`, `.OnDoubleTapped(...)`,
@@ -1081,6 +1117,8 @@ public static Element Composer(RenderContext ctx, Action<string> send)
 > (`e.Text` is a string), `OnPointerCanceled` is `.OnPointerCaptureLost`, and `OnDoubleTap` is `.OnDoubleTapped`: the
 > migration reports each for a hand fix (ISOMIG007).
 
+### Gestures and key preview
+
 Gestures and key preview keep Reactor's names, since Avalonia has no events by them (#180): `.OnPan(...)`,
 `.OnPinch(...)` and `.OnRotate(...)` take Reactor's handlers, of a `PanGesture`, `PinchGesture` or `RotateGesture`
 (`using Isotope.UI.Input;`), called with the phases `Began`, `Changed`, `Ended`. A pan is any pointer (the mouse's main
@@ -1111,6 +1149,8 @@ public static Element DraggableCard(RenderContext ctx)
 }
 ```
 
+### Drag and drop
+
 Drag and drop keep Reactor's shapes over Avalonia's `DragDrop` (#188, `using Isotope.UI.Input;`). `.OnDragStart(() => payload)`
 makes an element a drag source: a press moved past the tap distance starts a drag carrying the payload, and `onEnd` gets
 the operation the target took. `.OnDrop<TElement, TPayload>(payload => ...)` makes one a target for payloads of that type,
@@ -1139,8 +1179,8 @@ public static Element Board(RenderContext ctx)
 }
 ```
 
-More factories arrive with their controls. An app host that opens a window on a component is #16; the tests mount
-components with a test host.
+More factories arrive with their controls. The [guide's index](README.md) lists every area and where it is
+described.
 
 ## A counter
 
@@ -1439,6 +1479,12 @@ public static Element NameField(RenderContext ctx, Action<string> log)
         .OnUnmount(_ => log($"closed with {name}")); // once, when it goes: the latest render's
 }
 ```
+
+### Async data
+
+`UseResource` reads data asynchronously, `UseMutation` writes it, and `UseInfiniteResource` reads a long list a page
+at a time. Each one cancels work that's no longer needed, caches what it read, and renders the component again when a
+result arrives. See [Async data](async-data.md).
 
 ### Platform hooks
 

@@ -16,6 +16,8 @@ adds is in [`CHANGELOG.md`](../CHANGELOG.md).
 - ItemsRepeater (Avalonia's is a separate package, not added; GridView mounts every item, no virtualized grid) (#229).
 - Hooks: `UseReducedMotion`, `UseHighContrastScheme` and `UseAnnounce` (#231).
 - Reactor's `.WithFlyout(...)` modifier (#250).
+- Async data: Reactor's `Pending` element, and `ResourceOptions.RefetchOnWindowFocus`, which Isotope's host doesn't
+  trigger yet (#286).
 - Forms and validation (#201); localization (`UseIntl`, `LocaleProvider`); PropertyGrid; masked text; the tray icon.
 - Animation beyond opacity, scale, rotation and translation: layout animation, springs, enter and exit transitions and
   interaction states.
@@ -25,6 +27,14 @@ adds is in [`CHANGELOG.md`](../CHANGELOG.md).
 - The migration analyzer (`Isotope.UI.Migration`) and the MCP server (`Isotope.UI.Mcp`) aren't published; they build
   from the repository.
 - A package icon.
+
+## The public API
+
+- Until 1.0, any release may change the API. `api/` lists it, and a change to it shows in the release's diff.
+- `Isotope.UI.Core.V1Protocol` and `Isotope.UI.Core.V1Protocol.Descriptor` are public: the descriptors the generator
+  writes into a control library ([Writing controls](guide/writing-controls.md)) use them. An app doesn't need them.
+- `Isotope.UI.Core.Internal` (`IItemViewSource`, `IKeyedItemSource`) is public as Reactor ships it, and will most
+  likely become internal in a later release: don't build on it.
 
 ## Behaves differently
 

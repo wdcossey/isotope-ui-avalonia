@@ -145,6 +145,38 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Docs pass for the alpha (issue #237, 2026-12-02)
+
+- **What:** each area the alpha holds now has a page or a section of its own, listed in a new index,
+  `docs/guide/README.md` (an area per row, from the CHANGELOG's list). The one area with no docs at all, the async data
+  hooks (`UseResource`, `UseMutation`, `UseInfiniteResource`), has its own page, `docs/guide/async-data.md`, written
+  for Isotope from the hooks' sources and upstream's page; its three examples are regions of the test project, run
+  headless by `AsyncDataExampleTests`. Writing components' vocabulary (1,100 lines with no heading) has a heading per
+  area, so each one has an anchor the index links to; nothing else in it moved, but the function component paragraph,
+  now under its heading.
+- **Kept as one page:** splitting Writing components into several would change the MCP server's guide names (its
+  tests and agents read `writing-components`), the migration's messages that point to its "WinUI symbols" section, and
+  the example files that name it. The headings and the index give each area a place without that.
+- **Found:** Isotope's host never calls `FocusRevalidationService.RevalidateNow()`, so `RefetchOnWindowFocus` does
+  nothing (upstream's `ReactorHost` does it on window activation), and Reactor's `Pending` element isn't ported (#286;
+  the page and the known issues say so). The README's "not there yet" still listed grid views and flip views, which
+  #229 added; its status now points to the guide index and the known issues and says the API may change until 1.0.
+- **The public API note:** the known issues now have a section on it (see #236 below: `V1Protocol` stays public for
+  control libraries' generated descriptors; `Core.Internal` will most likely become internal).
+- **Checked:** every relative link and heading anchor in the README, the CHANGELOG, `docs/` and the guide resolves (a
+  script that builds GitHub's anchors from the headings). The MCP server embeds the two new pages (its 112 tests pass).
+- **Self-review** (one `medium` pass) found seven issues; six are fixed. The mutation example discarded `RunAsync`'s
+  task, so a failed add left a faulted task nobody observed (#273's trap: it raised `UnobservedTaskException` in a later
+  test): it awaits it now, and its test fails if the failure goes unobserved (it did, with the task discarded). Three
+  claims were wrong against the hooks' source: without a `CacheKey` an entry belongs to the mounted component (its key
+  holds a GUID per instance), so a remount starts from `Loading`; a `CacheKey` replaces the dependencies, so a change of
+  dependencies alone doesn't fetch; and every page but the last must hold `PageSize` items, since rows map to pages by
+  it. The index said every block is run (they are compiled and checked) and missed three areas. Waived: the MCP server
+  lists the index as a guide named `README`; every guide's links are relative, and its names are the guide names.
+- **Tests:** library 2,176 → 2,183 on each framework (5 example tests, and the snippet check for the two new pages).
+  Each example test fails with its example broken (no dependencies, the wrong invalidation key, no error line, no row
+  for the next page, the add's task discarded), and the snippet check fails on a changed block.
+
 ## Function components swapped in one slot (issue #282, 2026-12-02)
 
 - **Found:** a root that rendered `page == 0 ? Component(Settings) : Component(Tasks)` threw `HookOrderException` when the
@@ -227,7 +259,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   are the same on net9.0, net10.0 and net11.0: each framework's run compared against the same files and passed.
 - **What the listing shows about the alpha's API:** upstream's engine protocol is public: `Isotope.UI.Core.V1Protocol`
   (21 types) and `.Descriptor` (6), and `Isotope.UI.Core.Internal` (2 interfaces) is public despite its name. Both
-  come from vendored files as upstream ships them. They stay public until a decision says otherwise.
+  come from vendored files as upstream ships them. Decided (the developer, 2026-12-02, after #237 found it): both stay
+  public. The descriptors the generator writes into a third-party control library call `V1Protocol` directly
+  (`ControlRegistry`, `ControlDescriptor`, `DescriptorHandler`, `Panel`, `SingleContent`, the items hosts), so making
+  it internal would break every such library; `Core.Internal` isn't used by generated code and will most likely
+  become internal later. The known issues say so.
 - **Tests:** library 2,165 → 2,168 on each framework, devtools 35 → 36.
 
 ## Collections: carousel, refresh container, grid view (issue #229, 2026-12-01)
