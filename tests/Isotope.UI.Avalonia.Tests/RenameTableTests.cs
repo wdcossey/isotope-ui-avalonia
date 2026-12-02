@@ -195,11 +195,13 @@ public class RenameTableTests
     private static readonly Dictionary<string, string> KnownManyToOne = new()
     {
         ["types: ProgressBarElement"] = "Avalonia's core has no ring: Reactor's bar and ring are both a ProgressBar (#46, #142)",
-        ["types: ListBoxElement"] = "Reactor's ListBox, ListView and templated ListView are all Avalonia's ListBox (#46)",
+        ["types: ListBoxElement"] = "Reactor's ListBox, ListView, GridView, ItemsView and their templated peers are all Avalonia's ListBox (#46, #229)",
+        ["types: CarouselElement"] = "Reactor's FlipView and its templated peer are both Avalonia's Carousel (#229)",
+        ["types: TextBoxElement"] = "Avalonia has no PasswordBox: Reactor's TextBox and PasswordBox are both a TextBox (#228)",
         ["types: ScrollViewerElement"] = "Reactor's ScrollViewer and ScrollView (WinUI's two scrollers) are both Avalonia's ScrollViewer (#46)",
         ["factories: ProgressBar"] = "Reactor's Progress, and ProgressRing(value) (#142)",
         ["factories: ProgressIndeterminate"] = "Reactor's ProgressIndeterminate (kept), and ProgressRing() (#142)",
-        ["factories: ListBox"] = "Reactor's ListBox and ListView are both Avalonia's ListBox (#46)",
+        ["factories: ListBox"] = "Reactor's ListBox, ListView and ItemsView are all Avalonia's ListBox (#46, #229)",
         ["factories: ScrollViewer"] = "Reactor's ScrollViewer and ScrollView are both Avalonia's ScrollViewer (#46; ScrollView's with { ... })",
         ["modifiers: IsVisible"] = "Reactor's IsVisible, and a ring's IsActive and Active, which show or hide it (#142)",
         ["modifiers: HorizontalAlignment"] = "Reactor's HorizontalAlignment and its shorthand HAlign",
@@ -209,6 +211,8 @@ public class RenameTableTests
         ["modifiers: OnHolding"] = "Reactor's OnHolding (WinUI's event) and OnLongPress (a gesture, a hand fix; #172)",
         ["modifiers: OnPointerCaptureLost"] = "Reactor's OnPointerCaptureLost and OnPointerCanceled (Avalonia has no cancel; #172)",
         ["modifiers: OnDoubleTapped"] = "Reactor's OnDoubleTapped and OnDoubleTap, its no-argument shorthand (#172)",
+        ["members: TextBoxElement.Text"] = "Reactor's TextBox Value and PasswordBox Password: a password box is a TextBox (#228)",
+        ["members: TextBoxElement.OnTextChanged"] = "Reactor's TextBox OnChanged and PasswordBox OnPasswordChanged: a password box is a TextBox (#228)",
         ["members: CommandBarButtonData.Icon"] = "Reactor's IconElement (renamed), and its Icon, a symbol name retyped to IconData (#147)",
         ["members: CommandBarToggleButtonData.Icon"] = "Reactor's IconElement (renamed), and its Icon, a symbol name retyped to IconData (#147)",
     };

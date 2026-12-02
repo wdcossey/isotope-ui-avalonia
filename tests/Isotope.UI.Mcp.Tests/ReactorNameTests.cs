@@ -81,15 +81,16 @@ public class ReactorNameTests
     [InlineData("MicaBackdrop", "WinUI type: `Microsoft.UI.Xaml.Media.MicaBackdrop` has no Avalonia counterpart. Set the window's TransparencyLevelHint to [WindowTransparencyLevel.Mica]")]
     [InlineData("TitleBar", "set it on the Avalonia Window that UseWindow() returns, in an effect")]
     // One of Reactor's modifiers Isotope has none of (#173's table).
-    [InlineData("Rotation", "Modifier: `Rotation` is Reactor's modifier (on any element), and Isotope has none by that name or another")]
+    [InlineData("CenterPoint", "Modifier: `CenterPoint` is Reactor's modifier (on any element), and Isotope has none by that name or another")]
     [InlineData("TextBoxElement.PlaceholderText", "Same name")]
     [InlineData("OriginalSource", "WinUI member: `Microsoft.UI.Xaml.RoutedEventArgs.OriginalSource` is `Avalonia.Interactivity.RoutedEventArgs.Source` in Avalonia.")]
     // #191, #194: Reactor's hooks and types Isotope lacks, from the migration's Reactor API table, with its notes.
     [InlineData("UseSystemBackButton", "Hook: `UseSystemBackButton` is Reactor's hook, and Isotope doesn't have it: not in Isotope yet: Avalonia has TopLevel.BackRequested")]
     [InlineData("RenderContext.UseIntl", "Hook: `UseIntl` is Reactor's hook, and Isotope doesn't have it: upstream's IntlAccessor isn't in Isotope")]
     [InlineData("Component.UseTrayIcon", "Hook: `UseTrayIcon` is Reactor's hook, and Isotope doesn't have it: not in Isotope yet: Avalonia has TrayIcon")]
-    [InlineData("StandardCommand", "Type: `StandardCommand` is Reactor's type, and Isotope has none by that name: isn't in Isotope yet (#193)")]
-    [InlineData("StandardCommand.Copy", "Type: `StandardCommand` is Reactor's type, and Isotope has none by that name")]
+    // #193: Isotope has StandardCommand, with Reactor's name.
+    [InlineData("StandardCommand", "Same name: the rename table has no entry for `StandardCommand`, so Isotope keeps Reactor's name.")]
+    [InlineData("StandardCommand.Copy", "member `static Command StandardCommand.Copy(Action execute, bool canExecute = true)`")]
     [InlineData("Microsoft.UI.Reactor.Core.SymbolIconData", "Type: `SymbolIconData` is Reactor's type, and Isotope has none by that name: WinUI's symbols are glyphs")]
     [InlineData("FormatResult", "Type: `FormatResult` is Reactor's type, and Isotope has none by that name")]
     [InlineData("InfoBarElement", "Type: `InfoBarElement` is Reactor's type, and Isotope has none by that name. The migration reports each use (ISOMIG018).")]

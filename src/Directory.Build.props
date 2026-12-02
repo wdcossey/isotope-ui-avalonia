@@ -1,7 +1,7 @@
 <Project>
   <!-- Package metadata and build settings for the shipped projects under src/ (#52): the packages Isotope.UI.Avalonia
-       (with the wrappers generator bundled as an analyzer), Isotope.UI.Avalonia.Desktop and Isotope.UI.Migration, and
-       the generator itself. Only src/: the spikes, tests and tools keep their own settings and measured counts.
+       (with the wrappers generator bundled as an analyzer), Isotope.UI.Avalonia.Desktop, Isotope.UI.Devtools,
+       Isotope.UI.Migration and Isotope.UI.Mcp (the first three published, #240), and the generators. Only src/: the spikes, tests and tools keep their own settings and measured counts.
        Packages are built with tools/packaging/pack.mjs; docs/releasing.md says how a release is cut. -->
 
   <!-- This file hides any Directory.Build.props further up, so import it (there is none today). -->
@@ -34,10 +34,11 @@
          reaches a DLL or PDB) is set by tools/packaging/pack.mjs, not here: the test suites keep their local paths. -->
     <Deterministic>true</Deterministic>
 
-    <!-- Versions from git tags (MinVer): a tag v0.1.0-preview.1 gives 0.1.0-preview.1; a commit after it gives
-         0.1.0-preview.1.<height>; before the first tag, 0.1.0-preview.0.<height>. -->
+    <!-- Versions from git tags (MinVer): a tag v0.1.0-alpha.1 gives 0.1.0-alpha.1; a commit after it gives
+         0.1.0-alpha.1.<height>; before the first tag, 0.1.0-alpha.0.<height>, which NuGet orders below 0.1.0-alpha.1
+         (#240; tools/packaging/test checks it). -->
     <MinVerTagPrefix>v</MinVerTagPrefix>
-    <MinVerDefaultPreReleaseIdentifiers>preview.0</MinVerDefaultPreReleaseIdentifiers>
+    <MinVerDefaultPreReleaseIdentifiers>alpha.0</MinVerDefaultPreReleaseIdentifiers>
     <MinVerMinimumMajorMinor>0.1</MinVerMinimumMajorMinor>
   </PropertyGroup>
 

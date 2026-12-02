@@ -5,22 +5,12 @@
     "hooks": {
       "UseChildValidationContext": "Reactor's validation (Validate, the validation contexts) isn't in Isotope yet.",
       "UseDevtools": "Isotope's devtools are turned on at startup, with AppBuilder.UseDevtools() (Isotope.UI.Devtools) and the --isotope-devtools flag; a component can't ask whether they are on.",
-      "UseFocus": "Isotope's focus goes through an element ref: ctx.UseElementFocus() gives a ref to attach (.Ref) and RequestFocus(), or use ctx.UseElementRef<T>() with FocusManager.Focus (docs/guide/writing-components.md).",
-      "UseFocusTrap": "not in Isotope yet.",
       "UseIntl": "upstream's IntlAccessor isn't in Isotope: format with .NET's CultureInfo and the app's own resources (docs/guide/platform-hooks.md).",
-      "UseIsCovered": "Avalonia has no API for it (docs/guide/platform-hooks.md).",
-      "UseMemoCells": "not in Isotope yet: memoize each cell with a Memo element (Memo(render, dependencies)).",
-      "UseMemoCellsByIndex": "not in Isotope yet: memoize each cell with a Memo element (Memo(render, dependencies)).",
-      "UseMemoCellsByKey": "not in Isotope yet: memoize each cell with a Memo element (Memo(render, dependencies)).",
-      "UseOpenWindow": "not in Isotope yet: IsotopeApp.OpenWindow(title, render) opens another window (docs/guide/platform-hooks.md).",
       "UseSystemBackButton": "not in Isotope yet: Avalonia has TopLevel.BackRequested, on the window UseWindow() gives (docs/guide/platform-hooks.md).",
       "UseTrayIcon": "not in Isotope yet: Avalonia has TrayIcon, set on the application (docs/guide/platform-hooks.md).",
-      "UseValidationContext": "Reactor's validation (Validate, the validation contexts) isn't in Isotope yet.",
-      "UseWindowAspectRatio": "Avalonia has no API for it (docs/guide/platform-hooks.md).",
-      "UseWindowDragMove": "Avalonia's Window.BeginMoveDrag needs the pointer event: call it from an OnPointerPressed handler, on the window UseWindow() gives (docs/guide/platform-hooks.md)."
+      "UseValidationContext": "Reactor's validation (Validate, the validation contexts) isn't in Isotope yet."
     },
     "types": {
-      "StandardCommand": "isn't in Isotope yet (#193): give each command its own Command (UseCommand), with the label, shortcut and icon the standard one had.",
       "SymbolIconData": "WinUI's symbols are glyphs of Windows' Segoe icon fonts: use FontIcon(glyph) (a symbol named in a string literal, where it is given as IconData, is rewritten so: ISOMIG017), or the app's own PathIcon(...)."
     }
   },

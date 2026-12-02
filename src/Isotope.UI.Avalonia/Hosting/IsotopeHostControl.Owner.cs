@@ -43,8 +43,8 @@ public sealed partial class IsotopeHostControl : IContentOwner
     internal IDisplaySource? DisplaysOverride { get; set; }
 
     /// <summary>
-    /// Tests only: the accessibility preferences Avalonia doesn't report (reduced motion, the high contrast scheme's name)
-    /// to report instead of the OS's (headless has no OS to ask). Set it before the host is shown.
+    /// Tests only: called instead of <see cref="Window.BeginMoveDrag"/> by <c>UseWindowDragMove</c>'s callback (headless
+    /// has no move loop to start).
     /// </summary>
-    internal IAccessibilityPreferences? AccessibilityOverride { get; set; }
+    internal Action<Window, Avalonia.Input.PointerPressedEventArgs>? DragMoveOverride { get; set; }
 }

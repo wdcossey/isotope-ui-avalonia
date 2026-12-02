@@ -65,6 +65,25 @@ internal sealed class TabControlEventPayload
     public EventHandler<Avalonia.Controls.SelectionChangedEventArgs>? SelectionChangedTrampoline;
 }
 
+/// <summary>The per-control event payload of a <see cref="Avalonia.Controls.Carousel"/> (#229): its selection, and the page shown before the items host edits the pages.</summary>
+internal sealed class CarouselEventPayload
+{
+    public EventHandler<Avalonia.Controls.SelectionChangedEventArgs>? SelectionChangedTrampoline;
+
+    /// <summary>The items host is editing the pages: the page shown before and its index are kept below.</summary>
+    public bool EditPending;
+
+    public int IndexBeforeEdit = -1;
+
+    public object? PageBeforeEdit;
+}
+
+/// <summary>The per-control event payload of a <see cref="Avalonia.Controls.RefreshContainer"/> (#229): its refresh request.</summary>
+internal sealed class RefreshContainerEventPayload
+{
+    public EventHandler<Avalonia.Controls.RefreshRequestedEventArgs>? RefreshRequestedTrampoline;
+}
+
 /// <summary>The per-control event payload of a <see cref="Avalonia.Controls.Primitives.ToggleButton"/> (#26): its click.</summary>
 internal sealed class ToggleButtonEventPayload
 {
@@ -76,4 +95,31 @@ internal sealed class CommandBarEventPayload
 {
     public EventHandler<Avalonia.Interactivity.RoutedEventArgs>? OpenedTrampoline;
     public EventHandler<Avalonia.Interactivity.RoutedEventArgs>? ClosedTrampoline;
+}
+
+/// <summary>
+/// The per-control event payload of a <see cref="Avalonia.Controls.Calendar"/> (#228): the trampoline subscribed to
+/// <c>SelectedDatesChanged</c>, and the dates last reported or written, which the posted report compares against.
+/// </summary>
+internal sealed class CalendarEventPayload
+{
+    public EventHandler<Avalonia.Controls.SelectionChangedEventArgs>? SelectedDatesChangedTrampoline;
+
+    /// <summary>A report of the selection is posted and hasn't run yet.</summary>
+    public bool ReportPosted;
+
+    /// <summary>The selection last reported, or last written by the engine.</summary>
+    public IReadOnlyList<DateTime> Dates = [];
+}
+
+/// <summary>
+/// The per-control event payload of a <see cref="Avalonia.Controls.CalendarDatePicker"/> (#228): the trampoline
+/// subscribed to <c>SelectedDateChanged</c>, and the date last reported or written, which an event must differ from.
+/// </summary>
+internal sealed class CalendarDatePickerEventPayload
+{
+    public EventHandler<Avalonia.Controls.SelectionChangedEventArgs>? SelectedDateChangedTrampoline;
+
+    /// <summary>The date last reported, or last written by the engine.</summary>
+    public DateTime? Date;
 }

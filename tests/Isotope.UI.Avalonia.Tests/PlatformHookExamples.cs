@@ -1,3 +1,4 @@
+using Avalonia.Input;
 using Isotope.UI;
 using Isotope.UI.Core;
 using Isotope.UI.Hooks;
@@ -60,6 +61,71 @@ internal static class PlatformHookExamples
                 setCount(count + 1);
                 announce.Announce($"{count + 1} new messages");
             }));
+    }
+    #endregion
+
+    #region platform-open-window
+    public static Element Inspector(RenderContext ctx)
+    {
+        // While this component is mounted, the window keyed "inspector" is open: renders reuse it.
+        var inspector = ctx.UseOpenWindow("inspector", "Inspector", _ => TextBlock("Details"), width: 320, height: 240);
+        // It would outlive the component; this closes it when the component goes.
+        ctx.UseEffect(() => () => inspector?.Close(), inspector);
+        return TextBlock(inspector is null ? "No window" : $"{inspector.Title} is open");
+    }
+    #endregion
+
+    #region platform-window-chrome
+    public static Element Player(RenderContext ctx)
+    {
+        var drag = ctx.UseWindowDragMove();   // moves the window from a press, as its title bar does
+        ctx.UseWindowAspectRatio(16.0 / 9.0); // the window keeps the video's shape while mounted
+        var covered = ctx.UseIsCovered();     // minimized or hidden: nothing to draw
+        return VStack(
+            Border(TextBlock("Now playing"))
+                .Background(Theme.CardBackground)
+                .OnPointerPressed((_, _) => drag()),
+            TextBlock(covered ? "Paused while hidden" : "Playing"));
+    }
+    #endregion
+
+    #region platform-focus-form
+    public static Element SignUp(RenderContext ctx)
+    {
+        var fields = ctx.UseFocus();                  // the same FocusManager on every render
+        var (name, setName) = ctx.UseState("");
+        var (email, setEmail) = ctx.UseState("");
+        var (sent, setSent) = ctx.UseState(false);
+        fields.SetSubmitHandler(() => setSent(true)); // Enter on the last field submits
+        Element Field(string field, string text, Action<string> set) =>
+            TextBox(text, set, placeholderText: field)
+                .Focus(fields, field, autoFocus: field == "Name")
+                .OnKeyDown((_, e) => { if (e.Key == Key.Enter) fields.FocusNext(field); });
+        return VStack(8,
+            Field("Name", name, setName),
+            Field("Email", email, setEmail),
+            TextBlock(sent ? $"Signed up {email}" : ""));
+    }
+    #endregion
+
+    #region platform-focus-trap
+    public static Element ConfirmDelete(RenderContext ctx)
+    {
+        var (open, setOpen) = ctx.UseState(false);
+        var trap = ctx.UseFocusTrap(open);              // keeps the focus in the panel while it is open
+        var (cancel, focusCancel) = ctx.UseElementFocus();
+        ctx.UseEffect(() => { if (open) focusCancel(); }, open); // the trap doesn't move the focus in
+        return VStack(8,
+            Button("Delete…", () => setOpen(true)),
+            Border(
+                VStack(8,
+                    TextBlock("Delete the file?"),
+                    HStack(8,
+                        Button("Cancel", () => setOpen(false)).Ref(cancel),
+                        Button("Delete", () => setOpen(false)))))
+                .FocusTrap(trap)
+                .OnKeyDown((_, e) => { if (e.Key == Key.Escape) setOpen(false); })
+                .IsVisible(open));
     }
     #endregion
 }

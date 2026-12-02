@@ -1185,6 +1185,20 @@
       "sha256": "a08ea5bc4fa144b623b3c5a60f1cffc6eee91391cceeca37b91166d9e5e6c688"
     },
     {
+      "path": "src/Reactor/Core/StandardCommand.cs",
+      "tier": 2,
+      "lastChanged": "ca65995135d5d3a32eb2a5ba337687fa41f457bb",
+      "transforms": [
+        "standard-command-usings",
+        "standard-command-redo",
+        "standard-command-modifiers",
+        "standard-command-keys",
+        "standard-command-symbols",
+        "namespace-isotope"
+      ],
+      "sha256": "c8db4488d55f0cad41493db991616cc9023501a40fdc043bd380ee92ce6c13fe"
+    },
+    {
       "path": "src/Reactor/Core/Theme.cs",
       "tier": 2,
       "lastChanged": "93ecabb7c9bcabc0b837b0b5762927b19820cb02",
@@ -1618,22 +1632,33 @@
       "tier": 2,
       "lastChanged": "b824003026c53a2da854f222997fdee76e76f969",
       "transforms": [
+        "use-focus-usings",
         "winui-usings",
         "routed-event-handler",
         "focus-state-programmatic",
+        "use-focus-controls",
+        "use-focus-numeric-up-down",
         "namespace-isotope"
       ],
-      "sha256": "71f4e6bc69004884314a77dea6dcc77126ce31c9dfd5d60f91cf0ff8f24e8517"
+      "sha256": "da56381f9d8933540306ec820ced5b63fb24804af11d4c2f062756acc94c9efc"
     },
     {
       "path": "src/Reactor/Hooks/UseFocusTrap.cs",
       "tier": 2,
       "lastChanged": "ffe1de4d884d09f54a3938f04904620f8137ce9c",
       "transforms": [
+        "focus-trap-usings",
         "winui-usings",
+        "focus-trap-losing-focus-handler",
+        "focus-trap-cancel",
+        "focus-trap-visibility",
+        "focus-trap-xaml-root",
+        "focus-trap-visual-parent",
+        "focus-trap-tab-cycle-on",
+        "focus-trap-tab-cycle-off",
         "namespace-isotope"
       ],
-      "sha256": "61154f8d3a04795ccd2463c757121404d5c0671a7abf70b22ecb516c96748bad"
+      "sha256": "070c90931300c2ca1a0fcc890a5cdf6c8fc26606d1d17208281a2a93d1684898"
     },
     {
       "path": "src/Reactor/Hooks/UseInfiniteResource.cs",
@@ -1650,9 +1675,13 @@
       "tier": 2,
       "lastChanged": "96ccfc4b057c88ffe677f0d86ab084449d24243e",
       "transforms": [
+        "memo-cells-resource-refresh",
+        "memo-cells-doc-analyzer",
+        "memo-cells-doc-analyzer-param",
+        "memo-cells-doc-agents",
         "namespace-isotope"
       ],
-      "sha256": "6d4c4bab87c39200c4429e6d2c64038e96e2fabb60b38f9ddc2ad0e605cc73d2"
+      "sha256": "54e8024c0f02201e3a54d9be7174f89c13109642639f2f1229850112ff8c67b3"
     },
     {
       "path": "src/Reactor/Hooks/UseMutation.cs",
@@ -1829,6 +1858,17 @@
       "sha256": "b756934bda3f8de002052dbc25f66938ad0bd5fccb026ea2417a95d8ceed466d"
     },
     {
+      "path": "tests/Reactor.Tests/ChildReconcilerStructuralSkipTests.cs",
+      "tier": 2,
+      "lastChanged": "0002f19aeac423e7ddaa1b1e8286dd2a33c626c4",
+      "transforms": [
+        "winui-usings",
+        "test-structural-skip-uielement",
+        "namespace-isotope"
+      ],
+      "sha256": "9cc1840746c7fdf3b8892d1c439ae97967f531f7534d6474408e77fdc3b6a024"
+    },
+    {
       "path": "tests/Reactor.Tests/ChildReconcilerTests.cs",
       "tier": 2,
       "lastChanged": "58c2f12a13d4ec18d6eb4d2f1efb98f2c73db92b",
@@ -2002,15 +2042,12 @@
     },
     {
       "path": "tests/Reactor.Tests/HookDelegateCachingTests.cs",
-      "tier": 2,
+      "tier": 1,
       "lastChanged": "fbeb1d76655aa1d9c6580347e425f274527fd54a",
       "transforms": [
-        "drop-test-UseMemoCells-FullCacheHit",
-        "drop-test-UseMemoCells-PartialChange",
-        "drop-test-UseMemoCellsByKey-FullCacheHit",
         "namespace-isotope"
       ],
-      "sha256": "b0298be65eb0202b994b289d64c1027a2074d5fdd951a0a0ed15fc2120135b74"
+      "sha256": "0f754281010cb8159a2506717ea4b32e9bc96a10046501f7196e93b05e64e5b1"
     },
     {
       "path": "tests/Reactor.Tests/HookStateRefactorTests.cs",
@@ -2170,6 +2207,37 @@
         "namespace-isotope"
       ],
       "sha256": "3ad51fd4096ffc5b72f8aeca8a19fcbe060d60aaa1af853b4f249a0497a47b1a"
+    },
+    {
+      "path": "tests/Reactor.Tests/UseFocusTests.cs",
+      "tier": 2,
+      "lastChanged": "b824003026c53a2da854f222997fdee76e76f969",
+      "transforms": [
+        "drop-test-UseFocus-touched",
+        "namespace-isotope"
+      ],
+      "sha256": "c5abf8cf3c00b1037bf5321b14c2a158e3ca9b9a595f655b6d2f97b93dcba3cb"
+    },
+    {
+      "path": "tests/Reactor.Tests/UseMemoCellsTests.cs",
+      "tier": 1,
+      "lastChanged": "c8ac8b3804b9cf63b7ac5cfa2198552aa3eeba12",
+      "transforms": [
+        "namespace-isotope"
+      ],
+      "sha256": "76922a638664fbf492dd5d89db38ca9a16e8f47aa850ae4a2238e1a23902b467"
+    },
+    {
+      "path": "tests/Reactor.Tests/UseMemoCellsThemeSafetyTests.cs",
+      "tier": 2,
+      "lastChanged": "c8ac8b3804b9cf63b7ac5cfa2198552aa3eeba12",
+      "transforms": [
+        "winui-usings",
+        "test-stack-panel-element",
+        "test-memo-cells-orientation",
+        "namespace-isotope"
+      ],
+      "sha256": "e0281da230070c7b1f450bb54f2bcea7b0f602f4552f58d436b3e7680c074abc"
     },
     {
       "path": "tests/Reactor.Tests/UseNavigationTests.cs",

@@ -11,9 +11,9 @@ The developer's plan (2026-12-01): finish the Reactor → Avalonia core before m
   and the MCP server stay unpublished until after.
 - **Version:** `0.1.0-alpha.1`, then `alpha.2`…; `preview` later.
 - **Real windows:** the sample app's checklist passes on Windows and Linux before the alpha; macOS (#62) after.
-- **Publishing** stays the developer's: the tag and the NuGet account (docs/releasing.md). **The tag waits for #240:**
-  today a `v*` tag publishes all five packages, and untagged builds are `0.1.0-preview.0.<height>` (MinVer's default in
-  `src/Directory.Build.props`), which NuGet orders above `0.1.0-alpha.1`; #240 changes both.
+- **Publishing** stays the developer's: the tag and the NuGet account (docs/releasing.md). A `v*` tag publishes the
+  three packages, and untagged builds are `0.1.0-alpha.0.<height>`, which NuGet orders below `0.1.0-alpha.1` (#240).
+- **The alpha's notes:** [`CHANGELOG.md`](../CHANGELOG.md) and [the known issues](known-issues.md).
 
 ## Frozen until after the alpha
 
@@ -39,35 +39,39 @@ samples", 2026-12-01).
 ### B. Controls Avalonia has
 
 - #225 Flyout, ContentFlyout, MenuFlyout, Popup (done; Reactor's `.WithFlyout(...)` is #250)
-- #226 DropDownButton, SplitButton, ToggleSplitButton (done; any flyout as the drop-down is #256)
+- #226 DropDownButton, SplitButton, ToggleSplitButton (done; any flyout as the drop-down, #256, done)
 - #227 Canvas, UniformGrid, RelativePanel, Line, Path (done; the factory stays `Path2D`)
-- #228 PasswordBox, Calendar (CalendarView, CalendarDatePicker), PipsPager
-- #229 Carousel (FlipView), RefreshContainer, GridView/ItemsView/ItemsRepeater
+- #228 PasswordBox, Calendar (CalendarView, CalendarDatePicker), PipsPager (done; `PasswordBox(...)` is a TextBox with its `PasswordChar`)
+- #229 Carousel (FlipView), RefreshContainer, GridView/ItemsView/ItemsRepeater (done; `GridView(...)` is a ListBox over a WrapPanel, `ItemsView` a ListBox; ItemsRepeater waits on the separate package)
 
 ### C. Commands
 
-- #193 StandardCommand, #205 CommandHost
+- #193 StandardCommand (done), #205 CommandHost (done; a host's shortcut runs while the focus is inside it, nearest host first)
 
 ### D. Hooks
 
-- #230 UseFocus, UseFocusTrap
+- #230 UseFocus, UseFocusTrap (done; Tab cycles inside an active trap)
 - #231 UseReducedMotion, UseHighContrastScheme, UseAnnounce
-- #232 UseOpenWindow, UseWindowDragMove, UseWindowAspectRatio, UseIsCovered
-- #233 UseMemoCells and its variants
+- #232 UseOpenWindow, UseWindowDragMove, UseWindowAspectRatio, UseIsCovered (done; on Avalonia's API only: the drag is
+  `BeginMoveDrag` from a press, the ratio is kept after each user resize, covered means minimized or hidden)
+- #233 UseMemoCells and its variants (done; upstream's hooks compiled as they are, with their tests)
 
 ### E. Animation (basic)
 
-- #234 spike: how Reactor's animation maps onto Avalonia's
+- #234 spike: how Reactor's animation maps onto Avalonia's (done: property transitions, one transform per channel;
+  transforms pivot on the centre)
 - #235 Opacity, Scale, Translation and Rotation, and their transitions. Layout animation, springs and interaction
   states come after the alpha.
 
 ### Readiness and release
 
-- #236 a public API snapshot test
-- #237 docs pass, and the README's status
-- #238 the sample app shows each area
+- #236 a public API snapshot test (done: `api/` lists the three packages' public API; the tests fail on a difference)
+- #237 docs pass, and the README's status (done: a guide index, an async data page, a heading per area in Writing
+  components, the README's status brought up to date)
+- #238 the sample app shows each area (done: ten new pages, 23 in all, each with checklist lines and a headless test)
 - #239 real-window checklist runs on Windows and Linux
-- #240 release config: `-alpha` versions, the three packages, known issues and a CHANGELOG
+- #240 release config: `-alpha` versions, the three packages, known issues and a CHANGELOG (done: untagged builds
+  are `0.1.0-alpha.0.<height>`; the migration analyzer and the MCP tool are still packed and checked in CI)
 
 ## After the alpha
 

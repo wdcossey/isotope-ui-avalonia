@@ -7,6 +7,7 @@ using Isotope.UI.Hooks;
 using Isotope.UI.Input;
 using Xunit;
 using static Isotope.UI.Factories;
+using FocusManager = Isotope.UI.Input.FocusManager;
 using NavigationMethod = Avalonia.Input.NavigationMethod;
 
 namespace Isotope.UI.Avalonia.Tests;

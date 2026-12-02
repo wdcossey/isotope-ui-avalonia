@@ -9,7 +9,7 @@
 React-style function components and hooks for **Avalonia 12**, built on the engine of
 [microsoft/microsoft-ui-reactor](https://github.com/microsoft/microsoft-ui-reactor) (MIT), with an Avalonia-native API.
 
-> **Status: early development.** Nothing is released and no packages are published yet, and the API may still change. The plan to the first alpha package is in [docs/roadmap.md](docs/roadmap.md).
+> **Status: early development.** Nothing is released yet; the first alpha, `0.1.0-alpha.1`, will publish `Isotope.UI.Avalonia`, `Isotope.UI.Avalonia.Desktop` and `Isotope.UI.Devtools`. What it holds: [CHANGELOG.md](CHANGELOG.md); what doesn't work yet: [known issues](docs/known-issues.md); the plan: [docs/roadmap.md](docs/roadmap.md). The API may still change.
 > An independent project, not affiliated with or endorsed by Microsoft or the Avalonia project.
 
 ## What it is
@@ -32,7 +32,8 @@ public static Element Counter(RenderContext ctx)
 The factories (`using static Isotope.UI.Factories;`), elements and modifiers take Avalonia's names (`TabControl`,
 `NumericUpDown`, `.HorizontalAlignment(...)`), and so do their parameters and the elements' members (`Text`, `Minimum`,
 `IsChecked`), with Avalonia's value types. `VStack`, `HStack` and names with no Avalonia counterpart keep Reactor's. See
-[Writing components](docs/guide/writing-components.md) for the vocabulary, a todo app and an example of each hook.
+[Writing components](docs/guide/writing-components.md) for the vocabulary, a todo app and an example of each hook, and
+[the guide's index](docs/guide/README.md) for every area.
 
 This is the premise of Microsoft.UI.Reactor, which offers it on WinUI 3, and it is the premise of Isotope on Avalonia 12.
 Avalonia's mainstream model is XAML with MVVM. Its declarative options either use F# (Avalonia.FuncUI) or stay with
@@ -42,21 +43,28 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
 ## What works today
 
 - **Hooks:** `UseState`, `UseReducer`, `UseEffect`, `UseMemo`, `UseCallback`, `UseRef`, `UseContext`, and async data
-  (`UseResource`, `UseMutation`, `UseInfiniteResource`). They come from Reactor's own engine, vendored unchanged or
+  (`UseResource`, `UseMutation`, `UseInfiniteResource`, [guide](docs/guide/async-data.md)). They come from Reactor's own engine, vendored unchanged or
   through deterministic transforms, so their semantics and fixes track upstream. Element refs and mount callbacks reach
   the real control when that is needed (`.Ref`, `UseElementRef`, `.OnMount`, `.OnUnmount`, `FocusManager.Focus`).
-- **Platform hooks**, with Reactor's names, written for Avalonia: theme and colour scheme, high contrast, windows,
-  displays and DPI ([guide](docs/guide/platform-hooks.md)), Reactor's theme tokens (`Theme.*`, [guide](docs/guide/theme-tokens.md)), a subtree in another theme (`.RequestedThemeVariant(ThemeVariant.Dark)`), per-control resource overrides
+  Form fields take the focus by name and a container can hold it (`UseFocus`, `UseFocusTrap`).
+  The cells of a long list are built again only for the items that changed (`UseMemoCells`, `UseMemoCellsByKey`,
+  `UseMemoCellsByIndex`).
+- **Platform hooks**, with Reactor's names, written for Avalonia: theme and colour scheme, high contrast, windows
+  (and opening more, dragging by an element, a fixed aspect ratio), displays and DPI ([guide](docs/guide/platform-hooks.md)), Reactor's theme tokens (`Theme.*`, [guide](docs/guide/theme-tokens.md)), a subtree in another theme (`.RequestedThemeVariant(ThemeVariant.Dark)`), per-control resource overrides
   (`.Resources(r => r.Set("ButtonBackground", "#0078D4"))`), and its named text styles (`Title`, `Body`,
   `Caption`…, [guide](docs/guide/text-styles.md)).
-- **54 controls:** text, selectable text and image, with rich text (runs, spans and elements in the text); icons (shapes, font glyphs, bitmaps and images); rectangle, ellipse, line and path shapes; button,
-  toggle, repeat and hyperlink buttons, drop-down and split buttons; check box, radio button, toggle switch; text box (with its selection: `SelectionStart`, `SelectionEnd`, `OnSelectionChanged`), numeric up-down, auto-complete
-  box, combo box, list box (strings, elements or typed items), lazy stacks and a virtual list (only the rows in view are
-  built and mounted), slider, progress; date and time pickers; tabs, menus, context menus and tooltips; flyouts (`Flyout`, `MenuFlyout`, `ContentFlyout`) and popups; a command bar and a command bar flyout; a dialog (`ContentDialog`, drawn inside the window); split view,
+- **59 controls:** text, selectable text and image, with rich text (runs, spans and elements in the text); icons (shapes, font glyphs, bitmaps and images); rectangle, ellipse, line and path shapes; button,
+  toggle, repeat and hyperlink buttons, drop-down and split buttons; check box, radio button, toggle switch; text box (with its selection: `SelectionStart`, `SelectionEnd`, `OnSelectionChanged`, and as a password box: `PasswordBox(...)`), numeric up-down, auto-complete
+  box, combo box, list box (strings, elements or typed items; as a grid: `GridView(...)`), a carousel (Reactor's FlipView), lazy stacks and a virtual list (only the rows in view are
+  built and mounted), slider, progress; date and time pickers, a calendar and a calendar date picker, a pips pager; tabs, menus, context menus and tooltips; flyouts (`Flyout`, `MenuFlyout`, `ContentFlyout`) and popups; a command bar and a command bar flyout, and Reactor's preset commands (`StandardCommand.Copy`, `Save`…, with the
+  platform's shortcuts: Cmd on macOS) and shortcuts scoped to a part of the UI (`CommandHost`); a dialog (`ContentDialog`, drawn inside the window); split view, refresh container,
   expander, border, scroll viewer, separator, tree view, viewbox; and stack, grid, uniform grid, wrap, canvas, relative and flexbox layouts (`FlexPanel`,
   over Reactor's port of Yoga).
 - **Controls from other libraries:** an Avalonia control library adds element records, factories and modifiers for its
   own controls, and the generator in Isotope's package does the rest ([guide](docs/guide/writing-controls.md)).
+- **Animation:** `.Opacity`, `.Scale`, `.Rotation` and `.Translation`, and a transition for each
+  (`.OpacityTransition()`…) that animates a change from one render to the next, through Avalonia's property transitions
+  ([guide](docs/guide/animation.md)).
 - **Function and class components**, keyed lists (reorders move controls instead of rebuilding them), and **error
   boundaries** ([guide](docs/guide/error-boundaries.md)).
 - **A one-line app startup**, `IsotopeApp.Run<TRoot>(title, width, height)`, and a sample app
@@ -72,11 +80,13 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   ([guide](docs/guide/devtools.md)).
 - **Navigation:** `NavigationHost` renders a `UseNavigation` stack's current route, with a page cache, transitions and
   lifecycle callbacks ([guide](docs/guide/navigation.md)).
-- **Tests:** 1,898 headless library tests, 634 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
+- **Tests:** 2,194 headless library tests, 698 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
 
-Not there yet: more controls (grid views, flip views…), tracked from what the migration tool finds missing in
-upstream's samples (#35); animation; and published packages (they build and are checked on every push;
-[releasing](docs/releasing.md)).
+Not there yet: published packages (they build and are checked on every push; [releasing](docs/releasing.md)); forms
+and validation, localization, and the rest of Reactor's animation (layout animation, springs, enter and exit
+transitions); a few of Reactor's controls (tracked from what the migration tool finds missing in upstream's samples,
+#35); and macOS hasn't been run yet. The [known issues](docs/known-issues.md) list each gap, and where Isotope behaves
+differently from Reactor. Until 1.0, the API may change in any release.
 
 ## Try it
 
@@ -85,7 +95,7 @@ also need the .NET 9 and 10 runtimes; with the SDK alone, add `-f net11.0`.
 
 ```sh
 git clone <this repository> isotope && cd isotope
-dotnet run --project samples/Isotope.UI.Samples       # the sample app: a tab per area
+dotnet run --project samples/Isotope.UI.Samples       # the sample app: a page per area
 dotnet test tests/Isotope.UI.Avalonia.Tests           # the library's tests (headless)
 ```
 
@@ -98,7 +108,7 @@ Isotope apps and migrate Reactor ones: `search_api`, `get_api`, `map_reactor_nam
 `get_guide`, with the guides also as MCP resources. It needs no running app.
 
 ```sh
-node tools/packaging/pack.mjs --no-smoke      # packs into bin/packages (nothing is published yet)
+node tools/packaging/pack.mjs --no-smoke      # packs all five into bin/packages (a release publishes three)
 dotnet tool install --global Isotope.UI.Mcp --version <version> --add-source bin/packages
 claude mcp add isotope -- isotope-mcp          # Claude Code; other clients: src/Isotope.UI.Mcp/README.md
 ```
@@ -130,12 +140,13 @@ Upstream gets several commits a day. The approach, measured in four spikes (see 
 | `src/Isotope.UI.Mcp/` | The MCP server for coding agents, a `dotnet tool` (`isotope-mcp`) over stdio: the API by reflection over the library and its XML docs, Reactor's names from the migration's tables, the migration itself, the guides |
 | `src/Isotope.UI.Devtools/` | Live devtools (`builder.UseDevtools()`, `--isotope-devtools`): the app on the headless platform as an MCP server over its stdio, with its tree, screenshots, state and input |
 | `src/Upstream/` | Vendored tier 1 and 2 upstream files, generated by `tools/sync`; never edited by hand |
-| `samples/Isotope.UI.Samples/` | The sample app: a tab per area (counter and todo, buttons, menus, numbers, split view, error boundary), with a real-window checklist in its README |
+| `samples/Isotope.UI.Samples/` | The sample app: a page per area (23, from the counter and todo to flyouts, inputs, focus, pointer input, panels, animation, collections, navigation, async data and the window hooks), with a real-window checklist in its README |
 | `tests/Isotope.UI.Avalonia.Tests/` | Headless tests of the library, upstream's engine tests, and every C# block in the docs |
 | `tests/Isotope.UI.Migration.Tests/` | Tests of the migration's rules, compiled against the library |
 | `tests/Isotope.UI.Mcp.Tests/` | Tests of each MCP tool in process, and of the built tool over stdio with the SDK's client |
 | `tests/Isotope.UI.Devtools.Tests/`, `tests/Isotope.UI.Devtools.TestApp/` | Tests of each devtools tool in a headless window, and a test app started with the flag and driven over stdio |
-| `docs/guide/` | Writing components, writing controls, platform hooks, theme tokens, text styles, error boundaries, navigation, migrating from Reactor, devtools for agents: all from tested code |
+| `CHANGELOG.md` | What each release adds; the known issues are in `docs/known-issues.md` |
+| `docs/guide/` | Writing components, writing controls, platform hooks, theme tokens, text styles, error boundaries, navigation, animation, migrating from Reactor, devtools for agents: all from tested code |
 | `FINDINGS.md`, `docs/spikes/`, `spikes/` | Research notes and the spikes behind the design |
 | `docs/sync/` | Sync reports (what changed upstream, and the tier 3 PRs to port) |
 | `tools/sync/` | Vendor and regenerate (`node tools/sync/sync.mjs --help`), and the weekly sync job's glue |
@@ -153,10 +164,10 @@ Besides the .NET SDK and git: Node.js 20 or later for `tools/`.
 git clone https://github.com/microsoft/microsoft-ui-reactor upstream
 git -C upstream checkout "$(sed -n 's/^baseline=\([0-9a-f]*\).*/\1/p' UPSTREAM.lock)"
 
-dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (1898 tests on each of net9.0, net10.0, net11.0; no upstream/)
-dotnet test tests/Isotope.UI.Migration.Tests             # the migration analyzer (130 tests)
+dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (2168 tests on each of net9.0, net10.0, net11.0; no upstream/)
+dotnet test tests/Isotope.UI.Migration.Tests             # the migration analyzer (132 tests)
 dotnet test tests/Isotope.UI.Mcp.Tests                   # the MCP server (112 tests)
-dotnet test tests/Isotope.UI.Devtools.Tests              # the devtools (35 tests on each of net9.0, net10.0, net11.0)
+dotnet test tests/Isotope.UI.Devtools.Tests              # the devtools (36 tests on each of net9.0, net10.0, net11.0)
 node tools/sync/sync.mjs --check --no-fetch              # vendored files match upstream + transforms
 node tools/sync/test/all.mjs                             # the sync harness's own tests (needs dotnet: the Roslyn step)
 dotnet test tools/sync/verify/Upstream.Yoga.Tests        # upstream's Yoga tests on the vendored code
@@ -164,6 +175,10 @@ dotnet test tools/sync/verify/Upstream.Yoga.Tests        # upstream's Yoga tests
 
 Run `dotnet` from the repo root, not from inside `upstream/`: upstream's own `global.json` selects a different test
 runner.
+
+The public API of the three packages (library, desktop startup, devtools) is listed in [`api/`](api), and the tests fail
+when it changes. A PR that changes it on purpose updates the listings: run the library and devtools tests with
+`ISOTOPE_UPDATE_API=1` (PowerShell: `$env:ISOTOPE_UPDATE_API=1`) and commit `api/`.
 
 ## Licence
 

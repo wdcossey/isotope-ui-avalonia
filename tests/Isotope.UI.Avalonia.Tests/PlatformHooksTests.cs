@@ -2,11 +2,13 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Isotope.UI;
 using Isotope.UI.Core;
 using Isotope.UI.Hosting;
@@ -884,5 +886,60 @@ public sealed class PlatformHooksTests : IDisposable
         window.Close();
         Pump();
         Assert.True(closed);
+    }
+
+    // ── Focus hooks (#230) ───────────────────────────────────────────────
+
+    private static void Press(Window window, PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        window.KeyPressQwerty(key, modifiers);
+        window.KeyReleaseQwerty(key, modifiers);
+        Pump();
+    }
+
+    [AvaloniaFact]
+    public void Guide_sign_up_example_focuses_the_first_field_and_moves_on_with_Enter()
+    {
+        var window = NewWindow();
+        var host = Track(new IsotopeHostControl(PlatformHookExamples.SignUp));
+        window.Content = host;
+        window.Show();
+        Pump();
+        var boxes = host.GetVisualDescendants().OfType<TextBox>().ToList();
+        Assert.Same(boxes[0], window.FocusManager!.GetFocusedElement());
+
+        Press(window, PhysicalKey.Enter);
+        Assert.Same(boxes[1], window.FocusManager!.GetFocusedElement());
+        window.KeyTextInput("someone");
+        Pump();
+        Press(window, PhysicalKey.Enter);
+
+        Assert.Contains(host.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Signed up someone");
+        Assert.Same(boxes[1], window.FocusManager!.GetFocusedElement());
+    }
+
+    [AvaloniaFact]
+    public void Guide_confirm_delete_example_keeps_the_focus_in_the_open_panel()
+    {
+        var window = NewWindow();
+        var host = Track(new IsotopeHostControl(PlatformHookExamples.ConfirmDelete));
+        window.Content = host;
+        window.Show();
+        Pump();
+        Button Labelled(string label) => host.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, label));
+        object? Focused() => window.FocusManager!.GetFocusedElement();
+
+        Labelled("Delete…").RaiseEvent(new RoutedEventArgs(global::Avalonia.Controls.Button.ClickEvent));
+        Pump();
+        Assert.Same(Labelled("Cancel"), Focused());
+        Press(window, PhysicalKey.Tab);
+        Assert.Same(Labelled("Delete"), Focused());
+        Press(window, PhysicalKey.Tab);
+        Assert.Same(Labelled("Cancel"), Focused());
+        Assert.False(Labelled("Delete…").Focus());
+
+        Press(window, PhysicalKey.Escape);
+        Assert.False(Labelled("Cancel").IsEffectivelyVisible);
+        Assert.True(Labelled("Delete…").Focus());
     }
 }

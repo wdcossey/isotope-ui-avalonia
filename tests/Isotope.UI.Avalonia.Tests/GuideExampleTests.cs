@@ -86,6 +86,25 @@ public class GuideExampleTests
     }
 
     [AvaloniaFact]
+    public void UseMemoCells_quotes_show_a_changed_quote_and_a_new_currency()
+    {
+        GuideExamples.StockPrice[] quotes = [new("AAA", 1m), new("BBB", 2m)];
+        var currency = "USD";
+        var host = new TestHost(() => Component(ctx => GuideExamples.Quotes(ctx, quotes, currency)));
+        var rows = host.All<TextBlock>();
+        Assert.Equal(["AAA 1 USD", "BBB 2 USD"], host.Texts());
+
+        quotes = [new("AAA", 1m), new("BBB", 3m)]; // one quote changes: its row shows it, in the same control
+        host.Render();
+        Assert.Equal(["AAA 1 USD", "BBB 3 USD"], host.Texts());
+        Assert.Equal(rows, host.All<TextBlock>());
+
+        currency = "EUR";
+        host.Render();
+        Assert.Equal(["AAA 1 EUR", "BBB 3 EUR"], host.Texts());
+    }
+
+    [AvaloniaFact]
     public void UseCallback_save_keeps_its_delegate_until_the_draft_changes()
     {
         var saved = new List<string>();

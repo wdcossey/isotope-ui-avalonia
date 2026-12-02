@@ -48,6 +48,13 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 
 - **Avalonia raises `TextBox.TextChanged` after the write, even outside a window.** A controlled write's echo arrives
   late, so each write needs its own suppression token, and headless tests pump the dispatcher. (2026-11-23)
+- **An Avalonia control can raise its change event posted, from its template, or again when the template is applied.**
+  An armed echo for one write and one event misses these: keep the value last written or reported and drop an event
+  that reads it back (CalendarDatePicker, #228). (2026-12-01)
+- **Headless transitions stall on an empty dispatcher queue.** Avalonia asks for a running transition's next frame
+  through a DispatcherTimer, and `Dispatcher.RunJobs()` fires due timers only after it runs a job: a test that sleeps
+  and pumps an empty queue sees the animation stand still. Post an empty job (`Dispatcher.UIThread.Post(() => { })`)
+  before `RunJobs()` (#235). (2026-12-01)
 - **Rules for newly vendored files must come before broader existing rules.** The "matches an unlisted file" guard sees
   the text as transformed so far, so a broader rule that runs first can consume what a new file-specific rule expects.
   (2026-11-23)
@@ -71,9 +78,12 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   set it run in a non-parallel collection. (2026-11-23) The whole assembly now runs one test at a time (#105). Each such
   test still restores it (below).
 
-- **An exception escaping an Avalonia dispatcher job also faults the job's task, which nothing observes.** Collected
-  later, it failed upstream's `UseResourceThreadingTests`, which count unobserved task exceptions. A test that lets one
-  escape forces a collection while it runs alone. (2026-11-23)
+- **An exception escaping an Avalonia dispatcher job also faults the job's task, which nothing observes.** Avalonia's
+  `DispatcherOperation.InvokeCore` creates the task in its `catch`, faults it and rethrows out of `RunJobs`; collected
+  later, it fails upstream's tests that count unobserved task exceptions (`UseResourceThreadingTests`,
+  `UseMutationThreadingTests`). A throwing `async void` does the same, because its exception is posted to the
+  dispatcher (the drag source's start, #273). A test that lets one escape calls `UnobservedTasks.Surface()` before it
+  ends. (2026-11-23; 2026-12-01)
 
 - **A deliberate break that doesn't compile proves nothing:** with TreatWarningsAsErrors, `if (false)` fails the build
   and every test with it. Break with a condition the compiler can't fold. (2026-11-24)
@@ -218,6 +228,25 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   something refuses: a target writes None for drags it doesn't want. (2026-12-01)
 - **Avalonia raises DragLeave then DragEnter when a drag moves between controls inside an element:** decide a leave
   after the dispatcher turn. (2026-12-01)
+- **`dotnet test` over several frameworks can print two summary lines run together on one line** (Windows, #268).
+  A count check that reads one `Total:` per line saw two frameworks on a green run: take every match with
+  `grep -o 'Total: *[0-9]*'`. (2026-12-01)
+- **A plain `[Fact]` that makes an Avalonia object binds its thread-pool thread as Avalonia's UI thread** until the
+  next headless test, and upstream's hooks then capture that thread's queue and post into a queue nothing pumps (#243).
+  The test assembly parks the UI thread before each test (`ParkUIThread`). A plain test must not use
+  `Dispatcher.UIThread` or make Avalonia objects in its class's constructor or fields; anything that needs the UI
+  thread is an `[AvaloniaFact]`. xUnit v3 orders tests by a seed (`-diagnostics` prints it; `:<seed>` replays an
+  order): to reproduce an order-dependent flake, pin the seed and run only the suspect pair with `-method`.
+  (2026-12-01)
+- **A flex child with `grow` and no `basis` or min size doesn't shrink below its content**, as CSS's `min-height: auto`
+  doesn't: the sample app's split view (`Flex(grow: 1)` under the menu bar) took its content's height and ran 30 past
+  the window's bottom once the page list was long (#238). To fill what's left and no more, give it
+  `Flex(grow: 1, basis: 0, minHeight: 0)` (or `minWidth: 0` in a row). (2026-12-02)
+- **A headless test that waits on an animation (a page transition too) must post a job and tick the render timer on
+  each pump.** An animation asks for its next frame through a dispatcher timer, which `RunJobs()` on an empty queue
+  doesn't fire: a navigation's transition never finished, which looked like a host fault (#238). Pump with
+  `Dispatcher.UIThread.Post(() => { })`, `AvaloniaHeadlessPlatform.ForceRenderTimerTick()`, then `RunJobs()`.
+  (2026-12-02)
 
 ## Git, GitHub and merging
 
@@ -326,7 +355,8 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   (2026-11-29)
 - **`pgrep -f` matches the shell that runs it.** A `while pgrep -f "dotnet test"; do sleep; done` guard waited forever:
   its own command line holds the pattern. Use `pgrep -x` on a process name, or a bracket (`"[d]otnet test"`).
-  (2026-11-29)
+  (2026-11-29) Four agents' loops waited forever this way on 2026-12-01; the agent brief now says to let the harness
+  notify the end of a background job instead.
 - **Avalonia runs a control's and its ancestors' `KeyBindings` before raising `KeyDown`.** Marking a key handled in a
   `KeyDown` handler can't stop a window's shortcuts: a modal overlay has to shadow them with bindings of its own (#144).
   (2026-11-30)
@@ -391,6 +421,10 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 
 - **Avalonia hides an open flyout when a button's `Flyout` changes:** a slot written on every update closes another
   writer's open flyout, so write it only when it changes (#226, 2026-12-01).
+
+- **A private-use glyph can be written out as an invisible character:** a file-writing step may turn a `\uE710`
+  escape into the literal character, which reads as nothing in source and docs. After writing glyphs, check with
+  `grep -P '[\x{E000}-\x{F8FF}]'` and put the escapes back (#193, 2026-12-01).
 
 ## Working with the developer
 

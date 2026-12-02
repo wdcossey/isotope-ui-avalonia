@@ -6,8 +6,9 @@ namespace Isotope.UI.Core;
 
 /// <summary>
 /// The platform hooks for class components: upstream's <c>Component</c> forwarders to the theme, accessibility, window
-/// and display hooks, which tools/sync drops from the vendored <c>Component</c> with the hooks themselves (they are
-/// WinUI-typed). Each forwards to the Avalonia version on <see cref="RenderContext"/> (RenderContext.PlatformHooks.cs), with
+/// and display hooks, and to the window hooks (RenderContext.WindowHooks.cs), which tools/sync drops from the vendored
+/// <c>Component</c> with the hooks themselves (they are WinUI-typed).
+/// Each forwards to the Avalonia version on <see cref="RenderContext"/> (RenderContext.PlatformHooks.cs), with
 /// upstream's names and Avalonia's value types. Tier 3. See docs/guide/platform-hooks.md.
 /// </summary>
 public abstract partial class Component
@@ -62,4 +63,27 @@ public abstract partial class Component
 
     /// <summary>A "can the window close now?" check while mounted, as <see cref="RenderContext.UseClosingGuard"/>.</summary>
     protected void UseClosingGuard(Func<bool> canClose) => Context.UseClosingGuard(canClose);
+
+    /// <summary>
+    /// Opens (or reuses) the window keyed by <paramref name="key"/>, as
+    /// <see cref="RenderContext.UseOpenWindow(WindowKey, string, Func{RenderContext, Element}, double?, double?)"/>.
+    /// </summary>
+    protected Window? UseOpenWindow(WindowKey key, string title, Func<RenderContext, Element> rootRender,
+        double? width = null, double? height = null) => Context.UseOpenWindow(key, title, rootRender, width, height);
+
+    /// <summary>
+    /// Opens (or reuses) the window keyed by <paramref name="key"/> around a component, as
+    /// <see cref="RenderContext.UseOpenWindow(WindowKey, string, Func{Component}, double?, double?)"/>.
+    /// </summary>
+    protected Window? UseOpenWindow(WindowKey key, string title, Func<Component> factory,
+        double? width = null, double? height = null) => Context.UseOpenWindow(key, title, factory, width, height);
+
+    /// <summary>A callback that starts moving the window from a press, as <see cref="RenderContext.UseWindowDragMove"/>.</summary>
+    protected Action UseWindowDragMove() => Context.UseWindowDragMove();
+
+    /// <summary>Locks the window's client area to a ratio while mounted, as <see cref="RenderContext.UseWindowAspectRatio"/>.</summary>
+    protected void UseWindowAspectRatio(double? widthOverHeight) => Context.UseWindowAspectRatio(widthOverHeight);
+
+    /// <summary>Whether the window certainly shows nothing, as <see cref="RenderContext.UseIsCovered"/>.</summary>
+    protected bool UseIsCovered() => Context.UseIsCovered();
 }

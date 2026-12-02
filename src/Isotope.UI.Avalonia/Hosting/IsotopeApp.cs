@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -87,6 +88,21 @@ public static class IsotopeApp
     /// </summary>
     public static Window? PrimaryWindow => Volatile.Read(ref s_windows) is [var first, ..] ? first : null;
 
+    // The key each keyed window opened with (OpenWindow's key, and so UseOpenWindow's); read with Windows, from any thread.
+    private static readonly ConditionalWeakTable<Window, object> s_keys = new();
+
+    /// <summary>
+    /// The first of <see cref="Windows"/> opened with <paramref name="key"/> (<see cref="OpenWindow"/>'s <c>key</c>, or
+    /// <see cref="RenderContext.UseOpenWindow(WindowKey, string, Func{RenderContext, Element}, double?, double?)"/>), or
+    /// <c>null</c> when none is open, as upstream's <c>ReactorApp.FindWindow</c>. Safe to call from any thread.
+    /// </summary>
+    public static Window? FindWindow(WindowKey key)
+    {
+        foreach (var window in Volatile.Read(ref s_windows))
+            if (s_keys.TryGetValue(window, out var k) && key.Equals((WindowKey)k)) return window;
+        return null;
+    }
+
     // Copy-on-write add and remove, on the UI thread; reads can come from any thread.
     private static void RegisterWindow(Window window)
         => Volatile.Write(ref s_windows, Array.AsReadOnly<Window>([.. Volatile.Read(ref s_windows), window]));
@@ -113,8 +129,11 @@ public static class IsotopeApp
     /// to set its <see cref="IsotopeHostControl.RenderErrorHandler"/>), as upstream's <c>configure</c>. If it throws,
     /// the host is disposed and the window closed, and the exception propagates; if it closes the window, the host is
     /// disposed and an <see cref="InvalidOperationException"/> is thrown.</param>
+    /// <param name="key">The window's key, which <see cref="FindWindow"/> finds it by while it is open, as upstream's
+    /// <c>WindowSpec.Key</c>; <c>null</c> for none. Two open windows may share a key: <see cref="FindWindow"/> finds the
+    /// first.</param>
     public static Window OpenWindow(string title, Func<RenderContext, Element> rootRender, double? width = null, double? height = null,
-        bool fullScreen = false, WindowIcon? icon = null, Action<IsotopeHostControl>? configure = null)
+        bool fullScreen = false, WindowIcon? icon = null, Action<IsotopeHostControl>? configure = null, WindowKey? key = null)
     {
         ArgumentNullException.ThrowIfNull(title);
         ArgumentNullException.ThrowIfNull(rootRender);
@@ -124,6 +143,7 @@ public static class IsotopeApp
         if (height is { } h) window.Height = h;
         if (fullScreen) window.WindowState = WindowState.FullScreen;
         if (icon is not null) window.Icon = icon;
+        if (key is { } k) s_keys.AddOrUpdate(window, k);
         bool closed = false;
         window.Closed += (_, _) =>
         {

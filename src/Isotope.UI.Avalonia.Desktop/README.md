@@ -13,7 +13,7 @@ an app on `net9.0` (C# 13 by default) sets `<LangVersion>14</LangVersion>`, whic
 
 A package of its own, as `Avalonia.Desktop` is, so the library stays free of the desktop backends for other heads.
 
-> **Preview.** The API may still change. An independent project, not affiliated with or endorsed by Microsoft or the
+> **Alpha.** The API may still change. An independent project, not affiliated with or endorsed by Microsoft or the
 > Avalonia project.
 
 ## Licence

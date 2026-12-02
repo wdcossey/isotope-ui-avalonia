@@ -44,6 +44,18 @@
       ]
     },
     {
+      "id": "drop-test-UseFocus-touched",
+      "roslyn": {
+        "op": "drop-member",
+        "type": "UseFocusTests",
+        "member": "Focus_And_Blur_Marks_Field_Touched"
+      },
+      "why": "Reads Reactor's ValidationContext, which isn't in Isotope yet, and never touches UseFocus. The rest of upstream's UseFocus tests run on Avalonia (#230).",
+      "files": [
+        "tests/Reactor.Tests/UseFocusTests.cs"
+      ]
+    },
+    {
       "id": "drop-test-ErrorBoundary-RegisterType",
       "roslyn": {
         "op": "drop-member",
@@ -488,6 +500,24 @@
       ]
     },
     {
+      "id": "use-focus-usings",
+      "find": "using Microsoft\\.UI\\.Xaml\\.Controls;(\\r?\\n)(\\r?\\nnamespace Microsoft\\.UI\\.Reactor\\.Hooks;)",
+      "replace": "using Avalonia.Controls;$1using Avalonia.Input;$1$2",
+      "why": "UseFocus (#230) registers Avalonia's TextBox and NumericUpDown, holds them as Controls, and focuses them with NavigationMethod (focus-state-programmatic). The hooks' own FocusManager, declared in the file's namespace, wins over Avalonia.Input's. Before winui-usings, which would drop the import.",
+      "files": [
+        "src/Reactor/Hooks/UseFocus.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-usings",
+      "find": "using Microsoft\\.UI\\.Xaml\\.Input;(\\r?\\n)(\\r?\\nnamespace Microsoft\\.UI\\.Reactor\\.Hooks;)",
+      "replace": "using Avalonia.Input;$1using Avalonia.VisualTree;$1$2",
+      "why": "UseFocusTrap (#230) handles Avalonia's LosingFocus (FocusChangingEventArgs, in Avalonia.Input) and walks the visual tree (GetVisualParent). Before winui-usings, which would drop the import.",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
+      ]
+    },
+    {
       "id": "winui-usings",
       "find": "^using (?:WinUI = )?Microsoft\\.UI\\.(?:Xaml|Composition)(?:\\.[A-Za-z]+)*;\\r?$",
       "flags": "m",
@@ -527,7 +557,45 @@
         "src/Reactor/Hooks/UseElementRef.cs",
         "src/Reactor/Hooks/UseFocus.cs",
         "src/Reactor/Hooks/UseFocusTrap.cs",
-        "tests/Reactor.Tests/ErrorBoundaryTests.cs"
+        "tests/Reactor.Tests/ChildReconcilerStructuralSkipTests.cs",
+        "tests/Reactor.Tests/ErrorBoundaryTests.cs",
+        "tests/Reactor.Tests/UseMemoCellsThemeSafetyTests.cs"
+      ]
+    },
+    {
+      "id": "memo-cells-resource-refresh",
+      "find": "var depsChanged = prev is null \\|\\| !RenderContext\\.DepsEqual\\(prev\\.Deps, dependencies\\);",
+      "replace": "var depsChanged = prev is null || !RenderContext.DepsEqual(prev.Deps, dependencies) || ctx.InResourceRefreshPass;",
+      "why": "A resource-refresh pass (Theme.NotifyResourcesChanged(), a change of contrast or accent) renders the whole tree past memoized components so a token resolved at render time (ThemeRef.Resolve, ThemeResource.Brush) is resolved again; the cell-memo hooks would hand back cells holding the old values, so the pass counts as a change of dependencies and every cell is built again (#233; RenderContext.InResourceRefreshPass, Hosting/RenderContext.ResourceRefresh.cs).",
+      "files": [
+        "src/Reactor/Hooks/UseMemoCells.cs"
+      ]
+    },
+    {
+      "id": "memo-cells-doc-analyzer",
+      "find": "is caught at compile time by the(\\r?\\n)/// <c>REACTOR_HOOKS_007</c> Roslyn analyzer that ships with the framework\\.(\\r?\\n)/// Indirect captures through helper methods are a documented blind spot —(\\r?\\n)/// no static fix is available without whole-program analysis\\.",
+      "replace": "is not caught at compile time in$1/// Isotope: Reactor's <c>REACTOR_HOOKS_007</c> analyzer isn't part of it.$2/// List every value the builder captures that can change as a$3/// dependency.",
+      "why": "The hooks' docs ship in the package and IntelliSense shows them: Reactor's analyzers aren't vendored, so the remark says a missing dependency isn't caught (#233). Line count kept.",
+      "files": [
+        "src/Reactor/Hooks/UseMemoCells.cs"
+      ]
+    },
+    {
+      "id": "memo-cells-doc-analyzer-param",
+      "find": "/// Closure captures missing from the deps list are flagged by the(\\r?\\n\\s*)/// <c>REACTOR_HOOKS_007</c> analyzer\\.</param>",
+      "replace": "/// Every value it captures that can change must be a dependency: no$1/// analyzer checks it in Isotope.</param>",
+      "why": "As memo-cells-doc-analyzer, for the builder parameter's doc (#233).",
+      "files": [
+        "src/Reactor/Hooks/UseMemoCells.cs"
+      ]
+    },
+    {
+      "id": "memo-cells-doc-agents",
+      "find": "\\(React-style immutability — see(\\r?\\n\\s*)/// AGENTS\\.md \\\"Never mutate\\\"\\)\\.",
+      "replace": "(React-style immutability: never$1/// mutate it).",
+      "why": "The doc pointed at upstream's AGENTS.md, which isn't in the package or the repo (#233).",
+      "files": [
+        "src/Reactor/Hooks/UseMemoCells.cs"
       ]
     },
     {
@@ -601,7 +669,7 @@
       "id": "focus-state-programmatic",
       "find": "\\bFocusState\\.Programmatic\\b",
       "replace": "NavigationMethod.Unspecified",
-      "why": "WinUI's programmatic focus is Avalonia's NavigationMethod.Unspecified, what Focus() means with no method (#157). UseElementRef's is in its doc comment's example; UseFocus isn't compiled yet.",
+      "why": "WinUI's programmatic focus is Avalonia's NavigationMethod.Unspecified, what Focus() means with no method (#157). UseElementRef's is in its doc comment's example; UseFocus's focuses its fields (#230).",
       "files": [
         "src/Reactor/Hooks/UseElementFocus.cs",
         "src/Reactor/Hooks/UseElementRef.cs",
@@ -615,6 +683,87 @@
       "why": "WinUI's FocusState is Avalonia's NavigationMethod (#157): Isotope's FocusManager.Focus takes it, under upstream's parameter name.",
       "files": [
         "src/Reactor/Hooks/UseElementFocus.cs"
+      ]
+    },
+    {
+      "id": "use-focus-controls",
+      "find": "(?<=fe is |FocusWhenLoaded\\()Microsoft\\.UI\\.Xaml\\.Controls\\.(?=(?:TextBox|NumberBox|Control) (?:loaded|control)\\b)",
+      "replace": "",
+      "why": "WinUI's TextBox, NumberBox and Control, fully qualified in UseFocus (#230): the bare names are Avalonia's, from the Avalonia.Controls that use-focus-usings imports (NumberBox renamed by the next rule).",
+      "files": [
+        "src/Reactor/Hooks/UseFocus.cs"
+      ]
+    },
+    {
+      "id": "use-focus-numeric-up-down",
+      "find": "(?<=Registers this |public static |\\(this |fe is )NumberBox(?=(?:Element)? (?:with a FocusManager|Focus\\(|el,|loaded\\)))",
+      "replace": "NumericUpDown",
+      "why": "WinUI's NumberBox is Avalonia's NumericUpDown, and Reactor's NumberBoxElement Isotope's NumericUpDownElement (#46; tools/naming/renames.json): UseFocus's .Focus overload for it (#230).",
+      "files": [
+        "src/Reactor/Hooks/UseFocus.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-losing-focus-handler",
+      "find": "\\(UIElement sender, LosingFocusEventArgs args\\)",
+      "replace": "(object? sender, FocusChangingEventArgs args)",
+      "why": "WinUI's LosingFocus handler shape, as Avalonia's InputElement.LosingFocus declares it (#230): a bubbling event, raised before the focus moves, which a handler can cancel.",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-cancel",
+      "find": "\\bargs\\.Cancel = true;",
+      "replace": "args.TryCancel();",
+      "why": "Avalonia cancels a focus change with FocusChangingEventArgs.TryCancel() (#230); WinUI sets Cancel.",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-visibility",
+      "find": "\\b(\\w+)\\.Visibility != Visibility\\.Visible\\b",
+      "replace": "!$1.IsEffectivelyVisible",
+      "why": "WinUI's Visibility is Avalonia's IsVisible (#230); the trap asks IsEffectivelyVisible, so a container hidden with an ancestor doesn't hold the focus either (upstream's gate is against a hidden container wedging the keyboard).",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-xaml-root",
+      "find": "\\b(\\w+)\\.XamlRoot\\b",
+      "replace": "Avalonia.Controls.TopLevel.GetTopLevel($1)",
+      "why": "WinUI's XamlRoot, the root a control is shown in, is Avalonia's top level (#230). A popup (a flyout, a menu) is a top level of its own, so a trap lets the focus go into one it opens, as it does into another window.",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-visual-parent",
+      "find": "\\bMicrosoft\\.UI\\.Xaml\\.Media\\.VisualTreeHelper\\.GetParent\\((\\w+)\\)",
+      "replace": "($1 as Avalonia.Visual)?.GetVisualParent()",
+      "why": "WinUI's VisualTreeHelper.GetParent is Avalonia's GetVisualParent (Avalonia.VisualTree, which focus-trap-usings imports) (#230).",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-tab-cycle-on",
+      "find": "(_container\\.LosingFocus \\+= OnLosingFocus;)",
+      "replace": "$1 FocusTrapTabCycle.Begin(_container, this);",
+      "why": "Upstream's docs say Tab and Shift+Tab cycle inside an active trap, but its handler only cancels the move out, so the focus stops at the first or last control. Ours cycles (#230): while the trap is attached, its container's KeyboardNavigation.TabNavigation is Cycle (Seam/FocusTrapTabCycle.cs), as Isotope's ContentDialog keeps Tab in its card.",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
+      ]
+    },
+    {
+      "id": "focus-trap-tab-cycle-off",
+      "find": "(_container\\.LosingFocus -= OnLosingFocus;)",
+      "replace": "$1 FocusTrapTabCycle.End(_container, this);",
+      "why": "The other half of focus-trap-tab-cycle-on (#230): when the trap detaches, its container's TabNavigation is put back as it was. Each handle ends only its own Begin: SetContainer detaches an inactive handle too.",
+      "files": [
+        "src/Reactor/Hooks/UseFocusTrap.cs"
       ]
     },
     {
@@ -1412,30 +1561,6 @@
       ]
     },
     {
-      "id": "drop-test-UseMemoCells-FullCacheHit",
-      "drop": "public void UseMemoCells_Full_CacheHit_Returns_Prior_Array_Without_Building\\(",
-      "why": "Tests UseMemoCells, which the library does not compile yet (it needs the theme layer, tier 3).",
-      "files": [
-        "tests/Reactor.Tests/HookDelegateCachingTests.cs"
-      ]
-    },
-    {
-      "id": "drop-test-UseMemoCells-PartialChange",
-      "drop": "public void UseMemoCells_Partial_Change_After_CacheHit_Still_Rebuilds_Changed\\(",
-      "why": "Tests UseMemoCells, which the library does not compile yet (it needs the theme layer, tier 3).",
-      "files": [
-        "tests/Reactor.Tests/HookDelegateCachingTests.cs"
-      ]
-    },
-    {
-      "id": "drop-test-UseMemoCellsByKey-FullCacheHit",
-      "drop": "public void UseMemoCellsByKey_Full_CacheHit_Reuses_Element_References\\(",
-      "why": "Tests UseMemoCellsByKey, which the library does not compile yet (it needs the theme layer, tier 3).",
-      "files": [
-        "tests/Reactor.Tests/HookDelegateCachingTests.cs"
-      ]
-    },
-    {
       "id": "drop-test-TextBlockElement-FontSize-equality",
       "drop": "public void TextBlockElement_With_Same_Properties_Are_Equal\\(",
       "why": "Uses TextBlockElement.FontSize, which the hand-written Avalonia record doesn't have yet (the element vocabulary grows with #13).",
@@ -1458,7 +1583,27 @@
       "replace": "StackPanelElement",
       "why": "Reactor's StackElement is StackPanelElement here, after Avalonia's StackPanel (#46, tools/naming/renames.json).",
       "files": [
-        "tests/Reactor.Tests/ChildReconcilerTests.cs"
+        "tests/Reactor.Tests/ChildReconcilerTests.cs",
+        "tests/Reactor.Tests/UseMemoCellsThemeSafetyTests.cs"
+      ]
+    },
+    {
+      "id": "test-memo-cells-orientation",
+      "find": "\\(Orientation\\.Vertical\\b",
+      "replace": "(global::Avalonia.Layout.Orientation.Vertical",
+      "why": "The stack record takes Avalonia's Orientation (Avalonia value types on the seam); the file's WinUI import goes with winui-usings (#233).",
+      "files": [
+        "tests/Reactor.Tests/UseMemoCellsThemeSafetyTests.cs"
+      ]
+    },
+    {
+      "id": "test-structural-skip-uielement",
+      "find": "^(namespace Microsoft\\.UI\\.Reactor\\.Tests;\\r?\\n)\\r?(\\n/// <summary>\\r?\\n/// Consumer-side tests for the PR-C positional structural-skip fast path)",
+      "flags": "m",
+      "replace": "$1using UIElement = global::Avalonia.Controls.Control;$2",
+      "why": "The test's child collections implement IChildCollection, whose controls are Avalonia's Control: the library's UIElement alias (Seam/GlobalUsings.cs) isn't global in the test project, so the file gets its own, on the blank line after the namespace so line numbers match upstream's (#233).",
+      "files": [
+        "tests/Reactor.Tests/ChildReconcilerStructuralSkipTests.cs"
       ]
     },
     {
@@ -1511,6 +1656,52 @@
       "why": "Of upstream's three built-in decorator records only CommandBarFlyoutElement exists in Isotope (#149); Flyout and MenuFlyout are modifiers on the target here (.ContextFlyout), not records that wrap it (#155). Isotope mounts a command bar flyout's target as itself, so its control's element is the target's already and the unwrap is a no-op kept for third-party decorators registered through IDecoratorElementHandler.GetSourceTarget.",
       "files": [
         "src/Reactor/Diagnostics/ReactorSourceMap.cs"
+      ]
+    },
+    {
+      "id": "standard-command-usings",
+      "find": "^using Windows\\.System;",
+      "flags": "m",
+      "replace": "using Avalonia.Input;",
+      "why": "WinUI's key types (VirtualKey, VirtualKeyModifiers) are Avalonia's Key and KeyModifiers here, as KeyboardAcceleratorData holds them (#43, #193).",
+      "files": [
+        "src/Reactor/Core/StandardCommand.cs"
+      ]
+    },
+    {
+      "id": "standard-command-redo",
+      "find": "\\bnew\\(VirtualKey\\.Y, VirtualKeyModifiers\\.Control\\)",
+      "replace": "StandardCommandKeys.Redo",
+      "why": "Redo is Ctrl+Y upstream, and Shift+Cmd+Z on macOS (StandardCommandKeys.Redo, Seam/StandardCommand.Avalonia.cs; #193). Runs before standard-command-modifiers.",
+      "files": [
+        "src/Reactor/Core/StandardCommand.cs"
+      ]
+    },
+    {
+      "id": "standard-command-modifiers",
+      "find": "\\bVirtualKeyModifiers\\.Control\\b",
+      "replace": "StandardCommandKeys.CommandModifiers",
+      "why": "Upstream's Ctrl is the platform's command modifier, as Avalonia's PlatformHotkeyConfiguration gives it: Ctrl on Windows and Linux, Cmd (Meta) on macOS, the modifier of Avalonia's own text box shortcuts (#193).",
+      "files": [
+        "src/Reactor/Core/StandardCommand.cs"
+      ]
+    },
+    {
+      "id": "standard-command-keys",
+      "find": "\\bVirtualKey\\.(?=\\w)",
+      "replace": "Key.",
+      "why": "The WinUI VirtualKey members used here (letters, Delete) have the same names on Avalonia's Key (#193).",
+      "files": [
+        "src/Reactor/Core/StandardCommand.cs"
+      ]
+    },
+    {
+      "id": "standard-command-symbols",
+      "find": "\\bnew SymbolIconData\\(\"(\\w+)\"\\)",
+      "replace": "new FontIconData(StandardCommandGlyphs.$1)",
+      "why": "Isotope has no SymbolIconData: WinUI's symbols are glyphs of Windows' Segoe icon fonts (#91), so each preset's icon is the glyph WinUI draws for its symbol, in FontIconData's default font (Segoe Fluent Icons, then Segoe MDL2 Assets), as the migration writes a symbol (#150). The glyphs are StandardCommandGlyphs's (Seam/StandardCommand.Avalonia.cs): a symbol upstream adds fails the library's build until its glyph is added there (#193).",
+      "files": [
+        "src/Reactor/Core/StandardCommand.cs"
       ]
     },
     {

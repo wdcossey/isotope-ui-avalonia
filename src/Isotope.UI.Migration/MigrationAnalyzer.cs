@@ -294,7 +294,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
 
         /// <summary>
         /// An unbound name that is one of Reactor's public types (Tables/reactor-api.json) and that Isotope has no public type
-        /// of (#194): <c>StandardCommand.Copy</c>, <c>new SymbolIconData(...)</c> where ISOMIG017 doesn't rewrite it. A name
+        /// of (#194): <c>typeof(InfoBarElement)</c>, <c>new SymbolIconData(...)</c> where ISOMIG017 doesn't rewrite it. A name
         /// Isotope has a type of is only missing its using, which the compiler says.
         /// </summary>
         bool ReactorType(SyntaxNodeAnalysisContext ctx, SimpleNameSyntax id, string text)
@@ -380,7 +380,7 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             };
             if (left is null || !IsotopeNamespace(ctx, left)) return false;
             var renamed = _t.Renames.Types.FirstOrDefault(e => e.Applied && e.Reactor == id.Identifier.ValueText);
-            // A Reactor type Isotope lacks, after the namespace ISOMIG001 rewrote (Isotope.UI.Core.StandardCommand).
+            // A Reactor type Isotope lacks, after the namespace ISOMIG001 rewrote (Isotope.UI.Core.InfoBarElement).
             if (renamed is null) return _t.WinUI.ByName.ContainsKey(id.Identifier.ValueText) ? false : ReactorType(ctx, id, id.Identifier.ValueText);
             if (!Unbound(ctx.SemanticModel, id)) return false;
             ReportTypeRename(ctx, id.Identifier, renamed);

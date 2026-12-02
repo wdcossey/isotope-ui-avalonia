@@ -145,6 +145,470 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## The sample app shows each area (issue #238, 2026-12-02)
+
+- **What:** ten new pages, so the real-window checklist covers every area the alpha holds: Flyouts (flyouts, a menu
+  flyout, a right-click flyout with its own state, the drop-down, split and toggle split buttons, the popup), Inputs
+  (a controlled text selection, the password box, the auto-complete box, the date and time pickers, the calendar date
+  picker, a range calendar, the pips pager), Focus (`UseFocus`, `UseFocusTrap`, `UseElementFocus`, F5 scoped by
+  `CommandHost`), Pointer (pointer and key events, a pan, drag and drop), Panels (canvas, shapes, relative panel,
+  uniform grid), Animation (the four transitions), Collections (carousel, grid view, refresh container), Navigation
+  (a stack with a slide, a page cache and a cancelled leave), Async data (the three hooks against a pretend server
+  with a switch that fails its next answer) and Windows (the window hooks, drag-move, the aspect ratio and a second
+  window). 23 pages in all; the checklist has 129 lines, 43 of them new (86 before; `grep -cE '^- \[( |x)\]'`), none run in a real window yet.
+- **Found:** the shell's split view was 30 too tall: it grew to fill the column under the menu bar but wouldn't shrink
+  below its content, as CSS's `min-height: auto` doesn't, so it took the window's whole height and the bottom 30 of
+  every page and of the list lay below the window's edge. It shows now that the list is longer than the window; it
+  is `Flex(grow: 1, basis: 0, minHeight: 0)`, and the fit test checks the list's bottom and that no page's control
+  hangs below its edge (outside a scroll viewer).
+- **The page list scrolls:** 23 names at the theme's item height don't fit 680, and the list box element has no item
+  padding to make them; a style in `Program` wouldn't reach the headless tests. The tests scroll an item into view
+  before clicking it, as a user does.
+- **Headless page transitions:** a navigation's transition stood still in a test that only ran the dispatcher's jobs,
+  whatever the transition, as #235 found for the transform transitions: an animation asks for its next frame through
+  a dispatcher timer, which `RunJobs()` on an empty queue doesn't fire. With an empty job posted and the render timer
+  ticked on each pump, every push and pop finished in 260 to 340 ms (a probe of slide and cross-fade, with and without
+  the cache, alone and in a run). The host was never at fault.
+- **Self-review** (`high`, then `medium`): the `high` pass found eleven issues, all fixed. Four were the pages' own
+  faults: a Ctrl+click on the grid's selected tile set the photo to -1 and threw in the render (the shell's list
+  ignores -1 for the same reason); the long list counted the placeholder rows of a page in flight as fetched; the
+  "next answer fails" box stayed checked when a request other than the add used it up (the server now says so); and a
+  pan cancelled mid-drag left the card at its offset (`onCancelled` now puts it back). The rest: closing the delete
+  panel left the focus on a hidden button (it goes back to **Delete…**); a second window the user closed would open
+  again at the next render, as `UseOpenWindow` does, so closing it now unchecks its box; a failed add took a task
+  number; the Inputs page's dates followed the machine's calendar (now invariant); a checklist line said the chart
+  shifts on the fifth value; the count of new checklist lines was wrong; and the two traps went into LESSONS.
+  The `medium` pass found eight; six are fixed. The sample tests now unmount the app they open (`DispatcherHost`
+  gained `Unmount`), so the Async data page's fetches are cancelled rather than landing in a later test; the composer
+  sends the box's own text (a key typed just before Enter may not have rendered); the card has **Put the card back**;
+  the calendar's line counts days, not nights; and the list's bottom is compared within half a pixel. The rename
+  flyout keeping a dismissed draft is now a checked line: its component stays mounted, so it keeps its state. Not
+  fixed: after a Ctrl+click on the selected tile the grid shows no selection (a controlled value equal to the last
+  render's isn't re-applied, and `AlwaysSelected` makes Avalonia select the first tile, as the shell's list does on a
+  Ctrl+click: #288); and `AsyncDataPage.Latency` is a static the tests set, safe while every test that opens the app
+  is in the one serialized collection.
+- **Tests:** library 2,183 → 2,194 on each framework: a `SampleAppTests` test per new page (each page's main
+  interaction, and the Windows page in the app's own host, where the window hooks read the window), and one with a
+  server that doesn't answer, for the loading states. Each fails with its page broken (19 breaks, among them each
+  review fix but the pan's cancel and the invariant dates, which aren't driven headless). Drag and drop isn't driven
+  headless either (the headless platform has no drag source; `DragDropTests` fakes it), so the checklist has it.
+  CI's first run failed one test on Ubuntu (net9.0): a headless Ctrl+click on the grid's selected tile left it
+  selected there, though it cleared it locally and on Windows. The test now clears the selection directly (-1, as the
+  deselect does), which is what the page's guard is about.
+
+## Docs pass for the alpha (issue #237, 2026-12-02)
+
+- **What:** each area the alpha holds now has a page or a section of its own, listed in a new index,
+  `docs/guide/README.md` (an area per row, from the CHANGELOG's list). The one area with no docs at all, the async data
+  hooks (`UseResource`, `UseMutation`, `UseInfiniteResource`), has its own page, `docs/guide/async-data.md`, written
+  for Isotope from the hooks' sources and upstream's page; its three examples are regions of the test project, run
+  headless by `AsyncDataExampleTests`. Writing components' vocabulary (1,100 lines with no heading) has a heading per
+  area, so each one has an anchor the index links to; nothing else in it moved, but the function component paragraph,
+  now under its heading.
+- **Kept as one page:** splitting Writing components into several would change the MCP server's guide names (its
+  tests and agents read `writing-components`), the migration's messages that point to its "WinUI symbols" section, and
+  the example files that name it. The headings and the index give each area a place without that.
+- **Found:** Isotope's host never calls `FocusRevalidationService.RevalidateNow()`, so `RefetchOnWindowFocus` does
+  nothing (upstream's `ReactorHost` does it on window activation), and Reactor's `Pending` element isn't ported (#286;
+  the page and the known issues say so). The README's "not there yet" still listed grid views and flip views, which
+  #229 added; its status now points to the guide index and the known issues and says the API may change until 1.0.
+- **The public API note:** the known issues now have a section on it (see #236 below: `V1Protocol` stays public for
+  control libraries' generated descriptors; `Core.Internal` will most likely become internal).
+- **Checked:** every relative link and heading anchor in the README, the CHANGELOG, `docs/` and the guide resolves (a
+  script that builds GitHub's anchors from the headings). The MCP server embeds the two new pages (its 112 tests pass).
+- **Self-review** (one `medium` pass) found seven issues; six are fixed. The mutation example discarded `RunAsync`'s
+  task, so a failed add left a faulted task nobody observed (#273's trap: it raised `UnobservedTaskException` in a later
+  test): it awaits it now, and its test fails if the failure goes unobserved (it did, with the task discarded). Three
+  claims were wrong against the hooks' source: without a `CacheKey` an entry belongs to the mounted component (its key
+  holds a GUID per instance), so a remount starts from `Loading`; a `CacheKey` replaces the dependencies, so a change of
+  dependencies alone doesn't fetch; and every page but the last must hold `PageSize` items, since rows map to pages by
+  it. The index said every block is run (they are compiled and checked) and missed three areas. Waived: the MCP server
+  lists the index as a guide named `README`; every guide's links are relative, and its names are the guide names.
+- **Tests:** library 2,176 → 2,183 on each framework (5 example tests, and the snippet check for the two new pages).
+  Each example test fails with its example broken (no dependencies, the wrong invalidation key, no error line, no row
+  for the next page, the add's task discarded), and the snippet check fails on a changed block.
+
+## Function components swapped in one slot (issue #282, 2026-12-02)
+
+- **Found:** a root that rendered `page == 0 ? Component(Settings) : Component(Tasks)` threw `HookOrderException` when the
+  page changed: the reconciler kept the first function's node and ran the second function on its hooks.
+- **Upstream does the same:** its `Reconciler.CanUpdate` matches a `FuncElement` or `MemoElement` by element type and
+  key only (a class component by its type too), and it resets a component's hooks after a `HookOrderException` only
+  inside a hot-reload pass. So this was upstream's rule, not a seam mistake.
+- **Decided (the developer, 2026-12-02): Isotope differs.** `CanUpdate` (the seam, `Reconciler.cs`) compares a
+  function or memo component's render method (`RenderFunc.Method`): another method mounts afresh, with its own hooks,
+  and the old one unmounts, as React does with another function. The method, not the delegate, so a lambda written
+  inline, a new delegate on each render, keeps its state. Every match goes through `CanUpdate`, the vendored child
+  reconciler's included, so one rule covers a slot, children and keyed lists. Two inline lambdas in one slot are the
+  same component only if they are the same lambda; a delegate to the same method on two objects is one component, and
+  so is one lambda that calls whichever page is current (`ctx => pages[page](ctx)`): those still need a key per page
+  (the guide and the known issues say so; a test keys one). A delegate bound to another delegate's `Invoke`
+  (`pages[i].Invoke`, or another delegate type converted) is compared by the inner delegate's method, as every page
+  would otherwise share `Invoke` (review pass 2). A delegate compiled on each render (an expression tree, a
+  `DynamicMethod`) is a new method each time, so it mounts afresh on each render.
+- **Where the method can't be read** (trimmed or AOT metadata; upstream's `DiagnosticText` and the devtools' tree walk
+  catch the same `NotSupportedException`), the first failure turns the rule off and components match by position and
+  key, as upstream's do. No test reaches it: the JIT always reads a delegate's method. The switch is process-wide (a
+  fallback per pair would throw on every render of that component).
+- **Cost, measured:** `Delegate.Method` on two new delegates and the compare took 97–108 ns over creating them (26–27
+  ns), in a Release console app on net10.0, 1M pairs, rounds 2 and 3 of 3. A render of 1,000 inline components pays
+  about 0.1 ms more. Kept.
+- **Hot reload:** an edit that makes the compiler emit a new method for a lambda (a change to what it captures) now
+  mounts that component afresh, losing its state, where before it kept the old hooks. Isotope's reconciler has no
+  hot-reload support yet (tier 3). The known issues list it.
+- **Found on the way, not changed:** a replacement mounts the new component, running its effects, before the old
+  one's cleanups run (React runs the cleanups first). Upstream's child lists do the same, but its single slot (the
+  root, a component's output) unmounts first, and the seam's `ReconcileSlot` has mounted first since #1. Unmounting
+  first there passes every test but #157's, which pins the order on purpose (a replacement takes the element ref
+  before the old control unmounts), so it changes a #157 rule and is left to #284 (review pass 2 flagged it; waived
+  here: control and class component swaps already ran in this order, and a function component swap threw before).
+  The known issues list it.
+- **Tests:** library 2,168 → 2,176 on each framework (8 new in `FunctionComponentIdentityTests`: the swap both ways in
+  the root slot, among children and among keyed children, with `Component` and with `Memo` (one with no dependencies,
+  which would otherwise skip its render), pages passed through another delegate type's `Invoke`, a lambda that calls
+  either page and is keyed by page, and an inline lambda that keeps its state).
+  With the rule reverted, the six swap tests fail; without unwrapping `Invoke`, the `Invoke` test fails; comparing
+  delegates instead of methods failed all six tests of pass 1's set; dropping the key check fails the keyed one.
+
+## Public API snapshot (issue #236, 2026-12-02)
+
+- **What:** `api/` holds a text listing of the public API of each package the alpha publishes: the library, the desktop
+  startup and the devtools. `PublicApiTests` (in the library's tests and the devtools tests) writes the listing from the
+  built assembly and fails on any difference, showing the lines added and removed. A PR that changes the API on purpose
+  runs the tests with `ISOTOPE_UPDATE_API=1` and commits `api/`, so the change shows in its diff (PROCESS §3).
+- **How:** written over reflection in `tests/Shared/PublicApiListing.cs`, so no package is added (PublicApiGenerator or
+  the public API analyzers would each be a new dependency, and their Roslyn would lag the C# 15 compiler). It lists public
+  and protected members of public types, one per line in C# syntax. Nullable annotations and tuple element names are
+  read from the compiler's `[Nullable]`, `[NullableContext]` and `[TupleElementNames]` attributes: .NET's
+  `NullabilityInfoContext` marks every unconstrained `T` as `T?`, and has no tuple names (`UseState` returns
+  `(T Value, Action<T> Set)`). The flags follow Roslyn's layout: one per position in a depth-first walk, none for a
+  value type that isn't generic or for `Nullable<T>` itself, and 0 for another generic value type (a tuple). An
+  `extension(IsotopeApp)` block is shown as written, without the static methods that implement it. `closed` records
+  are marked. `notnull` comes from the parameter's own flag or its nullable context. A nested type is named
+  `Outer<T>.Inner`. The compiler's own `[Obsolete]` on constructors of types with required members, and on ref
+  structs, is left out.
+- **The listing is tested on its own:** a fixture of each shape (tuples, nested and nullable; `T`, `T?` and
+  `notnull`; records and record structs; extension blocks; indexers; `ref`/`out`/`in`/`params`; defaults; operators;
+  nested generics; static abstract and default interface members) is compared with the C# it should read as. Writing
+  it found three mistakes in the first version: a `?` inside a tuple was lost, `notnull` was missed when the context
+  gave it, and nested types lost their outer type's name. A record struct's synthesized `Equals(object)` shows no
+  `?` because the compiler records no nullability for it (.NET's `NullabilityInfoContext` says Unknown too).
+- **Self-review** (one `medium` pass) found ten more issues; nine are fixed and each fix has a fixture case. An
+  indexer's parameters took their nullable context from the property instead of its accessor. A generic member of a
+  generic extension block didn't match its implementation, and the block showed the compiler's `$T0`. The three
+  frameworks' update runs could collide writing one file on Windows: each now writes its own file and moves it into
+  place, which `ISOTOPE_UPDATE_API=1 dotnet test` over all three exercised. The failure message counted repeated lines
+  as a set, and now names each line's type. A base type's nullability was ignored. Escapes were missing in `char`,
+  `string` and `NaN` defaults. An author's own `[Obsolete]` was dropped next to the compiler's. A `sealed` interface
+  member showed as `virtual`.
+- **Left out:** a base list shows only the interfaces a type adds (as C# writes it), and their type arguments carry no
+  `?`: reflection can't read an interface's or a constraint's nullability. Tuples of eight or more elements aren't
+  written as tuples. Neither occurs in the alpha's API.
+- **Measured** from the listings: the library has 326 public types in 18 namespaces and 4,034 member lines. The desktop
+  startup has one type (`IsotopeAppDesktop`: a constant and the `extension(IsotopeApp)` block with `CreateDefaultAppBuilder` and two
+  `Run` overloads). The devtools have one (`DevtoolsAppBuilderExtensions`: `Flag` and `UseDevtools`). The listings
+  are the same on net9.0, net10.0 and net11.0: each framework's run compared against the same files and passed.
+- **What the listing shows about the alpha's API:** upstream's engine protocol is public: `Isotope.UI.Core.V1Protocol`
+  (21 types) and `.Descriptor` (6), and `Isotope.UI.Core.Internal` (2 interfaces) is public despite its name. Both
+  come from vendored files as upstream ships them. Decided (the developer, 2026-12-02, after #237 found it): both stay
+  public. The descriptors the generator writes into a third-party control library call `V1Protocol` directly
+  (`ControlRegistry`, `ControlDescriptor`, `DescriptorHandler`, `Panel`, `SingleContent`, the items hosts), so making
+  it internal would break every such library; `Core.Internal` isn't used by generated code and will most likely
+  become internal later. The known issues say so.
+- **Tests:** library 2,165 → 2,168 on each framework, devtools 35 → 36.
+
+## Collections: carousel, refresh container, grid view (issue #229, 2026-12-01)
+
+- **What:** Reactor's FlipView is Avalonia's `Carousel(...)` (`CarouselElement`, `CarouselElement<T>`): every page
+  mounted up front through upstream's items host, keyed. `RefreshContainer(content, onRefreshRequested)` is Avalonia's.
+  `GridView(...)` keeps Reactor's name over a ListBox whose new `ItemsPanel` member is a WrapPanel (the #228 rule);
+  ItemsView is renamed to `ListBox(items, keySelector, itemTemplate)`. ItemsRepeater isn't ported: Avalonia's is the
+  separate Avalonia.Controls.ItemsRepeater package (12.0.0, 107,281-byte nupkg, Avalonia its only dependency; measured
+  from the NuGet API), not added (adding a package is the developer's call; the agent recommends leaving it out of
+  alpha.1).
+- **Found:** upstream's items host edits a plain list with RemoveAt and Insert, and Avalonia's carousel (always
+  selected) picks the first page when the shown one is taken out, so a keyed move jumped to page 0 unreported. An
+  uncontrolled carousel now shows the page shown before where it went (or the page now at its index) and reports the
+  new index; a controlled one shows the state's page; a negative controlled index is left to the control.
+  RefreshRequested bubbles, so a nested container's refresh reached the outer callback: only the container's own is
+  reported. The generator pairs an Action only with a RoutedEventArgs event, so OnRefreshRequested is hand-wired, and it
+  can't map ListBox.ItemsPanel (ISOTOPEGEN1001), so that is hand-written too. TabControl uses the same items host and
+  may jump the same way (#280).
+- **Tests:** library 2,146 → 2,165 on each framework (2,086 → 2,105 on the PR's base) (19 new), migration 131 → 132; 20 deliberate breaks, 19 turned a test
+  red (the value-diff and counter echo channels both suppress the carousel's synchronous echo).
+- **Samples baseline** (CI's samples job): ISOMIG012 27 → 13, ISOMIG018 152 → 145, ISOMIG010 81 → 90 (7 the new
+  `ItemsViewLayoutKind` note), ISOMIG013 119 → 122 (code the missing controls hid, 4 of it `UseReducedMotion`, #231),
+  all diagnostics 878 → 869, files that build 139 → 141, compile errors after the fixes 2,582 → 2,576.
+
+## Release configuration for the alpha (issue #240, 2026-12-01)
+
+- **Versions:** untagged builds are `0.1.0-alpha.0.<height>` (MinVer's default pre-release identifiers, in
+  `src/Directory.Build.props`), ordered below `0.1.0-alpha.1`; after a `v0.1.0-alpha.1` tag, `0.1.0-alpha.1.<height>`.
+- **Published:** release.yml publishes the library, the desktop startup and the devtools (one list, `PUBLISHED_PACKAGES`,
+  checked against `tools/packaging/lib/checks.mjs` by `tools/packaging/test/release.test.mjs`); the migration analyzer
+  and the MCP server still build, pack and smoke-test in CI and the release run, unpublished. Triggers, permissions and
+  secrets unchanged.
+- **Notes:** `CHANGELOG.md` (Keep a Changelog, `0.1.0-alpha.1 (not released yet)`) and `docs/known-issues.md`;
+  `docs/releasing.md` gains a step to bring both up to date through a PR before the tag. Publishing stays the
+  developer's.
+- **Tests:** packaging tests 28 → 32 (each new one red under a deliberate break); the five packages pack with warnings
+  as errors. Samples unchanged (no library code).
+
+## UseMemoCells, UseMemoCellsByKey and UseMemoCellsByIndex (issue #233, 2026-12-01)
+
+- **Result:** upstream's `Hooks/UseMemoCells.cs` compiles on Avalonia as tier 2. The "theme layer" it waited for was
+  `ResourceOverrides.ThemeRefs` (#200) read by `ChildDiffHints.IsThemeSensitive`; `ChildReconciler`'s ChildDiffHint fast
+  path was already compiled. Upstream's UseMemoCellsTests (35), UseMemoCellsThemeSafetyTests (4),
+  ChildReconcilerStructuralSkipTests (10) and HookDelegateCachingTests' 3 memo-cells tests pass unchanged or through
+  rules. Library tests 2,086 → 2,146 per framework (2,069 → 2,129 on the PR's base: 52 upstream, 8 ours, each of ours
+  red under a deliberate break); upstream engine tests 646 → 698.
+- **Resource refresh, beyond upstream** (listed for the developer): a refresh pass (`Theme.NotifyResourcesChanged()`,
+  contrast or accent) renders past memoized components so a render-time token is resolved again; the cell-memo hooks
+  would have handed back cells holding the old brush, so the rule `memo-cells-resource-refresh` treats the pass as a
+  change of dependencies (`RenderContext.InResourceRefreshPass`). Upstream's hooks don't do this.
+- **Theme gate:** upstream returns a fresh array when a cell carries a ThemeRef override, because WinUI resolves it to a
+  concrete brush that a skipped subtree would keep. On Avalonia the override set re-resolves on a theme switch with no
+  render (ResourceOverrideTests), so the gate only costs a new array and a child walk here; kept to track upstream.
+- **Not in Isotope:** Reactor's `REACTOR_HOOKS_007` analyzer (missing dependencies); the guide and the hooks' XML docs
+  (rules `memo-cells-doc-*`) say to list dependencies by hand. UseMemoCellsByIndex's skip needs the hook's array to be the
+  panel's whole children with no null, `Empty()` or group cell; otherwise the panel walks every child (same result).
+- **Samples baseline:** unchanged (CI's samples job): no upstream sample calls these hooks.
+
+## CommandHost: shortcuts scoped to a subtree (issue #205, 2026-12-01)
+
+- **What:** Reactor's `CommandHost(commands, child)`, with its name and shape (`CommandHostElement(Command[] Commands,
+  Element Child)`), as our own code (tier 3: upstream's host is a WinUI Grid with WinUI `KeyboardAccelerators`). The
+  host is an Avalonia `Decorator` with a generated descriptor; `renames.json` keeps the record, factory and `Commands`.
+- **How:** the commands go through `AcceleratorScope` (#254, #255), not Avalonia key bindings. When a key reaches the
+  TopLevel unhandled (or the dialog's key handler or shadow binding), the hosts around the focus, found by walking the
+  visual tree up from it (upstream's check), go first, nearest first; then the live controls' shortcuts in the order
+  they went live (#196). This answers #265's "two shortcuts on one gesture" note for hosts. As upstream's, the first
+  host command on the key takes it even when it can't run (disabled, still running, no action); `ExecuteAsync` runs
+  too. #265's rules hold: a focused text box keeps its keys and characters, and while a dialog is open only a host
+  inside it runs. A disabled or hidden host needs no check: Avalonia moves the focus out (tested).
+- **Left as is** (listed for the developer): a host goes before the focused button's own shortcut on the same key
+  (WinUI's order wasn't checked); a flyout's content isn't inside the host that opened it (visual tree, as upstream's);
+  the dialog's key-binding path doesn't apply the typed-character rule (pre-existing, now for hosts too).
+- **Tests:** library 2,069 → 2,086 on each framework (14 `CommandHostTests`, 2 `ContentDialogTests`, 1 guide example),
+  real headless keys; 22 deliberate breaks, each new test turned red by at least one.
+- **Samples baseline** (CI's samples job): ISOMIG012 34 → 27, ISOMIG010 78 → 81 (three `.Backdrop` calls the missing
+  CommandHost hid, 20 → 23), all diagnostics 882 → 878, files that build 138 → 139, compile errors after the fixes
+  2,586 → 2,582.
+
+## Unobserved faulted tasks from tests that throw out of the dispatcher (issue #273, 2026-12-01)
+
+- **Cause:** in Avalonia 12, when a posted job throws, `DispatcherOperation.InvokeCore` creates the operation's task in
+  its `catch`, faults it and rethrows out of `RunJobs` (Avalonia.Base 12.1.6, decompiled). Nothing holds that task, so
+  when a GC collects it the runtime raises `TaskScheduler.UnobservedTaskException` in whatever test is running then. A
+  throwing `async void` (the drag source's `Start`) does the same through the dispatcher's synchronization context.
+  Upstream's `UseMutationThreadingTests.OnOptimistic_Crash_Aborts_Before_Mutator` counts every such exception, so it
+  failed when `DragDropTests.A_drag_the_platform_fails_ends_cancelled_and_the_error_goes_on` ran before it. That drag
+  test was the only one whose task outlived it (a temporary hook forcing a GC after every test of a full net10.0 run
+  found no other). A real app that handles `Dispatcher.UnhandledException` gets the same `UnobservedTaskException` noise:
+  Avalonia's behaviour, not the library's.
+- **Fix (test project only):** `UnobservedTasks.Surface()` (collect and wait for finalizers) replaces four inline loops,
+  and the drag test calls it too. Upstream's check is unchanged. A GC after every test was ruled out: it added 70 s of
+  GC to a ~2-minute net10.0 run.
+- **Measured:** the pair, filtered with `dotnet test --filter` on net10.0, failed 10 of 20 runs before the fix, 0 of 20
+  after, and 6 of 10 with `Surface()` emptied. Library tests 2,068 → 2,069 (`UnobservedTasksTests`, red with
+  `Surface()` emptied).
+
+## A flaky UseResource test: a plain test bound a pool thread as the UI thread (issue #243, 2026-12-01)
+
+- **Cause:** Avalonia 12 binds `Dispatcher.UIThread` to the first thread that asks, and each headless test clears that
+  binding when it ends. A plain `[Fact]` that then makes an Avalonia object (`NavigationHostTests`' `CrossFade`) bound its
+  own thread-pool thread as the UI thread until the next headless test. A later plain test on that pool thread got a
+  queue from `DispatcherQueue.GetForCurrentThread()`; `UseResource(dispatcher: null)` captures it, as upstream's
+  `TryCaptureCurrentDispatcher` does, and posted its continuation into a queue nothing pumps: the 10 s timeout. When it
+  hit depended on xUnit v3's seeded order and on which pool thread ran the test, so load changed it. The library and the
+  seam were right.
+- **Fix (test project only):** an assembly-level `[ParkUIThread]` reads `Dispatcher.UIThread` from a dedicated
+  background thread before each test, so when nothing holds the binding the UI thread is a thread that runs no test.
+  Headless tests reset and rebind it as before.
+- **Measured:** with xUnit seed 1252376084 and the pair `NavigationHostTests.Transitions_map_to_Avalonias_page_transitions`
+  and `UseResourceTests.Null_Dispatcher_Runs_Continuation_Inline` on net9.0, 27 of 60 runs failed before the fix and 0
+  of 60 after (twice); 6 full net9.0 runs, 3 at a time, 0 failures. Library 2,066 → 2,068 (2 `UIThreadParkingTests`,
+  each red without the attribute).
+- **Not this cause:** `UseMutationThreadingTests.OnOptimistic_Crash_Aborts_Before_Mutator`'s rare failure is unobserved
+  faulted tasks leaked by tests that throw out of the dispatcher on purpose (#273, above).
+
+## Window hooks (issue #232, 2026-12-01)
+
+- **What:** upstream's `UseOpenWindow`, `UseWindowDragMove`, `UseWindowAspectRatio` and `UseIsCovered` as our own tier 3
+  part of `RenderContext` (`Hosting/RenderContext.WindowHooks.cs`, plumbing in `Hosting/WindowHooks.cs`), with
+  `Component` forwarders, on Avalonia's API only (no OS conditionals). `UseOpenWindow(key, title, root | factory, width,
+  height)` returns Avalonia's `Window` through `IsotopeApp.OpenWindow` (new optional `key`; new `IsotopeApp.FindWindow`).
+  `UseWindowDragMove` hands the press being handled to `Window.BeginMoveDrag`. `UseWindowAspectRatio` is a per-window
+  stack (last mounted wins) that resizes the client area to the ratio when it applies, after each `WindowResizeReason.User`
+  resize (keeping the dimension the user changed), and when the window opens or returns to normal. `UseIsCovered` is
+  minimized or hidden.
+- **Differs from upstream:** no `WindowSpec` yet (title and size are parameters); the drag must start from a press
+  (upstream polls the cursor); the ratio is corrected after each resize rather than during the drag, applies at once,
+  and is the client area's; covered isn't z-order (Avalonia reports none; a platform service in the desktop package
+  could add it later). Desktop lifetimes only: elsewhere `UseOpenWindow` returns null and the others fall back.
+- **Measured:** library 2,038 → 2,066 on each framework (28 `WindowHooksTests`; 1,989 → 2,017 on the PR's base); each
+  new test but a no-throw smoke test went red under a deliberate break (30 breaks, by script). A user resize is
+  simulated through the headless window's internal `Resize(size, User)` by reflection.
+- **Hands-on:** #270, the real-window check (drag, resize under the lock, minimize, a second window).
+- **Samples baseline** (CI's samples job): ISOMIG013 120 → 119, all diagnostics 883 → 882.
+
+## Basic animation (issue #235, 2026-12-01)
+
+- **What:** spike L's design (`docs/spikes/L-animation.md`, section 5). `.Scale(uniform)` / `.Scale(x, y)`,
+  `.Rotation(degrees)`, `.Translation(x, y)`, `.RenderTransformOrigin(RelativePoint)`, and `.OpacityTransition`,
+  `.ScaleTransition`, `.RotationTransition`, `.TranslationTransition` (`TimeSpan? duration, Easing? easing`; Reactor's
+  300 ms and `SplineEasing(0.8, 0, 0.2, 1)`). The pivot is the centre (decided). A `ScaleTransform`, `RotateTransform`
+  and `TranslateTransform` in one `TransformGroup`, set once as `RenderTransform`; `ElementModifiers.Transitions`
+  (`VisualTransitions`) compares by value (`TransitionTiming`: spline and spring easings by their values, Avalonia's
+  parameterless ones by type, others by reference). Guide: `docs/guide/animation.md`.
+- **Beyond the spike:** while the transforms are set, the theme's `RenderTransform` transition is left out of the
+  control's `Transitions`. It animates `TransformOperations` only, so on the button family it held an identity transform
+  in the group's place for 75 ms. A `Transitions` written with `.Set(...)` is kept under Isotope's. The theme's
+  collection is read again only on attach, because taking Isotope's off an attached control drops the opacity
+  transition, and Avalonia ends the animation of a transition that leaves the collection. A local `RenderTransform` (a
+  Path's, or an action's) comes back when the transform modifiers go.
+- **Left as built** (listed for the developer): a transform transition declared with no value still takes over
+  `RenderTransform` (a button's pressed shrink goes while it is set), as the spike says; a theme changed while the
+  control stays attached isn't re-read; a `.Set(...)` writing `Transitions` each render can end a running opacity fade
+  (the guide says to set it once in `.OnMount(...)`).
+- **Headless tests:** a transition asks for its next frame through a dispatcher timer, and `RunJobs()` on an empty
+  queue fires no due timer, so a lone transform transition stood still. The tests post an empty job before each pump.
+  They check progress against the range of time measured around the frames, never a fixed sleep.
+- **Migration (frozen):** rename-table entries only. `TransformOrigin` → `RenderTransformOrigin` is a hand fix
+  (ISOMIG007); the other seven keep their names with notes. `.Translation(x, y, z)` and the `Vector3` overloads now
+  get a compiler error, not a migration note, until the analyzer is unfrozen.
+- **Tests:** library 2,017 → 2,038 on each framework (1,989 → 2,010 on the PR's base) (17 `AnimationTests`, 3 `AnimationModifierTests`,
+  the guide's page). 23 deliberate breaks each turned a test red. The new tests passed 45 of 45 runs before the review
+  fixes (15 per framework, 5 of them with every core busy) and 15 of 15 after.
+- **Samples baseline** (CI's samples job, after #228): ISOMIG013 138 → 120, ISOMIG007 22 → 24 (`.TransformOrigin`
+  now a hand fix with its note), all diagnostics 899 → 883, compile errors after the fixes 2,588 → 2,586.
+
+## Password box, calendars and pips pager (issue #228, 2026-12-01)
+
+- **What:** `PasswordBox(text, onTextChanged, placeholderText)` keeps Reactor's name over Avalonia's TextBox with its
+  `PasswordChar` set (the developer's decision: a Reactor-named factory over the Avalonia control, preconfigured, as
+  VStack is); `TextBoxElement` gains `PasswordChar` and `RevealPassword`. Reactor's CalendarView is Avalonia's
+  `Calendar(selectedDates, onSelectedDatesChanged)`; `CalendarDatePicker(selectedDate, onSelectedDateChanged)` and
+  `PipsPager(numberOfPages, selectedPageIndex, onSelectedPageIndexChanged)` are Avalonia's (12.1.6 ships a PipsPager).
+  Avalonia's calendars take DateTime, not DateTimeOffset.
+- **Defaults kept from Avalonia** where Reactor's differ (the migration notes and the guide say so): a pips pager shows
+  its previous/next buttons, a picker doesn't highlight today, and `PasswordBox` has no reveal (eye) button unless the
+  Fluent theme's `revealPasswordButton` class is added (Reactor's default, Peek, had one).
+- **Found:** Avalonia's CalendarDatePicker raises SelectedDateChanged from its template's calendar: posted after a
+  write, inside it when the date is cleared, and again for the mount date when the template is applied. Upstream's
+  armed echo (one write, one event) can't follow that; the picker keeps the date last written or reported instead.
+  Avalonia's Calendar raises SelectedDatesChanged for each date, so one gesture is coalesced into one report; it moves
+  a display bound to take in a selected date, so the range is written after the dates. A PipsPager clamps its page
+  inside a NumberOfPages write and raises SelectedIndexChanged: a shrinking count goes after the element's page.
+  Clearing a CalendarDatePicker's FirstDayOfWeek gives Sunday, where a new picker has the culture's day.
+- **Tests:** library 1,989 → 2,017 on each framework (28 new), migration 130 → 131; 34 deliberate breaks, 31 turned a
+  test red, 3 showed orderings that don't matter on Avalonia (simplified).
+- **Samples baseline** (CI's samples job): ISOMIG012 45 → 34, ISOMIG007 20 → 22, ISOMIG010 77 → 78,
+  ISOMIG013 136 → 138 (members the missing controls hid), diagnostics left 905 → 899, files that build 137 → 138, compile errors
+  2,597 → 2,588.
+
+## Shortcuts after the focused control, through the control (issues #254 and #255, 2026-12-01)
+
+- **The bugs** (headless probes, #193 and #226): Isotope's shortcuts were Avalonia hot keys, key bindings on the
+  TopLevel that run before the focused control's KeyDown, so a preset's Copy, Paste, Undo, Select all or Delete took
+  a focused text box's keys; and a hot key runs an `ICommandSource`'s command without its click, so a toggle's shortcut
+  didn't toggle and a ToggleSplitButton with a callback and a command did nothing.
+- **WinUI's rules** (Microsoft Learn, "Keyboard accelerators"; upstream adds a `KeyboardAccelerator` and gets them):
+  KeyDown bubbles from the focused element, an accelerator outside its route runs only if the key is unhandled at the
+  root, and it invokes the control's automation pattern (Invoke, then Toggle).
+- **The fix:** `AcceleratorScope` writes no `HotKey`. It keeps the live shortcuts (#196) and runs one when KeyDown
+  reaches the TopLevel unhandled (a handler added when the first shortcut there goes live, after Avalonia's own),
+  through the control's automation peer. A key that types a character in a focused, editable text box doesn't run a
+  shortcut. While a dialog is open, only its shortcuts run (from its key handler and its shadow bindings); before, a
+  shortcut inside a dialog did nothing. The automation accelerator key is `AutomationProperties.AcceleratorKey`. The
+  guide's `with { Accelerator = null }` is gone. The text box's own keys come from Avalonia's
+  `PlatformHotkeyConfiguration`, with no OS conditionals.
+- **Left as is:** focus in a windowed popup reaches no page shortcut (as before; WinUI would run them); two shortcuts on
+  one gesture run in the order they went live (#196), not nearest the focus; a window `KeyBinding` on a dialog
+  shortcut's gesture runs it before the dialog's focused text box; app `window.KeyDown` handlers added before the first
+  shortcut goes live run before it.
+- **Tests:** library 1,960 → 1,989 on each framework (26 `ShortcutRoutingTests`, 3 `ContentDialogTests`); 13
+  deliberate breaks each turned tests red.
+- **Samples baseline:** unchanged (CI's samples job).
+
+## Any flyout on the drop-down and split buttons (issue #256, 2026-12-01)
+
+- **What:** `DropDownButton`, `SplitButton` and `ToggleSplitButton` take any flyout element as upstream's do (`Flyout` is
+  `Element?` again): `MenuItems(...)`, `ContentFlyout(...)`, or any element as a flyout's content (a `Flyout(...)` or
+  `MenuFlyout(...)` element there is content mounted as itself, as in the context slot and upstream's
+  `CreateFlyoutFromElement`). The three `Flyout` shape entries left `renames.json`.
+- **How:** a third flyout slot, the button's own (`FlyoutSlots.Slot.Own`, its own attached property), written from the
+  descriptor, so a setter, a flyout element or a command bar flyout around the button writes after it and wins. #226's
+  rules hold: it takes another flyout's place only when it comes and that one isn't open (Avalonia hides an open flyout
+  when the slot changes), and goes back in as soon as the slot is emptied. Its content is in `OwnedFlyoutContentsOf`, so
+  the dirty path and the context check reach it; on unmount the flyout slots are released before a command bar flyout.
+  A switch between a menu and a flyout of elements makes a new flyout, so an open one closes (upstream's makes a new one
+  too).
+- **Tests:** library 1,952 → 1,960 on each framework (8 new); 9 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job): ISOMIG007 21 → 20 (FlyoutDemo's `SplitButton(..., ContentFlyout(...))` no
+  longer reported as changed shape), all diagnostics 906 → 905.
+
+## Animation on Avalonia: spike L (issue #234, 2026-12-01)
+
+- **Recommendation for the alpha (#235), accepted by the developer (2026-12-01): Avalonia's property transitions, one
+  transform per channel.** Report:
+  `docs/spikes/L-animation.md`; measured with the programs in `spikes/L-animation/` (untested spike code; its README
+  gives the command behind each number). `.OpacityTransition()` is a `DoubleTransition` in the control's `Transitions`;
+  `.Scale()`, `.Rotation()` and `.Translation()` write a `ScaleTransform`, `RotateTransform` and `TranslateTransform` in
+  one `TransformGroup` set once as `RenderTransform`, each with its own `Transitions`, so only the declared channels
+  animate, as Reactor's. One `TransformOperations` with one transition can't do that (measured).
+- **Five reconciler rules, each measured to matter:** write a value only when it changed; keep the transition objects
+  while their declaration is equal (rebuilding them mid-flight cuts the animation to its end); on a control in the tree
+  write the transitions before the values, on a mount the values first; merge the opacity transition with the theme's
+  own `Transitions` (a Button keeps its press animation). A retarget continues from the current value with nothing
+  extra.
+- **Measured (headless, real time):** each channel mid-flight at progress 0.51 at about 306 ms of a 600 ms linear
+  transition; an unchanged re-render through the library's reconciler doesn't restart it; of 126 Fluent control types,
+  4 set `Transitions` and 6 set `RenderTransform` on themselves (a transform modifier replaces the button family's
+  press scale while set); on 1,000 controls animating at once, per-channel transitions add 4 to 23 µs per animating
+  control per frame above rendering.
+- **Later, not in the alpha:** layout animation through the compositor's implicit `Offset` animation (works headless),
+  springs, interaction states, connected animation.
+- **Decided (the developer, 2026-12-01): transforms pivot on the centre**, Avalonia's default `RenderTransformOrigin`,
+  not Reactor's top-left corner. Migrated code that scales or rotates without `.TransformOrigin` turns about a different
+  point; the migration should report it once the migration side is unfrozen (noted on #235).
+
+## Focus hooks (issue #230, 2026-12-01)
+
+- **What:** upstream's `UseFocus` and `UseFocusTrap` vendored as tier 2 (rules `use-focus-*`, `focus-trap-*`).
+  `UseFocus()` returns upstream's `FocusManager` (`Isotope.UI.Hooks`): fields registered by name with
+  `.Focus(fm, name, autoFocus)` on a `TextBox` or `NumericUpDown`; `FocusField`, `FocusFirst`, `FocusNext` (submits
+  from the last field), `FocusPrevious`; `autoFocus` focuses once the field is in the window (Avalonia's `Loaded`).
+  `UseFocusTrap(isActive)` with `.FocusTrap(handle)` refuses a move out of the container on Avalonia's bubbling
+  `LosingFocus` (`FocusChangingEventArgs.TryCancel`); `TopLevel` stands in for `XamlRoot`, `IsEffectivelyVisible` for
+  `Visibility`, `GetVisualParent` for `VisualTreeHelper`.
+- **Differs from upstream:** Tab cycles inside an active trap, as upstream's docs say; upstream's handler only refuses
+  the move out, so its focus stops at the edge. The container's `KeyboardNavigation.TabNavigation` is `Cycle` while a
+  trap holds it, counted per handle and removed on release (`Seam/FocusTrapTabCycle.cs`). As upstream's, the trap
+  doesn't move the focus in, restore it or handle Escape, and refuses moves into overlay popups (documented).
+- **Source break, kept (the developer, 2026-12-01):** `Isotope.UI.Hooks.FocusManager` beside
+  `Isotope.UI.Input.FocusManager`, as Reactor has both. A file importing both namespaces aliases the one it names.
+- **Tests:** library 1,919 → 1,952 on each framework (19 `FocusHookTests`, upstream's 12 `UseFocusTests` vendored,
+  the one reading `ValidationContext` dropped, 2 guide examples); upstream engine tests 634 → 646; 20 deliberate
+  breaks each turned a new test red; two tests no break could turn red were removed (Avalonia itself takes the focus
+  off an unmounted or hidden container).
+- **Samples baseline** (CI's samples job): ISOMIG013 142 → 136 (`UseFocus` and `UseFocusTrap` no longer reported),
+  all diagnostics 912 → 906, compile errors after the fixes 2,599 → 2,597.
+
+## StandardCommand (issue #193, 2026-12-01)
+
+- **What:** upstream's `StandardCommand.cs` vendored as tier 2 (rules `standard-command-*`), its 32 presets with
+  upstream's labels and docs: WinUI's keys become Avalonia's; Ctrl becomes the platform's command modifier from
+  Avalonia's `PlatformHotkeyConfiguration` (Ctrl on Windows and Linux, Cmd on macOS; read on the UI thread only, else
+  Cmd on macOS and Ctrl elsewhere); Redo is Shift+Cmd+Z where the modifier is Cmd; each symbol icon becomes its Segoe
+  Fluent Icons glyph (`FontIconData`, a Windows font, as Isotope's other WinUI symbols).
+- **Found:** like every Isotope shortcut (an Avalonia hot key, run before the focused control's KeyDown), a preset
+  takes Copy, Paste, Undo, Select all and Delete from a focused text box (headless probe); WinUI lets the text box go
+  first. #254 fixed it; until then the guide said to use `with { Accelerator = null }`.
+- **Tests:** library 1,898 → 1,919 on each framework (21 new); 6 deliberate breaks each turned a test red.
+- **Samples baseline** (CI's samples job, after #226): ISOMIG018 170 → 152 (StandardCommand no longer reported), all
+  diagnostics 930 → 912, compile errors after the fixes 2,617 → 2,599.
+
 ## Drop-down and split buttons (issue #226, 2026-12-01)
 
 - **What:** `DropDownButton(content, flyout)`, `SplitButton(content, onClick, flyout)` / `SplitButton(command, flyout)`
@@ -152,11 +616,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   Avalonia's `Click`, raised by the primary part only; `SplitButton.Command` is mapped as `Button.Command` (the whole
   button, arrow too, is disabled while it can't run, as Avalonia's is); `ToggleSplitButton.IsChecked` is controlled
   (`Optional<bool>`), echo-suppressed, as `ToggleSwitch`'s.
-- **The drop-down** is a menu for now (`MenuItems(...)`: an Avalonia `MenuFlyout` in the button's `Flyout`, updated in
+- **The drop-down** was a menu at first (`MenuItems(...)`: an Avalonia `MenuFlyout` in the button's `Flyout`, updated in
   place; it never replaces an open flyout and goes back when the slot is emptied). Any flyout (`ContentFlyout`, #225)
-  is #256.
+  came with #256.
 - **Found:** Avalonia's `HotKeyManager` runs an `ICommandSource`'s command directly, not its click, so a command's
-  shortcut doesn't toggle a toggle button (#255).
+  shortcut doesn't toggle a toggle button (#255, fixed).
 - **Tests:** library 1,871 → 1,898 on each framework (27 new); 27 deliberate breaks each turned a test red.
 - **Samples baseline** (CI's samples job, after #227): ISOMIG012 52 → 45, ISOMIG007 20 → 21 (the drop-down's
   `Flyout` is a menu, a shape change), all diagnostics 936 → 930, files that build after the fixes 134 → 137, compile
@@ -803,6 +1267,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `FocusAsync` completes synchronously, as Avalonia focuses synchronously.
 - **Name clash:** `Isotope.UI.Input.FocusManager` and `Avalonia.Input.FocusManager` give CS0104 in a file that imports
   both namespaces, migrated code that imported `Microsoft.UI.Xaml.Input` included. Kept as Reactor's name; documented.
+  Since #230, `Isotope.UI.Hooks.FocusManager` (`UseFocus`) is a third, as in Reactor: the sample app, the guide's
+  examples and `ElementRefTests.cs` alias the one they name.
 - **Not added:** the untyped `UseElementRef()` the issue lists, which upstream doesn't have; `UseElementRef<Control>()`
   covers it.
 - **Also:** `Reconciler.CallSiteChangedOnSkip` compares with `!=` instead of the boxing `!Equals` (#156), with no

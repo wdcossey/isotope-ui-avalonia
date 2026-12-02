@@ -4,7 +4,7 @@ using static Isotope.UI.Factories;
 
 namespace Isotope.UI.Avalonia.Tests;
 
-/// <summary>The drop-down and split buttons (#226), for docs/guide/writing-components.md (DocSnippetTests); SplitButtonTests runs it.</summary>
+/// <summary>The drop-down and split buttons (#226, #256), for docs/guide/writing-components.md (DocSnippetTests); SplitButtonTests runs them.</summary>
 internal static class SplitButtonExamples
 {
     #region split-buttons
@@ -19,6 +19,17 @@ internal static class SplitButtonExamples
                 MenuItem("Send later", () => run("send later")))),
             ToggleSplitButton("Bold", bold, setBold, MenuItems(
                 MenuItem("Italic", () => run("italic")))));
+    }
+    #endregion
+
+    #region split-button-content-flyout
+    public static Element ZoomButton(RenderContext ctx, Action<int> zoom)
+    {
+        var (percent, setPercent) = ctx.UseState(100);
+        return SplitButton($"Zoom {percent}%", () => zoom(percent), ContentFlyout(
+            VStack(
+                Slider(percent, 25, 400, v => setPercent((int)v)),
+                Button("Actual size", () => setPercent(100)).IsEnabled(percent != 100))));
     }
     #endregion
 }

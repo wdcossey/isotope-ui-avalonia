@@ -290,7 +290,44 @@ public sealed partial class Reconciler
             && IconElement.KindOf(oldIcon.Data) != IconElement.KindOf(newIcon.Data)) return false;
         if (oldEl is ComponentElement oldComp && newEl is ComponentElement newComp)
             return oldComp.ComponentType == newComp.ComponentType;
+        // #282: a function component is its render function's method, as a class component is its type and React's
+        // component is its function: another method in the slot mounts afresh, with its own hooks, where upstream matches
+        // by position and key only (and the second function ran on the first one's hook state). A lambda created on each
+        // render is a new delegate of the same method, so it keeps its state.
+        if (oldEl is FuncElement oldFunc && newEl is FuncElement newFunc)
+            return SameRenderMethod(oldFunc.RenderFunc, newFunc.RenderFunc);
+        if (oldEl is MemoElement oldMemo && newEl is MemoElement newMemo)
+            return SameRenderMethod(oldMemo.RenderFunc, newMemo.RenderFunc);
         return true;
+    }
+
+    // Set once a delegate's method couldn't be read (trimmed or AOT metadata: the diagnostics' readers catch the same
+    // exception): from then on function components match by position and key, as upstream's do. Process-wide, as a
+    // fallback per pair would throw on every render of that component.
+    private static bool s_renderMethodUnavailable;
+
+    private static bool SameRenderMethod(Delegate oldRender, Delegate newRender)
+    {
+        if (ReferenceEquals(oldRender, newRender) || s_renderMethodUnavailable) return true;
+        try { return RenderMethod(oldRender) == RenderMethod(newRender); }
+        catch (NotSupportedException)
+        {
+            s_renderMethodUnavailable = true;
+            return true;
+        }
+    }
+
+    // A delegate made from another delegate (`pages[i].Invoke`, or `new Func<RenderContext, Element>(page)` from another
+    // delegate type) is bound to that one's Invoke, the same method for every page: the function is the inner delegate's.
+    private static System.Reflection.MethodInfo RenderMethod(Delegate render)
+    {
+        var method = render.Method;
+        while (render.Target is Delegate inner && method.Name == "Invoke" && method.DeclaringType == inner.GetType())
+        {
+            render = inner;
+            method = render.Method;
+        }
+        return method;
     }
 
     // ════════════════════════════════════════════════════════════════════
@@ -401,6 +438,27 @@ public sealed partial class Reconciler
 
         /// <summary>The control's input-event subscriptions (#172), while its element has a handler.</summary>
         internal InputEventHandlers? InputEvents;
+
+        /// <summary>The transforms of the element's scale, rotation and translation (#235), while it has one.</summary>
+        internal VisualChannels? Transforms;
+
+        /// <summary>The element's declared opacity transition (#235), merged with the theme's on each attach.</summary>
+        internal Avalonia.Animation.DoubleTransition? OpacityTransition;
+
+        /// <summary>The Transitions collection Isotope last wrote on the control (#235), while it holds one.</summary>
+        internal Avalonia.Animation.Transitions? WrittenTransitions;
+
+        /// <summary>The control's Transitions under <see cref="WrittenTransitions"/> (#235): its theme's, or its own.</summary>
+        internal Avalonia.Animation.Transitions? UnderTransitions;
+
+        /// <summary>Whether <see cref="UnderTransitions"/> is the control's own local value (a <c>.Set(...)</c>'s).</summary>
+        internal bool UnderIsLocal;
+
+        /// <summary>The control's own RenderTransform (a local value) that the transforms replaced (#235).</summary>
+        internal Avalonia.Media.ITransform? UnderRenderTransform;
+
+        /// <summary>Whether the control's attach event merges its Transitions again (#235).</summary>
+        internal bool TransitionsHooked;
     }
 
     internal sealed class ReactorAttached : AvaloniaObject
@@ -507,8 +565,8 @@ public sealed partial class Reconciler
     /// returns null, or returns a new control when it had to build one (the caller unmounts the old control,
     /// unless <paramref name="unmountedByUpdate"/>, and puts the new one in its slot).
     /// </summary>
-    // childIndex: upstream passes the child's new panel index for a parent .Stagger() (upstream 561c5573). Animations
-    // aren't on Avalonia yet, so it is accepted for parity and unused.
+    // childIndex: upstream passes the child's new panel index for a parent .Stagger() (upstream 561c5573). Stagger isn't
+    // on Avalonia yet (#235 brought the basic transitions only), so it is accepted for parity and unused.
     internal UIElement? UpdateChildTracked(Element oldEl, Element newEl, UIElement control, Action requestRerender,
         out bool unmountedByUpdate, int childIndex = -1)
     {
@@ -797,7 +855,8 @@ public sealed partial class Reconciler
         Set(control, Layoutable.HeightProperty, oldM?.Height, newM?.Height);
         Set(control, Layoutable.HorizontalAlignmentProperty, oldM?.HorizontalAlignment, newM?.HorizontalAlignment);
         Set(control, Layoutable.VerticalAlignmentProperty, oldM?.VerticalAlignment, newM?.VerticalAlignment);
-        Set(control, Visual.OpacityProperty, oldM?.Opacity, newM?.Opacity);
+        // #235: the opacity, the transform channels, their pivot and their transitions (Reconciler.Animation.cs).
+        ApplyVisualModifiers(control, oldM, newM);
         SetRef(control, AutomationProperties.NameProperty, oldM?.AutomationName, newM?.AutomationName);
         // #115: the automation id, help text, landmark, live setting and accessibility view.
         ApplyAccessibilityModifiers(control, oldEl, oldM, newEl, newM);
@@ -1121,8 +1180,10 @@ public sealed partial class Reconciler
             }
         }
         UnmountOwnedToolTip(control);
-        CommandBarFlyoutSync.Release(this, control); // #149
+        // #256: the flyout slots first, so a button's own flyout is off before a command bar flyout around it empties the
+        // button's Flyout (which would otherwise put the own one back for the moment between).
         FlyoutSlots.ReleaseAll(this, control); // #225
+        CommandBarFlyoutSync.Release(this, control); // #149
         // #49: a panel's chrome border holds the element's modifiers only; the panel inside it is the handler's.
         if (control is PanelChrome { Child: { } panel })
         {

@@ -57,13 +57,13 @@ public class MigrateCodeTests
 
             static class C
             {
-                public static Element Cell() => Border(TextBlock("x")).Rotation(45).Scale(2).TabIndex(1);
+                public static Element Cell() => Border(TextBlock("x")).CenterPoint(45).Stagger(2).TabIndex(1);
             }
             """;
         var text = (await IsotopeTools.MigrateCode(reactor, TestContext.Current.CancellationToken)).Replace("\r\n", "\n");
         Assert.Contains("## Left for a hand fix (3)", text);
-        Assert.Contains("'BorderElement' has no member 'Rotation' in Isotope\n", text);
-        Assert.Contains("'BorderElement' has no member 'Scale' in Isotope (found by name, not by binding", text);
+        Assert.Contains("'BorderElement' has no member 'CenterPoint' in Isotope\n", text);
+        Assert.Contains("'BorderElement' has no member 'Stagger' in Isotope (found by name, not by binding", text);
         Assert.Contains("'BorderElement' has no member 'TabIndex' in Isotope (found by name, not by binding", text);
         Assert.Contains("## Compiler errors after the migration (1)", text);
     }

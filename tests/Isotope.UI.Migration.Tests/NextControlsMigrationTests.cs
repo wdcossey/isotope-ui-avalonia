@@ -68,6 +68,70 @@ public class NextControlsMigrationTests
     }
 
     [Fact]
+    public void A_PasswordBox_keeps_its_factory_and_CalendarView_becomes_a_Calendar()
+    {
+        // #228: a password box is a TextBox with its PasswordChar, built by Reactor's factory, so its type and parameters
+        // take the text box's names; CalendarView is Avalonia's Calendar; CalendarDatePicker and PipsPager are ported.
+        const string reactor = Usings + """
+            static class C
+            {
+                public static Element Login(string pw, Action<string> set) => PasswordBox(password: pw, onPasswordChanged: set);
+                public static PasswordBoxElement Typed() => PasswordBox();
+                public static CalendarViewElement Days() => CalendarView();
+                public static Element Picker(DateTime? d, Action<DateTime?> set) => CalendarDatePicker(date: d, onDateChanged: set).IsCalendarOpen(true);
+                public static Element Pager(int page, Action<int> set) => PipsPager(5, page, set).MaxVisiblePips(3);
+            }
+            """;
+        var before = Migrate.Analyze(reactor).Describe();
+        Assert.Contains("ISOMIG009: Factory 'CalendarView' is 'Calendar' in Isotope", before);
+        Assert.Contains("ISOMIG009: Type 'PasswordBoxElement' is 'TextBoxElement' in Isotope", before);
+        Assert.DoesNotContain(before, d => d.StartsWith("ISOMIG012", StringComparison.Ordinal));
+
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("Login(string pw, Action<string> set) => PasswordBox(text: pw, onTextChanged: set);", fixedText);
+        Assert.Contains("TextBoxElement Typed() => PasswordBox();", fixedText);
+        Assert.Contains("CalendarElement Days() => Calendar();", fixedText);
+        Assert.Contains("CalendarDatePicker(selectedDate: d, onSelectedDateChanged: set).IsDropDownOpen(true);", fixedText);
+        Assert.Contains("Pager(int page, Action<int> set) => PipsPager(5, page, set).MaxVisiblePips(3);", fixedText);
+        Assert.Empty(Migrate.Errors(fixedText));
+        Assert.Empty(Migrate.Analyze(fixedText));
+    }
+
+    [Fact]
+    public void FlipView_becomes_a_Carousel_ItemsView_a_ListBox_and_GridView_and_RefreshContainer_keep_their_names()
+    {
+        // #229: FlipView is Avalonia's Carousel and ItemsView a ListBox, by name; GridView is a ListBox over a WrapPanel,
+        // built by Reactor's factory; RefreshContainer is Avalonia's, its pull direction Avalonia's enum.
+        const string reactor = Usings + """
+            record Photo(string Id, string Title);
+            static class C
+            {
+                public static Element Pages(int page, Action<int> set) => FlipView(page, set, TextBlock("a"), TextBlock("b"));
+                public static FlipViewElement Typed(Photo[] photos) => FlipView(photos, p => p.Id, viewBuilder: (p, i) => TextBlock(p.Title));
+                public static Element Grid(Photo[] photos) => GridView(photos, p => p.Id, viewBuilder: (p, i) => TextBlock(p.Title)).SelectionMode(Microsoft.UI.Xaml.Controls.ListViewSelectionMode.Extended);
+                public static GridViewElement Tiles() => GridView(TextBlock("a"), TextBlock("b"));
+                public static Element View(Photo[] photos) => ItemsView(photos, p => p.Id, (p, i) => TextBlock(p.Title));
+                public static Element Pull(Action refresh) => RefreshContainer(ScrollViewer(TextBlock("x")), refresh).PullDirection(Microsoft.UI.Xaml.Controls.RefreshPullDirection.BottomToTop);
+            }
+            """;
+        var before = Migrate.Analyze(reactor).Describe();
+        Assert.Contains("ISOMIG009: Factory 'FlipView' is 'Carousel' in Isotope", before);
+        Assert.Contains("ISOMIG009: Factory 'ItemsView' is 'ListBox' in Isotope", before);
+        Assert.Contains("ISOMIG009: Type 'GridViewElement' is 'ListBoxElement' in Isotope", before);
+        Assert.DoesNotContain(before, d => d.StartsWith("ISOMIG012", StringComparison.Ordinal));
+
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("Pages(int page, Action<int> set) => Carousel(page, set, TextBlock(\"a\"), TextBlock(\"b\"));", fixedText);
+        Assert.Contains("CarouselElement Typed(Photo[] photos) => Carousel(photos, p => p.Id, itemTemplate: (p, i) => TextBlock(p.Title));", fixedText);
+        Assert.Contains("GridView(photos, p => p.Id, itemTemplate: (p, i) => TextBlock(p.Title)).SelectionMode(Avalonia.Controls.SelectionMode.Multiple);", fixedText);
+        Assert.Contains("ListBoxElement Tiles() => GridView(TextBlock(\"a\"), TextBlock(\"b\"));", fixedText);
+        Assert.Contains("View(Photo[] photos) => ListBox(photos, p => p.Id, (p, i) => TextBlock(p.Title));", fixedText);
+        Assert.Contains(".PullDirection(Avalonia.Input.PullDirection.BottomToTop);", fixedText);
+        Assert.Empty(Migrate.Errors(fixedText));
+        Assert.Empty(Migrate.Analyze(fixedText));
+    }
+
+    [Fact]
     public void A_factory_entry_for_one_argument_count_leaves_other_counts_alone()
     {
         // An entry with "arguments" renames only calls with that many: here ProgressRing(1, 2) matches neither entry,

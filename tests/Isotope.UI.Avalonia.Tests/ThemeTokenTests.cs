@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Isotope.UI;
 using Isotope.UI.Core;
+using Isotope.UI.Hooks;
 using Isotope.UI.Hosting;
 using Xunit;
 using static Isotope.UI.Factories;
@@ -546,6 +547,40 @@ public sealed class ThemeTokenTests : IDisposable
             Theme.NotifyResourcesChanged();
             Pump();
             Assert.Equal(Colors.Orange, ColorOf(m.First<TextBlock>().Background));
+        }
+        finally
+        {
+            app.Resources.Remove("IsotopeTestBrandBrush");
+        }
+    }
+
+    [AvaloniaFact]
+    public void NotifyResourcesChanged_builds_again_the_cells_of_UseMemoCells_and_its_variants()
+    {
+        // #233: a resource-refresh pass counts as a change of the cell-memo hooks' dependencies, so a token a cell's
+        // builder resolves is resolved again, as it is in a memoized component.
+        string[] items = ["a", "b"];
+        var builds = 0;
+        Element Cell(string item)
+        {
+            builds++;
+            return TextBlock(item).WithKey(item).Background(ThemeRef.Resolve("IsotopeTestBrandBrush", isDark: false));
+        }
+        var m = Mount(ctx => VStack(
+            VStack(ctx.UseMemoCells(items, (x, _) => Cell(x))),
+            VStack(ctx.UseMemoCellsByKey(items, x => x, (x, _) => Cell(x))),
+            VStack(ctx.UseMemoCellsByIndex(items, [], (x, _) => Cell(x)))));
+        Assert.Equal(6, builds);
+        Assert.All(m.All<TextBlock>(), t => Assert.Null(t.Background));
+
+        var app = Application.Current!;
+        try
+        {
+            app.Resources["IsotopeTestBrandBrush"] = Brushes.Orange;
+            Theme.NotifyResourcesChanged();
+            Pump();
+            Assert.Equal(12, builds);
+            Assert.All(m.All<TextBlock>(), t => Assert.Equal(Colors.Orange, ColorOf(t.Background)));
         }
         finally
         {

@@ -132,8 +132,10 @@ jobs:
         shell: bash
         run: |
           dotnet test tests/Isotope.UI.Avalonia.Tests -nologo -v:q --logger "console;verbosity=minimal" | tee lib.log
-          # One total per framework (net9.0, net10.0, net11.0; #67), each the expected count.
-          totals="$(sed -n 's/.*Total: *\([0-9]*\).*/\1/p' lib.log)"
+          # One total per framework (net9.0, net10.0, net11.0; #67), each the expected count. Every "Total: N" on a line
+          # counts: two frameworks' summaries can print run together on one line (#268). Output interleaved inside a
+          # number would still fail the check (a wrong total), never pass it.
+          totals="$({ grep -o 'Total: *[0-9]*' lib.log || true; } | sed 's/Total: *//')"
           expected="$(cat tests/Isotope.UI.Avalonia.Tests/expected-total.txt)"
           echo "totals=$(echo $totals) expected=$expected on each of 3 frameworks"
           test "$(wc -l <<<"$totals")" -eq 3
@@ -162,7 +164,7 @@ jobs:
         run: |
           dotnet test tests/Isotope.UI.Devtools.Tests -nologo -v:q --logger "console;verbosity=minimal" | tee devtools.log
           # One total per framework (net9.0, net10.0, net11.0), each the expected count, as the library's.
-          totals="$(sed -n 's/.*Total: *\([0-9]*\).*/\1/p' devtools.log)"
+          totals="$({ grep -o 'Total: *[0-9]*' devtools.log || true; } | sed 's/Total: *//')"
           expected="$(cat tests/Isotope.UI.Devtools.Tests/expected-total.txt)"
           echo "totals=$(echo $totals) expected=$expected on each of 3 frameworks"
           test "$(wc -l <<<"$totals")" -eq 3
@@ -227,7 +229,7 @@ jobs:
     # Packs the five packages (the MCP tool included, #60, and the devtools, #63), checks them, builds and runs a tiny consumer app against the
     # packed packages alone, and installs the tool into a temporary folder and lists its tools over stdio
     # (#52; tools/packaging/pack.mjs), so packaging can't silently break. Then spike J builds a third-party control
-    # library against the same packages (#75). Publishing is release.yml's, on a v* tag only.
+    # library against the same packages (#75). Publishing is release.yml's, on a v* tag only; it publishes three of them (#240).
     # Like the library job, it needs no upstream/ checkout. GitHub-hosted runners only. It also runs the real-window
     # checklist tool's node tests (#106), since node is set up here.
     name: packages (${{ matrix.os }})
