@@ -2,15 +2,21 @@ using Avalonia.Controls.Primitives;
 
 namespace Isotope.UI.Core;
 
-/// <summary>What a control's event payload keeps while an items host edits its items (<see cref="SelectionKeptItems{TPayload}"/>).</summary>
-internal interface ISelectionEditPayload
+/// <summary>
+/// The per-control payload of an items control's controlled selection (<see cref="V1Protocol.Descriptor.ItemsDescriptor"/>):
+/// the trampoline subscribed to <c>SelectionChanged</c>, and what <see cref="SelectionKeptItems"/> keeps while the items
+/// host edits the items.
+/// </summary>
+internal sealed class ItemsSelectionPayload
 {
+    public EventHandler<Avalonia.Controls.SelectionChangedEventArgs>? SelectionChangedTrampoline;
+
     /// <summary>The items host is editing the items: the item selected before and its index are kept below.</summary>
-    bool EditPending { get; set; }
+    public bool EditPending;
 
-    int IndexBeforeEdit { get; set; }
+    public int IndexBeforeEdit = -1;
 
-    object? ItemBeforeEdit { get; set; }
+    public object? ItemBeforeEdit;
 }
 
 /// <summary>
@@ -19,8 +25,7 @@ internal interface ISelectionEditPayload
 /// items are in place. Avalonia selects the first item when the selected one is taken out, where the item was moved
 /// (a keyed host's RemoveAt and Insert) or a tab closed (#229, #280).
 /// </summary>
-internal sealed class SelectionKeptItems<TPayload> : IList<object>
-    where TPayload : class, ISelectionEditPayload, new()
+internal sealed class SelectionKeptItems : IList<object>
 {
     private readonly SelectingItemsControl owner;
     private readonly IList<object> inner;
@@ -31,7 +36,7 @@ internal sealed class SelectionKeptItems<TPayload> : IList<object>
     {
         this.owner = owner;
         this.inner = inner;
-        if (Reconciler.TryGetControlEventPayload<TPayload>(owner) is { } payload)
+        if (Reconciler.TryGetControlEventPayload<ItemsSelectionPayload>(owner) is { } payload)
         {
             payload.EditPending = false;
             payload.ItemBeforeEdit = null;
@@ -40,7 +45,7 @@ internal sealed class SelectionKeptItems<TPayload> : IList<object>
 
     private void Before()
     {
-        var payload = Reconciler.GetOrCreateControlEventPayload<TPayload>(owner);
+        var payload = Reconciler.GetOrCreateControlEventPayload<ItemsSelectionPayload>(owner);
         if (payload.EditPending) return;
         payload.EditPending = true;
         payload.IndexBeforeEdit = owner.SelectedIndex;
@@ -55,7 +60,7 @@ internal sealed class SelectionKeptItems<TPayload> : IList<object>
     /// </summary>
     internal static void Restore(SelectingItemsControl control, bool controlled, Action<int>? onSelectedIndexChanged)
     {
-        if (Reconciler.TryGetControlEventPayload<TPayload>(control) is not { EditPending: true } payload) return;
+        if (Reconciler.TryGetControlEventPayload<ItemsSelectionPayload>(control) is not { EditPending: true } payload) return;
         payload.EditPending = false;
         var before = payload.IndexBeforeEdit;
         var item = payload.ItemBeforeEdit;

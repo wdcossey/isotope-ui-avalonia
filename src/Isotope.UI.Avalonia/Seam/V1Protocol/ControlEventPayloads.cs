@@ -59,30 +59,6 @@ internal sealed class SplitViewEventPayload
     public EventHandler<Avalonia.Interactivity.CancelRoutedEventArgs>? PaneClosingTrampoline;
 }
 
-/// <summary>The per-control event payload of a <see cref="Avalonia.Controls.TabControl"/> (#26): its selection, and the tab selected before the items host edits the tabs (#280).</summary>
-internal sealed class TabControlEventPayload : ISelectionEditPayload
-{
-    public EventHandler<Avalonia.Controls.SelectionChangedEventArgs>? SelectionChangedTrampoline;
-
-    public bool EditPending { get; set; }
-
-    public int IndexBeforeEdit { get; set; } = -1;
-
-    public object? ItemBeforeEdit { get; set; }
-}
-
-/// <summary>The per-control event payload of a <see cref="Avalonia.Controls.Carousel"/> (#229): its selection, and the page shown before the items host edits the pages.</summary>
-internal sealed class CarouselEventPayload : ISelectionEditPayload
-{
-    public EventHandler<Avalonia.Controls.SelectionChangedEventArgs>? SelectionChangedTrampoline;
-
-    public bool EditPending { get; set; }
-
-    public int IndexBeforeEdit { get; set; } = -1;
-
-    public object? ItemBeforeEdit { get; set; }
-}
-
 /// <summary>The per-control event payload of a <see cref="Avalonia.Controls.RefreshContainer"/> (#229): its refresh request.</summary>
 internal sealed class RefreshContainerEventPayload
 {

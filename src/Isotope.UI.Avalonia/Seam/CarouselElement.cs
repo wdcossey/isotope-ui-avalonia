@@ -53,45 +53,18 @@ public partial record CarouselElement(Element[] Items) : Element
 
     protected internal override bool HasCallbacks => OnSelectedIndexChanged is not null;
 
-    // SelectionChanged bubbles on Avalonia: a list box or combo box on a page raises it on the carousel too, so only the
-    // carousel's own is reported.
-    private static readonly EventHandler<SelectionChangedEventArgs> __SelectionChangedTrampoline = (s, args) =>
-    {
-        var carousel = (Carousel)s!;
-        if (!ReferenceEquals(args.Source, carousel)) return;
-        if (!Reconciler.TryGetReactorState(carousel, out var state)) return;
-        if (ChangeEchoSuppressor.ShouldSuppressEcho(state, carousel.SelectedIndex)) return;
-        (state.Element as CarouselElement)?.OnSelectedIndexChanged?.Invoke(carousel.SelectedIndex);
-    };
-
-    // The items through upstream's items host, each change in an echo-suppression scope, and the controlled
-    // SelectedIndex on the value-diff channel, as TabControl's: the write arms the value it expects to read back. The
-    // host edits a plain list with RemoveAt and Insert (a Move only on an ObservableCollection), and Avalonia's carousel,
-    // always selected, picks the first page when the shown one is taken out: once the items are in place, an
-    // uncontrolled carousel shows the page shown before again where it went (or, when it left, the page now at its
-    // index), and a new index is reported; a controlled one shows the state's page (SelectionKeptItems). A negative
-    // controlled index is left to the control: a carousel always shows a page (Avalonia would select the first one and
-    // report it).
+    // The items through upstream's items host and the controlled SelectedIndex, through the helper a control library
+    // uses too (ItemsDescriptor, #281). The host edits a plain list with RemoveAt and Insert (a Move only on an
+    // ObservableCollection), and Avalonia's carousel, always selected, picks the first page when the shown one is taken
+    // out: once the items are in place, an uncontrolled carousel shows the page shown before again where it went (or,
+    // when it left, the page now at its index), and a new index is reported; a controlled one shows the state's page. A
+    // negative controlled index is left to the control: a carousel always shows a page (Avalonia would select the first
+    // one and report it).
     private static partial ControlDescriptor<CarouselElement, Carousel> Customize(ControlDescriptor<CarouselElement, Carousel> d)
-    {
-        d.Children = new ItemsHost<CarouselElement, Carousel>(
-            GetItems:      static e => e.Items,
-            GetCollection: static c => new SelectionKeptItems<CarouselEventPayload>(c, new EchoScopedItems(c, ItemsList.Of(c.Items))));
-        return d.Imperative(
-                mount:  static (c, _) => Reconciler.GetOrCreateControlEventPayload<CarouselEventPayload>(c).EditPending = false,
-                update: static (c, _, n) => SelectionKeptItems<CarouselEventPayload>.Restore(c,
-                    controlled: n.SelectedIndex is { HasValue: true, Value: >= 0 }, n.OnSelectedIndexChanged))
-            .HandCodedControlled<CarouselEventPayload, int, EventHandler<SelectionChangedEventArgs>>(
-            get:         static e => e.SelectedIndex is { HasValue: true, Value: < 0 } ? Optional<int>.Unset : e.SelectedIndex,
-            set:         static (c, v) => c.SelectedIndex = v,
-            readBack:    static c => c.SelectedIndex,
-            subscribe:   static (c, h) => c.SelectionChanged += h,
-            callback:    static e => e.OnSelectedIndexChanged,
-            trampoline:  __SelectionChangedTrampoline,
-            slotIsNull:  static p => p.SelectionChangedTrampoline is null,
-            setSlot:     static (p, h) => p.SelectionChangedTrampoline = h,
-            valueDiffEcho: true);
-    }
+        => d.ElementItems(static e => e.Items)
+            .ControlledSelectedIndex(
+                static e => e.SelectedIndex is { HasValue: true, Value: < 0 } ? Optional<int>.Unset : e.SelectedIndex,
+                static e => e.OnSelectedIndexChanged);
 }
 
 /// <summary>

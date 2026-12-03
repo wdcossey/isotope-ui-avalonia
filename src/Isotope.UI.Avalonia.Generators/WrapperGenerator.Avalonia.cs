@@ -197,8 +197,11 @@ public sealed partial class WrapperGenerator
         sb.AppendLine("{");
         if (emitCallbacks)
         {
+            // Element's HasCallbacks is protected internal: an override in an assembly that sees Isotope's internals (its
+            // own test projects) must say so too (CS0507), and one elsewhere must not.
+            var access = elementBase.ContainingAssembly.GivesAccessTo(compilation.Assembly) ? "protected internal" : "protected";
             sb.AppendLine("    /// <inheritdoc/>");
-            sb.AppendLine($"    protected override bool HasCallbacks => {string.Join(" || ", callbacks)};");
+            sb.AppendLine($"    {access} override bool HasCallbacks => {string.Join(" || ", callbacks)};");
         }
         if (emitEquals)
         {
