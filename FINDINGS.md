@@ -176,13 +176,23 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   reconciles and tears the content down through it, and refuses another when the item mounts. Elsewhere: the doc says
   a selecting control needs `ControlledSelectedIndex` to keep its selection, the descriptor is null-checked, and the
   comments saying a control holds one payload are updated.
-- **Tests:** library 2,238 → 2,245 on each framework (7 new in `ItemsDescriptorTests`, over a test pivot (a
-  `SelectingItemsControl` always selected, with a plain .NET event), a test list that can have no selection, and a
-  plain `ItemsControl`, each as a library writes them). Each break was run on committed work: a one-type store fails
-  the generated-event test (one click after a mount and three renders reported four times); no restore fails the
-  pivot's close test with the TabControl and carousel restore tests (5); no echo scope fails 8; no source filter fails
-  the two nested-list tests; the fallback on any control fails the list test; no container check fails the
-  wrapping-container test. Reverting the generator's access fails the test project's build.
+- **Review pass 2** (`medium`): a selection the edits cleared (the selected item left a control that can have none, or
+  the last item went) is reported as -1, so an uncontrolled app's index doesn't go stale; closing a TabControl's last
+  tab is reported too (#280 had waived it), while the first item added still isn't reported, as before. A multiple
+  selection is left as Avalonia makes it, neither restored nor reported: writing the index would deselect the rest
+  (`SelectionMode`, protected on Avalonia's `SelectingItemsControl`, is read through a subclass). The item kept for
+  the restore is held weakly, since a selecting control whose record has no controlled selection never restores.
+  Waived: a container refused at mount leaves its already-mounted content mounted (a library's programming error,
+  found on its first mount; the host's container callback has no reconciler to unmount with).
+- **Tests:** library 2,238 → 2,246 on each framework (8 new in `ItemsDescriptorTests`, over a test pivot (a
+  `SelectingItemsControl` always selected, with a plain .NET event), test lists with a single selection that can be
+  empty and with a multiple one, and a plain `ItemsControl`, each as a library writes them; a TabControl test gains
+  the last tab closed). Each break was run on committed work: a one-type store fails the generated-event test (one
+  click after a mount and three renders reported four times); no restore fails the pivot's close test with the
+  TabControl and carousel restore tests (5); no echo scope fails 8; no source filter fails the two nested-list tests;
+  the fallback on any control fails the list test; no container check fails the wrapping-container test; restoring a
+  multiple selection fails the multiple-selection test; no -1 report fails the list test and the TabControl close
+  test. The weak reference isn't tested. Reverting the generator's access fails the test project's build.
 
 ## A TabControl's selection when a tab is closed (issue #280, 2026-12-03)
 
