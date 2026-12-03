@@ -162,11 +162,16 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   index, as before. A tab closed before the selected one, with the selected container kept, leaves the selected index
   as it was, so the tab shown changes (`B` selected, `A` closed: `C` is shown): a host that matches by position can't
   tell that close from a move.
-- **Tests:** library 2,234 → 2,236 on each framework (2 new in `TabControlTests`: closing a tab that takes the
-  selected container, and moving the selected tab). Each break was run on the committed change: without the restore,
-  the closing test fails (index 0, expected 1); without the report, it fails with the carousel's two restore tests;
-  ignoring a controlled index fails the two existing controlled-index tests. The move test pins upstream's positional
-  behaviour and passes either way.
+- **Tests:** library 2,234 → 2,238 on each framework (4 new in `TabControlTests`: closing a tab that takes the
+  selected container; the restored index reported into component state, which the next render shows; a controlled -1,
+  which is the state's and gets no report (TabControl writes it to the control, where the carousel leaves a negative
+  index to it; review pass 1 had suggested the carousel's rule, pass 2 found why it doesn't fit); and moving the
+  selected tab). Each break was run on committed work: without the restore, the closing test fails (index 0, expected
+  1); without the report, it fails with the state test and the carousel's two restore tests; ignoring any controlled
+  index fails the two existing controlled-index tests, and taking the carousel's rule fails the -1 test. The move test
+  pins upstream's positional behaviour and passes either way.
+- **Waived:** no report when the last tab closes or the first arrives (the carousel's gap too, and TabControl's before
+  this change; pre-existing).
 
 ## A single slot unmounts first (issue #284, 2026-12-03)
 
