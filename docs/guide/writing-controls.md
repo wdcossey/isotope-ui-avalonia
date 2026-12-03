@@ -427,7 +427,9 @@ generated file: a controlled value's `On{Property}Changed` with the wrong delega
 
 ## Not covered yet
 
-The worked example doesn't cover an items control (`Items`), a secondary element slot (`[WrapElementSlot]`), more than
+The worked example doesn't cover an items control (`Items`; `ItemsDescriptor`'s `ElementItems`, `ContainerItems` and
+`ControlledSelectedIndex` wire one in `Customize`, as Isotope's own `TabControl` and `Carousel` do, and its example
+comes with #281), a secondary element slot (`[WrapElementSlot]`), more than
 one controlled property on a control, a callback wired by hand in `Customize`, a handler registered with
 `ControlRegistry.Register`, or your package consumed as a package (the example's tests reference its projects). The
 Reactor migration tool reads only Isotope's own rename table, so a Reactor-based library's own renames aren't applied to

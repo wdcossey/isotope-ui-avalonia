@@ -145,6 +145,36 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## A public items helper for item controls (issue #281, part 1, 2026-12-03)
+
+- **The gap:** a control library could reach upstream's items hosts (`ItemsHost`, `TabItemsHost`) and
+  `HandCodedControlled`, but not what makes them behave on Avalonia: each host edit in an echo-suppression scope, the
+  selected item kept across the edits (#229, #280), and a `SelectionChanged` trampoline that reports only the
+  control's own changes. Wired by hand, an item control had both bugs those issues fixed.
+- **The helper:** `ItemsDescriptor` (`Isotope.UI.Core.V1Protocol.Descriptor`, public, in `api/`): `ElementItems`
+  (element items, keyed, upstream's `ItemsHost`), `ContainerItems` (items in the library's containers, matched by
+  position as upstream's `TabItemsHost`; the developer chose upstream's positional matching over a keyed container
+  host, 2026-12-03) and `ControlledSelectedIndex` (on a `SelectingItemsControl`: the user's changes only, the restore
+  before the controlled write). Isotope's `TabControl` and `Carousel` now use it, so their tests cover it; their
+  payload types are gone, and one internal payload serves every control.
+- **One payload per type on a control:** upstream's per-control payload box held one type, and asking for another
+  replaced it. A record's generated events (the generator's `__EventPayload`) beside the helper's selection dropped
+  each other's trampoline slot on every render and subscribed again: with the old store, the generated-event test's
+  one click after a mount and three renders is reported four times. The custom-event anchor list
+  (`IsotopeBinding.OnCustomEvent`) was kept in the same box, so it and a hand-coded payload replaced each other too
+  (read from the code, not tested). The seam's store now holds a short list, one payload per type.
+- **The generator:** a record's `HasCallbacks` override was emitted `protected`, which CS0507 rejects in an assembly
+  that sees Isotope's internals (its own test projects); it is `protected internal` there now. A library elsewhere
+  still gets `protected`.
+- **A descriptor needs a public parameterless constructor:** `ControlDescriptor<TElement, TControl>` requires
+  `TControl : new()`, so a control without one can't have a record; its `Factory` changes only how the control is
+  made.
+- **Tests:** library 2,238 → 2,243 on each framework (5 new in `ItemsDescriptorTests`, over a test pivot (a
+  `SelectingItemsControl` always selected, with a plain .NET event) and a plain `ItemsControl`, both as a library
+  writes them). Each break was run on committed work: a one-type store fails the generated-event test; no restore
+  fails it with the TabControl and carousel restore tests (5); no echo scope fails 8; no source filter fails the two
+  nested-list tests. Reverting the generator's access fails the test project's build.
+
 ## A TabControl's selection when a tab is closed (issue #280, 2026-12-03)
 
 - **The question:** whether a keyed move of the selected tab makes the TabControl jump to its first tab, as it made
