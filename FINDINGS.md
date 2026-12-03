@@ -162,8 +162,12 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   reconciler now records such a control, and `UnmountChild` skips it. The boundary's retry from its fallback still
   mounts the child first, on purpose: if the child fails again, the fallback is updated in place and keeps its state.
 - **Tests:** library 2,225 → 2,231 on each framework (6 new in `SlotReplacementOrderTests`: the order in the root
-  slot, a component's output and a boundary's child, the child list's unchanged order, and a failed replacement in a
-  boundary and at the root, each tearing the old control down once, counted by a descriptor's unmount hook).
+  slot, a component's output and a boundary's child, the child list's unchanged order, and a replacement that fails in
+  a boundary (a component's render) and at the root (a control's creation; a component's render there is caught first
+  and never reaches the slot), each tearing the old control down once, counted by a descriptor's unmount hook). Each
+  failed with its behaviour broken: mounting first fails the three order tests, the boundary failure and #157's ref
+  test; dropping the record fails both failure tests (the hook ran twice). The child list's test pins upstream's order
+  and passes either way.
 
 ## Accessibility hooks through a platform service (issue #231, 2026-12-02)
 

@@ -80,6 +80,9 @@ public class SlotReplacementOrderTests
     // keeps it from running twice.
     private sealed record CountedElement(string Text) : Element;
 
+    // A control that fails to mount: unlike a component's render, nothing catches it before the slot.
+    private sealed record FailingMountElement : Element;
+
     private static int s_unmounts;
 
     static SlotReplacementOrderTests()
@@ -89,6 +92,12 @@ public class SlotReplacementOrderTests
                 new ControlDescriptor<CountedElement, ContentControl>()
                     .WithContent(static e => TextBlock(e.Text), static _ => null)
                     .WithUnmount(static (in UnmountContext _, ContentControl _) => s_unmounts++)));
+        ControlRegistry.Register<FailingMountElement, ContentControl>(static () =>
+            new DescriptorHandler<FailingMountElement, ContentControl>(
+                new ControlDescriptor<FailingMountElement, ContentControl>
+                {
+                    Factory = static () => throw new InvalidOperationException("mount failed"),
+                }));
     }
 
     private static Element Throws(string message) => Component(_ => throw new InvalidOperationException(message));
@@ -130,7 +139,7 @@ public class SlotReplacementOrderTests
         {
             var (fail, set) = ctx.UseState(false);
             setFail = set;
-            return fail ? Throws("boom") : new CountedElement("old");
+            return fail ? new FailingMountElement() : new CountedElement("old");
         })
         {
             RenderErrorHandler = e => { errors.Add(e); return null; },
@@ -141,7 +150,8 @@ public class SlotReplacementOrderTests
         Dispatcher.UIThread.RunJobs();
 
         var error = Assert.Single(errors);
-        Assert.Equal("boom", error.Exception.Message);
+        Assert.Equal(RenderErrorSource.Reconcile, error.Source);
+        Assert.Equal("mount failed", error.Exception.Message);
         Assert.Equal(1, s_unmounts); // torn down by the slot; the host's release of the failed tree skips it
 
         host.Dispose();
