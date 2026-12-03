@@ -54,7 +54,7 @@ public partial record TabControlElement(TabItemData[] Items) : Element
     {
         d.Children = new TabItemsHost<TabControlElement, TabControl, TabItemData>(
             GetItems:        static e => e.Items,
-            GetCollection:   static c => new EchoScopedItems(c, ItemsList.Of(c.Items)),
+            GetCollection:   static c => new SelectionKeptItems<TabControlEventPayload>(c, new EchoScopedItems(c, ItemsList.Of(c.Items))),
             GetContent:      static item => item.Content,
             CreateContainer: static (item, mounted) => new TabItem { Header = item.Header, Content = mounted },
             UpdateContainer: static (oldItem, newItem, container) =>
@@ -64,7 +64,15 @@ public partial record TabControlElement(TabItemData[] Items) : Element
         // Avalonia's TabControl always keeps a tab selected: adding the first tab, or removing the selected one, moves the
         // selection and raises SelectionChanged in the middle of the engine's update. That change is the engine's, not
         // the user's, so it is dropped (the controlled index, written next, corrects the selection when it differs).
-        return d.HandCodedControlled<TabControlEventPayload, int, EventHandler<SelectionChangedEventArgs>>(
+        // The host matches tabs by position and removes the surplus from the end, so a closed tab can take the selected
+        // tab's container, and Avalonia then selects the first tab (#280): an uncontrolled TabControl selects the tab now
+        // at the index it had (the last one, when it was past the end), as the carousel does, and reports the new index
+        // (SelectionKeptItems).
+        return d.Imperative(
+                mount:  static (c, _) => Reconciler.GetOrCreateControlEventPayload<TabControlEventPayload>(c).EditPending = false,
+                update: static (c, _, n) => SelectionKeptItems<TabControlEventPayload>.Restore(c,
+                    controlled: n.SelectedIndex.HasValue, n.OnSelectedIndexChanged))
+            .HandCodedControlled<TabControlEventPayload, int, EventHandler<SelectionChangedEventArgs>>(
             get:         static e => e.SelectedIndex,
             set:         static (c, v) => c.SelectedIndex = v,
             readBack:    static c => c.SelectedIndex,

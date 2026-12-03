@@ -64,21 +64,23 @@ public partial record CarouselElement(Element[] Items) : Element
         (state.Element as CarouselElement)?.OnSelectedIndexChanged?.Invoke(carousel.SelectedIndex);
     };
 
-    // The items through upstream's items host, each change in an echo-suppression scope (CarouselItems), and the
-    // controlled SelectedIndex on the value-diff channel, as TabControl's: the write arms the value it expects to read
-    // back. The host edits a plain list with RemoveAt and Insert (a Move only on an ObservableCollection), and Avalonia's
-    // carousel, always selected, picks the first page when the shown one is taken out: once the items are in place, an
+    // The items through upstream's items host, each change in an echo-suppression scope, and the controlled
+    // SelectedIndex on the value-diff channel, as TabControl's: the write arms the value it expects to read back. The
+    // host edits a plain list with RemoveAt and Insert (a Move only on an ObservableCollection), and Avalonia's carousel,
+    // always selected, picks the first page when the shown one is taken out: once the items are in place, an
     // uncontrolled carousel shows the page shown before again where it went (or, when it left, the page now at its
-    // index), and a new index is reported; a controlled one shows the state's page. A negative controlled index is left to
-    // the control: a carousel always shows a page (Avalonia would select the first one and report it).
+    // index), and a new index is reported; a controlled one shows the state's page (SelectionKeptItems). A negative
+    // controlled index is left to the control: a carousel always shows a page (Avalonia would select the first one and
+    // report it).
     private static partial ControlDescriptor<CarouselElement, Carousel> Customize(ControlDescriptor<CarouselElement, Carousel> d)
     {
         d.Children = new ItemsHost<CarouselElement, Carousel>(
             GetItems:      static e => e.Items,
-            GetCollection: static c => new CarouselItems(c, new EchoScopedItems(c, ItemsList.Of(c.Items))));
+            GetCollection: static c => new SelectionKeptItems<CarouselEventPayload>(c, new EchoScopedItems(c, ItemsList.Of(c.Items))));
         return d.Imperative(
                 mount:  static (c, _) => Reconciler.GetOrCreateControlEventPayload<CarouselEventPayload>(c).EditPending = false,
-                update: static (c, _, n) => CarouselItems.RestorePage(c, n))
+                update: static (c, _, n) => SelectionKeptItems<CarouselEventPayload>.Restore(c,
+                    controlled: n.SelectedIndex is { HasValue: true, Value: >= 0 }, n.OnSelectedIndexChanged))
             .HandCodedControlled<CarouselEventPayload, int, EventHandler<SelectionChangedEventArgs>>(
             get:         static e => e.SelectedIndex is { HasValue: true, Value: < 0 } ? Optional<int>.Unset : e.SelectedIndex,
             set:         static (c, v) => c.SelectedIndex = v,
@@ -90,78 +92,6 @@ public partial record CarouselElement(Element[] Items) : Element
             setSlot:     static (p, h) => p.SelectionChangedTrampoline = h,
             valueDiffEcho: true);
     }
-}
-
-/// <summary>
-/// A carousel's pages as the items host edits them: before the first edit of a render, the page shown and its index are
-/// kept, for <see cref="RestorePage"/> once the items are in place.
-/// </summary>
-internal sealed class CarouselItems : IList<object>
-{
-    private readonly Carousel owner;
-    private readonly IList<object> inner;
-
-    // The items host asks for the collection once per bind, before its edits: what an earlier bind kept (one whose
-    // update threw before RestorePage ran) is dropped.
-    public CarouselItems(Carousel owner, IList<object> inner)
-    {
-        this.owner = owner;
-        this.inner = inner;
-        if (Reconciler.TryGetControlEventPayload<CarouselEventPayload>(owner) is { } payload)
-        {
-            payload.EditPending = false;
-            payload.PageBeforeEdit = null;
-        }
-    }
-
-    private void Before()
-    {
-        var payload = Reconciler.GetOrCreateControlEventPayload<CarouselEventPayload>(owner);
-        if (payload.EditPending) return;
-        payload.EditPending = true;
-        payload.IndexBeforeEdit = owner.SelectedIndex;
-        payload.PageBeforeEdit = owner.SelectedIndex >= 0 && owner.SelectedIndex < inner.Count ? inner[owner.SelectedIndex] : null;
-    }
-
-    /// <summary>
-    /// Shows the page shown before the render's edits again, at its new index, or the page now at its old index when it
-    /// left, and reports the index when it changed. Only for a carousel that owns its page: a controlled one shows the
-    /// state's page, written next (the state reorders its pages, so it says which one to show).
-    /// </summary>
-    internal static void RestorePage(Carousel carousel, CarouselElement element)
-    {
-        if (Reconciler.TryGetControlEventPayload<CarouselEventPayload>(carousel) is not { EditPending: true } payload) return;
-        payload.EditPending = false;
-        var before = payload.IndexBeforeEdit;
-        var page = payload.PageBeforeEdit;
-        payload.PageBeforeEdit = null;
-        var count = carousel.ItemCount;
-        if (before < 0 || count == 0 || element.SelectedIndex is { HasValue: true, Value: >= 0 }) return;
-        var index = page is not null ? carousel.Items.IndexOf(page) : -1;
-        if (index < 0) index = Math.Min(before, count - 1);
-        if (carousel.SelectedIndex != index)
-        {
-            var state = Reconciler.GetOrCreateReactorState(carousel);
-            state.EchoSuppressScopeDepth++;
-            try { carousel.SelectedIndex = index; }
-            finally { state.EchoSuppressScopeDepth--; }
-        }
-        if (index != before) element.OnSelectedIndexChanged?.Invoke(index);
-    }
-
-    public object this[int index] { get => inner[index]; set { Before(); inner[index] = value; } }
-    public int Count => inner.Count;
-    public bool IsReadOnly => inner.IsReadOnly;
-    public void Add(object item) { Before(); inner.Add(item); }
-    public void Clear() { Before(); inner.Clear(); }
-    public bool Contains(object item) => inner.Contains(item);
-    public void CopyTo(object[] array, int arrayIndex) => inner.CopyTo(array, arrayIndex);
-    public IEnumerator<object> GetEnumerator() => inner.GetEnumerator();
-    public int IndexOf(object item) => inner.IndexOf(item);
-    public void Insert(int index, object item) { Before(); inner.Insert(index, item); }
-    public bool Remove(object item) { Before(); return inner.Remove(item); }
-    public void RemoveAt(int index) { Before(); inner.RemoveAt(index); }
-    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 }
 
 /// <summary>
