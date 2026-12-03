@@ -218,11 +218,11 @@
     },
     {
       "id": "gen-full-wrapper-cutoffs",
-      "find": "\"global::Microsoft\\.UI\\.Xaml\\.FrameworkElement\" or(\\r?\\n\\s*)\"global::Microsoft\\.UI\\.Xaml\\.Controls\\.ContentPresenter\" or(\\r?\\n\\s*)\"global::Microsoft\\.UI\\.Xaml\\.Controls\\.Panel\"",
-      "replace": "\"global::Avalonia.Controls.Control\" or$1\"global::Avalonia.Controls.Presenters.ContentPresenter\" or$2\"global::Avalonia.Controls.Panel\"",
-      "why": "Generator name table: full-wrapper mode's other cut-offs, as Avalonia names them.",
+      "find": "\"global::Microsoft\\.UI\\.Xaml\\.Controls\\.Control\"(\\r?\\n\\s*)or \"global::Microsoft\\.UI\\.Xaml\\.FrameworkElement\"(\\r?\\n\\s*)or \"global::Microsoft\\.UI\\.Xaml\\.Controls\\.ContentPresenter\"(\\r?\\n\\s*)or \"global::Microsoft\\.UI\\.Xaml\\.Controls\\.Panel\"",
+      "replace": "\"global::Avalonia.Controls.Primitives.TemplatedControl\"$1or \"global::Avalonia.Controls.Control\"$2or \"global::Avalonia.Controls.Presenters.ContentPresenter\"$3or \"global::Avalonia.Controls.Panel\"",
+      "why": "Generator name table: full-wrapper mode's cut-offs (WrapperModifiers.SurfacedChain, shared with the source-map generator since upstream's fluent modifiers), as Avalonia names them: WinUI's Control is TemplatedControl, FrameworkElement is Control.",
       "files": [
-        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+        "src/Reactor.SourceMap.Generator/SourceMapShared.cs"
       ]
     },
     {
@@ -344,7 +344,7 @@
     },
     {
       "id": "gen-missing-counterpart-check",
-      "find": "(\\r?\\n)(        var ns = element\\.ContainingNamespace\\.IsGlobalNamespace)",
+      "find": "(\\r?\\n)(        var ns = element\\.ContainingNamespace\\.IsGlobalNamespace\\r?\\n)",
       "replace": "$1        var itemsPlan = descriptorOnly ? PlanItems(element, control, exclude, manual, compilation, ref props, ref items) : null; // Isotope (#281)$1        var missingCounterpart = descriptorOnly ? MissingCounterparts(element, control, props, contentProp is null ? null : contentElementName, panelChildren, items, exclude, itemsPlan) : null;$1$2",
       "why": "Our rule: in descriptor-only mode a record member with no same-name control property the generator can map was silently dropped; now it's reported (ISOTOPEGEN1001, WrapperGenerator.Avalonia.cs). Before it (#281), a library record's items and selection are planned through the public items helper (PlanItems, WrapperGenerator.Items.cs), which takes SelectedIndex out of the props and, with [WrapItemContainer], the items host out of the initializer; the members it writes aren't reported.",
       "files": [
@@ -353,8 +353,8 @@
     },
     {
       "id": "gen-missing-counterpart-report",
-      "find": "MetadataRegistrationDiagnostic = metadataDiagnostic \\};",
-      "replace": "MetadataRegistrationDiagnostic = metadataDiagnostic, Diagnostic = missingCounterpart, MoreDiagnostics = WithItemsDiagnostics(callbackCheck.Diagnostics, itemsPlan) };",
+      "find": "(\\r?\\n)(            MetadataRegistrationDiagnostic = metadataDiagnostic,)",
+      "replace": "$1$2$1            Diagnostic = missingCounterpart,$1            MoreDiagnostics = WithItemsDiagnostics(callbackCheck.Diagnostics, itemsPlan),",
       "why": "Our rule: the descriptor-only output reports the missing-counterpart diagnostic with its source, and (#78) the callback diagnostics as MoreDiagnostics (gen-more-diagnostics-member), from the callbackCheck variable gen-callback-check declares, so it depends on that rule; and (#281) the items plan's (gen-missing-counterpart-check declares itemsPlan).",
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
@@ -398,7 +398,7 @@
     },
     {
       "id": "gen-callback-check",
-      "find": "(\\r?\\n)(        var ns = element\\.ContainingNamespace\\.IsGlobalNamespace)",
+      "find": "(\\r?\\n)(        var ns = element\\.ContainingNamespace\\.IsGlobalNamespace\\r?\\n)",
       "replace": "$1        var callbackCheck = descriptorOnly ? CheckCallbacks(element, control, props, events, exclude, compilation, itemsPlan) : default; // Isotope (#78)$1        if (descriptorOnly) events = callbackCheck.Wired;$1$2",
       "why": "Our rule (#78), descriptor-only mode: an On{X} callback the descriptor wires to nothing was dropped silently (ISOTOPEGEN1002), and one whose delegate can't take what its event passes gave CS1501 inside the generated file (ISOTOPEGEN1003, and the event is left unwired). Both are reported at the member (WrapperGenerator.Avalonia.cs). Applied after gen-missing-counterpart-check, so it follows that line.",
       "files": [
@@ -434,8 +434,8 @@
     },
     {
       "id": "gen-more-diagnostics-report",
-      "find": "(            if \\(model!\\.Diagnostic is \\{ \\} d\\) spc\\.ReportDiagnostic\\(d\\);)(\\r?\\n)(            if \\(model\\.Source is)",
-      "replace": "$1$2            if (!model.MoreDiagnostics.IsDefault) foreach (var more in model.MoreDiagnostics) spc.ReportDiagnostic(more); // Isotope (#78)$2$3",
+      "find": "(context\\.RegisterSourceOutput\\(descriptorModels, static \\(spc, model\\) =>\\r?\\n        \\{\\r?\\n            if \\(model!\\.Diagnostic is \\{ \\} d\\) spc\\.ReportDiagnostic\\(d\\);)(\\r?\\n)",
+      "replace": "$1$2            if (!model.MoreDiagnostics.IsDefault) foreach (var more in model.MoreDiagnostics) spc.ReportDiagnostic(more); // Isotope (#78)$2",
       "why": "Our rule (#78): the descriptor-only output reports the model's MoreDiagnostics (gen-more-diagnostics-member).",
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
@@ -452,8 +452,8 @@
     },
     {
       "id": "gen-lazy-descriptor-open",
-      "find": "(\\r?\\n)        sb\\.AppendLine\\(\\$\"    public static readonly \\{descType\\} Descriptor =\"\\);",
-      "replace": "$1        sb.AppendLine($\"    public static {descType} Descriptor => __DescriptorHolder.Value;\"); // Isotope (#112)$1        sb.AppendLine();$1        sb.AppendLine(\"    // Built at the first use (the first mount, on the UI thread), not when a record is made: building it reads the\");$1        sb.AppendLine(\"    // control's Avalonia properties, which registers them, and Avalonia's registration expects one thread.\");$1        sb.AppendLine(\"    private static class __DescriptorHolder\");$1        sb.AppendLine(\"    {\");$1        sb.AppendLine(\"        static __DescriptorHolder() { } // no beforefieldinit: built at the first read, never earlier\");$1        sb.AppendLine($\"        internal static readonly {descType} Value =\");",
+      "find": "(\\r?\\n)        sb\\.AppendLine\\(\\$\"    \\{\\(controlIsPublic \\? \"public\" : \"internal\"\\)\\} static readonly \\{descType\\} Descriptor =\"\\);",
+      "replace": "$1        sb.AppendLine($\"    {(controlIsPublic ? \"public\" : \"internal\")} static {descType} Descriptor => __DescriptorHolder.Value;\"); // Isotope (#112)$1        sb.AppendLine();$1        sb.AppendLine(\"    // Built at the first use (the first mount, on the UI thread), not when a record is made: building it reads the\");$1        sb.AppendLine(\"    // control's Avalonia properties, which registers them, and Avalonia's registration expects one thread.\");$1        sb.AppendLine(\"    private static class __DescriptorHolder\");$1        sb.AppendLine(\"    {\");$1        sb.AppendLine(\"        static __DescriptorHolder() { } // no beforefieldinit: built at the first read, never earlier\");$1        sb.AppendLine($\"        internal static readonly {descType} Value =\");",
       "why": "Our rule (#112): upstream builds the descriptor in a static field of the element record, so making the first record of a type (on any thread) read its control's Avalonia properties, which registers them, and Avalonia 12's property registration isn't thread-safe (an unlocked id counter). The descriptor moves into a nested holder class with a static constructor, read through a Descriptor property, so it is built at its first read: the handler factory, at the first mount, on the UI thread. gen-lazy-descriptor-close closes the class.",
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
@@ -467,6 +467,87 @@
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
       ]
+    },
+    {
+      "id": "gen-no-icon-slots",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "private const string WinUIIconElementFqn = \"global::Microsoft\\.UI\\.Xaml\\.Controls\\.IconElement\";",
+      "replace": "private const string WinUIIconElementFqn = \"\"; // Isotope (#294): no icon slots",
+      "why": "Upstream surfaces a control property typed WinUI's IconElement as an IconData slot mounted through Factories.Icon. Isotope's icon element mounts a PathIcon, a TextBlock or a bitmap presenter by the data's kind, so no Avalonia property type takes every kind (the generated cast would throw): no type is an icon slot, and such a property stays an element slot (#294)."
+    },
+    {
+      "id": "gen-slot-visual-parent",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "global::Microsoft\\.UI\\.Xaml\\.Media\\.VisualTreeHelper\\.GetParent\\(__u\\)",
+      "replace": "global::Avalonia.VisualTree.VisualExtensions.GetVisualParent(__u)",
+      "why": "An element slot's release (#294, upstream's constructor-default restore): WinUI's VisualTreeHelper.GetParent is Avalonia's GetVisualParent."
+    },
+    {
+      "id": "gen-slot-property-type",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "const string Dp = \"global::Microsoft\\.UI\\.Xaml\\.DependencyProperty\";",
+      "replace": "const string Dp = \"global::Avalonia.AvaloniaProperty\";",
+      "why": "An element slot's generated state (#294, upstream's slot ownership and constructor-default restore): WinUI's DependencyProperty is AvaloniaProperty, whose UnsetValue marks no local value."
+    },
+    {
+      "id": "gen-slot-attached-properties",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "sb\\.AppendLine\\(\\$\"        (internal|private) static readonly \\{Dp\\} (\\w+) =\"\\);(\\r?\\n\\s*)sb\\.AppendLine\\(\\$\"            \\{Dp\\}\\.RegisterAttached\\(\"\\);(\\r?\\n\\s*)sb\\.AppendLine\\(\\$\"                \\\\\"(Reactor\\w+\\{slot\\.Name\\})\\\\\", typeof\\((?:object|bool)\\), typeof\\(__\\{slot\\.Name\\}Slot\\), new global::Microsoft\\.UI\\.Xaml\\.PropertyMetadata\\((null|false)\\)\\);\"\\);",
+      "replace": "sb.AppendLine($\"        $1 static readonly global::Avalonia.AttachedProperty<object?> $2 =\");$3sb.AppendLine($\"            global::Avalonia.AvaloniaProperty.RegisterAttached<__{slot.Name}Slot, global::Avalonia.AvaloniaObject, object?>(\");$4sb.AppendLine($\"                \\\"$5\\\", $6);\");",
+      "why": "An element slot's state (#294): the Owned, Default and Holds WinUI attached properties are Avalonia attached properties of object (Holds defaults to a boxed false, so the generated (bool) casts hold)."
+    },
+    {
+      "id": "gen-slot-read-local-value",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "c\\.ReadLocalValue\\(",
+      "replace": "global::Isotope.UI.Core.V1Protocol.SlotValues.ReadLocalValue(c, ",
+      "why": "An element slot (#294): WinUI's ReadLocalValue has no Avalonia counterpart; SlotValues.ReadLocalValue (Seam/V1Protocol) gives the local value or AvaloniaProperty.UnsetValue."
+    },
+    {
+      "id": "gen-slot-snapshot-value",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "__local is null \\? null : \\(object\\?\\)c\\.GetBindingExpression\\(\\{dp\\}\\)\\?\\.ParentBinding \\?\\? __local",
+      "replace": "__local",
+      "why": "An element slot's snapshot (#294): upstream keeps a local binding as its Binding, through WinUI's GetBindingExpression; Avalonia doesn't give a binding back, so the slot keeps the value (SlotValues.ReadLocalValue)."
+    },
+    {
+      "id": "gen-slot-no-binding-restore",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "(\\r?\\n)\\s*sb\\.AppendLine\\(\\$\"            else if \\(__default is global::Microsoft\\.UI\\.Xaml\\.Data\\.BindingBase __binding\\) c\\.SetBinding\\(\\{dp\\}, __binding\\);\"\\);",
+      "replace": "$1                    // Isotope (#294): no binding branch; the snapshot is a value (gen-slot-snapshot-value)",
+      "why": "An element slot's release (#294): the snapshot is never a binding on Avalonia (gen-slot-snapshot-value), so upstream's SetBinding branch goes."
+    },
+    {
+      "id": "gen-no-register-assembly",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "sb\\.AppendLine\\(\\$\"        global::Microsoft\\.UI\\.Reactor\\.ReactorApp\\.(?:Try)?RegisterControlAssembly\\([^\\n]*\\);\"\\);",
+      "replace": "{ } // Avalonia: no XAML metadata provider to register",
+      "why": "Upstream's RegisterAssembly (now on descriptor-only records too) registers a third-party library's WinUI XAML metadata; Avalonia has none (a library's styles are the app's to include), so nothing is emitted, as gen-drop-try-register-assembly does for the probe."
+    },
+    {
+      "id": "gen-template-companion",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "(p\\.Type\\.ToDisplayString\\(SymbolDisplayFormat\\.FullyQualifiedFormat\\) == )\"global::Microsoft\\.UI\\.Xaml\\.DataTemplate\"\\)",
+      "replace": "$1\"global::Avalonia.Controls.Templates.IDataTemplate\")",
+      "why": "A full wrapper's text-or-element inference (#294): a content-like object property has a {Prop}Template companion, which Avalonia types IDataTemplate (HeaderedContentControl.HeaderTemplate)."
     },
     {
       "id": "test-textblock-text",

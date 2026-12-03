@@ -58,7 +58,7 @@
     },
     {
       "path": "src/Reactor.SourceMap.Generator/SourceMapShared.cs",
-      "tier": 1,
+      "tier": 2,
       "note": "Spike F (#12): the wrappers generator, built for Avalonia; shared with the source-map generator, linked by the wrappers generator and compiled by the source-map generator (#155)"
     },
     {
@@ -485,6 +485,11 @@
       "path": "src/Reactor/Core/DragDropDispatch.cs",
       "tier": 3,
       "note": "#124: split out of the Reconciler upstream (#1712, #1725, Spec 067); our Reconciler rewrite covers it"
+    },
+    {
+      "path": "src/Reactor/Core/AccessibilityApplier.Generated.cs",
+      "tier": 3,
+      "note": "#294: upstream's generated accessibility arms (#1772), code motion out of AccessibilityApplier.cs; our Seam/AccessibilityModifiers.cs covers both"
     },
     {
       "path": "src/Reactor/Core/AccessibilityApplier.cs",

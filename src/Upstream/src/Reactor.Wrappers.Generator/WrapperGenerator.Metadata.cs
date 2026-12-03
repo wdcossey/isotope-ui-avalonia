@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.Metadata.cs, last changed upstream in 24cf929536ce; transforms: type-names-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.Metadata.cs, last changed upstream in e89b118cef41; transforms: type-names-isotope, wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -11,6 +11,14 @@ public sealed partial class WrapperGenerator
         id: "ISOTOPEGEN016",
         title: "XAML metadata provider requires explicit registration",
         messageFormat: "Assembly '{0}' has XAML metadata providers but no unique publicly constructible provider. Automatic discovery is not trimming/NativeAOT-safe. Set RegisterAssembly = false and register the intended provider instance with IsotopeApp.RegisterControlAssembly.",
+        category: "Isotope.Wrappers",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    private static readonly DiagnosticDescriptor UnregisteredDescriptorMetadata = new(
+        id: "ISOTOPEGEN019",
+        title: "Descriptor for a third-party control does not register its XAML metadata",
+        messageFormat: "'{0}' wraps a control from '{1}', which has XAML metadata, but descriptor-only generation registers nothing by default. Set RegisterAssembly = true on [GenerateIsotopeDescriptor] so the control's default style resolves, or RegisterAssembly = false if the app registers it.",
         category: "Isotope.Wrappers",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);

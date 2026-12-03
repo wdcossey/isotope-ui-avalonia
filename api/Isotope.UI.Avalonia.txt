@@ -3556,6 +3556,9 @@ public sealed record SingleContent<TElement, TControl> : Isotope.UI.Core.V1Proto
     public static bool operator ==(Isotope.UI.Core.V1Protocol.SingleContent<TElement, TControl>? left, Isotope.UI.Core.V1Protocol.SingleContent<TElement, TControl>? right)
     public static bool operator !=(Isotope.UI.Core.V1Protocol.SingleContent<TElement, TControl>? left, Isotope.UI.Core.V1Protocol.SingleContent<TElement, TControl>? right)
 
+public static class SlotValues
+    public static object? ReadLocalValue(Avalonia.AvaloniaObject target, Avalonia.AvaloniaProperty property)
+
 public sealed record TabItemsHost<TElement, TControl, TItem> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.TabItemsHost<TElement, TControl, TItem>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
     public TabItemsHost(System.Func<TElement, System.Collections.Generic.IReadOnlyList<TItem>> GetItems, System.Func<TControl, System.Collections.Generic.IList<object>> GetCollection, System.Func<TItem, Isotope.UI.Core.Element> GetContent, System.Func<TItem, Avalonia.Controls.Control?, object> CreateContainer, System.Action<TItem, TItem, object>? UpdateContainer = null)
     public System.Func<TItem, Avalonia.Controls.Control?, object> CreateContainer { get; init; }
@@ -4683,14 +4686,22 @@ public sealed class GenerateIsotopeDescriptorAttribute : System.Attribute
     public System.Type ControlType { get; }
     public string[]? Exclude { get; set; }
     public string[]? Include { get; set; }
+    public bool RegisterAssembly { get; set; }
 
 public sealed class GenerateIsotopeWrapperAttribute : System.Attribute
     public GenerateIsotopeWrapperAttribute(System.Type controlType)
     public bool AutoDiscover { get; set; }
     public System.Type ControlType { get; }
     public string[]? Exclude { get; set; }
+    public bool GenerateModifiers { get; set; }
     public string[]? Include { get; set; }
+    public Isotope.UI.Wrappers.ObjectPropertyMode ObjectProperties { get; set; }
     public bool RegisterAssembly { get; set; }
+
+public enum ObjectPropertyMode
+    Auto = 0
+    Value = 1
+    TextOrElement = 2
 
 public sealed class WrapAliasAttribute : System.Attribute
     public WrapAliasAttribute(string name, string controlProperty)
@@ -4722,11 +4733,13 @@ public sealed class WrapElementSlotAttribute : System.Attribute
     public WrapElementSlotAttribute(string property)
     public string? ControlProperty { get; set; }
     public string Property { get; }
+    public string? TextProperty { get; set; }
 
 public sealed class WrapEventAttribute : System.Attribute
     public WrapEventAttribute(string eventName)
     public string? Arg { get; set; }
     public string[]? Args { get; set; }
+    public string? Enables { get; set; }
     public string EventName { get; }
 
 public sealed class WrapItemContainerAttribute : System.Attribute
