@@ -503,7 +503,7 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
                         : p).ToImmutableArray();
         }
 
-        var itemsPlan = descriptorOnly ? PlanItems(element, control, exclude, compilation, ref props, ref items) : null; // Isotope (#281)
+        var itemsPlan = descriptorOnly ? PlanItems(element, control, exclude, manual, compilation, ref props, ref items) : null; // Isotope (#281)
         var missingCounterpart = descriptorOnly ? MissingCounterparts(element, control, props, contentProp is null ? null : contentElementName, panelChildren, items, exclude, itemsPlan) : null;
         var callbackCheck = descriptorOnly ? CheckCallbacks(element, control, props, events, exclude, compilation, itemsPlan) : default; // Isotope (#78)
         if (descriptorOnly) events = callbackCheck.Wired;

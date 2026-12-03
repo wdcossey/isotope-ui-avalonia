@@ -185,6 +185,14 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   says when the control isn't an `ItemsControl` rather than that the record has no `Items`. Its tests found one more:
   two nullable members of an item each declared the same pattern variable in the container's factory (CS0128); each
   is named after its member.
+- **Review pass 2** (`medium`, 119,037 tokens, 7 findings: 6 fixed, 1 wrong): a nullable value to a plain property
+  that takes null kept its last value instead of being written null. ISOTOPEGEN1005 now says when `Items` is
+  `[WrapManual]` or excluded (it said the record had none). A nested or generic record ignored the attribute silently,
+  leaving the pages to the vendored host as objects; it is reported. `Exclude = ["Items"]` got the generated selection
+  as `[WrapManual]` does, though such items can come from `ItemsSource`; only `[WrapManual]` does now. A null `Items`
+  is no items (it threw at mount), and a nullable item type is reported. An item member named `c` clashed with the
+  update's `__c` parameter (CS0136). Wrong: a `SelectedIndex` of another type also getting ISOTOPEGEN1001 (it is
+  marked mapped before the type check; `A_SelectedIndex_that_isnt_an_int...` asserts no 1001).
 - **Spike J** gains `Pivot` (a `SelectingItemsControl` showing the selected page's content, as Avalonia's
   `TabControl` does) and `PivotItem`, the record (`[WrapItemContainer]`, nothing hand-written), the factory, the
   guide's example, `PivotTests` and the `ItemsDiagnostics` probe; the guide has a section on item controls.

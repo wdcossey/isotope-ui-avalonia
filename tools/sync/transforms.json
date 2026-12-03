@@ -345,7 +345,7 @@
     {
       "id": "gen-missing-counterpart-check",
       "find": "(\\r?\\n)(        var ns = element\\.ContainingNamespace\\.IsGlobalNamespace)",
-      "replace": "$1        var itemsPlan = descriptorOnly ? PlanItems(element, control, exclude, compilation, ref props, ref items) : null; // Isotope (#281)$1        var missingCounterpart = descriptorOnly ? MissingCounterparts(element, control, props, contentProp is null ? null : contentElementName, panelChildren, items, exclude, itemsPlan) : null;$1$2",
+      "replace": "$1        var itemsPlan = descriptorOnly ? PlanItems(element, control, exclude, manual, compilation, ref props, ref items) : null; // Isotope (#281)$1        var missingCounterpart = descriptorOnly ? MissingCounterparts(element, control, props, contentProp is null ? null : contentElementName, panelChildren, items, exclude, itemsPlan) : null;$1$2",
       "why": "Our rule: in descriptor-only mode a record member with no same-name control property the generator can map was silently dropped; now it's reported (ISOTOPEGEN1001, WrapperGenerator.Avalonia.cs). Before it (#281), a library record's items and selection are planned through the public items helper (PlanItems, WrapperGenerator.Items.cs), which takes SelectedIndex out of the props and, with [WrapItemContainer], the items host out of the initializer; the members it writes aren't reported.",
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"

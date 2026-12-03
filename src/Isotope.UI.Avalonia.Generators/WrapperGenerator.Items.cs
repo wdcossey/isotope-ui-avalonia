@@ -111,14 +111,13 @@ public sealed partial class WrapperGenerator
     /// helper builds containers. Null when there is nothing to do.
     /// </summary>
     private static ItemsPlan? PlanItems(
-        INamedTypeSymbol element, INamedTypeSymbol control, ImmutableHashSet<string> exclude, Compilation compilation,
-        ref ImmutableArray<PropInfo> props, ref bool items)
+        INamedTypeSymbol element, INamedTypeSymbol control, ImmutableHashSet<string> exclude, ICollection<string> manual,
+        Compilation compilation, ref ImmutableArray<PropInfo> props, ref bool items)
     {
         if (compilation.GetTypeByMetadataName("Isotope.UI.Core.Element") is not { } elementBase) return null;
         if (SymbolEqualityComparer.Default.Equals(element.ContainingAssembly, elementBase.ContainingAssembly)) return null;
         // The helper's members are appended as another part of the record, as SkipMembers does: not for a nested or
         // generic one. A library older than #281 has no helper.
-        if (element.IsGenericType || element.ContainingType is not null) return null;
         if (compilation.GetTypeByMetadataName("Isotope.UI.Core.V1Protocol.Descriptor.ItemsDescriptor") is not { } helper
             || helper.GetMembers("EditableItems").IsEmpty) return null;
 
@@ -126,6 +125,18 @@ public sealed partial class WrapperGenerator
         var containerAttr = containerSymbol is null ? null
             : element.GetAttributes().FirstOrDefault(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, containerSymbol));
         Location? attrLocation = containerAttr?.ApplicationSyntaxReference?.GetSyntax().GetLocation() ?? element.Locations.FirstOrDefault();
+        if (element.IsGenericType || element.ContainingType is not null)
+        {
+            if (containerAttr is null) return null;
+            // The vendored host would add the data items to the control as they are: the attribute is reported instead.
+            items = false;
+            return new ItemsPlan
+            {
+                Mapped = ImmutableHashSet.Create(System.StringComparer.Ordinal, "Items"),
+                Diagnostics = [Diagnostic.Create(ItemContainerUnsupported, attrLocation, element.Name,
+                    "it is nested or generic, which the generated items don't support", "Declare the record at the namespace's level, not generic")],
+            };
+        }
         var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
         var mapped = ImmutableHashSet.CreateBuilder<string>(System.StringComparer.Ordinal);
         var callbacks = ImmutableHashSet.CreateBuilder<string>(System.StringComparer.Ordinal);
@@ -144,12 +155,14 @@ public sealed partial class WrapperGenerator
             mapped.Add("Items");
             if (!hosted)
                 diagnostics.Add(Diagnostic.Create(ItemContainerUnsupported, attrLocation, element.Name,
-                    items
-                        ? $"'{controlName}' isn't an ItemsControl whose Items the generator edits in place"
-                        : $"it has no Items member the generator maps over the items of '{controlName}' (Items neither excluded nor [WrapManual])",
-                    items
-                        ? "Wrap an ItemsControl, or write the items in Customize"
-                        : "Declare the items as 'Items', or remove the attribute"));
+                    items ? $"'{controlName}' isn't an ItemsControl whose Items the generator edits in place"
+                        : exclude.Contains("Items") ? "its Items is [WrapManual] or excluded, so the generator doesn't write them"
+                        : FindMember(element, "Items", compilation) is null ? "it has no Items member"
+                        : $"'{controlName}' has no Items the generator maps",
+                    items ? "Wrap an ItemsControl, or write the items in Customize"
+                        : exclude.Contains("Items") ? "Remove the attribute and make the containers in Customize (ItemsDescriptor.ContainerItems), or let the generator write Items"
+                        : FindMember(element, "Items", compilation) is null ? "Declare the items as 'Items', or remove the attribute"
+                        : "Wrap an ItemsControl, or remove the attribute"));
             else
             {
                 // The helper sets the items host; when the containers can't be made there is none, as the items are the
@@ -172,7 +185,7 @@ public sealed partial class WrapperGenerator
         var own = element.GetMembers(cbName).FirstOrDefault(m => !m.IsStatic && m is IPropertySymbol { IsIndexer: false } or IFieldSymbol);
         if (own is not null && (MemberType(own) is not { TypeKind: TypeKind.Delegate } || TakenOver(cbName, exclude))) own = null;
         if (InheritsFromName(control, "global::Avalonia.Controls.Primitives.SelectingItemsControl") && !exclude.Contains("SelectedIndex")
-            && (hosted || (itemsControl && exclude.Contains("Items") && FindMember(element, "Items", compilation) is not null)))
+            && (hosted || (itemsControl && manual.Contains("Items") && FindMember(element, "Items", compilation) is not null)))
         {
             var get = "static _ => default";
             if (index is not null)
@@ -255,6 +268,13 @@ public sealed partial class WrapperGenerator
                 "Declare Items as the item records, as 'PivotPage[] Items' or 'IReadOnlyList<PivotPage> Items'");
             return null;
         }
+        if (itemType.NullableAnnotation == NullableAnnotation.Annotated || itemType is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T })
+        {
+            problem = ("its items can be null, and a null item has no container", "Declare the item type without '?'");
+            return null;
+        }
+        // A null Items is no items.
+        var nullableItems = MemberType(itemsMember!)!.NullableAnnotation == NullableAnnotation.Annotated;
 
         var elementFqn = element.ToDisplayString(Fqn);
         var controlFqn = control.ToDisplayString(Fqn);
@@ -308,7 +328,9 @@ public sealed partial class WrapperGenerator
                     continue;
                 }
                 var clear = FindAvaloniaProperty(container, p.Name);
-                var nullableValue = p.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
+                // A nullable value to a plain property whose type takes no null keeps the last value on null.
+                var nullableValue = p.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T }
+                    && target.Type.IsValueType && target.Type is not INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
                 writes.Add((p.Name, p.Type.ToDisplayString(Fqn), guarded, clear, nullableValue));
             }
             if (reserved.Count > 0)
@@ -327,7 +349,7 @@ public sealed partial class WrapperGenerator
 
         var sb = new StringBuilder();
         sb.AppendLine($"        d = {ItemsDescriptorFqn}.ContainerItems<{elementFqn}, {controlFqn}, {itemFqn}>(d,");
-        sb.AppendLine("            static e => e.Items,");
+        sb.AppendLine(nullableItems ? $"            static e => e.Items ?? global::System.Array.Empty<{itemFqn}>()," : "            static e => e.Items,");
         sb.AppendLine(contentMember.Length == 0 ? "            static item => item," : $"            static item => item.{contentMember}!,");
         sb.AppendLine("            static (item, mounted) =>");
         sb.AppendLine("            {");
@@ -343,9 +365,9 @@ public sealed partial class WrapperGenerator
         else
         {
             sb.AppendLine("            },");
-            sb.AppendLine("            static (o, n, __c) =>");
+            sb.AppendLine("            static (o, n, __container) =>");
             sb.AppendLine("            {");
-            sb.AppendLine($"                var c = ({containerFqn})__c;");
+            sb.AppendLine($"                var c = ({containerFqn})__container;");
             foreach (var (name, typeFq, guarded, clear, nullableValue) in writes)
             {
                 sb.AppendLine($"                if (!global::System.Collections.Generic.EqualityComparer<{typeFq}>.Default.Equals(o.@{name}, n.@{name}))");

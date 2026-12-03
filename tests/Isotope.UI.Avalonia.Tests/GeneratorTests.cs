@@ -575,6 +575,8 @@ public class GeneratorTests
         public class PivotItem : Avalonia.Controls.Primitives.HeaderedContentControl
         {
             public int Unread { get; set; } // a plain property, no UnreadProperty
+            public int? Priority { get; set; } // a plain property that takes null
+            public string? c { get; set; } // a name the generated code mustn't clash with
         }
         """;
 
@@ -674,7 +676,8 @@ public class GeneratorTests
     [InlineData("[WrapItemContainer(typeof(Avalonia.Controls.Border))]", "PivotPage[] Items", "isn't a ContentControl")]
     [InlineData("[WrapItemContainer(typeof(PivotItem))]", "PivotPage[] Items, int Count = 0", null)]
     [InlineData("[WrapItemContainer(typeof(PivotItem))]", "System.Collections.Generic.IEnumerable<PivotPage> Items", "isn't a list of items")]
-    [InlineData("[WrapItemContainer(typeof(PivotItem))][WrapManual(\"Items\")]", "PivotPage[] Items", "no Items member")]
+    [InlineData("[WrapItemContainer(typeof(PivotItem))][WrapManual(\"Items\")]", "PivotPage[] Items", "is [WrapManual] or excluded")]
+    [InlineData("[WrapItemContainer(typeof(PivotItem))]", "PivotPage?[] Items", "its items can be null")]
     public void WrapItemContainer_that_cant_be_generated_is_reported_at_the_attribute(string attributes, string parameters, string? message)
     {
         var source = PivotControls + $$"""
@@ -866,6 +869,59 @@ public class GeneratorTests
         Assert.Empty(errors);
         Assert.Contains("SetCollection", generated);
         Assert.DoesNotContain("ItemsDescriptor", generated);
+    }
+
+    [Fact]
+    public void A_nullable_item_value_to_a_property_that_takes_null_is_written_null_and_odd_names_compile()
+    {
+        var (diagnostics, generated, errors) = Compile(PivotControls + """
+            public sealed record PivotPage(string Header, Element Content, int? Priority = null, string? c = null);
+            [GenerateIsotopeDescriptor(typeof(Pivot))]
+            [WrapItemContainer(typeof(PivotItem))]
+            public partial record PivotElement(PivotPage[]? Items) : Element;
+            """, "PivotElement");
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(errors);
+        Assert.Contains("c.@Priority = n.@Priority!;", generated);
+        Assert.Contains("static e => e.Items ?? global::System.Array.Empty<global::Probe.PivotPage>(),", generated); // a null Items is none
+    }
+
+    [Fact]
+    public void A_nested_record_with_WrapItemContainer_is_reported()
+    {
+        var (diagnostics, generated, errors) = Compile(PivotControls + """
+            public sealed record PivotPage(string Header, Element Content);
+            public partial class Outer
+            {
+                [GenerateIsotopeDescriptor(typeof(Pivot))]
+                [WrapItemContainer(typeof(PivotItem))]
+                public partial record PivotElement(PivotPage[] Items) : Element;
+            }
+            """, "PivotElement");
+
+        Assert.Contains("nested or generic", Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN1005").GetMessage());
+        Assert.DoesNotContain("ItemsHost<", generated ?? ""); // the pages aren't added to the control as they are
+        // The vendored generator emits a nested record's part at the namespace's level, so its file has errors of its own
+        // (CS0311), with or without the attribute: the attribute's diagnostic says what to change.
+        Assert.All(errors, e => Assert.Equal("CS0311", e.Id));
+    }
+
+    [Fact]
+    public void Excluded_Items_get_no_generated_selection()
+    {
+        // Exclude drops Items without taking them over: they may come from ItemsSource, whose edits aren't echo suppressed.
+        var (diagnostics, generated, _) = Compile(PivotControls + """
+            [GenerateIsotopeDescriptor(typeof(Pivot), Exclude = new[] { "Items" })]
+            public partial record PivotElement : Element
+            {
+                public System.Collections.Generic.IReadOnlyList<object>? Items { get; init; }
+                public int? SelectedIndex { get; init; }
+            }
+            """, "PivotElement");
+
+        Assert.DoesNotContain("ItemsDescriptor", generated);
+        Assert.DoesNotContain(diagnostics, d => d.Id == "ISOTOPEGEN1006");
     }
 
     [Fact]

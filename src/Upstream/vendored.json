@@ -251,7 +251,7 @@
         "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "daa3e7ee65f4aae6e514ddd01fe9a6ac1816c25c2446f5ece99a2b46b724deb7"
+      "sha256": "68e9d56582d8eb2fc9fae44a857b494c793c8a9c459a1718c5c5630dd591797a"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperIncludeExcludeAnalyzer.cs",

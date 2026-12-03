@@ -358,7 +358,8 @@ public partial record PivotElement(PivotPage[] Items) : Element
   and reports the new index. A multiple selection is left as Avalonia makes it.
 - **By hand.** Mark `Items` or `SelectedIndex` `[WrapManual]` and call `ItemsDescriptor`'s `ElementItems`,
   `ContainerItems` and `ControlledSelectedIndex` in `Customize`, as Isotope's `TabControl` and `Carousel` do. With
-  `Items` alone taken over, the generator still wires the selection, after your items.
+  only `Items` marked `[WrapManual]` (and written with `ElementItems` or `ContainerItems`), the generator still wires
+  the selection, after your items. `Exclude` drops them instead, and gets no generated selection.
 
 Your users write pages as data, and keep the selected one in their state:
 
