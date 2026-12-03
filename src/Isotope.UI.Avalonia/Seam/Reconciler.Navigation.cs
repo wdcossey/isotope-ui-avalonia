@@ -22,8 +22,9 @@ namespace Isotope.UI.Core;
 //   until the next navigation (upstream's tried the cancelled route again on every render);
 // - the host's own settings (transition, cache) apply to the navigation of the render that changes them;
 // - a host that lets go of a handle (unmounted, or given another) clears only its own lifecycle guard, not the stack's
-//   other delegates, which belong to the component that owns the stack (and a new host over the same stack has
-//   already set its guard: the reconciler mounts a replacement before it unmounts the old control);
+//   other delegates, which belong to the component that owns the stack, and only while the guard is still its own (a
+//   new host over the same stack sets its guard when it mounts, before the old host unmounts in a child list and after
+//   in a single slot, #284);
 // - a host given another handle drops the old stack's pages (cached and shown) and its pending navigation;
 // - a smaller CacheSize evicts at once;
 // - the lifecycle walk also reaches what a control's handler hosts (named slots, items) and element tooltips.

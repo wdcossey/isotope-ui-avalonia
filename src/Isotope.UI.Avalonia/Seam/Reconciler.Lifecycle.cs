@@ -8,9 +8,10 @@ namespace Isotope.UI.Core;
 // RunUnmountAction). As upstream's: a control's modifiers are written after its children mount, so its .OnMount runs after
 // theirs, and after the effects of the component that rendered it (a component's effects run after its render, before its
 // output mounts); on unmount, a control's refs are cleared and its .OnUnmount runs before its component's effect cleanups
-// and before its children unmount. A control that replaces another (another kind of element, or another key) takes the
-// ref before the old one unmounts, and the old one clears it only while it still holds that control. A keyed move keeps
-// the control, so it keeps its ref and runs neither callback.
+// and before its children unmount. A control that replaces another (another kind of element, or another key) in a child
+// list takes the ref before the old one unmounts, and the old one clears it only while it still holds that control; in a
+// slot that holds one control, and for a flyout's target, the old one unmounts first and the replacement takes the ref
+// after (#284). A keyed move keeps the control, so it keeps its ref and runs neither callback.
 public sealed partial class Reconciler
 {
     // Whose .OnUnmount a control carries: a control kept by the app and mounted by another reconciler doesn't run this

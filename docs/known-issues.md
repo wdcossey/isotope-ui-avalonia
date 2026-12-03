@@ -49,9 +49,6 @@ Components:
   `Component(a.Render)` and `Component(b.Render)`, one method on two objects.
 - Under hot reload (`dotnet watch`), an edit that changes what an inline lambda captures makes it another function:
   that component mounts afresh and loses its state.
-- When a component replaces another, the new one mounts, and its effects run, before the old one's cleanups run.
-  Reactor does the same among a panel's children, but in a slot that holds one control (the root, a component's
-  output) it unmounts the old one first (#284).
 
 Keyboard shortcuts:
 
