@@ -156,21 +156,24 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   slot. A child list is unchanged: upstream's vendored `ChildReconciler` mounts the replacement first, and its effects
   run before the old one's cleanups. A flyout whose target becomes another control unmounts the old target first,
   in a slot and in a child list, as upstream's `UpdateFlyoutElement` does (review pass 1 found the seam mounting first
-  there).
+  there). One single-slot path still mounts first, as upstream's does: a control handler whose `Update` returns a new
+  control has mounted it before the slot unmounts the old one (upstream's `ReconcileImperative` does the same).
 - **#157's rule corrected:** "a replacement takes the ref before the old control unmounts" holds in a child list only.
   Its test in the root slot (`A_replacement_mounts_before_the_control_it_replaces_unmounts`) pinned the seam's order,
   not upstream's; it is now `A_replacement_mounts_after_the_control_it_replaces_unmounts`.
 - **A replacement that throws:** the slot has already torn the old control down but still holds it, and whatever
   discards the failed tree (a boundary's retry, the host's release) would walk it again. A component's cleanups and
   `.OnUnmount` were already safe to call twice, but a control handler's or descriptor's unmount hook was not. The
-  reconciler now records such a control, and `UnmountChild` skips it (a flag spares every other unmount the lookup).
+  reconciler now records such a control, and `UnmountChild` skips it (a flag spares every other unmount the lookup). A
+  control's content or named slot (`ReconcileV1Child`), which already unmounted first, records it the same way (review
+  pass 2).
   A teardown that itself throws part-way is still walked again by whatever discards the tree; recording it would skip
   the cleanups of the children the throw never reached, so it is left as it was (waived, pre-existing). The boundary's retry from its fallback still
   mounts the child first, on purpose: if the child fails again, the fallback is updated in place and keeps its state.
-- **Tests:** library 2,225 → 2,233 on each framework (8 new in `SlotReplacementOrderTests`: the order in the root
+- **Tests:** library 2,225 → 2,234 on each framework (9 new in `SlotReplacementOrderTests`: the order in the root
   slot, a component's output and a boundary's child, the child list's unchanged order, a flyout's target replaced in
   the root slot and in a child list, and a replacement that fails in
-  a boundary (a component's render) and at the root (a control's creation; a component's render there is caught first
+  a boundary (a component's render, and a control's content) and at the root (a control's creation; a component's render there is caught first
   and never reaches the slot), each tearing the old control down once, counted by a descriptor's unmount hook). Each
   failed with its behaviour broken: mounting first fails the three order tests, the boundary failure and #157's ref
   test; dropping the record fails both failure tests (the hook ran twice). The child list's test pins upstream's order

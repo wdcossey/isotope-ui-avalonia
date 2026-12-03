@@ -156,6 +156,26 @@ public class SlotReplacementOrderTests
         Assert.Equal(1, cleanups);
     }
 
+    // A control's content slot replaces the same way (ReconcileV1Child).
+    [AvaloniaFact]
+    public void A_content_replacement_that_throws_in_a_boundary_leaves_the_old_content_torn_down_once()
+    {
+        s_unmounts = 0;
+        var fail = false;
+        var host = new TestHost(() => ErrorBoundary(
+            Border(fail ? new FailingMountElement() : new CountedElement("old")),
+            ex => TextBlock("fallback: " + ex.Message)));
+        Assert.Equal(["old"], host.Texts());
+
+        fail = true;
+        host.Render();
+
+        Assert.Equal(["fallback: mount failed"], host.Texts());
+        Assert.Equal(1, s_unmounts);
+        host.Unmount();
+        Assert.Equal(1, s_unmounts);
+    }
+
     [AvaloniaFact]
     public void A_root_replacement_that_throws_leaves_the_old_control_torn_down_once()
     {

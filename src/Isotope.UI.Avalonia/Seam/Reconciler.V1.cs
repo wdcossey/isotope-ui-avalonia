@@ -154,8 +154,7 @@ public sealed partial class Reconciler
             if (!unmountedByUpdate) UnmountChild(existing);
             return replacement;
         }
-        if (existing is not null) UnmountChild(existing);
-        return Mount(newChild, requestRerender);
+        return existing is null ? Mount(newChild, requestRerender) : ReplaceUnmountingFirst(existing, newChild, requestRerender);
     }
 
     /// <summary>

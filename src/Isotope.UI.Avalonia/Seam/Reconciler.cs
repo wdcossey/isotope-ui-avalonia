@@ -270,8 +270,8 @@ public sealed partial class Reconciler
         oldEl = Unwrap(oldEl, out var oldModifiers);
         newEl = Unwrap(newEl, out var newModifiers);
         // #149, #225: a flyout element (a command bar flyout, a flyout or a menu flyout) is updated as itself, as upstream's
-        // decorator is: when its target can't be updated, UpdateChildTracked mounts the new target, with the last render's
-        // flyout for the one-shot IsOpen.
+        // decorator is: when its target can't be updated, UpdateChildTracked unmounts the old target and mounts the new one,
+        // with the last render's flyout for the one-shot IsOpen.
         if (DecoratorOf(oldModifiers) is { } oldDecorator && DecoratorOf(newModifiers) is { } newDecorator
             && oldDecorator.GetType() == newDecorator.GetType() && oldEl.Key == newEl.Key)
             return true;
@@ -722,7 +722,8 @@ public sealed partial class Reconciler
     }
 
     // The controls torn down before a replacement that failed to mount (#284); they are never reconciled again. The flag
-    // spares every unmount the table's lookup until something is recorded.
+    // spares every unmount the table's lookup until something is recorded; it stays set after, as more than one teardown
+    // (a boundary's, then the host's) may reach a recorded control.
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<UIElement, object> _tornDownBySlot = new();
     private static readonly object s_tornDown = new();
     private bool _tornDownBySlotRecorded;
