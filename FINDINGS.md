@@ -145,6 +145,34 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## A TabControl's selection when a tab is closed (issue #280, 2026-12-03)
+
+- **The question:** whether a keyed move of the selected tab makes the TabControl jump to its first tab, as it made
+  the carousel jump (#229). Measured headless (tabs `A, B, C`, keyed contents, the selection set as a click does; the
+  same with and without a window): it doesn't. The TabControl doesn't use the carousel's keyed items host but
+  upstream's `TabItemsHost`, which matches tabs by position: a reorder keeps every `TabItem` and reconciles each tab's
+  content where it stands, so the selected index stays and shows the tab moved there (`C, A, B` with the third
+  selected shows `B`), with nothing reported. A moved tab's state doesn't follow it, as upstream's: keyed content is
+  remounted, and unkeyed content of the same type keeps the state of its position (known issues).
+- **What did jump:** the host removes the surplus containers from the end, so closing a tab while the last one is
+  selected (`A` closed, `C` selected) or closing the selected last tab takes the selected container, and Avalonia
+  selected the first tab without a report. The carousel's restore now serves both controls (`SelectionKeptItems`): an
+  uncontrolled TabControl selects the tab now at the index it had, the last when it was past the end (`C` stays
+  selected in the first case, `B` in the second), and reports the new index. A controlled one selects the state's
+  index, as before. A tab closed before the selected one, with the selected container kept, leaves the selected index
+  as it was, so the tab shown changes (`B` selected, `A` closed: `C` is shown): a host that matches by position can't
+  tell that close from a move.
+- **Tests:** library 2,234 → 2,238 on each framework (4 new in `TabControlTests`: closing a tab that takes the
+  selected container; the restored index reported into component state, which the next render shows; a controlled -1,
+  which is the state's and gets no report (TabControl writes it to the control, where the carousel leaves a negative
+  index to it; review pass 1 had suggested the carousel's rule, pass 2 found why it doesn't fit); and moving the
+  selected tab). Each break was run on committed work: without the restore, the closing test fails (index 0, expected
+  1); without the report, it fails with the state test and the carousel's two restore tests; ignoring any controlled
+  index fails the two existing controlled-index tests, and taking the carousel's rule fails the -1 test. The move test
+  pins upstream's positional behaviour and passes either way.
+- **Waived:** no report when the last tab closes or the first arrives (the carousel's gap too, and TabControl's before
+  this change; pre-existing).
+
 ## A single slot unmounts first (issue #284, 2026-12-03)
 
 - **What changed:** when a slot that holds one control (the root, a component's output, an error boundary's child) gets

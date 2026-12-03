@@ -149,6 +149,100 @@ public class TabControlTests
     }
 
     [AvaloniaFact]
+    public void TabControl_closing_a_tab_that_takes_the_selected_container_selects_the_tab_at_that_index()
+    {
+        // The tabs match by position and the surplus goes from the end, so closing a tab while the last one is selected
+        // takes the selected container, and Avalonia would select the first tab without a report (#280). An uncontrolled
+        // TabControl selects the tab now at the index it had, the last when it was past the end, and reports it.
+        var reported = new List<int>();
+        string[] open = ["A", "B", "C"];
+        var host = new TestHost(() => TabControl(Optional<int>.Unset, i => reported.Add(i),
+            open.Select(k => TabItem(k, TextBlock(k).WithKey(k))).ToArray()));
+        var tabs = host.All<TabControl>()[0];
+        tabs.SelectedIndex = 2; // the user's click on C
+        reported.Clear();
+
+        open = ["B", "C"]; // A closed: C is still shown, now at 1
+        host.Render();
+        Assert.Equal(1, tabs.SelectedIndex);
+        Assert.Equal("C", TextOf((TabItem)tabs.SelectedItem!));
+        Assert.Equal([1], reported);
+
+        open = ["B"]; // C, the selected tab, closed: B, its neighbour, is shown
+        host.Render();
+        Assert.Equal(0, tabs.SelectedIndex);
+        Assert.Equal("B", TextOf((TabItem)tabs.SelectedItem!));
+        Assert.Equal([1, 0], reported);
+    }
+
+    [AvaloniaFact]
+    public void TabControl_a_restored_selection_reported_into_state_renders_once_the_update_ends()
+    {
+        // The restore reports from inside the TabControl's update: a callback that sets state there is queued, and
+        // the next render shows the index.
+        string[] open = ["A", "B", "C"];
+        Action<string[]>? setOpen = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            var (tabs, setTabs) = ctx.UseState(open);
+            var (index, setIndex) = ctx.UseState(-1);
+            setOpen = setTabs;
+            return VStack(
+                TextBlock("index " + index),
+                TabControl(Optional<int>.Unset, setIndex, tabs.Select(k => TabItem(k, TextBlock(k).WithKey(k))).ToArray()));
+        }));
+        var tabControl = host.All<TabControl>()[0];
+        tabControl.SelectedIndex = 2; // the user's click on C
+        host.Flush();
+        Assert.Equal("index 2", host.Texts()[0]);
+
+        setOpen!(["B", "C"]);
+        host.Flush();
+        Assert.Equal(1, tabControl.SelectedIndex);
+        Assert.Equal("C", TextOf((TabItem)tabControl.SelectedItem!));
+        Assert.Equal("index 1", host.Texts()[0]);
+    }
+
+    [AvaloniaFact]
+    public void TabControl_a_controlled_negative_index_is_the_states_when_a_tab_closes()
+    {
+        // TabControl writes a controlled -1 to the control (the carousel leaves a negative index to it), so -1 is the
+        // state's value: a close that takes the selected container reports nothing for the state to take.
+        var reported = new List<int>();
+        string[] open = ["A", "B", "C"];
+        var host = new TestHost(() => TabControl(-1, reported.Add, open.Select(k => TabItem(k, TextBlock(k).WithKey(k))).ToArray()));
+        var tabs = host.All<TabControl>()[0];
+        tabs.SelectedIndex = 2; // the user's click, which the state doesn't take
+        reported.Clear();
+
+        open = ["B", "C"];
+        host.Render();
+        Assert.Empty(reported);
+    }
+
+    [AvaloniaFact]
+    public void TabControl_moving_the_selected_tab_keeps_the_selected_index_as_upstreams()
+    {
+        // Upstream's tab host reconciles each tab where it stands, keys or not, so a reorder keeps the selected index and
+        // shows the tab moved there (#280: no jump to the first tab, and nothing to report).
+        var reported = new List<int>();
+        string[] order = ["A", "B", "C"];
+        var host = new TestHost(() => TabControl(Optional<int>.Unset, i => reported.Add(i),
+            order.Select(k => TabItem(k, TextBlock(k).WithKey(k))).ToArray()));
+        var tabs = host.All<TabControl>()[0];
+        var containers = Items(tabs);
+        tabs.SelectedIndex = 2;
+        reported.Clear();
+
+        order = ["C", "A", "B"];
+        host.Render();
+        Assert.Equal(containers, Items(tabs));
+        Assert.Equal(2, tabs.SelectedIndex);
+        Assert.Equal("B", TextOf((TabItem)tabs.SelectedItem!));
+        Assert.Empty(reported);
+    }
+
+    [AvaloniaFact]
     public void TabControl_first_tab_added_is_not_reported_as_a_user_selection()
     {
         var reported = new List<int>();
