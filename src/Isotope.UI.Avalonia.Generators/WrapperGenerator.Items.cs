@@ -310,7 +310,7 @@ public sealed partial class WrapperGenerator
             var reserved = new List<string>();
             foreach (var p in members)
             {
-                if (p == content) continue;
+                if (SymbolEqualityComparer.Default.Equals(p, content)) continue;
                 // The container's Content holds the mounted element, and IsSelected is the control's selection.
                 if (p.Name is "Content" or "IsSelected")
                 {
