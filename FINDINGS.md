@@ -147,17 +147,17 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 
 ## A single slot unmounts first (issue #284, 2026-12-03)
 
-- **What changed:** when a slot that holds one control (the root, a component's output, an error boundary's child)
-  gets an element it can't update, the seam's `ReconcileSlot` now unmounts the old control and then mounts the
-  replacement, as upstream's `ReconcileImperative` does. The old component's cleanups and `.OnUnmount` run before the
-  new one renders, and a shared element ref is cleared and then taken by the replacement. (React renders the new one
-  first and runs the old cleanups before the new effects; upstream's single slot is the reference here.) The same path
-  serves an element tooltip, a flyout's content and a dialog's body, which upstream also reconciles through its single
-  slot. A child list is unchanged: upstream's vendored `ChildReconciler` mounts the replacement first, and its effects
-  run before the old one's cleanups. A flyout whose target becomes another control unmounts the old target first,
-  in a slot and in a child list, as upstream's `UpdateFlyoutElement` does (review pass 1 found the seam mounting first
-  there). One single-slot path still mounts first, as upstream's does: a control handler whose `Update` returns a new
-  control has mounted it before the slot unmounts the old one (upstream's `ReconcileImperative` does the same).
+- **What changed:** when a slot that holds one control (the root, a component's output, an error boundary's child) gets
+  an element it can't update, the seam's `ReconcileSlot` now unmounts the old control and then mounts the replacement,
+  as upstream's `ReconcileImperative` does. The old component's cleanups and `.OnUnmount` run before the new one
+  renders, and a shared element ref is cleared and then taken by the replacement. (React renders the new one first and
+  runs the old cleanups before the new effects; upstream's single slot is the reference here.) The same path serves an
+  element tooltip, a flyout's content and a dialog's body, which upstream also reconciles through its single slot. A
+  child list is unchanged: upstream's vendored `ChildReconciler` mounts the replacement first, and its effects run
+  before the old one's cleanups. A flyout whose target becomes another control unmounts the old target first, in a slot
+  and in a child list, as upstream's `UpdateFlyoutElement` does (review pass 1 found the seam mounting first there). One
+  single-slot path still mounts first, as upstream's does: a control handler whose `Update` returns a new control has
+  mounted it before the slot unmounts the old one (upstream's `ReconcileImperative` does the same).
 - **#157's rule corrected:** "a replacement takes the ref before the old control unmounts" holds in a child list only.
   Its test in the root slot (`A_replacement_mounts_before_the_control_it_replaces_unmounts`) pinned the seam's order,
   not upstream's; it is now `A_replacement_mounts_after_the_control_it_replaces_unmounts`.
@@ -166,10 +166,10 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `.OnUnmount` were already safe to call twice, but a control handler's or descriptor's unmount hook was not. The
   reconciler now records such a control, and `UnmountChild` skips it (a flag spares every other unmount the lookup). A
   control's content or named slot (`ReconcileV1Child`), which already unmounted first, records it the same way (review
-  pass 2).
-  A teardown that itself throws part-way is still walked again by whatever discards the tree; recording it would skip
-  the cleanups of the children the throw never reached, so it is left as it was (waived, pre-existing). The boundary's retry from its fallback still
-  mounts the child first, on purpose: if the child fails again, the fallback is updated in place and keeps its state.
+  pass 2). A teardown that itself throws part-way is still walked again by whatever discards the tree; recording it
+  would skip the cleanups of the children the throw never reached, so it is left as it was (waived, pre-existing). The
+  boundary's retry from its fallback still mounts the child first, on purpose: if the child fails again, the fallback is
+  updated in place and keeps its state.
 - **Tests:** library 2,225 → 2,234 on each framework (9 new in `SlotReplacementOrderTests`: the order in the root slot,
   a component's output and a boundary's child, the child list's unchanged order, a flyout's target replaced in the root
   slot and in a child list, and a replacement that fails in a boundary (a component's render, and a control's content)
