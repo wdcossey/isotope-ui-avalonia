@@ -206,7 +206,9 @@ public sealed partial class Reconciler
             return true;
         foreach (var content in OwnedFlyoutContentsOf(control)) // #225
             if (HasConsumedContextChangedInSubtree(content)) return true;
-        foreach (var slotChild in SlotChildrenOf(control)) // #295
+        // #295. A slot that is also a child the switch visits (a content control's Content) is walked twice: the answer is
+        // the same, and slots are rare.
+        foreach (var slotChild in SlotChildrenOf(control))
             if (HasConsumedContextChangedInSubtree(slotChild)) return true;
         switch (control)
         {
