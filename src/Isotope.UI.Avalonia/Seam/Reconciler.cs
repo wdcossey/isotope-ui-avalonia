@@ -103,7 +103,9 @@ public sealed partial class Reconciler
             {
                 var edges = _dirtyPathChildren ??= new(ReferenceEqualityComparer.Instance);
                 // An element tooltip (#29) isn't a child of its owner, nor a dialog's body (#144) of its placeholder, nor a
-                // flyout's content (#225) of its control: the path goes on from the owner, with no edge.
+                // flyout's content (#225) of its control, nor (in general) a generated element slot's control (#295) of its
+                // owner: the path goes on from the owner, with no edge. A slot isn't a children strategy, which is what
+                // reads the edges; the owner's generated update reconciles it whenever the owner isn't skipped.
                 if (!viaSideOwner) AddDirtyPathChild(edges, parent, child);
                 if (!path.Add(parent)) break; // the rest of the path is already recorded
             }

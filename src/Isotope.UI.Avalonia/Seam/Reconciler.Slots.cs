@@ -24,6 +24,9 @@ public sealed partial class Reconciler
     /// <summary>Records that <paramref name="owner"/>'s element slot now holds <paramref name="child"/>.</summary>
     internal static void HoldSlotChild(Control owner, Control child)
     {
+        // A control has one owner: one another owner still records (its slot let go without saying) is taken off its list.
+        if (child.GetValue(SlotOwnerProperty) is { } previous && !ReferenceEquals(previous, owner))
+            ReleaseSlotChild(previous, child);
         child.SetValue(SlotOwnerProperty, owner);
         var children = owner.GetValue(SlotChildrenProperty);
         if (children is null) owner.SetValue(SlotChildrenProperty, children = new List<Control>(1));

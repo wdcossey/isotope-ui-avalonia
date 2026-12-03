@@ -595,7 +595,7 @@ public sealed partial class Reconciler
     /// <summary>
     /// The controls the reconciler mounted directly under <paramref name="control"/>, in order, until
     /// <paramref name="visit"/> returns false: its element tooltip, an open dialog's body, its flyouts' content, the controls its
-    /// generated element slots hold, the children its handler hosts
+    /// generated element slots hold (in the order they were put there), the children its handler hosts
     /// (named slots, items), a panel's children, a decorator's child, a content control's content, the controls in a text
     /// block's inlines, a list box's and a lazy stack's mounted items.
     /// </summary>
@@ -607,13 +607,13 @@ public sealed partial class Reconciler
             if (!visit(content)) return;
         // The controls its generated element slots hold (#295); one that is also a child the walk below visits (a slot on
         // a content control's Content, say) isn't visited twice.
-        var slots = SlotChildrenOf(control);
-        if (slots.Count > 0)
+        var slots = SlotChildrenOf(control).ToArray(); // a snapshot: a visit can change the slots
+        if (slots.Length > 0)
         {
-            foreach (var slotChild in slots.ToArray())
+            foreach (var slotChild in slots)
                 if (!visit(slotChild)) return;
             var inner = visit;
-            visit = child => slots.Contains(child) || inner(child);
+            visit = child => Array.IndexOf(slots, child) >= 0 || inner(child);
         }
         // The children a control's handler hosts: a named slot (a split view's pane), an items host's items (a tab
         // control's tabs), a single content set through the handler. Others are the generic walk's below.

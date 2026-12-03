@@ -26,7 +26,8 @@ public sealed partial class Reconciler
 
     /// <summary>
     /// The next control up from <paramref name="child"/> on a dirty path: the owner of an element tooltip, the
-    /// placeholder of a dialog's body (#144), or the control of a flyout's content (#225), else the logical parent.
+    /// placeholder of a dialog's body (#144), the control of a flyout's content (#225), or the owner of a generated element
+    /// slot's control (#295, even when the slot's property also makes it a logical child), else the logical parent.
     /// </summary>
     private static Control? DirtyPathParent(UIElement child, out bool viaSideOwner)
     {

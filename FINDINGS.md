@@ -171,7 +171,10 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `Disown` doesn't unmount); a comment on the context walk visiting a slot that is also content twice (the same answer,
   and slots are rare); waived, the owner recorded before the generated cast to the property's type, which a mismatch
   makes throw (upstream writes its `Owned` property in the same order, and a stale entry points at an unmounted control,
-  which the walks pass over).
+  which the walks pass over). Pass 2 `medium` (83,005 tokens), 5 findings, no bugs: fixed, the navigation walk's filter
+  reads a snapshot, a control moved to another owner leaves the first owner's list, the walk's order (slot children
+  first, in the order they were put there) and the dirty path's comments name the slot owner; the cast order again,
+  waived as above.
 
 ## Upstream sync 93ecabb7 → 53b094b8 (issue #294, 2026-12-03)
 
