@@ -76,3 +76,24 @@ public partial record CalloutCardElement(string? Header, Element Content) : Elem
     internal Action<CalloutCard>[] Setters { get; init; } = [];
 }
 #endregion
+
+#region controls-pivot-record
+/// <summary>A page of a <see cref="Pivot"/>: the header its <see cref="PivotItem"/> shows, and the page's content.</summary>
+public sealed record PivotPage(string Header, Element Content);
+
+/// <summary>
+/// A <see cref="Pivot"/>. Its pages are data: the descriptor makes a <see cref="PivotItem"/> for each, writes its
+/// <c>Header</c>, and mounts the page's content in it, reconciled in place. <see cref="SelectedIndex"/> is controlled:
+/// Unset (the default) leaves the selection to the pivot, and <see cref="OnSelectedIndexChanged"/> reports the user's.
+/// </summary>
+[GenerateIsotopeDescriptor(typeof(Pivot))]
+[WrapItemContainer(typeof(PivotItem))]
+public partial record PivotElement(PivotPage[] Items) : Element
+{
+    public Optional<int> SelectedIndex { get; init; }
+
+    public Action<int>? OnSelectedIndexChanged { get; init; }
+
+    internal Action<Pivot>[] Setters { get; init; } = [];
+}
+#endregion

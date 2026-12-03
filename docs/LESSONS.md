@@ -87,6 +87,10 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 
 - **A deliberate break that doesn't compile proves nothing:** with TreatWarningsAsErrors, `if (false)` fails the build
   and every test with it. Break with a condition the compiler can't fold. (2026-11-24)
+- **The generator's analyzer warnings fail only in CI:** the test project builds it with warnings as warnings, while
+  CI's sample-app build and `pack.mjs --warnings-as-errors` treat them as errors. An `==` between two symbols (RS1024)
+  passed every local suite and the fresh-clone run, then failed `library` and `packages` on both OSes. Before pushing
+  a generator change, run `dotnet build src/Isotope.UI.Avalonia.Generators -warnaserror`. (#281, 2026-12-03)
 - **A temp clone of upstream on Windows needs `git -c core.longpaths=true`;** its tests/ paths are too long otherwise.
   (2026-11-24)
 

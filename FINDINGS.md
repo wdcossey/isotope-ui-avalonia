@@ -145,6 +145,71 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Item controls from the generator (issue #281, part 2, 2026-12-03)
+
+- **The gap:** after part 1 a library could wire an item control by hand in `Customize`, but the generator still gave
+  its record upstream's items host with `ItemsList.Of` (no echo scope, no selection kept), wrote `SelectedIndex` one
+  way, and reported `OnSelectedIndexChanged` as never wired (ISOTOPEGEN1002); a pivot's pages, data in a container,
+  couldn't be generated at all.
+- **What the generator does now,** for a record outside the library (Isotope's own records wire theirs in
+  `Customize`, as before): an `Items` over an `ItemsControl` is edited through `ItemsDescriptor.EditableItems` (public,
+  new); on a `SelectingItemsControl`, `SelectedIndex` (`Optional<int>`, `int?` or `int`) and `OnSelectedIndexChanged`
+  become `ControlledSelectedIndex` when the items go through the helper (the generator's host, or `Items` taken over
+  in `Customize`; items set through `ItemsSource` keep the vendored one-way `SelectedIndex`, as their edits aren't echo
+  suppressed); `[WrapItemContainer(typeof(PivotItem))]` (new, `Isotope.UI.Wrappers`) makes each
+  item's container through `ContainerItems`, positional as decided in part 1, writing the item's other members to the
+  container's properties of the same name and clearing one set back to null. The helper's calls are in a generated
+  `__Items` method the descriptor is passed through, so its entries come after the generated ones and `Customize`'s.
+  Done in our generator part (`WrapperGenerator.Items.cs`) and three call-site transform rules.
+- **New diagnostics:** `ISOTOPEGEN1005` at the attribute (a container that isn't a `ContentControl` with a public
+  parameterless constructor, `Items` that isn't an array or `IReadOnlyList<T>` of an `ItemsControl`'s items, an item
+  without exactly one element member, an item member the container has no property for), and `ISOTOPEGEN1006` at the
+  member (a `SelectedIndex` that isn't an int); an `OnSelectedIndexChanged` that can't take an `int` is
+  `ISOTOPEGEN1003`. When the containers can't be made, the items host is dropped too, so only the attribute's
+  diagnostic shows (it otherwise added a compile error in the generated file).
+- **An item's element members:** an item has one, its content. A second (an element header) would have been written
+  to the container as an object, shown by its `ToString`, as upstream's tab host mounts only the content; so it's
+  ISOTOPEGEN1005, and the attribute has no option to name the content.
+- **Found before review:** a control with only an `IList Items` (not an `ItemsControl`) would have been given the
+  helper's collection, which takes an `ItemsControl`, and failed to build; it keeps the vendored host. An item's
+  non-public members aren't mapped.
+- **Review pass 1** (`high`, 160,870 tokens, 8 findings, all fixed): an `OnSelectedIndexChanged` of another delegate
+  that takes an int (`Action<int?>`, the library's own) passed the check but failed to build in the generated file; it
+  is called through an `Action<int>` now. A nullable value member on a plain property (`int?` to `int`) failed to
+  build; a null leaves the last value. An item member named `Content` would have been written over the mounted
+  content (and `IsSelected` over the selection): both are ISOTOPEGEN1005. The selection was generated for items set
+  through `ItemsSource`, whose edits aren't echo suppressed; now only for the helper's items. A control whose `Items`
+  is assigned takes the vendored host's other branch, where the helper's collection wasn't applied; it keeps the
+  vendored host. A plan the generated source didn't fit was dropped silently; it is `ISOTOPEGEN1007` now. ISOTOPEGEN1006
+  and 1003 point at source (a base record's member from another assembly has no source location), and ISOTOPEGEN1005
+  says when the control isn't an `ItemsControl` rather than that the record has no `Items`. Its tests found one more:
+  two nullable members of an item each declared the same pattern variable in the container's factory (CS0128); each
+  is named after its member.
+- **Review pass 2** (`medium`, 119,037 tokens, 7 findings: 6 fixed, 1 wrong): a nullable value to a plain property
+  that takes null kept its last value instead of being written null. ISOTOPEGEN1005 now says when `Items` is
+  `[WrapManual]` or excluded (it said the record had none). A nested or generic record ignored the attribute silently,
+  leaving the pages to the vendored host as objects; it is reported. `Exclude = ["Items"]` got the generated selection
+  as `[WrapManual]` does, though such items can come from `ItemsSource`; only `[WrapManual]` does now. A null `Items`
+  is no items (it threw at mount), and a nullable item type is reported. An item member named `c` clashed with the
+  update's `__c` parameter (CS0136). Wrong: a `SelectedIndex` of another type also getting ISOTOPEGEN1001 (it is
+  marked mapped before the type check; `A_SelectedIndex_that_isnt_an_int...` asserts no 1001).
+- **Tests:** library 2,246 → 2,275 on each framework (6 in `GeneratedItemsTests`: records with nothing hand-written
+  over part 1's test pivot and list, mounted; 23 generator cases in `GeneratorTests`); spike J 39 → 43 (`PivotTests`
+  and the guide's pivot example) and the `ItemsDiagnostics` probe. Each break was run on committed work, the items,
+  generator, TabControl and carousel tests filtered on net10.0: no editable collection fails the generated list's
+  keyed move and 4 generator tests; a getter always Unset fails the generated pivot's state test; null written
+  instead of cleared fails 2; the host kept when containers fail, no reserved members, no callback adapter, a nullable
+  value written with `!`, assigned `Items` hosted (ISOTOPEGEN1007), the selection for any declared index, any `Items`
+  list hosted, and a shared pattern variable each fail their test; after pass 2, a null to a nullable property kept,
+  the old taken-over message, a nested record ignored, `Exclude` counted as taken over, a null `Items` unguarded, a
+  nullable item type allowed and the `__c` parameter each fail theirs (the last only once its test gave the update a
+  pattern variable: it first passed broken). The getter break also failed the sample's carousel test once, which
+  can't reach this code (the library's own records skip the plan) and passed 3 of 3 unbroken, at a load of about 12 on
+  8 cores: a flaky test under load, not this change.
+- **Spike J** gains `Pivot` (a `SelectingItemsControl` showing the selected page's content, as Avalonia's
+  `TabControl` does) and `PivotItem`, the record (`[WrapItemContainer]`, nothing hand-written), the factory, the
+  guide's example, `PivotTests` and the `ItemsDiagnostics` probe; the guide has a section on item controls.
+
 ## A public items helper for item controls (issue #281, part 1, 2026-12-03)
 
 - **The gap:** a control library could reach upstream's items hosts (`ItemsHost`, `TabItemsHost`) and

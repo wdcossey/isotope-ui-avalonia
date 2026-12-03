@@ -42,8 +42,10 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
 - **Navigation:** `NavigationHost` renders a `UseNavigation` stack's current route, with a page cache, transitions and
   lifecycle callbacks.
 - **Controls from other libraries:** an Avalonia control library declares element records for its own controls, and
-  the generator in the library's package writes their descriptors. Item controls (a pivot's pages, say) take their
-  items and a controlled selected index through `ItemsDescriptor`, as Isotope's own tabs and carousel do (#281).
+  the generator in the library's package writes their descriptors. Item controls are generated too: a record's
+  `Items`, and on a selecting control its `SelectedIndex` and `OnSelectedIndexChanged`, behave as Isotope's own tabs and
+  carousel, and `[WrapItemContainer]` shows each item (a pivot's page, say) in the library's container. By hand,
+  `ItemsDescriptor` does the same in `Customize` (#281).
 - **Desktop startup** (`Isotope.UI.Avalonia.Desktop`): `IsotopeApp.Run(...)` opens a component in a window.
 - **Devtools** (`Isotope.UI.Devtools`): with `builder.UseDevtools()` and `--isotope-devtools`, the app runs headless
   as an MCP server over its own stdio, so a coding agent can read the element tree, take screenshots, read component

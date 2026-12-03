@@ -345,8 +345,8 @@
     {
       "id": "gen-missing-counterpart-check",
       "find": "(\\r?\\n)(        var ns = element\\.ContainingNamespace\\.IsGlobalNamespace)",
-      "replace": "$1        var missingCounterpart = descriptorOnly ? MissingCounterparts(element, control, props, contentProp is null ? null : contentElementName, panelChildren, items, exclude) : null;$1$2",
-      "why": "Our rule: in descriptor-only mode a record member with no same-name control property the generator can map was silently dropped; now it's reported (ISOTOPEGEN1001, WrapperGenerator.Avalonia.cs).",
+      "replace": "$1        var itemsPlan = descriptorOnly ? PlanItems(element, control, exclude, manual, compilation, ref props, ref items) : null; // Isotope (#281)$1        var missingCounterpart = descriptorOnly ? MissingCounterparts(element, control, props, contentProp is null ? null : contentElementName, panelChildren, items, exclude, itemsPlan) : null;$1$2",
+      "why": "Our rule: in descriptor-only mode a record member with no same-name control property the generator can map was silently dropped; now it's reported (ISOTOPEGEN1001, WrapperGenerator.Avalonia.cs). Before it (#281), a library record's items and selection are planned through the public items helper (PlanItems, WrapperGenerator.Items.cs), which takes SelectedIndex out of the props and, with [WrapItemContainer], the items host out of the initializer; the members it writes aren't reported.",
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
       ]
@@ -354,8 +354,8 @@
     {
       "id": "gen-missing-counterpart-report",
       "find": "MetadataRegistrationDiagnostic = metadataDiagnostic \\};",
-      "replace": "MetadataRegistrationDiagnostic = metadataDiagnostic, Diagnostic = missingCounterpart, MoreDiagnostics = callbackCheck.Diagnostics };",
-      "why": "Our rule: the descriptor-only output reports the missing-counterpart diagnostic with its source, and (#78) the callback diagnostics as MoreDiagnostics (gen-more-diagnostics-member), from the callbackCheck variable gen-callback-check declares, so it depends on that rule.",
+      "replace": "MetadataRegistrationDiagnostic = metadataDiagnostic, Diagnostic = missingCounterpart, MoreDiagnostics = WithItemsDiagnostics(callbackCheck.Diagnostics, itemsPlan) };",
+      "why": "Our rule: the descriptor-only output reports the missing-counterpart diagnostic with its source, and (#78) the callback diagnostics as MoreDiagnostics (gen-more-diagnostics-member), from the callbackCheck variable gen-callback-check declares, so it depends on that rule; and (#281) the items plan's (gen-missing-counterpart-check declares itemsPlan).",
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
       ]
@@ -399,7 +399,7 @@
     {
       "id": "gen-callback-check",
       "find": "(\\r?\\n)(        var ns = element\\.ContainingNamespace\\.IsGlobalNamespace)",
-      "replace": "$1        var callbackCheck = descriptorOnly ? CheckCallbacks(element, control, props, events, exclude, compilation) : default; // Isotope (#78)$1        if (descriptorOnly) events = callbackCheck.Wired;$1$2",
+      "replace": "$1        var callbackCheck = descriptorOnly ? CheckCallbacks(element, control, props, events, exclude, compilation, itemsPlan) : default; // Isotope (#78)$1        if (descriptorOnly) events = callbackCheck.Wired;$1$2",
       "why": "Our rule (#78), descriptor-only mode: an On{X} callback the descriptor wires to nothing was dropped silently (ISOTOPEGEN1002), and one whose delegate can't take what its event passes gave CS1501 inside the generated file (ISOTOPEGEN1003, and the event is left unwired). Both are reported at the member (WrapperGenerator.Avalonia.cs). Applied after gen-missing-counterpart-check, so it follows that line.",
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
@@ -410,6 +410,15 @@
       "find": "(\\r?\\n)(        var hint = descriptorOnly \\? )",
       "replace": "$1        if (descriptorOnly) source = WithSettersIfDeclared(element, control, compilation, source); // Isotope (#78)$1$2",
       "why": "Our rule (#78), descriptor-only mode: the descriptor reads e.Setters only when the record declares it, as upstream's polymorphic path already checks; a record without it gave CS1061 inside the generated file. GetSetters is optional on the descriptor (WrapperGenerator.Avalonia.cs). Applied after gen-skip-members, so it follows that line.",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ]
+    },
+    {
+      "id": "gen-items-plan-apply",
+      "find": "(\\r?\\n)(        var hint = descriptorOnly \\? )",
+      "replace": "$1        if (itemsPlan is not null) source = itemsPlan.Apply(source, element, $\"global::Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<{elementName}, {control.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}>\"); // Isotope (#281)$1$2",
+      "why": "Our rule (#281), descriptor-only mode: a library record's items host edits through the public items helper's collection, and its item containers and selected index go through the helper (ItemsDescriptor.ContainerItems, ControlledSelectedIndex) in a generated __Items method the descriptor passes through (WrapperGenerator.Items.cs). Applied after gen-setters-if-declared, so it follows that line.",
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
       ]

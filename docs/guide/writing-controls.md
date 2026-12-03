@@ -7,7 +7,7 @@ generator in Isotope's package writes the rest. Your users then write your contr
 built-in ones do.
 
 The worked example is a small library built outside this repository against Isotope's packages alone, as a third
-party's would be: a plain control, a templated control and a panel (`spikes/J-third-party/`, with its report in
+party's would be: a plain control, a templated control, a panel and a pivot of pages (`spikes/J-third-party/`, with its report in
 [Spike J](../spikes/J-third-party-controls.md)). Every C# block on this page is a region of that code. `run.mjs` builds
 it and runs its tests against the packed packages on `net9.0`, `net10.0` and `net11.0` (CI's packages job does this on
 every push), and `DocSnippetTests` fails if the page and the code drift apart. The names (`Vendor.Controls`,
@@ -17,7 +17,7 @@ every push), and `DocSnippetTests` fails if the page and the code drift apart. T
 
 | Project | What it holds |
 |---|---|
-| `Vendor.Controls` | The controls, an Avalonia library that knows nothing of Isotope: `RatingBar` (a plain control, drawn in `Render`) and `SpreadPanel` (a `Panel`). |
+| `Vendor.Controls` | The controls, an Avalonia library that knows nothing of Isotope: `RatingBar` (a plain control, drawn in `Render`), `SpreadPanel` (a `Panel`) and `Pivot` (a `SelectingItemsControl` of `PivotItem` pages). |
 | `Vendor.Controls.Isotope` | What you ship for Isotope: an element record per control, the factories (`VendorFactories`) and the modifiers (`VendorElementExtensions`). A control can be declared here too: `CalloutCard`, a templated `ContentControl`, is. |
 
 A component file imports your factories next to Isotope's:
@@ -172,6 +172,10 @@ public static class VendorFactories
     /// <summary>A card with a header and one child: <c>CalloutCard("Tip", TextBlock("..."))</c>.</summary>
     public static CalloutCardElement CalloutCard(string? header, Element content, Action? onDismissed = null) =>
         new(header, content) { OnDismissed = onDismissed };
+
+    /// <summary>A pivot of pages: <c>Pivot([new("Inbox", inbox), new("Sent", sent)], selected, setSelected)</c>.</summary>
+    public static PivotElement Pivot(PivotPage[] pages, Optional<int> selectedIndex = default, Action<int>? onSelectedIndexChanged = null) =>
+        new(pages) { SelectedIndex = selectedIndex, OnSelectedIndexChanged = onSelectedIndexChanged };
 }
 ```
 
@@ -304,6 +308,74 @@ public static Element Scores(RenderContext ctx)
 }
 ```
 
+## Item controls
+
+**An item control** is a record over an `ItemsControl` with an `Items` member. The generator gives it an items host,
+and on a `SelectingItemsControl` (a list, a pivot) it wires `SelectedIndex` and `OnSelectedIndexChanged` as Isotope's
+own `TabControl` has them. (A control whose items are set another way, through `ItemsSource` say, gets neither: its
+`SelectedIndex` is written one way, as any property.) When the items are your library's data, each shown in a container (a pivot's page in a
+pivot item), name the container with `[WrapItemContainer]`:
+
+<!-- snippet: controls-pivot-record -->
+```csharp
+/// <summary>A page of a <see cref="Pivot"/>: the header its <see cref="PivotItem"/> shows, and the page's content.</summary>
+public sealed record PivotPage(string Header, Element Content);
+
+/// <summary>
+/// A <see cref="Pivot"/>. Its pages are data: the descriptor makes a <see cref="PivotItem"/> for each, writes its
+/// <c>Header</c>, and mounts the page's content in it, reconciled in place. <see cref="SelectedIndex"/> is controlled:
+/// Unset (the default) leaves the selection to the pivot, and <see cref="OnSelectedIndexChanged"/> reports the user's.
+/// </summary>
+[GenerateIsotopeDescriptor(typeof(Pivot))]
+[WrapItemContainer(typeof(PivotItem))]
+public partial record PivotElement(PivotPage[] Items) : Element
+{
+    public Optional<int> SelectedIndex { get; init; }
+
+    public Action<int>? OnSelectedIndexChanged { get; init; }
+
+    internal Action<Pivot>[] Setters { get; init; } = [];
+}
+```
+
+- **The containers.** The descriptor makes a `PivotItem` for each page and mounts the page's element member in it,
+  reconciled in place, so a component there keeps its state. Each other public member of the item is written to the
+  container's property of the same name (`Header`). One set back to null is cleared when the property is an Avalonia
+  property; a plain property is written null, or keeps its value when its type takes none. No member is named
+  `Content` or `IsSelected`, which are the host's and the selection's. An item has one element member, its content:
+  the container shows only that one mounted. An item that is itself an element is the content,
+  with nothing else written. The container must be a `ContentControl` with a public parameterless constructor.
+- **They match by position,** as the tabs of Isotope's `TabControl` and upstream's tab host: a container stays at its
+  index, and its content is reconciled against the item now there. A page that moves doesn't take its container, or the
+  state of a component in its content, with it.
+- **Without the attribute,** the items are elements (or strings), each the control's item. They match by key, as a
+  panel's children do: give them `.WithKey(id)` when they move.
+- **The selection.** `SelectedIndex` is an `Optional<int>` or an `int?`, whose Unset or null leaves the selection to
+  the control, or an `int`. `OnSelectedIndexChanged` takes an `int`, and reports the user's changes only. A change the
+  state writes isn't reported, nor is a list's inside a page (`SelectionChanged` bubbles), nor what Avalonia does while
+  the items change. When the control owns the selection and the items change, the item that was selected is selected
+  again where it went. When it left, the control selects the item now at its index (or none, for one that can have none)
+  and reports the new index. A multiple selection is left as Avalonia makes it.
+- **By hand.** Mark `Items` or `SelectedIndex` `[WrapManual]` and call `ItemsDescriptor`'s `ElementItems`,
+  `ContainerItems` and `ControlledSelectedIndex` in `Customize`, as Isotope's `TabControl` and `Carousel` do. With
+  only `Items` marked `[WrapManual]` (and written with `ElementItems` or `ContainerItems`), the generator still wires
+  the selection, after your items. `Exclude` drops them instead, and gets no generated selection.
+
+Your users write pages as data, and keep the selected one in their state:
+
+<!-- snippet: controls-pivot-usage -->
+```csharp
+// The pages are data, and the selected page is the component's state.
+public static Element Mailbox(RenderContext ctx)
+{
+    string[] folders = ["Inbox", "Sent", "Drafts"];
+    var (selected, setSelected) = ctx.UseState(0);
+    return VStack(
+        Pivot([.. folders.Select(f => new PivotPage(f, TextBlock($"The {f} folder")))], selected, setSelected),
+        Button("Back to the inbox", () => setSelected(0)));
+}
+```
+
 ## When an element is skipped
 
 An element equal to the last render's isn't applied to its control again: that is how a rejected edit stays, and
@@ -402,8 +474,11 @@ Each is an error, reported on your record rather than inside a generated file.
 |---|---|---|---|
 | `ISOTOPEGEN1001` | the record | A public property that isn't a delegate, with no settable property of that name on the control, so the descriptor would never write it. | Give it the control's member name, write it in `Customize` with `[WrapManual]`, or remove it. |
 | `ISOTOPEGEN1002` | the member | An `On{X}` callback the descriptor never wires: a plain .NET event with no `[WrapEvent]`, a name the control has no event or controlled property for, or a callback declared on a base record. | Name it after a routed event, add `[WrapEvent("X")]`, or mark it `[WrapManual("OnX")]` and wire it in `Customize`. Declare a base record's callback on the record itself. |
-| `ISOTOPEGEN1003` | the member | A callback whose delegate can't take what its event passes. The event is left unwired. | The delegate the message names: `Action` for a routed event, `Action<TArgs>` for a bare `[WrapEvent]`, or the types its `Arg` or `Args` name. |
+| `ISOTOPEGEN1003` | the member | A callback whose delegate can't take what its event passes (an item control's `OnSelectedIndexChanged` takes an `int`). The event is left unwired. | The delegate the message names: `Action` for a routed event, `Action<TArgs>` for a bare `[WrapEvent]`, or the types its `Arg` or `Args` name. |
 | `ISOTOPEGEN1004` | the attribute | `[WrapDecorator]` or `[WrapPolymorphic]`, which Isotope doesn't support yet. Nothing is generated. | Map the control's properties with `[GenerateIsotopeDescriptor]` (the rest in `Setters` or `Customize`), or wrap the control in a component. |
+| `ISOTOPEGEN1005` | the attribute | A `[WrapItemContainer]` the generator can't use: a container that isn't a `ContentControl` with a public parameterless constructor, a control that isn't an `ItemsControl` whose `Items` is edited in place, `Items` that isn't an array or `IReadOnlyList<T>`, an item without exactly one element member, an item member named `Content` or `IsSelected`, or one the container has no settable property of that name and type for. Nothing is generated for the items. | What the message names. |
+| `ISOTOPEGEN1006` | the member | An item control's `SelectedIndex` that isn't an `int?`, `Optional<int>` or `int`. The selection is still kept, with the control's index. | One of those, or mark it `[WrapManual("SelectedIndex")]` and wire it in `Customize`. |
+| `ISOTOPEGEN1007` | the record | The generator couldn't apply its items and selection to the descriptor it generated: Isotope's error, not your record's. | Report it; meanwhile wire them by hand with `[WrapManual]` and `ItemsDescriptor`. |
 
 The generator also checks its attributes' arguments (a `[WrapEvent]`, `[WrapAlias]` or `[WrapConvert]` that names
 something the control doesn't have, for example). Those diagnostics are upstream's, and keep upstream's numbers under
@@ -427,10 +502,9 @@ generated file: a controlled value's `On{Property}Changed` with the wrong delega
 
 ## Not covered yet
 
-The worked example doesn't cover an items control (`Items`; `ItemsDescriptor`'s `ElementItems`, `ContainerItems` and
-`ControlledSelectedIndex` wire one in `Customize`, as Isotope's own `TabControl` and `Carousel` do, and its example
-comes with #281), a secondary element slot (`[WrapElementSlot]`), more than
-one controlled property on a control, a callback wired by hand in `Customize`, a handler registered with
+The worked example doesn't cover a secondary element slot (`[WrapElementSlot]`), an item container whose content is
+wrapped (the container's `Content` must be the item's mounted element, as it is), more than one controlled property on
+a control, a callback wired by hand in `Customize`, a handler registered with
 `ControlRegistry.Register`, or your package consumed as a package (the example's tests reference its projects). The
 Reactor migration tool reads only Isotope's own rename table, so a Reactor-based library's own renames aren't applied to
 its users' code.
