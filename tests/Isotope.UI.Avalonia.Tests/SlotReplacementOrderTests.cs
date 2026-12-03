@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Isotope.UI;
 using Isotope.UI.Core;
 using Isotope.UI.Core.V1Protocol;
 using Isotope.UI.Core.V1Protocol.Descriptor;
@@ -17,9 +18,14 @@ namespace Isotope.UI.Avalonia.Tests;
 /// mounts the replacement first (its effects run before the old one's cleanups), as upstream's does, except for a
 /// flyout whose target changes, which upstream unmounts first everywhere.
 /// </summary>
-[Collection("ReactorAppGlobals")]
-public class SlotReplacementOrderTests
+[Collection(ReactorAppGlobals.Name)]
+public sealed class SlotReplacementOrderTests : IDisposable
 {
+    // A host captures the UI dispatcher; the engine's off-thread tests expect none (docs/LESSONS.md).
+    private readonly DispatcherQueue? _previousDispatcher = IsotopeApp.UIDispatcher;
+
+    public void Dispose() => IsotopeApp.UIDispatcher = _previousDispatcher;
+
     private readonly List<string> _log = [];
 
     // A component that logs its render, its effect and its effect's cleanup.
