@@ -151,6 +151,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   (`WrapperGenerator.Modifiers.cs`), all in the wrappers generator, the source-map generator and the wrapper attributes;
   no vendored engine file changed. 249 vendored files. Upstream's Yoga tests: 780 of 780. Report:
   `docs/sync/93ecabb7-53b094b8.md`.
+- **Migration baseline, measured again** (`measure-samples.mjs --write-baseline`, 36 projects, 358 files): compile
+  errors before the fixes 13,699 → 13,697; after the fixes unchanged (2,571, 141 of 358 files and 3 of 36 projects
+  build, none broken by the migration).
 - **What failed loudly, and the fixes.** The upstream-sync dry run on #293's push failed with 13 rule errors:
   - Upstream moved full-wrapper mode's cut-off table into `SourceMapShared.cs` (`WrapperModifiers.SurfacedChain`,
     shared with the source-map generator). That file goes from tier 1 to tier 2, and `gen-full-wrapper-cutoffs`
