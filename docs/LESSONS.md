@@ -90,8 +90,10 @@ when a new trap is hit, with the date. Never name people, other projects or clie
 - **A temp clone of upstream on Windows needs `git -c core.longpaths=true`;** its tests/ paths are too long otherwise.
   (2026-11-24)
 
-- **A control holds one event payload.** Every hand-coded event and controlled entry on one control must use the same
-  payload type, or they replace each other's (a ComboBox lost its selection callback). (2026-11-24)
+- **A control held one event payload** (upstream's box holds one type): a hand-coded event or controlled entry with
+  another payload type replaced the first's, and it subscribed again on every render (a ComboBox lost its selection
+  callback). Since #281 the seam keeps one payload per type, so a record's generated events and a helper's payload
+  live side by side; entries of one control's own still share a type where they share state. (2026-11-24, 2026-12-03)
 - **Avalonia's DatePicker sets MinYear/MaxYear in its constructor,** so ClearValue doesn't restore them, and it throws
   when MinYear passes MaxYear: write both, in order. (2026-11-24)
 - **Avalonia raises Expander's Expanded/Collapsed after a posted transition;** a controlled entry listens to

@@ -16,7 +16,9 @@ internal sealed class ItemsSelectionPayload
 
     public int IndexBeforeEdit = -1;
 
-    public object? ItemBeforeEdit;
+    /// <summary>Weak: a selecting control whose record has no controlled selection never restores, and the item it
+    /// kept may have been taken out. One collected has left the items, as the restore then finds.</summary>
+    public WeakReference<object>? ItemBeforeEdit;
 }
 
 /// <summary>
@@ -49,34 +51,37 @@ internal sealed class SelectionKeptItems : IList<object>
         if (payload.EditPending) return;
         payload.EditPending = true;
         payload.IndexBeforeEdit = owner.SelectedIndex;
-        payload.ItemBeforeEdit = owner.SelectedIndex >= 0 && owner.SelectedIndex < inner.Count ? inner[owner.SelectedIndex] : null;
+        payload.ItemBeforeEdit = owner.SelectedIndex >= 0 && owner.SelectedIndex < inner.Count
+            ? new WeakReference<object>(inner[owner.SelectedIndex])
+            : null;
     }
 
     /// <summary>
     /// Selects the item selected before the render's edits again, at its new index, or, when it left and the control
-    /// always keeps an item selected, the item now at its old index (the last, when the items got shorter), and reports
-    /// the index when it changed. Only for a control that owns
-    /// its selection: a <paramref name="controlled"/> one selects the state's index, written next (the state changed the
-    /// items, so it says which one to select).
+    /// always keeps an item selected, the item now at its old index (the last, when the items got shorter); when it left
+    /// a control that can have none, the selection stays cleared. The index is reported when it changed (-1 when
+    /// cleared). Only for a control that owns its selection: a <paramref name="controlled"/> one selects the state's
+    /// index, written next (the state changed the items, so it says which one to select). A multiple selection is left
+    /// as Avalonia made it: writing the index would deselect the rest.
     /// </summary>
     internal static void Restore(SelectingItemsControl control, bool controlled, Action<int>? onSelectedIndexChanged)
     {
         if (Reconciler.TryGetControlEventPayload<ItemsSelectionPayload>(control) is not { EditPending: true } payload) return;
         payload.EditPending = false;
         var before = payload.IndexBeforeEdit;
-        var item = payload.ItemBeforeEdit;
+        object? item = null;
+        payload.ItemBeforeEdit?.TryGetTarget(out item);
         payload.ItemBeforeEdit = null;
+        if (before < 0 || controlled || SelectionModeOf.IsMultiple(control)) return;
         var count = control.ItemCount;
-        if (before < 0 || count == 0 || controlled) return;
         var index = item is not null ? control.Items.IndexOf(item) : -1;
         if (index < 0)
         {
-            // The item left. A control that always keeps one selected (Avalonia moved it to the first) shows the item
-            // now at its index; one that can have none cleared its selection, which is left as Avalonia made it.
-            if (control.SelectedIndex < 0) return;
-            index = Math.Min(before, count - 1);
+            // The item left. A control that always keeps one selected (Avalonia selected the first) shows the item now
+            // at its index; one that can have none (or has no items left) cleared its selection, which stays cleared.
+            index = control.SelectedIndex >= 0 && count > 0 ? Math.Min(before, count - 1) : -1;
         }
-        if (control.SelectedIndex != index)
+        if (index >= 0 && control.SelectedIndex != index)
         {
             var state = Reconciler.GetOrCreateReactorState(control);
             state.EchoSuppressScopeDepth++;
@@ -99,4 +104,13 @@ internal sealed class SelectionKeptItems : IList<object>
     public bool Remove(object item) { Before(); return inner.Remove(item); }
     public void RemoveAt(int index) { Before(); inner.RemoveAt(index); }
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+}
+
+/// <summary>Reads a selecting control's <c>SelectionMode</c>, which Avalonia keeps protected.</summary>
+internal sealed class SelectionModeOf : SelectingItemsControl
+{
+    private SelectionModeOf() { }
+
+    internal static bool IsMultiple(SelectingItemsControl control)
+        => (control.GetValue(SelectionModeProperty) & Avalonia.Controls.SelectionMode.Multiple) != 0;
 }

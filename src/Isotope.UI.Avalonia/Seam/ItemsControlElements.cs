@@ -76,7 +76,7 @@ public partial record ComboBoxElement(
 
     // As upstream's: SelectedIndex is the controlled value and the two drop-down events are hand-wired (the generator
     // pairs no callback with a non-generic EventHandler event), all three through one payload type, as upstream's
-    // (a control holds one payload per type since #281); MaxDropDownHeight's NaN means "Avalonia's", through the ClearValue channel as the other
+    // (upstream's box holds one payload; the seam's holds one per type since #281); MaxDropDownHeight's NaN means "Avalonia's", through the ClearValue channel as the other
     // members (upstream's skips the write, leaving the last height). Unlike upstream's, the selection
     // uses the counter channel rather than the value-diff one: Avalonia raises SelectionChanged inside the write.
     private static partial ControlDescriptor<ComboBoxElement, ComboBox> Customize(ControlDescriptor<ComboBoxElement, ComboBox> d)

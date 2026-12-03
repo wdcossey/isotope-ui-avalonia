@@ -82,6 +82,31 @@ public partial record TestListElement(Element[] Items) : Element
         => d.ElementItems(static e => e.Items).ControlledSelectedIndex(static e => e.SelectedIndex, static e => e.OnSelectedIndexChanged);
 }
 
+/// <summary>A library's list with a multiple selection.</summary>
+public sealed class TestMultiList : SelectingItemsControl
+{
+    public TestMultiList() => SelectionMode = SelectionMode.Multiple;
+
+    public new global::Avalonia.Controls.Selection.ISelectionModel Selection => base.Selection;
+}
+
+/// <summary>A <see cref="TestMultiList"/>, through the helper.</summary>
+[GenerateIsotopeDescriptor(typeof(TestMultiList))]
+[WrapManual("Items")]
+[WrapManual("SelectedIndex")]
+[WrapManual("Selection")]
+public partial record TestMultiListElement(Element[] Items) : Element
+{
+    public Optional<int> SelectedIndex { get; init; }
+
+    public Action<int>? OnSelectedIndexChanged { get; init; }
+
+    internal Action<TestMultiList>[] Setters { get; init; } = [];
+
+    private static partial ControlDescriptor<TestMultiListElement, TestMultiList> Customize(ControlDescriptor<TestMultiListElement, TestMultiList> d)
+        => d.ElementItems(static e => e.Items).ControlledSelectedIndex(static e => e.SelectedIndex, static e => e.OnSelectedIndexChanged);
+}
+
 /// <summary>A pivot whose containers wrap their content, which the items host can't reconcile through.</summary>
 [GenerateIsotopeDescriptor(typeof(TestPivot))]
 [WrapManual("Items")]
@@ -206,7 +231,7 @@ public sealed class ItemsDescriptorTests
     public void A_list_that_can_have_no_selection_keeps_the_selected_item_where_it_moves_and_none_when_it_leaves()
     {
         // Only a control that always keeps an item selected gets the item now at the index: one that can have none
-        // keeps Avalonia's cleared selection, with nothing reported.
+        // keeps Avalonia's cleared selection, reported as -1.
         var reported = new List<int>();
         string[] items = ["a", "b", "c", "d"];
         var host = new TestHost(() => new TestListElement(items.Select(k => (Element)TextBlock(k).WithKey(k)).ToArray())
@@ -222,10 +247,32 @@ public sealed class ItemsDescriptorTests
         Assert.Equal(0, list.SelectedIndex);
         Assert.Equal([0], reported);
 
-        items = ["a", "b", "d"]; // c leaves
+        items = ["a", "b", "d"]; // c leaves: the selection is cleared, and that is reported
         host.Render();
         Assert.Equal(-1, list.SelectedIndex);
-        Assert.Equal([0], reported);
+        Assert.Equal([0, -1], reported);
+    }
+
+    [AvaloniaFact]
+    public void A_multiple_selection_is_left_as_avalonia_makes_it()
+    {
+        // With a and c selected, a leaves and Avalonia keeps c. Writing an index (the item now at a's, b) would
+        // deselect c, so a multiple selection isn't restored or reported.
+        var reported = new List<int>();
+        string[] items = ["a", "b", "c"];
+        var host = new TestHost(() => new TestMultiListElement(items.Select(k => (Element)TextBlock(k).WithKey(k)).ToArray())
+        {
+            OnSelectedIndexChanged = reported.Add,
+        });
+        var list = host.All<TestMultiList>()[0];
+        list.Selection.Select(0);
+        list.Selection.Select(2);
+        reported.Clear();
+
+        items = ["b", "c"];
+        host.Render();
+        Assert.Equal([1], list.Selection.SelectedIndexes);
+        Assert.Empty(reported);
     }
 
     [AvaloniaFact]
