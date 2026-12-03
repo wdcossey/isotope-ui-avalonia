@@ -214,7 +214,7 @@ come with the guide if a library asks for one.
   `AVALONIA_TELEMETRY_OPTOUT`, retries the delete, and warns instead of failing, as `pack.mjs` does.
 - **Headless.** Measured on Windows for this report; CI's `packages` job now runs it on Ubuntu and Windows too, with
   the same results.
-- **Not covered:** an items control (`Items`), secondary element slots (`[WrapElementSlot]`), more than one controlled
+- **Not covered:** an items control (`Items`; covered since #281 by the `Pivot` and its tests), secondary element slots (`[WrapElementSlot]`), more than one controlled
   property on a control, a hand-written handler registered with `ControlRegistry.Register`, and the migration tool on a
   library's code.
 - **One version of the packages**, packed from this branch; a published version wasn't used (none exists yet).

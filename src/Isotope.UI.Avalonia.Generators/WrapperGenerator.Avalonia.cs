@@ -68,9 +68,10 @@ public sealed partial class WrapperGenerator
     /// </summary>
     private static Diagnostic? MissingCounterparts(
         INamedTypeSymbol element, INamedTypeSymbol control, ImmutableArray<PropInfo> props, string? contentElementName,
-        bool panelChildren, bool items, ImmutableHashSet<string> exclude)
+        bool panelChildren, bool items, ImmutableHashSet<string> exclude, ItemsPlan? itemsPlan = null)
     {
         var mapped = new HashSet<string>(props.Select(p => p.Name), System.StringComparer.Ordinal);
+        if (itemsPlan is not null) mapped.UnionWith(itemsPlan.Mapped); // #281: the items helper writes them
         if (contentElementName is not null) mapped.Add(contentElementName);
         if (panelChildren) mapped.Add("Children");
         if (items) mapped.Add("Items");
@@ -271,7 +272,7 @@ public sealed partial class WrapperGenerator
     /// </summary>
     private static (ImmutableArray<EventInfo> Wired, ImmutableArray<Diagnostic> Diagnostics) CheckCallbacks(
         INamedTypeSymbol element, INamedTypeSymbol control, ImmutableArray<PropInfo> props, ImmutableArray<EventInfo> events,
-        ImmutableHashSet<string> exclude, Compilation compilation)
+        ImmutableHashSet<string> exclude, Compilation compilation, ItemsPlan? itemsPlan = null)
     {
         // The record's own On{X} members, as the generator's event filter matches them (any accessibility, a property or a
         // field), then the delegate callbacks its base records below Element declare, which the descriptor never wires.
@@ -296,6 +297,7 @@ public sealed partial class WrapperGenerator
         var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
         var wired = ImmutableArray.CreateBuilder<EventInfo>();
         var handled = new HashSet<string>(props.Where(p => p.Controlled).Select(p => "On" + p.Name + "Changed"), System.StringComparer.Ordinal);
+        if (itemsPlan is not null) handled.UnionWith(itemsPlan.Callbacks); // #281: the items helper wires (or reported) them
         foreach (var e in events)
         {
             var name = "On" + e.Name;

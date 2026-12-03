@@ -239,6 +239,7 @@
         "gen-unsupported-handler",
         "gen-callback-check",
         "gen-setters-if-declared",
+        "gen-items-plan-apply",
         "gen-more-diagnostics-member",
         "gen-more-diagnostics-report",
         "gen-manual-content-slot",
@@ -250,7 +251,7 @@
         "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "4a43af075a48ae0195fa087b4e5c549821b7b1b3d082f2b2a45dc6c04ed775a3"
+      "sha256": "daa3e7ee65f4aae6e514ddd01fe9a6ac1816c25c2446f5ece99a2b46b724deb7"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperIncludeExcludeAnalyzer.cs",

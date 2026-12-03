@@ -12,6 +12,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using CalloutCardControl = Vendor.Controls.CalloutCard;
 using SpreadPanelControl = Vendor.Controls.SpreadPanel;
+using PivotControl = Vendor.Controls.Pivot;
 using AvaloniaButton = Avalonia.Controls.Button;
 using Xunit;
 
@@ -63,6 +64,18 @@ public static class GuideExamples
                 Group([.. names.Select(name => (Element)CalloutCard(name, RatingBar(3)).WithKey(name))]))
                 with { Spacing = 8 },
             Button("Reverse", () => setNames([.. Enumerable.Reverse(names)])));
+    }
+    #endregion
+
+    #region controls-pivot-usage
+    // The pages are data, and the selected page is the component's state.
+    public static Element Mailbox(RenderContext ctx)
+    {
+        string[] folders = ["Inbox", "Sent", "Drafts"];
+        var (selected, setSelected) = ctx.UseState(0);
+        return VStack(
+            Pivot([.. folders.Select(f => new PivotPage(f, TextBlock($"The {f} folder")))], selected, setSelected),
+            Button("Back to the inbox", () => setSelected(0)));
     }
     #endregion
 
@@ -145,6 +158,25 @@ public sealed class GuideExampleTests
 
         Assert.Equal([before[0], before[3], before[2], before[1]], panel.Children);
         Assert.Equal(["third", "second", "first"], panel.Children.OfType<CalloutCardControl>().Select(c => c.Header));
+    }
+
+    [AvaloniaFact]
+    public void The_pivot_example_follows_the_users_page_and_the_states()
+    {
+        using var m = new Mounted(GuideExamples.Mailbox);
+        var pivot = m.One<PivotControl>();
+        Assert.Equal(["Inbox", "Sent", "Drafts"], pivot.Items.Cast<PivotItem>().Select(p => p.Header));
+        Assert.Equal("The Inbox folder", (pivot.SelectedContent as TextBlock)?.Text);
+
+        pivot.SelectedIndex = 2; // as a click on a header does
+        Mounted.Pump();
+        Assert.Equal("The Drafts folder", (pivot.SelectedContent as TextBlock)?.Text);
+        Assert.Contains(m.All<TextBlock>(), t => t.Text == "The Drafts folder"); // shown in the pivot's page area
+
+        MountAndUpdateTests.TestClick(m.All<AvaloniaButton>().Single(b => b.Content as string == "Back to the inbox"));
+        Mounted.Pump();
+        Assert.Equal(0, pivot.SelectedIndex);
+        Assert.Same(pivot, m.One<PivotControl>());
     }
 
     [AvaloniaFact]

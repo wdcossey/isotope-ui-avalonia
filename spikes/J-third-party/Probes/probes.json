@@ -39,6 +39,15 @@
       "atRecord": true
     },
     {
+      "name": "ItemsDiagnostics",
+      "expect": "fail",
+      "diagnostics": [
+        "ISOTOPEGEN1005",
+        "ISOTOPEGEN1006"
+      ],
+      "atRecord": true
+    },
+    {
       "name": "InternalOverride",
       "expect": "pass",
       "generatedLacks": "ShallowEqualsCore",

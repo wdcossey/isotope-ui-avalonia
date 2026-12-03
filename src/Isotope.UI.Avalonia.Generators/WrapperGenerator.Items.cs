@@ -1,0 +1,371 @@
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis;
+
+namespace Isotope.UI.Wrappers.Generator;
+
+// Our part (#281): a library record's items and selection through the library's public items helper
+// (Isotope.UI.Core.V1Protocol.Descriptor.ItemsDescriptor), as Isotope's own TabControl and Carousel have them.
+public sealed partial class WrapperGenerator
+{
+    private const string ItemsDescriptorFqn = "global::Isotope.UI.Core.V1Protocol.Descriptor.ItemsDescriptor";
+    private const string ItemsListOf = "GetCollection: static c => global::Isotope.UI.Core.V1Protocol.ItemsList.Of(c.Items)),";
+
+    private static readonly DiagnosticDescriptor ItemContainerUnsupported = new(
+        id: "ISOTOPEGEN1005",
+        title: "Item containers can't be generated",
+        // The advice ({2}) has no period of its own: the format ends the message's sentences with one (RS1032).
+        messageFormat: "'{0}' has [WrapItemContainer], but {1}, so no containers are generated. {2}.",
+        category: "Isotope.Wrappers",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    private static readonly DiagnosticDescriptor SelectedIndexType = new(
+        id: "ISOTOPEGEN1006",
+        title: "Selected index isn't an int",
+        messageFormat: "'{0}' declares 'SelectedIndex' as '{1}', but the selection the generator wires on '{2}' is an int index. Declare it as 'int?' (null leaves the selection to the control), 'Optional<int>' or 'int', or mark it [WrapManual(\"SelectedIndex\")] and wire it in Customize.",
+        category: "Isotope.Wrappers",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>
+    /// What the generated descriptor does with a library record's items and selection: the record members it writes and
+    /// the callbacks it wires (so neither is reported as missing), its diagnostics, and the source changes
+    /// (<see cref="Apply"/>).
+    /// </summary>
+    private sealed class ItemsPlan
+    {
+        public ImmutableHashSet<string> Mapped { get; init; } = ImmutableHashSet<string>.Empty;
+        public ImmutableHashSet<string> Callbacks { get; init; } = ImmutableHashSet<string>.Empty;
+        public ImmutableArray<Diagnostic> Diagnostics { get; init; } = ImmutableArray<Diagnostic>.Empty;
+        /// <summary>The items host's collection is the helper's editable items (element or string items, no containers).</summary>
+        public bool EditableItems { get; init; }
+        /// <summary>The body of the generated <c>__Items</c> method, which takes and returns the descriptor; null for none.</summary>
+        public string? Body { get; init; }
+
+        /// <summary>The generated source with the plan applied: the editable collection, and the whole descriptor passed
+        /// through <c>__Items</c>, so the helper's entries come after the generated ones.</summary>
+        public string Apply(string source, INamedTypeSymbol element, string descType)
+        {
+            if (EditableItems)
+                source = source.Replace(ItemsListOf,
+                    $"GetCollection: static c => {ItemsDescriptorFqn}.EditableItems(c)),");
+            if (Body is null) return source;
+            // The holder's Value is one expression from "Value =" to the first statement end at the holder's indentation.
+            var start = Regex.Match(source, @"internal static readonly [^\r\n]* Value =(\r?\n)");
+            if (!start.Success) return source;
+            var end = Regex.Match(source.Substring(start.Index + start.Length), @";(\r?\n)    \}");
+            if (!end.Success) return source;
+            var endIndex = start.Index + start.Length + end.Index;
+            source = source.Substring(0, endIndex) + ")" + source.Substring(endIndex);
+            source = source.Substring(0, start.Index + start.Length) + "        __Items(" + start.Groups[1].Value
+                + source.Substring(start.Index + start.Length);
+            var sb = new StringBuilder(source);
+            sb.AppendLine();
+            sb.AppendLine("// Isotope (#281): the items and the selected index, through the public items helper (ItemsDescriptor).");
+            sb.AppendLine($"partial record {element.Name}");
+            sb.AppendLine("{");
+            sb.AppendLine($"    private static {descType} __Items({descType} d)");
+            sb.AppendLine("    {");
+            sb.Append(Body);
+            sb.AppendLine("        return d;");
+            sb.AppendLine("    }");
+            sb.AppendLine("}");
+            return sb.ToString();
+        }
+    }
+
+    /// <summary>
+    /// Our rule (#281), descriptor-only mode, for a record outside the library (Isotope's own records wire theirs in
+    /// Customize): when the record has the items host, its items are edited through the helper's collection (echo
+    /// suppressed, the selected item kept); with <c>[WrapItemContainer]</c> each item gets a container the descriptor makes
+    /// (<c>ItemsDescriptor.ContainerItems</c>, positional as upstream's tab host); and on a selecting control
+    /// <c>SelectedIndex</c> and <c>OnSelectedIndexChanged</c> become <c>ItemsDescriptor.ControlledSelectedIndex</c>, which
+    /// also selects the kept item again when the record leaves the selection to the control. Takes <c>SelectedIndex</c>
+    /// out of <paramref name="props"/>, and the items host out of the initializer (<paramref name="items"/>) when the
+    /// helper builds containers. Null when there is nothing to do.
+    /// </summary>
+    private static ItemsPlan? PlanItems(
+        INamedTypeSymbol element, INamedTypeSymbol control, ImmutableHashSet<string> exclude, Compilation compilation,
+        ref ImmutableArray<PropInfo> props, ref bool items)
+    {
+        if (compilation.GetTypeByMetadataName("Isotope.UI.Core.Element") is not { } elementBase) return null;
+        if (SymbolEqualityComparer.Default.Equals(element.ContainingAssembly, elementBase.ContainingAssembly)) return null;
+        // The helper's members are appended as another part of the record, as SkipMembers does: not for a nested or
+        // generic one. A library older than #281 has no helper.
+        if (element.IsGenericType || element.ContainingType is not null) return null;
+        if (compilation.GetTypeByMetadataName("Isotope.UI.Core.V1Protocol.Descriptor.ItemsDescriptor") is not { } helper
+            || helper.GetMembers("EditableItems").IsEmpty) return null;
+
+        var containerSymbol = compilation.GetTypeByMetadataName("Isotope.UI.Wrappers.WrapItemContainerAttribute");
+        var containerAttr = containerSymbol is null ? null
+            : element.GetAttributes().FirstOrDefault(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, containerSymbol));
+        Location? attrLocation = containerAttr?.ApplicationSyntaxReference?.GetSyntax().GetLocation() ?? element.Locations.FirstOrDefault();
+        var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
+        var mapped = ImmutableHashSet.CreateBuilder<string>(System.StringComparer.Ordinal);
+        var callbacks = ImmutableHashSet.CreateBuilder<string>(System.StringComparer.Ordinal);
+        var controlName = control.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+        var body = new StringBuilder();
+
+        if (!items)
+        {
+            if (containerAttr is not null)
+                diagnostics.Add(Diagnostic.Create(ItemContainerUnsupported, attrLocation, element.Name,
+                    $"it has no Items member the generator maps over the items of '{controlName}' (an items control, with Items neither excluded nor [WrapManual])",
+                    "Declare the items as 'Items', or remove the attribute"));
+            return diagnostics.Count == 0 ? null : new ItemsPlan { Diagnostics = diagnostics.ToImmutable() };
+        }
+
+        var elementFqn = element.ToDisplayString(Fqn);
+        var controlFqn = control.ToDisplayString(Fqn);
+        bool editable = true;
+        if (containerAttr is not null)
+        {
+            mapped.Add("Items");
+            // The helper sets the items host; when the containers can't be made there is none, as the items are the
+            // library's data, not the control's (only the attribute's diagnostic is reported).
+            items = false;
+            editable = false;
+            var containerBody = ContainerItemsBody(element, control, containerAttr, elementBase, compilation, out var problem);
+            if (containerBody is not null)
+                body.Append(containerBody);
+            else
+                diagnostics.Add(Diagnostic.Create(ItemContainerUnsupported, attrLocation, element.Name, problem.Reason, problem.Advice));
+        }
+
+        if (InheritsFromName(control, "global::Avalonia.Controls.Primitives.SelectingItemsControl") && !exclude.Contains("SelectedIndex"))
+        {
+            var get = "static _ => default";
+            if (FindMember(element, "SelectedIndex", compilation) is { } index)
+            {
+                mapped.Add("SelectedIndex");
+                var type = MemberType(index)!;
+                var fq = type.ToDisplayString(Fqn);
+                if (fq == "global::Isotope.UI.Optional<int>" || type.SpecialType == SpecialType.System_Int32)
+                    get = "static e => e.SelectedIndex";
+                else if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } n
+                    && n.TypeArguments[0].SpecialType == SpecialType.System_Int32)
+                    get = "static e => e.SelectedIndex is { } __i ? __i : default(global::Isotope.UI.Optional<int>)";
+                else
+                    diagnostics.Add(Diagnostic.Create(SelectedIndexType, index.Locations.FirstOrDefault() ?? element.Locations.FirstOrDefault(),
+                        element.Name, type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat), controlName));
+            }
+            var callback = "static _ => null";
+            const string cbName = "OnSelectedIndexChanged";
+            var own = element.GetMembers(cbName).FirstOrDefault(m => !m.IsStatic && m is IPropertySymbol { IsIndexer: false } or IFieldSymbol);
+            if (own is not null && MemberType(own) is { TypeKind: TypeKind.Delegate } cbType && !TakenOver(cbName, exclude))
+            {
+                callbacks.Add(cbName);
+                var intType = compilation.GetSpecialType(SpecialType.System_Int32);
+                if (Accepts(cbType, [intType], compilation))
+                    callback = "static e => e.OnSelectedIndexChanged";
+                else
+                    diagnostics.Add(Diagnostic.Create(CallbackMismatch,
+                        own.Locations.FirstOrDefault() ?? element.Locations.FirstOrDefault(),
+                        element.Name, cbName, cbType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat), "(int)",
+                        control.Name + ".SelectionChanged", "Action<int>", ""));
+            }
+            props = props.Where(p => p.Name != "SelectedIndex").ToImmutableArray();
+            body.AppendLine($"        d = {ItemsDescriptorFqn}.ControlledSelectedIndex<{elementFqn}, {controlFqn}>(d,");
+            body.AppendLine($"            {get},");
+            body.AppendLine($"            {callback});");
+        }
+
+        return new ItemsPlan
+        {
+            Mapped = mapped.ToImmutable(),
+            Callbacks = callbacks.ToImmutable(),
+            Diagnostics = diagnostics.ToImmutable(),
+            EditableItems = editable,
+            Body = body.Length == 0 ? null : body.ToString(),
+        };
+    }
+
+    // The ContainerItems call for [WrapItemContainer], or null with what's wrong and the advice.
+    private static string? ContainerItemsBody(
+        INamedTypeSymbol element, INamedTypeSymbol control, AttributeData attr, INamedTypeSymbol elementBase,
+        Compilation compilation, out (string Reason, string Advice) problem)
+    {
+        problem = default;
+        var container = attr.ConstructorArguments.Length == 1 ? attr.ConstructorArguments[0].Value as INamedTypeSymbol : null;
+        if (container is null)
+        {
+            problem = ("its container type can't be read", "Name a ContentControl type, as [WrapItemContainer(typeof(PivotItem))]");
+            return null;
+        }
+        var containerName = container.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+        if (!InheritsFromName(container, "global::Avalonia.Controls.ContentControl") || container.IsAbstract || container.IsGenericType
+            || !container.InstanceConstructors.Any(c => c.Parameters.Length == 0 && c.DeclaredAccessibility == Accessibility.Public)
+            || !compilation.IsSymbolAccessibleWithin(container, element))
+        {
+            problem = ($"'{containerName}' isn't a ContentControl with a public parameterless constructor the record can reach",
+                "Name the library's item container, a ContentControl the descriptor can make");
+            return null;
+        }
+
+        var itemsMember = FindMember(element, "Items", compilation);
+        var itemType = itemsMember is null ? null : ItemTypeOf(MemberType(itemsMember)!);
+        if (itemType is null)
+        {
+            problem = ("its Items isn't a list of items (an array or an IReadOnlyList<T>)",
+                "Declare Items as the item records, as 'PivotPage[] Items' or 'IReadOnlyList<PivotPage> Items'");
+            return null;
+        }
+
+        var elementFqn = element.ToDisplayString(Fqn);
+        var controlFqn = control.ToDisplayString(Fqn);
+        var containerFqn = container.ToDisplayString(Fqn);
+        var itemFqn = itemType.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(Fqn);
+        string contentMember;
+        var writes = new List<(string Name, string TypeFqn, bool Guarded, string? ClearProperty)>();
+        if (DerivesFrom(itemType, elementBase))
+            contentMember = ""; // the item is the content
+        else
+        {
+            var members = new List<IPropertySymbol>();
+            var seen = new HashSet<string>(System.StringComparer.Ordinal);
+            for (ITypeSymbol? t = itemType; t is not null && t.SpecialType != SpecialType.System_Object; t = t.BaseType)
+                foreach (var p in t.GetMembers().OfType<IPropertySymbol>())
+                    if (!p.IsStatic && !p.IsIndexer && p.Name != "EqualityContract" && p.GetMethod is not null
+                        && compilation.IsSymbolAccessibleWithin(p.GetMethod, element) && seen.Add(p.Name))
+                        members.Add(p);
+            var elementMembers = members.Where(p => DerivesFrom(p.Type, elementBase)).ToList();
+            if (elementMembers.Count != 1)
+            {
+                var itemName = itemType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+                problem = elementMembers.Count == 0
+                    ? ($"'{itemName}' has no element member for the container's content", "Give the item an Element member, as 'Element Content'")
+                    : ($"'{itemName}' has more than one element member ({string.Join(", ", elementMembers.Select(m => "'" + m.Name + "'"))}), and the container shows only its content mounted",
+                        "Keep one element member, the content, and give the others as text or values the container's properties take");
+                return null;
+            }
+            var content = elementMembers[0];
+            contentMember = content.Name;
+            var missing = new List<string>();
+            foreach (var p in members)
+            {
+                if (p == content) continue;
+                var target = FindSettable(container, p.Name, compilation, element);
+                var guarded = p.Type.IsReferenceType || p.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
+                var source = p.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
+                    ? nullable.TypeArguments[0]
+                    : p.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+                if (target is null || !compilation.ClassifyCommonConversion(source, target.Type).IsImplicit)
+                {
+                    missing.Add("'" + p.Name + "'");
+                    continue;
+                }
+                var clear = FindAvaloniaProperty(container, p.Name);
+                writes.Add((p.Name, p.Type.ToDisplayString(Fqn), guarded, clear));
+            }
+            if (missing.Count > 0)
+            {
+                problem = ($"'{containerName}' has no settable property for the item's {string.Join(", ", missing)} that takes its type",
+                    "Give the item members of the container's names and types, or move the others out of the item");
+                return null;
+            }
+        }
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"        d = {ItemsDescriptorFqn}.ContainerItems<{elementFqn}, {controlFqn}, {itemFqn}>(d,");
+        sb.AppendLine("            static e => e.Items,");
+        sb.AppendLine(contentMember.Length == 0 ? "            static item => item," : $"            static item => item.{contentMember}!,");
+        sb.AppendLine("            static (item, mounted) =>");
+        sb.AppendLine("            {");
+        sb.AppendLine($"                var c = new {containerFqn}();");
+        foreach (var (name, _, guarded, _) in writes)
+            sb.AppendLine(guarded
+                ? $"                if (item.@{name} is {{ }} __v) c.@{name} = __v;"
+                : $"                c.@{name} = item.@{name};");
+        sb.AppendLine("                c.Content = mounted;");
+        sb.AppendLine("                return c;");
+        if (writes.Count == 0)
+            sb.AppendLine("            });");
+        else
+        {
+            sb.AppendLine("            },");
+            sb.AppendLine("            static (o, n, __c) =>");
+            sb.AppendLine("            {");
+            sb.AppendLine($"                var c = ({containerFqn})__c;");
+            foreach (var (name, typeFq, guarded, clear) in writes)
+            {
+                sb.AppendLine($"                if (!global::System.Collections.Generic.EqualityComparer<{typeFq}>.Default.Equals(o.@{name}, n.@{name}))");
+                if (!guarded)
+                    sb.AppendLine($"                    c.@{name} = n.@{name};");
+                else if (clear is not null)
+                    sb.AppendLine($"                {{ if (n.@{name} is {{ }} __v) c.@{name} = __v; else c.ClearValue({containerFqn}.{clear}); }}");
+                else
+                    sb.AppendLine($"                    c.@{name} = n.@{name}!;");
+            }
+            sb.AppendLine("            });");
+        }
+        return sb.ToString();
+    }
+
+    // The member type of a property or field.
+    private static ITypeSymbol? MemberType(ISymbol member) => member switch
+    {
+        IPropertySymbol p => p.Type,
+        IFieldSymbol f => f.Type,
+        _ => null,
+    };
+
+    // The record's instance property or field of that name the record can reach, most derived first.
+    private static ISymbol? FindMember(INamedTypeSymbol type, string name, Compilation compilation)
+    {
+        for (INamedTypeSymbol? t = type; t is not null && t.SpecialType != SpecialType.System_Object; t = t.BaseType)
+            foreach (var m in t.GetMembers(name))
+                if (!m.IsStatic && m is IPropertySymbol { IsIndexer: false } or IFieldSymbol
+                    && compilation.IsSymbolAccessibleWithin(m, type))
+                    return m;
+        return null;
+    }
+
+    // The item type of an array or an IReadOnlyList<T> (the type itself or one it implements); null otherwise.
+    private static ITypeSymbol? ItemTypeOf(ITypeSymbol type)
+    {
+        if (type is IArrayTypeSymbol { Rank: 1 } array) return array.ElementType;
+        static bool IsList(INamedTypeSymbol t) => t.OriginalDefinition.ToDisplayString(Fqn) == "global::System.Collections.Generic.IReadOnlyList<T>";
+        if (type is INamedTypeSymbol named && IsList(named)) return named.TypeArguments[0];
+        var lists = type.AllInterfaces.Where(IsList).ToList();
+        return lists.Count == 1 ? lists[0].TypeArguments[0] : null;
+    }
+
+    // The container's public instance property of that name with a public setter the record can use.
+    private static IPropertySymbol? FindSettable(INamedTypeSymbol container, string name, Compilation compilation, INamedTypeSymbol from)
+    {
+        for (INamedTypeSymbol? t = container; t is not null; t = t.BaseType)
+            foreach (var p in t.GetMembers(name).OfType<IPropertySymbol>())
+                if (!p.IsStatic && !p.IsIndexer && p.SetMethod is { DeclaredAccessibility: Accessibility.Public, IsInitOnly: false }
+                    && compilation.IsSymbolAccessibleWithin(p.SetMethod, from))
+                    return p;
+        return null;
+    }
+
+    // The container's static {Name}Property Avalonia property, for ClearValue; null when it has none.
+    private static string? FindAvaloniaProperty(INamedTypeSymbol container, string name)
+    {
+        for (INamedTypeSymbol? t = container; t is not null; t = t.BaseType)
+            foreach (var m in t.GetMembers(name + "Property"))
+                if (m.IsStatic && m.DeclaredAccessibility == Accessibility.Public && MemberType(m) is { } type && IsAvaloniaPropertyType(type))
+                    return m.Name;
+        return null;
+    }
+
+    private static bool InheritsFromName(INamedTypeSymbol type, string fqn)
+    {
+        for (INamedTypeSymbol? t = type; t is not null; t = t.BaseType)
+            if (t.ToDisplayString(Fqn) == fqn) return true;
+        return false;
+    }
+
+    // The callback checks' diagnostics and the plan's, as the model reports them.
+    private static ImmutableArray<Diagnostic> WithItemsDiagnostics(ImmutableArray<Diagnostic> callbacks, ItemsPlan? plan)
+    {
+        var all = callbacks.IsDefault ? ImmutableArray<Diagnostic>.Empty : callbacks;
+        return plan is null ? callbacks : all.AddRange(plan.Diagnostics);
+    }
+}

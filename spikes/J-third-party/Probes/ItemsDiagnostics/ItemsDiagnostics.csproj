@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- An items control's record the generator can't wire (#281): a container that isn't a ContentControl (ISOTOPEGEN1005) and a SelectedIndex that isn't an int (ISOTOPEGEN1006), both at the record, with no error in a generated file. Built by run.mjs, which checks the outcome in Probes/probes.json. -->
+  <ItemGroup>
+    <PackageReference Include="Isotope.UI.Avalonia" Version="$(IsotopeVersion)" />
+  </ItemGroup>
+</Project>

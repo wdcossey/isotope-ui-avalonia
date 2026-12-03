@@ -6,10 +6,10 @@ are in `docs/spikes/J-third-party-controls.md`.
 
 | Project | What it is |
 |---|---|
-| `Vendor.Controls` | An Avalonia library that knows nothing of Isotope: `RatingBar` (a plain, custom-drawn control) and `SpreadPanel` (a panel). |
+| `Vendor.Controls` | An Avalonia library that knows nothing of Isotope: `RatingBar` (a plain, custom-drawn control), `SpreadPanel` (a panel) and `Pivot` (an items control of `PivotItem` pages, #281). |
 | `Vendor.Controls.Isotope` | What the vendor ships for Isotope: `CalloutCard` (a templated control, declared here), an element record per control with `[GenerateIsotopeDescriptor]`, factories (`VendorFactories`) and modifiers (`VendorElementExtensions`). |
 | `Vendor.Controls.Tests` Gaps 1 and 6 are closed (#77): their tests now assert parity (`Vendor_a_rejected_edit_stays_...`, `Vendor_an_unchanged_element_is_skipped`, `A_token_resolves_for_a_controls_theme_...`). | Headless checks on net9.0, net10.0 and net11.0, next to Isotope's built-ins. Tests named `Gap_...` pin a difference from the built-ins as it is now, so they fail when it closes; gap 4 (a `Group` in the vendor's panel) is closed (#79), and its test asserts the group's children mount. |
-| `Probes/` | Small projects that must fail (or pass) in a given way: `Probes/probes.json` says how. Gaps 2 and 3 are closed (#78): `UnwiredCallback`, `WrapEventMismatch` and `Decorator` expect `ISOTOPEGEN1002`, `ISOTOPEGEN1003` and `ISOTOPEGEN1004` at the record, with no error in a generated file, and `NoSetters` builds clean. |
+| `Probes/` | Small projects that must fail (or pass) in a given way: `Probes/probes.json` says how. Gaps 2 and 3 are closed (#78): `UnwiredCallback`, `WrapEventMismatch` and `Decorator` expect `ISOTOPEGEN1002`, `ISOTOPEGEN1003` and `ISOTOPEGEN1004` at the record, with no error in a generated file, and `NoSetters` builds clean. `ItemsDiagnostics` expects `ISOTOPEGEN1005` and `ISOTOPEGEN1006` at the record (#281). |
 
 It is also the worked example of the guide [Writing controls for Isotope](../../docs/guide/writing-controls.md) (#80): each
 C# block there is a `#region` here (`controls-*`), and the library's `DocSnippetTests` fails when the two differ, so change

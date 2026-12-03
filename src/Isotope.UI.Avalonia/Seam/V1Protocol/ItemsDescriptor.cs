@@ -130,6 +130,19 @@ public static class ItemsDescriptor
                 valueDiffEcho: true);
     }
 
+    /// <summary>
+    /// The control's items as the helpers' items hosts edit them: each edit in an echo-suppression scope, and on a
+    /// <see cref="SelectingItemsControl"/> the selected item kept across the edits, for <see cref="ControlledSelectedIndex"/>
+    /// to select again. For a descriptor that builds its own <see cref="ItemsHost{TElement, TControl}"/> (the generator's,
+    /// for a record whose <c>Items</c> holds strings as well as elements) as its <c>GetCollection</c>; call
+    /// <see cref="ControlledSelectedIndex"/> after it on a selecting control.
+    /// </summary>
+    public static IList<object> EditableItems(ItemsControl control)
+    {
+        ArgumentNullException.ThrowIfNull(control);
+        return Collection(control);
+    }
+
     // Each edit in an echo-suppression scope, and on a selecting control the selected item kept across them.
     private static IList<object> Collection(ItemsControl control)
     {

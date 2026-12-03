@@ -109,7 +109,9 @@ public class GeneratorTests
 
         Assert.DoesNotContain(diagnostics, d => d.Id == "ISOTOPEGEN1001");
         Assert.Contains("ItemsHost<ProbeListElement, global::Avalonia.Controls.ListBox>", generated);
-        Assert.Contains("ItemsList.Of(c.Items)", generated);
+        // A library's record edits them through the items helper (#281); the vendored rule's ItemsList.Of is what
+        // Isotope's own records keep.
+        Assert.Contains("ItemsDescriptor.EditableItems(c)", generated);
         Assert.Empty(errors);
     }
 
@@ -561,5 +563,184 @@ public class GeneratorTests
             """, "HiddenTextBoxElement");
         Assert.Empty(hiddenErrors);
         Assert.DoesNotContain("GetSetters", hidden);
+    }
+
+    // A library's pivot (#281): a selecting control, and its page container.
+    private const string PivotControls = """
+        using Isotope.UI;
+        using Isotope.UI.Core;
+        using Isotope.UI.Wrappers;
+        namespace Probe;
+        public class Pivot : Avalonia.Controls.Primitives.SelectingItemsControl { }
+        public class PivotItem : Avalonia.Controls.Primitives.HeaderedContentControl { }
+        """;
+
+    [Fact]
+    public void A_library_lists_items_and_selection_go_through_the_items_helper()
+    {
+        var (diagnostics, generated, errors) = Compile("""
+            using Isotope.UI.Core;
+            using Isotope.UI.Wrappers;
+            namespace Probe;
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.ListBox))]
+            public partial record ProbeListElement(System.Collections.Generic.IReadOnlyList<object> Items) : Element
+            {
+                public int? SelectedIndex { get; init; }
+                public System.Action<int>? OnSelectedIndexChanged { get; init; }
+            }
+            """, "ProbeListElement");
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(errors);
+        Assert.Contains("ItemsDescriptor.EditableItems(c)", generated);
+        Assert.DoesNotContain("ItemsList.Of", generated);
+        Assert.Contains("ItemsDescriptor.ControlledSelectedIndex<", generated);
+        Assert.Contains("static e => e.OnSelectedIndexChanged", generated);
+        Assert.DoesNotContain("c.SelectedIndex = v", generated); // the generator's own one-way write is gone
+    }
+
+    [Fact]
+    public void An_items_control_that_doesnt_select_gets_the_helpers_items_and_no_selection()
+    {
+        var (diagnostics, generated, errors) = Compile("""
+            using Isotope.UI.Core;
+            using Isotope.UI.Wrappers;
+            namespace Probe;
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.ItemsControl))]
+            public partial record ProbeItemsElement(Element[] Items) : Element;
+            """, "ProbeItemsElement");
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(errors);
+        Assert.Contains("ItemsDescriptor.EditableItems(c)", generated);
+        Assert.DoesNotContain("ControlledSelectedIndex", generated);
+    }
+
+    [Fact]
+    public void WrapItemContainer_makes_each_items_container_and_writes_its_members()
+    {
+        var (diagnostics, generated, errors) = Compile(PivotControls + """
+            public sealed record PivotPage(string? Header, Element Content, bool IsEnabled = true);
+            [GenerateIsotopeDescriptor(typeof(Pivot))]
+            [WrapItemContainer(typeof(PivotItem))]
+            public partial record PivotElement(PivotPage[] Items) : Element
+            {
+                public Optional<int> SelectedIndex { get; init; }
+                public System.Action<int>? OnSelectedIndexChanged { get; init; }
+            }
+            """, "PivotElement");
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(errors);
+        Assert.Contains("ItemsDescriptor.ContainerItems<global::Probe.PivotElement, global::Probe.Pivot, global::Probe.PivotPage>(d,", generated);
+        Assert.DoesNotContain("ItemsHost<", generated); // the helper sets the items host
+        Assert.Contains("var c = new global::Probe.PivotItem();", generated);
+        Assert.Contains("if (item.@Header is { } __v) c.@Header = __v;", generated);
+        Assert.Contains("c.@IsEnabled = item.@IsEnabled;", generated);
+        Assert.Contains("c.ClearValue(global::Probe.PivotItem.HeaderProperty)", generated);
+        Assert.Contains("static item => item.Content!", generated);
+        Assert.Contains("ItemsDescriptor.ControlledSelectedIndex<", generated);
+    }
+
+    [Theory]
+    [InlineData("[WrapItemContainer(typeof(Avalonia.Controls.Border))]", "PivotPage[] Items", "isn't a ContentControl")]
+    [InlineData("[WrapItemContainer(typeof(PivotItem))]", "PivotPage[] Items, int Count = 0", null)]
+    [InlineData("[WrapItemContainer(typeof(PivotItem))]", "System.Collections.Generic.IEnumerable<PivotPage> Items", "isn't a list of items")]
+    [InlineData("[WrapItemContainer(typeof(PivotItem))][WrapManual(\"Items\")]", "PivotPage[] Items", "no Items member")]
+    public void WrapItemContainer_that_cant_be_generated_is_reported_at_the_attribute(string attributes, string parameters, string? message)
+    {
+        var source = PivotControls + $$"""
+            public sealed record PivotPage(string Header, Element Content);
+            [GenerateIsotopeDescriptor(typeof(Pivot))]
+            {{attributes}}
+            public partial record PivotElement({{parameters}}) : Element
+            {
+                {{(attributes.Contains("WrapManual") ? "private static partial Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<PivotElement, Pivot> Customize(Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<PivotElement, Pivot> d) => d;" : "")}}
+            }
+            """;
+        var (diagnostics, _, errors) = Compile(source, "PivotElement");
+        if (message is null)
+        {
+            // Count isn't the item's: it is the record's, which the pivot has no property for.
+            Assert.Contains(diagnostics, d => d.Id == "ISOTOPEGEN1001");
+            Assert.DoesNotContain(diagnostics, d => d.Id == "ISOTOPEGEN1005");
+            return;
+        }
+        var d = Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN1005");
+        Assert.Contains(message, d.GetMessage());
+        Assert.Contains("WrapItemContainer", d.Location.SourceTree!.ToString().Substring(d.Location.SourceSpan.Start, d.Location.SourceSpan.Length));
+        Assert.Empty(errors);
+    }
+
+    [Theory]
+    [InlineData("string Header", "no element member")]
+    [InlineData("Element Header, Element Content", "more than one element member ('Header', 'Content')")]
+    public void An_item_without_one_element_member_is_reported(string members, string message)
+    {
+        var (diagnostics, _, errors) = Compile(PivotControls + $$"""
+            public sealed record PivotPage({{members}});
+            [GenerateIsotopeDescriptor(typeof(Pivot))]
+            [WrapItemContainer(typeof(PivotItem))]
+            public partial record PivotElement(PivotPage[] Items) : Element;
+            """, "PivotElement");
+
+        Assert.Contains(message, Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN1005").GetMessage());
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void An_item_member_the_container_cant_take_is_reported()
+    {
+        var (diagnostics, _, errors) = Compile(PivotControls + """
+            public sealed record PivotPage(string Header, Element Content, int Badge, string Tag);
+            [GenerateIsotopeDescriptor(typeof(Pivot))]
+            [WrapItemContainer(typeof(PivotItem))]
+            public partial record PivotElement(PivotPage[] Items) : Element;
+            """, "PivotElement");
+
+        var d = Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN1005");
+        Assert.Contains("'Badge'", d.GetMessage()); // PivotItem has no Badge
+        Assert.DoesNotContain("'Tag'", d.GetMessage()); // Tag is a Control's, and takes an object
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void A_SelectedIndex_that_isnt_an_int_and_a_callback_that_cant_take_one_are_reported()
+    {
+        var (diagnostics, generated, errors) = Compile(PivotControls + """
+            [GenerateIsotopeDescriptor(typeof(Pivot))]
+            public partial record PivotElement(Element[] Items) : Element
+            {
+                public string? SelectedIndex { get; init; }
+                public System.Action<string>? OnSelectedIndexChanged { get; init; }
+            }
+            """, "PivotElement");
+
+        Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN1006" && d.GetMessage().Contains("'string?'"));
+        Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN1003" && d.GetMessage().Contains("Pivot.SelectionChanged"));
+        Assert.DoesNotContain(diagnostics, d => d.Id is "ISOTOPEGEN1001" or "ISOTOPEGEN1002");
+        Assert.Contains("static _ => default", generated); // the selection is still kept, with the control's index
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void A_SelectedIndex_the_author_takes_over_is_left_to_Customize()
+    {
+        var (diagnostics, generated, errors) = Compile(PivotControls + """
+            [GenerateIsotopeDescriptor(typeof(Pivot))]
+            [WrapManual("SelectedIndex")]
+            public partial record PivotElement(Element[] Items) : Element
+            {
+                public int? SelectedIndex { get; init; }
+                public System.Action<int>? OnSelectedIndexChanged { get; init; }
+                private static partial Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<PivotElement, Pivot> Customize(Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<PivotElement, Pivot> d)
+                    => Isotope.UI.Core.V1Protocol.Descriptor.ItemsDescriptor.ControlledSelectedIndex(d, e => e.SelectedIndex is { } i ? i : default(Optional<int>), e => e.OnSelectedIndexChanged);
+            }
+            """, "PivotElement");
+
+        Assert.DoesNotContain(diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        Assert.Contains("ItemsDescriptor.EditableItems(c)", generated);
+        Assert.DoesNotContain("ItemsDescriptor.ControlledSelectedIndex", generated);
+        Assert.Empty(errors);
     }
 }
