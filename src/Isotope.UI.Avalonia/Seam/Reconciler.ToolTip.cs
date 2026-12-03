@@ -30,7 +30,9 @@ public sealed partial class Reconciler
     /// </summary>
     private static Control? DirtyPathParent(UIElement child, out bool viaSideOwner)
     {
-        if ((child.GetValue(ToolTipOwnerProperty) ?? child.GetValue(DialogOwnerProperty) ?? child.GetValue(FlyoutContentOwnerProperty)) is { } owner)
+        // A generated element slot's control (#295) need not be its owner's logical child either.
+        if ((child.GetValue(ToolTipOwnerProperty) ?? child.GetValue(DialogOwnerProperty) ?? child.GetValue(FlyoutContentOwnerProperty)
+                ?? child.GetValue(SlotOwnerProperty)) is { } owner)
         {
             viaSideOwner = true;
             return owner;

@@ -145,6 +145,24 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## A component in an element slot re-renders on its own (issue #295, 2026-12-03)
+
+- **The bug:** a component inside a generated element slot (`[WrapElementSlot]`) never showed a change of its own
+  state. A state change re-renders from the root, and the card's element is the same one, so the card is skipped
+  unless it's on the dirty path: the controls from the root to each component whose state changed. That path walks up
+  logical parents, and a slot's control isn't its owner's logical child when the property is a plain `object` one
+  (`TestCard.Footer`). The context check, which declines a skip when a component below read a changed context value,
+  walks children the same way and missed slots too. Same on `main` before #294, so not the sync's doing.
+- **The fix:** as a flyout's content (#225) and an element tooltip (#29) already do, the slot's control records its
+  owner. The generated slot code writes its `Owned` property through `SlotValues.Own` and `SlotValues.Disown`
+  (`gen-slot-own`, `gen-slot-disown`), which also record the owner on the child and the slot's children on the owner
+  (`Reconciler.Slots.cs`). The dirty path goes on from the owner, with no child edge (the slot isn't a children
+  strategy); the context check visits the owner's slot children. With the card not skipped, the generated update
+  already reconciles the slot's element in place, and the component's own skip gate lets it render.
+- **Tests:** `GeneratedSlotsTests` gains 2: a component in a slot shows two state changes in turn, and an unchanged card
+  isn't skipped when a component in its slot read a context value that changed. Library 2,286 → 2,288 on each
+  framework.
+
 ## Upstream sync 93ecabb7 → 53b094b8 (issue #294, 2026-12-03)
 
 - **Range:** 35 first-parent commits (2026-11-27 to 2026-12-03). 7 vendored files changed and one was added

@@ -48,7 +48,8 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
   `ItemsDescriptor` does the same in `Customize` (#281).
   A secondary element slot (`[WrapElementSlot]`) may take text as well (`TextProperty`): the element wins while it's
   there. A slot puts back the control's own value (one its constructor set) when it lets go, and leaves alone a
-  value something else wrote. A slot member declared `IconData?` takes icon data. A full wrapper
+  value something else wrote, and a component in it re-renders on its own state or context (#295). A slot member
+  declared `IconData?` takes icon data. A full wrapper
   (`[GenerateIsotopeWrapper]`) also gets fluent modifiers for its members (`card.Footer("text")`), as Reactor's does.
   Two changes to what a full wrapper surfaces, as upstream's: a content-like `object` property (`Header`, `Footer`,
   `Title`, `Description`, a name ending in `Content`, or one with a `{Prop}Template`) is now a `string?` with an

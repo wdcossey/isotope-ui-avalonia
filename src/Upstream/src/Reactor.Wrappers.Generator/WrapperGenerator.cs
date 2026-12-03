@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.cs, last changed upstream in 53b094b8038b; transforms: gen-target-base, gen-target-message, gen-uielement, gen-member-walk-cutoff, gen-routed-event-handler, gen-routed-event-args, gen-panel-children, gen-template-exclusions, gen-polymorphic-textblock, gen-avalonia-property-lookup, gen-avalonia-content-attribute, gen-obsolete-filter, gen-items-host-ilist, gen-items-host-adapter, gen-panel-children-flatten, gen-missing-counterpart-check, gen-missing-counterpart-report, gen-drop-try-register-assembly, gen-reference-clear-channel-of, gen-skip-members, gen-unsupported-handler, gen-callback-check, gen-setters-if-declared, gen-items-plan-apply, gen-more-diagnostics-member, gen-more-diagnostics-report, gen-manual-content-slot, gen-lazy-descriptor-open, gen-lazy-descriptor-close, gen-no-icon-slots, gen-slot-property-type, gen-slot-attached-properties, gen-slot-snapshot, gen-slot-release-read, gen-slot-read-local-value, gen-slot-restore, gen-slot-comments, gen-slot-holds-test, gen-no-register-assembly, gen-template-companion, type-names-isotope, wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.cs, last changed upstream in 53b094b8038b; transforms: gen-target-base, gen-target-message, gen-uielement, gen-member-walk-cutoff, gen-routed-event-handler, gen-routed-event-args, gen-panel-children, gen-template-exclusions, gen-polymorphic-textblock, gen-avalonia-property-lookup, gen-avalonia-content-attribute, gen-obsolete-filter, gen-items-host-ilist, gen-items-host-adapter, gen-panel-children-flatten, gen-missing-counterpart-check, gen-missing-counterpart-report, gen-drop-try-register-assembly, gen-reference-clear-channel-of, gen-skip-members, gen-unsupported-handler, gen-callback-check, gen-setters-if-declared, gen-items-plan-apply, gen-more-diagnostics-member, gen-more-diagnostics-report, gen-manual-content-slot, gen-lazy-descriptor-open, gen-lazy-descriptor-close, gen-no-icon-slots, gen-slot-property-type, gen-slot-attached-properties, gen-slot-snapshot, gen-slot-release-read, gen-slot-read-local-value, gen-slot-restore, gen-slot-comments, gen-slot-holds-test, gen-slot-own, gen-slot-disown, gen-no-register-assembly, gen-template-companion, type-names-isotope, wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -2267,7 +2267,7 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
                 sb.AppendLine("            mount: static (ctx, c, e) =>");
                 sb.AppendLine("            {");
                 // A control mounted again must not treat an earlier lifetime's child as its own.
-                sb.AppendLine($"                c.ClearValue({owned});");
+                sb.AppendLine($"                global::Isotope.UI.Core.V1Protocol.SlotValues.Disown(c, {owned});");
                 if (restoring)
                     sb.AppendLine($"                {helper}.Release(c, false);");
                 sb.AppendLine($"                if (e.{slot.Name} is not null)");
@@ -2275,7 +2275,7 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
                 if (restoring)
                     sb.AppendLine($"                    {helper}.Take(c);");
                 sb.AppendLine($"                    var __child = ctx.MountChild({Child("e")});");
-                sb.AppendLine($"                    c.SetValue({owned}, __child);");
+                sb.AppendLine($"                    global::Isotope.UI.Core.V1Protocol.SlotValues.Own(c, {owned}, __child);");
                 sb.AppendLine($"                    {setProp} = {Cast("__child")};");
                 sb.AppendLine("                }");
                 if (slot.TextProp is { } mountText)
@@ -2312,7 +2312,7 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
                     sb.AppendLine("                    }");
                 }
                 sb.AppendLine($"                    var __next = ctx.ReconcileChild({reconcileOld}, {Child("__n")}, __owned);");
-                sb.AppendLine($"                    if (!ReferenceEquals(__owned, __next)) c.SetValue({owned}, __next);");
+                sb.AppendLine($"                    if (!ReferenceEquals(__owned, __next)) global::Isotope.UI.Core.V1Protocol.SlotValues.Own(c, {owned}, __next);");
                 if (restoring)
                 {
                     // When another writer replaced the slot's previous value, drop the old snapshot,
@@ -2335,7 +2335,7 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
                 sb.AppendLine("                if (__owned is not null)");
                 sb.AppendLine("                {");
                 sb.AppendLine($"                    ctx.ReconcileChild({removeOld}, null, __owned);");
-                sb.AppendLine($"                    c.ClearValue({owned});");
+                sb.AppendLine($"                    global::Isotope.UI.Core.V1Protocol.SlotValues.Disown(c, {owned});");
                 if (slot.TextProp is { } swapText)
                 {
                     sb.AppendLine($"                    if (__n.{swapText} is not null) {Write($"__n.{swapText}", $"!ReferenceEquals({local}, __owned)")}");
@@ -2369,7 +2369,7 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
                 sb.AppendLine("            {");
                 sb.AppendLine($"                if (c.GetValue({owned}) is {UIElement} __owned)");
                 sb.AppendLine("                {");
-                sb.AppendLine($"                    c.ClearValue({owned});");
+                sb.AppendLine($"                    global::Isotope.UI.Core.V1Protocol.SlotValues.Disown(c, {owned});");
                 sb.AppendLine("                    ctx.Reconciler.UnmountChild(__owned);");
                 sb.AppendLine($"                    {Release($"ReferenceEquals({prop}, __owned)")}");
                 sb.AppendLine("                    return;");

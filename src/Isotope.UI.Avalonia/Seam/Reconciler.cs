@@ -206,6 +206,8 @@ public sealed partial class Reconciler
             return true;
         foreach (var content in OwnedFlyoutContentsOf(control)) // #225
             if (HasConsumedContextChangedInSubtree(content)) return true;
+        foreach (var slotChild in SlotChildrenOf(control)) // #295
+            if (HasConsumedContextChangedInSubtree(slotChild)) return true;
         switch (control)
         {
             case Avalonia.Controls.Panel panel:

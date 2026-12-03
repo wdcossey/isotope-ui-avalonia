@@ -142,6 +142,45 @@ public sealed class GeneratedSlotsTests
     }
 
     [AvaloniaFact]
+    public void A_component_in_a_slot_shows_a_change_of_its_own_state()
+    {
+        Action bump = () => { };
+        var counter = Component(ctx =>
+        {
+            var (n, setN) = ctx.UseState(0);
+            bump = () => setN(n + 1);
+            return TextBlock("count " + n);
+        });
+        var host = new TestHost(() => new GeneratedCardElement { FooterContent = counter });
+        var card = host.All<TestCard>()[0];
+        Assert.Equal("count 0", TextOf(card.Footer));
+
+        bump();
+        host.Flush();
+        Assert.Equal("count 1", TextOf(card.Footer));
+
+        bump();
+        host.Flush();
+        Assert.Equal("count 2", TextOf(card.Footer));
+    }
+
+    [AvaloniaFact]
+    public void An_unchanged_card_is_not_skipped_when_a_component_in_its_slot_read_a_context_value_that_changed()
+    {
+        // The same card element each render: the child diff would skip it, but the context check walks into the slot.
+        var theme = new Context<string>("none");
+        var value = "light";
+        var same = new GeneratedCardElement { FooterContent = Component(ctx => TextBlock("theme " + ctx.UseContext(theme))) };
+        var host = new TestHost(() => VStack(same).Provide(theme, value));
+        var card = host.All<TestCard>()[0];
+        Assert.Equal("theme light", TextOf(card.Footer));
+
+        value = "dark";
+        host.Render();
+        Assert.Equal("theme dark", TextOf(card.Footer));
+    }
+
+    [AvaloniaFact]
     public void A_text_or_element_slot_writes_its_text_while_the_element_is_null()
     {
         string? text = "hello";
