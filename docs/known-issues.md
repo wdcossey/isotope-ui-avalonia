@@ -75,6 +75,12 @@ Windows:
   each resize, not during the drag. `UseIsCovered` means minimized or hidden, not covered by another window.
 - The window hooks need a desktop lifetime: elsewhere `UseOpenWindow` returns null.
 
+Tabs, as Reactor's:
+
+- Tabs match by position, keys or not. Reordering them keeps the selected index, which then shows the tab moved there,
+  and remounts each moved tab's content, so a component in it loses its state. Closing a tab before the selected one
+  keeps the selected index too, unless the selected tab was the last (#280).
+
 Controls, where Avalonia's defaults are kept:
 
 - `PasswordBox(...)` has no reveal button unless the Fluent theme's `revealPasswordButton` class is added.
