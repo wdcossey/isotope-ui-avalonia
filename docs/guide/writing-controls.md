@@ -504,9 +504,12 @@ generated file: a controlled value's `On{Property}Changed` with the wrong delega
 
 A secondary element slot (`[WrapElementSlot("FooterContent", ControlProperty = "Footer")]`) mounts an element into
 another of the control's properties, as upstream's. With `TextProperty`, the slot takes a string too, and the element
-wins while it's there. A slot remembers the control's own local value (one its constructor set) and puts it back when
-it lets go. A binding there comes back as its value, because Avalonia doesn't give the binding back
-(`SlotValues.ReadLocalValue`). A slot leaves alone a value something else wrote in the property. A component inside a
+wins while it's there. A slot remembers the control's own local value (one its constructor set, with `SetValue` or
+`SetCurrentValue`) and puts it back when it lets go. A binding there comes back as its value, because Avalonia doesn't
+give the binding back, and a value an animation is covering when the slot first writes isn't seen
+(`SlotValues.ReadLocalValue`). A slot leaves alone a value something else wrote in the property. A slot member the
+record declares as `IconData?` takes icon data (`FontIcon("A")`) and mounts the icon, on a property that takes any
+control. A component inside a
 slot doesn't show a change of its own state yet (#295).
 
 The worked example doesn't cover a secondary element slot, an item container whose content is

@@ -475,7 +475,7 @@
       ],
       "find": "private const string WinUIIconElementFqn = \"global::Microsoft\\.UI\\.Xaml\\.Controls\\.IconElement\";",
       "replace": "private const string WinUIIconElementFqn = \"\"; // Isotope (#294): no icon slots",
-      "why": "Upstream surfaces a control property typed WinUI's IconElement as an IconData slot mounted through Factories.Icon. Isotope's icon element mounts a PathIcon, a TextBlock or a bitmap presenter by the data's kind, so no Avalonia property type takes every kind (the generated cast would throw): no type is an icon slot, and such a property stays an element slot (#294)."
+      "why": "Upstream surfaces a control property typed WinUI's IconElement as an IconData slot mounted through Factories.Icon. Isotope's icon element mounts a PathIcon, a TextBlock or a bitmap presenter by the data's kind, so no Avalonia property type is an icon slot by itself and such a property stays an element slot (#294). A slot whose member the record declares as IconData? is still an icon slot (upstream's opt-in), for a property that takes any control (object or Control)."
     },
     {
       "id": "gen-slot-visual-parent",
@@ -500,9 +500,9 @@
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
       ],
-      "find": "sb\\.AppendLine\\(\\$\"        (internal|private) static readonly \\{Dp\\} (\\w+) =\"\\);(\\r?\\n\\s*)sb\\.AppendLine\\(\\$\"            \\{Dp\\}\\.RegisterAttached\\(\"\\);(\\r?\\n\\s*)sb\\.AppendLine\\(\\$\"                \\\\\"(Reactor\\w+\\{slot\\.Name\\})\\\\\", typeof\\((?:object|bool)\\), typeof\\(__\\{slot\\.Name\\}Slot\\), new global::Microsoft\\.UI\\.Xaml\\.PropertyMetadata\\((null|false)\\)\\);\"\\);",
-      "replace": "sb.AppendLine($\"        $1 static readonly global::Avalonia.AttachedProperty<object?> $2 =\");$3sb.AppendLine($\"            global::Avalonia.AvaloniaProperty.RegisterAttached<__{slot.Name}Slot, global::Avalonia.AvaloniaObject, object?>(\");$4sb.AppendLine($\"                \\\"$5\\\", $6);\");",
-      "why": "An element slot's state (#294): the Owned, Default and Holds WinUI attached properties are Avalonia attached properties of object (Holds defaults to a boxed false; gen-slot-holds-test reads it)."
+      "find": "sb\\.AppendLine\\(\\$\"        (internal|private) static readonly \\{Dp\\} (\\w+) =\"\\);(\\r?\\n\\s*)sb\\.AppendLine\\(\\$\"            \\{Dp\\}\\.RegisterAttached\\(\"\\);(\\r?\\n\\s*)sb\\.AppendLine\\(\\$\"                \\\\\"Reactor(\\w+\\{slot\\.Name\\})\\\\\", typeof\\((?:object|bool)\\), typeof\\(__\\{slot\\.Name\\}Slot\\), new global::Microsoft\\.UI\\.Xaml\\.PropertyMetadata\\((null|false)\\)\\);\"\\);",
+      "replace": "sb.AppendLine($\"        $1 static readonly global::Avalonia.AttachedProperty<object?> $2 =\");$3sb.AppendLine($\"            global::Avalonia.AvaloniaProperty.RegisterAttached<__{slot.Name}Slot, global::Avalonia.AvaloniaObject, object?>(\");$4sb.AppendLine($\"                \\\"Isotope$5\\\", $6);\");",
+      "why": "An element slot's state (#294): the Owned, Default and Holds WinUI attached properties are Avalonia attached properties of object (Holds defaults to a boxed false; gen-slot-holds-test reads it); their names take Isotope's prefix (IsotopeOwned{Slot}…), as names a user can see in devtools (#161)."
     },
     {
       "id": "gen-slot-read-local-value",
@@ -521,6 +521,43 @@
       "find": "\\(bool\\)c\\.GetValue\\(Holds\\)",
       "replace": "(c.GetValue(Holds) is true)",
       "why": "An element slot (#294): Avalonia's GetValue of an object? property is nullable, so upstream's (bool) unboxing is warning CS8605 in a nullable-enabled library (an error under warnings-as-errors); a pattern test reads the same."
+    },
+    {
+      "id": "gen-core-modifier-name",
+      "files": [
+        "src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs",
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.Modifiers.cs"
+      ],
+      "find": "core Reactor modifier",
+      "replace": "core Isotope modifier",
+      "why": "ISOTOPEGEN022's text and GenerateModifiers' doc (#294): the core modifiers a generated one may not shadow are Isotope's (#161)."
+    },
+    {
+      "id": "attr-doc-template-companion",
+      "files": [
+        "src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs"
+      ],
+      "find": "<c>\\{Prop\\}Template</c> <c>DataTemplate</c>",
+      "replace": "<c>{Prop}Template</c> <c>IDataTemplate</c>",
+      "why": "ObjectPropertyMode.Auto's doc (#294): the template companion gen-template-companion looks for is Avalonia's IDataTemplate."
+    },
+    {
+      "id": "attr-doc-descriptor-register-assembly",
+      "files": [
+        "src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs"
+      ],
+      "find": "/// <summary>When true, the generated registration cctor also registers the control assembly's XAML\\r?\\n\\s*/// metadata, exactly as <see cref=\"\\w+\\.RegisterAssembly\"/> does\\. Set it when\\r?\\n\\s*/// the record wraps a third-party control library whose <c>Themes/Generic\\.xaml</c> must be resolvable\\.\\r?\\n\\s*/// Default false: built-in WinUI controls already have their metadata loaded by the framework\\.</summary>",
+      "replace": "/// <summary>Kept for upstream's attribute shape; on Avalonia it registers nothing (gen-no-register-assembly):\n        /// there is no XAML metadata provider, and a control library's styles load through the styles or theme the\n        /// application adds. Default false.</summary>",
+      "why": "GenerateIsotopeDescriptorAttribute.RegisterAssembly's doc (#294): WinUI's XAML metadata registration has no Avalonia counterpart, and the generated registration is inert."
+    },
+    {
+      "id": "attr-doc-icon-slots",
+      "files": [
+        "src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs"
+      ],
+      "find": "/// <para><b>Icon slots\\.</b> When the control property is typed exactly <c>IconElement</c>, the[\\s\\S]*?which is also how a descriptor-only record opts in\\.</para>",
+      "replace": "/// <para><b>Icon slots.</b> A slot whose member the record declares as <c>IconData?</c> takes icon data\n    /// (<c>FontIcon(\"A\")</c>, <c>PathIcon(...)</c>) and mounts <c>Factories.Icon(data)</c> into the property, with the\n    /// same in-place reconcile, ownership and release rules; equal icon data leaves the mounted icon alone. That\n    /// element is a <c>PathIcon</c>, a text block or a bitmap presenter by the data's kind, so the property must take\n    /// any control (<c>object</c> or <c>Control</c>). No property becomes an icon slot by its type (#294); any other\n    /// member the record declares makes an element slot, which is also how a descriptor-only record opts in.</para>",
+      "why": "WrapElementSlotAttribute's doc (#294): gen-no-icon-slots drops the inference from WinUI's IconElement; an icon slot is one the record declares as IconData."
     },
     {
       "id": "gen-slot-snapshot-value",

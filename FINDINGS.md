@@ -163,25 +163,38 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   passed while upstream's new code emitted WinUI calls into the generated code. A probe of each, compiled through the
   generator, gave 40 and 31 errors; on `main` both compile. The new rules:
   - **Slot state** (`gen-slot-*`; upstream's #1799 and #1807): a slot remembers what it mounted and the control's own
-    local value, in WinUI attached properties. They become Avalonia attached properties of `object` (`Holds` defaults
-    to a boxed `false`). WinUI's `ReadLocalValue` becomes `SlotValues.ReadLocalValue`, a public seam helper (generated
-    code in a library's assembly calls it), which reads the value at local priority (a direct property's value counts
-    as local) or `AvaloniaProperty.UnsetValue`.
+    local value, in WinUI attached properties. They become Avalonia attached properties of `object`, named
+    `IsotopeOwned{Slot}`, `IsotopeDefault{Slot}` and `IsotopeHolds{Slot}` (#161's prefix: devtools shows them); the
+    held flag is read as a pattern (`is true`), since the nullable unboxing was CS8605 under warnings-as-errors. WinUI's
+    `ReadLocalValue` becomes `SlotValues.ReadLocalValue`, a public seam helper (generated code in a library's assembly
+    calls it), which reads the value at local priority, or `AvaloniaProperty.UnsetValue`. A direct property's value
+    counts as local, and so does a `SetCurrentValue` on a property with no other value: Avalonia reports that with
+    no priority (measured), and a constructor that sets its default that way would otherwise lose it. A local value
+    under a running animation reports the animation's priority, so a slot that first writes then won't put it back:
+    a documented limit.
   - **Bindings, a difference:** upstream keeps a local binding as its `Binding` and sets it again on release. Avalonia
     doesn't give a binding back, so the slot puts back its value.
   - **Icon slots** (#1800): a control property typed exactly WinUI's `IconElement` takes `IconData`, mounted through
     `Factories.Icon`. Isotope's icon element mounts a `PathIcon`, a text block or a bitmap presenter by the data's kind,
-    so no Avalonia property type takes every kind. **Dropped:** no type is an icon slot (`gen-no-icon-slots`).
+    so no Avalonia property type takes every kind. **Dropped:** no property becomes an icon slot by its type
+    (`gen-no-icon-slots`). Upstream's opt-in stays: a slot member the record declares as `IconData?` is an icon slot,
+    which works on a property that takes any control (tested on an `object` property).
   - **`RegisterAssembly`**, now on descriptor-only records too: Avalonia has no XAML metadata to register, so nothing
-    is emitted (`gen-no-register-assembly`). The member stays, inert, as the wrapper attribute's already was.
+    is emitted (`gen-no-register-assembly`). The member stays, inert, as the wrapper attribute's already was. Upstream's new
+    diagnostic asking for `RegisterAssembly` looks up WinUI's `IXamlMetadataProvider`, which Avalonia doesn't have, so
+    it never fires.
   - **Text-or-element inference** (#1808): a `{Prop}Template` companion is Avalonia's `IDataTemplate`.
+  - **Doc comments and messages:** the new attribute docs (icon slots, the template companion, `RegisterAssembly`) are
+    reworded for Avalonia, and ISOTOPEGEN022 names Isotope's core modifiers, so `WrapperAttributes.cs` and
+    `WrapperGenerator.Modifiers.cs` are tier 2.
 - **Taken as upstream's:** text-or-element slots (`TextProperty`), the event gate (`Enables`), the object-property
   modes, and fluent modifiers for a full wrapper's members (`GenerateModifiers`, on by default, full wrappers only).
   Upstream skips a modifier named like one in the core assembly; that's Isotope's assembly here, so the skip list is
   Isotope's own modifiers.
-- **Tests:** `GeneratedSlotsTests` (5: in-place reconcile and the constructor default put back, text or element, a
-  value someone else wrote left alone, a CLR-only slot, `ReadLocalValue`) and two `GeneratorTests`: a full wrapper and a
-  descriptor's slots compile, with no WinUI name left. Library 2,275 → 2,282.
+- **Tests:** `GeneratedSlotsTests` (8: in-place reconcile and the constructor default put back, a component in a slot
+  cleaned up on release, text or element, a value someone else wrote left alone, a CLR-only slot, a `SetCurrentValue`
+  default put back, a declared icon slot with two kinds of icon, `ReadLocalValue`) and two `GeneratorTests`: a full
+  wrapper and a descriptor's slots compile, with no WinUI name left. Library 2,275 → 2,285 on each framework.
 - **Found, not caused, by this sync: #295.** A component inside an element slot doesn't show a change of its own state.
   It's the same with `main`'s generator.
 - **Classified:** 29 new paths. `AccessibilityApplier.Generated.cs` is tier 3 beside `AccessibilityApplier.cs`; the

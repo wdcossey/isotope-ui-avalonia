@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs, last changed upstream in 53b094b8038b; transforms: type-names-isotope, wrapper-attributes-isotope, generator-ids-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs, last changed upstream in 53b094b8038b; transforms: gen-core-modifier-name, attr-doc-template-companion, attr-doc-descriptor-register-assembly, attr-doc-icon-slots, type-names-isotope, wrapper-attributes-isotope, generator-ids-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 // Authoring attributes for Reactor.Wrappers.Generator.
 //
 // These were previously emitted into every consuming compilation by the source
@@ -38,7 +38,7 @@ namespace Isotope.UI.Wrappers
         /// in the record's namespace with one fluent, type-preserving modifier per surfaced value property
         /// (<c>card.Header("Title")</c>), element slot (<c>card.Content(...)</c>), controlled change callback
         /// (<c>expander.IsExpandedChanged(...)</c>) and event (<c>card.Click(...)</c>). A name that is already a
-        /// core Reactor modifier (<c>Width</c>, <c>Margin</c>, <c>IsEnabled</c>, …) or a member of the record is
+        /// core Isotope modifier (<c>Width</c>, <c>Margin</c>, <c>IsEnabled</c>, …) or a member of the record is
         /// skipped and reported as <c>ISOTOPEGEN022</c>. Set false to hand-write the modifiers instead.</summary>
         public bool GenerateModifiers { get; set; } = true;
 
@@ -65,7 +65,7 @@ namespace Isotope.UI.Wrappers
         /// and an element-only slot for a <c>Content</c> that is not the content slot). A property is content-like
         /// when its name is <c>Header</c>, <c>Description</c>,
         /// <c>Footer</c>, <c>Title</c>, <c>Subtitle</c> or <c>Content</c>, starts with <c>Placeholder</c>, ends in
-        /// <c>Header</c>, <c>Footer</c> or <c>Content</c>, or it has a <c>{Prop}Template</c> <c>DataTemplate</c>
+        /// <c>Header</c>, <c>Footer</c> or <c>Content</c>, or it has a <c>{Prop}Template</c> <c>IDataTemplate</c>
         /// companion. Data names stay values whatever their shape: <c>CommandParameter</c>, <c>Tag</c>,
         /// <c>Value</c>, <c>DataContext</c>, <c>Selected*</c>, <c>*Source</c>, <c>*Item</c>, <c>*Items</c>,
         /// <c>*Value</c>, <c>*Parameter</c>, <c>*Template</c>, <c>*TemplateSelector</c> and <c>*Style</c>.</summary>
@@ -106,10 +106,9 @@ namespace Isotope.UI.Wrappers
         /// Default false.</summary>
         public bool ClearValueOnUnset { get; set; }
 
-        /// <summary>When true, the generated registration cctor also registers the control assembly's XAML
-        /// metadata, exactly as <see cref="GenerateIsotopeWrapperAttribute.RegisterAssembly"/> does. Set it when
-        /// the record wraps a third-party control library whose <c>Themes/Generic.xaml</c> must be resolvable.
-        /// Default false: built-in WinUI controls already have their metadata loaded by the framework.</summary>
+        /// <summary>Kept for upstream's attribute shape; on Avalonia it registers nothing (gen-no-register-assembly):
+        /// there is no XAML metadata provider, and a control library's styles load through the styles or theme the
+        /// application adds. Default false.</summary>
         public bool RegisterAssembly { get; set; }
 
         /// <summary>Property names to surface when <see cref="AutoDiscover"/> is false.</summary>
@@ -246,13 +245,12 @@ namespace Isotope.UI.Wrappers
     /// <c>Header</c> and an element <c>HeaderContent</c> that both write <c>Header</c>) sets
     /// <see cref="TextProperty"/>: the element wins when present, otherwise the text is written as a native
     /// string, so the control keeps its own string-only behavior (automation names, text styling).</para>
-    /// <para><b>Icon slots.</b> When the control property is typed exactly <c>IconElement</c>, the
-    /// slot is an <c>IconData?</c> instead, so callers pass <c>FontIcon("\uE701")</c> or <c>SymbolIcon("Home")</c>
-    /// directly. The generator mounts <c>Factories.Icon(data)</c> into the property with the same in-place
-    /// reconcile, ownership and release rules; equal icon data leaves the mounted icon alone. To mount a custom
-    /// icon element instead, declare the slot member on the record yourself as <c>Element?</c>: a member the
-    /// record declares decides the slot's type (<c>IconData</c> ⇒ icon slot, anything else ⇒ element slot),
-    /// which is also how a descriptor-only record opts in.</para></summary>
+    /// <para><b>Icon slots.</b> A slot whose member the record declares as <c>IconData?</c> takes icon data
+    /// (<c>FontIcon("A")</c>, <c>PathIcon(...)</c>) and mounts <c>Factories.Icon(data)</c> into the property, with the
+    /// same in-place reconcile, ownership and release rules; equal icon data leaves the mounted icon alone. That
+    /// element is a <c>PathIcon</c>, a text block or a bitmap presenter by the data's kind, so the property must take
+    /// any control (<c>object</c> or <c>Control</c>). No property becomes an icon slot by its type (#294); any other
+    /// member the record declares makes an element slot, which is also how a descriptor-only record opts in.</para></summary>
     [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct, AllowMultiple = true)]
     public sealed class WrapElementSlotAttribute : global::System.Attribute
     {

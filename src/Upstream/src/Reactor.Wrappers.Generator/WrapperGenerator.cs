@@ -1974,15 +1974,15 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
                 sb.AppendLine("    {");
                 sb.AppendLine($"        internal static readonly global::Avalonia.AttachedProperty<object?> Owned =");
                 sb.AppendLine($"            global::Avalonia.AvaloniaProperty.RegisterAttached<__{slot.Name}Slot, global::Avalonia.AvaloniaObject, object?>(");
-                sb.AppendLine($"                \"ReactorOwned{slot.Name}\", null);");
+                sb.AppendLine($"                \"IsotopeOwned{slot.Name}\", null);");
                 if (slot.ClearDp is { } dp)
                 {
                     sb.AppendLine($"        private static readonly global::Avalonia.AttachedProperty<object?> Default =");
                     sb.AppendLine($"            global::Avalonia.AvaloniaProperty.RegisterAttached<__{slot.Name}Slot, global::Avalonia.AvaloniaObject, object?>(");
-                    sb.AppendLine($"                \"ReactorDefault{slot.Name}\", null);");
+                    sb.AppendLine($"                \"IsotopeDefault{slot.Name}\", null);");
                     sb.AppendLine($"        private static readonly global::Avalonia.AttachedProperty<object?> Holds =");
                     sb.AppendLine($"            global::Avalonia.AvaloniaProperty.RegisterAttached<__{slot.Name}Slot, global::Avalonia.AvaloniaObject, object?>(");
-                    sb.AppendLine($"                \"ReactorHolds{slot.Name}\", false);");
+                    sb.AppendLine($"                \"IsotopeHolds{slot.Name}\", false);");
                     sb.AppendLine();
                     // Take runs before every slot write and snapshots only the first one (mount
                     // drops any snapshot an earlier lifetime left, so a re-rented control never

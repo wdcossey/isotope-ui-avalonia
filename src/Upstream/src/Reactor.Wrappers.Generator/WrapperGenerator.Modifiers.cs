@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.Modifiers.cs, last changed upstream in 53b094b8038b; transforms: wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.Modifiers.cs, last changed upstream in 53b094b8038b; transforms: gen-core-modifier-name, wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -29,7 +29,7 @@ public sealed partial class WrapperGenerator
         category: "Isotope.Wrappers",
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "A [GenerateIsotopeWrapper] record gets one fluent modifier per surfaced member. A modifier whose name is already a core Reactor modifier (it would silently outrank it), a member of the record, an extension already written for the record or for every element, or another generated modifier is not emitted. Rename a value property with [WrapAlias] to get its modifier under another name, or write the modifier yourself in your half of the static partial {Element}Extensions.");
+        description: "A [GenerateIsotopeWrapper] record gets one fluent modifier per surfaced member. A modifier whose name is already a core Isotope modifier (it would silently outrank it), a member of the record, an extension already written for the record or for every element, or another generated modifier is not emitted. Rename a value property with [WrapAlias] to get its modifier under another name, or write the modifier yourself in your half of the static partial {Element}Extensions.");
 
     private static readonly DiagnosticDescriptor ModifierClassConflict = new(
         id: "ISOTOPEGEN023",
@@ -100,7 +100,7 @@ public sealed partial class WrapperGenerator
         {
             // A member cannot share its enclosing type's name (CS0542).
             var reason = name == className ? $"the name of the generated class '{className}'"
-                : core.Contains(name) ? "a core Reactor modifier"
+                : core.Contains(name) ? "a core Isotope modifier"
                 : reserved.Contains(name) ? "already a member of the record"
                 : taken.Contains(name) ? "already used by another generated modifier"
                 : ExistingMember(name);

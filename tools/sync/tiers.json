@@ -33,8 +33,8 @@
     },
     {
       "path": "src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs",
-      "tier": 1,
-      "note": "Spike A: the [GenerateReactorDescriptor]/[WrapManual] attributes, compiled unmodified"
+      "tier": 2,
+      "note": "Spike A: the [GenerateReactorDescriptor]/[WrapManual] attributes; tier 2 since #294, for doc comments reworded for Avalonia (icon slots, the template companion, RegisterAssembly, Isotope's core modifiers)"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperGenerator.cs",
@@ -50,6 +50,11 @@
       "path": "src/Reactor.Wrappers.Generator/WrapElementSlotAnalyzer.cs",
       "tier": 2,
       "note": "Spike F (#12): the wrappers generator, built for Avalonia; the slot type check names Avalonia Control"
+    },
+    {
+      "path": "src/Reactor.Wrappers.Generator/WrapperGenerator.Modifiers.cs",
+      "tier": 2,
+      "note": "#294: the full wrapper's generated fluent modifiers; ISOTOPEGEN022's text names Isotope's core modifiers"
     },
     {
       "glob": "src/Reactor.Wrappers.Generator/*.cs",

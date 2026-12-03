@@ -30,6 +30,36 @@ public class TestCard : ContentControl
     public Control? Badge { get; set; }
 }
 
+/// <summary>A control whose constructor sets its footer with <c>SetCurrentValue</c>, as Avalonia controls often do.</summary>
+public class TestCurrentValueCard : ContentControl
+{
+    public static readonly StyledProperty<object?> FooterProperty =
+        AvaloniaProperty.Register<TestCurrentValueCard, object?>(nameof(Footer));
+
+    public TestCurrentValueCard() => SetCurrentValue(FooterProperty, "current footer");
+
+    public object? Footer
+    {
+        get => GetValue(FooterProperty);
+        set => SetValue(FooterProperty, value);
+    }
+}
+
+[GenerateIsotopeDescriptor(typeof(TestCurrentValueCard))]
+[WrapElementSlot("FooterContent", ControlProperty = "Footer")]
+public partial record GeneratedCurrentValueCardElement : Element
+{
+    public Element? FooterContent { get; init; }
+}
+
+/// <summary>An icon slot: the record declares the member as <see cref="IconData"/>, on a property that takes any control.</summary>
+[GenerateIsotopeDescriptor(typeof(TestCard))]
+[WrapElementSlot("FooterIcon", ControlProperty = "Footer")]
+public partial record GeneratedIconCardElement : Element
+{
+    public IconData? FooterIcon { get; init; }
+}
+
 /// <summary>Element slots through the generator (#294): a text-or-element slot and an element-only one.</summary>
 [GenerateIsotopeDescriptor(typeof(TestCard))]
 [WrapElementSlot("FooterContent", ControlProperty = "Footer", TextProperty = "FooterText")]
@@ -145,6 +175,37 @@ public sealed class GeneratedSlotsTests
     }
 
     [AvaloniaFact]
+    public void A_slot_puts_back_a_default_the_control_set_with_SetCurrentValue()
+    {
+        var show = true;
+        var host = new TestHost(() => new GeneratedCurrentValueCardElement { FooterContent = show ? TextBlock("mine") : null });
+        var card = host.All<TestCurrentValueCard>()[0];
+        Assert.Equal("mine", TextOf(card.Footer));
+
+        show = false;
+        host.Render();
+        Assert.Equal("current footer", card.Footer);
+    }
+
+    [AvaloniaFact]
+    public void An_icon_slot_the_record_declares_mounts_each_kind_of_icon_and_puts_back_the_default()
+    {
+        IconData? icon = FontIcon("A");
+        var host = new TestHost(() => new GeneratedIconCardElement { FooterIcon = icon });
+        var card = host.All<TestCard>()[0];
+        var font = Assert.IsAssignableFrom<Control>(card.Footer);
+
+        icon = PathIcon("M0,0 L1,1");
+        host.Render();
+        Assert.IsType<PathIcon>(card.Footer);
+        Assert.NotSame(font, card.Footer);
+
+        icon = null;
+        host.Render();
+        Assert.Equal("default footer", card.Footer);
+    }
+
+    [AvaloniaFact]
     public void ReadLocalValue_gives_the_local_value_or_UnsetValue()
     {
         var card = new TestCard();
@@ -155,6 +216,11 @@ public sealed class GeneratedSlotsTests
 
         card.SetValue(TestCard.FooterProperty, "styled", BindingPriority.Style); // a style's value isn't local
         Assert.Same(AvaloniaProperty.UnsetValue, SlotValues.ReadLocalValue(card, TestCard.FooterProperty));
+
+        var current = new TestCard();
+        current.ClearValue(TestCard.FooterProperty);
+        current.SetCurrentValue(TestCard.FooterProperty, "current"); // no other value: Avalonia gives it no priority
+        Assert.Equal("current", SlotValues.ReadLocalValue(current, TestCard.FooterProperty));
 
         // A direct property has no priorities: its value counts as local.
         Assert.Equal(0, SlotValues.ReadLocalValue(new ItemsControl(), ItemsControl.ItemCountProperty));
