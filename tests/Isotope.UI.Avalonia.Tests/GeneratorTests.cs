@@ -576,7 +576,7 @@ public class GeneratorTests
         {
             public int Unread { get; set; } // a plain property, no UnreadProperty
             public int? Priority { get; set; } // a plain property that takes null
-            public string? c { get; set; } // a name the generated code mustn't clash with
+            public int c { get; set; } // a name the generated code mustn't clash with (a value that takes no null)
         }
         """;
 
@@ -875,7 +875,7 @@ public class GeneratorTests
     public void A_nullable_item_value_to_a_property_that_takes_null_is_written_null_and_odd_names_compile()
     {
         var (diagnostics, generated, errors) = Compile(PivotControls + """
-            public sealed record PivotPage(string Header, Element Content, int? Priority = null, string? c = null);
+            public sealed record PivotPage(string Header, Element Content, int? Priority = null, int? c = null);
             [GenerateIsotopeDescriptor(typeof(Pivot))]
             [WrapItemContainer(typeof(PivotItem))]
             public partial record PivotElement(PivotPage[]? Items) : Element;
@@ -884,6 +884,7 @@ public class GeneratorTests
         Assert.Empty(diagnostics);
         Assert.Empty(errors);
         Assert.Contains("c.@Priority = n.@Priority!;", generated);
+        Assert.Contains("{ if (n.@c is { } __c) c.@c = __c; }", generated); // beside the update's container parameter
         Assert.Contains("static e => e.Items ?? global::System.Array.Empty<global::Probe.PivotPage>(),", generated); // a null Items is none
     }
 

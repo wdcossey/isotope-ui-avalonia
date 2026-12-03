@@ -193,6 +193,19 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   is no items (it threw at mount), and a nullable item type is reported. An item member named `c` clashed with the
   update's `__c` parameter (CS0136). Wrong: a `SelectedIndex` of another type also getting ISOTOPEGEN1001 (it is
   marked mapped before the type check; `A_SelectedIndex_that_isnt_an_int...` asserts no 1001).
+- **Tests:** library 2,246 → 2,275 on each framework (6 in `GeneratedItemsTests`: records with nothing hand-written
+  over part 1's test pivot and list, mounted; 23 generator cases in `GeneratorTests`); spike J 39 → 43 (`PivotTests`
+  and the guide's pivot example) and the `ItemsDiagnostics` probe. Each break was run on committed work, the items,
+  generator, TabControl and carousel tests filtered on net10.0: no editable collection fails the generated list's
+  keyed move and 4 generator tests; a getter always Unset fails the generated pivot's state test; null written
+  instead of cleared fails 2; the host kept when containers fail, no reserved members, no callback adapter, a nullable
+  value written with `!`, assigned `Items` hosted (ISOTOPEGEN1007), the selection for any declared index, any `Items`
+  list hosted, and a shared pattern variable each fail their test; after pass 2, a null to a nullable property kept,
+  the old taken-over message, a nested record ignored, `Exclude` counted as taken over, a null `Items` unguarded, a
+  nullable item type allowed and the `__c` parameter each fail theirs (the last only once its test gave the update a
+  pattern variable: it first passed broken). The getter break also failed the sample's carousel test once, which
+  can't reach this code (the library's own records skip the plan) and passed 3 of 3 unbroken, at a load of about 12 on
+  8 cores: a flaky test under load, not this change.
 - **Spike J** gains `Pivot` (a `SelectingItemsControl` showing the selected page's content, as Avalonia's
   `TabControl` does) and `PivotItem`, the record (`[WrapItemContainer]`, nothing hand-written), the factory, the
   guide's example, `PivotTests` and the `ItemsDiagnostics` probe; the guide has a section on item controls.
