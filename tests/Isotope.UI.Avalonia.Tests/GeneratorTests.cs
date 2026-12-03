@@ -46,7 +46,7 @@ public class GeneratorTests
         var driver = CSharpGeneratorDriver.Create([new WrapperGenerator().AsSourceGenerator()], parseOptions: parse)
             .RunGeneratorsAndUpdateCompilation(compilation, out var output, out _);
         var result = driver.GetRunResult();
-        var tree = result.GeneratedTrees.FirstOrDefault(t => t.FilePath.EndsWith(recordName + ".Descriptor.g.cs"));
+        var tree = result.GeneratedTrees.FirstOrDefault(t => t.FilePath.EndsWith(recordName + ".Descriptor.g.cs") || t.FilePath.EndsWith(recordName + ".Wrapper.g.cs"));
         var errors = output.GetDiagnostics()
             .Where(d => d.Severity == DiagnosticSeverity.Error && d.Location.SourceTree is { } t && t == tree)
             .ToList();
@@ -944,5 +944,70 @@ public class GeneratorTests
         Assert.Contains("ItemsDescriptor.EditableItems(c)", generated);
         Assert.DoesNotContain("ItemsDescriptor.ControlledSelectedIndex", generated);
         Assert.Empty(errors);
+    }
+
+    // A third-party control with an object-typed content-like property, a plain string one, and a CLR-only property.
+    private const string CardControl = """
+        using Isotope.UI.Core;
+        using Isotope.UI.Wrappers;
+        namespace Probe;
+        public class Card : Avalonia.Controls.Primitives.HeaderedContentControl
+        {
+            public static readonly Avalonia.StyledProperty<object?> FooterProperty = Avalonia.AvaloniaProperty.Register<Card, object?>(nameof(Footer));
+            public object? Footer { get => GetValue(FooterProperty); set => SetValue(FooterProperty, value); }
+            public static readonly Avalonia.StyledProperty<string?> TitleTextProperty = Avalonia.AvaloniaProperty.Register<Card, string?>(nameof(TitleText));
+            public string? TitleText { get => GetValue(TitleTextProperty); set => SetValue(TitleTextProperty, value); }
+            public Avalonia.Controls.Control? Badge { get; set; }
+        }
+        """;
+
+    [Fact]
+    public void A_full_wrapper_compiles_with_its_text_or_element_slots_and_fluent_modifiers()
+    {
+        // Upstream's #1799, #1808 and #1806 (#294): a content-like object property (Header, Footer) is a string plus an
+        // element slot, whose state lives in Avalonia attached properties; the wrapper gets type-preserving modifiers,
+        // except where Isotope's own assembly has a modifier of the name.
+        var (diagnostics, files, errors) = CompileAll(CardControl + """
+            [GenerateIsotopeWrapper(typeof(Card))]
+            public partial record CardElement;
+            """);
+        Assert.Empty(errors);
+        Assert.Contains("CardElement.Wrapper.g.cs", files);
+        var (_, generated, _) = Compile(CardControl + """
+            [GenerateIsotopeWrapper(typeof(Card))]
+            public partial record CardElement;
+            """, "CardElement");
+        Assert.DoesNotContain("Microsoft.UI", generated);
+        Assert.Contains("public string? Footer { get; init; }", generated);
+        Assert.Contains("FooterContent", generated);
+        Assert.Contains("global::Avalonia.AttachedProperty<object?> Owned", generated);
+        Assert.Contains("public static partial class CardElementExtensions", generated);
+        Assert.Contains("public static CardElement FooterContent(this CardElement element", generated);
+        Assert.DoesNotContain("RegisterControlAssembly", generated);
+        // HorizontalContentAlignment is a modifier of Isotope's: the wrapper doesn't get its own.
+        Assert.Contains(diagnostics, d => d.Id == "ISOTOPEGEN022" && d.GetMessage().Contains("HorizontalContentAlignment"));
+    }
+
+    [Fact]
+    public void Element_slots_of_a_descriptor_compile_on_Avalonia_properties()
+    {
+        // [WrapElementSlot] with a text property, one on a CLR-only property, and RegisterAssembly (nothing to register
+        // on Avalonia) (#294).
+        var (diagnostics, generated, errors) = Compile(CardControl + """
+            [GenerateIsotopeDescriptor(typeof(Card), RegisterAssembly = true)]
+            [WrapElementSlot("FooterContent", ControlProperty = "Footer", TextProperty = "FooterText")]
+            [WrapElementSlot("BadgeContent", ControlProperty = "Badge")]
+            public partial record CardElement(Element? Content = null) : Element
+            {
+                public string? FooterText { get; init; }
+                public Element? FooterContent { get; init; }
+                public Element? BadgeContent { get; init; }
+            }
+            """, "CardElement");
+        Assert.Empty(errors);
+        Assert.DoesNotContain(diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        Assert.DoesNotContain("Microsoft.UI", generated);
+        Assert.DoesNotContain("RegisterControlAssembly", generated);
+        Assert.Contains("SlotValues.ReadLocalValue(c, global::Probe.Card.FooterProperty)", generated);
     }
 }

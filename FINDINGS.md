@@ -145,6 +145,56 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Upstream sync 93ecabb7 → 53b094b8 (issue #294, 2026-12-03)
+
+- **Range:** 35 first-parent commits (2026-11-27 to 2026-12-03). 7 vendored files changed and one was added
+  (`WrapperGenerator.Modifiers.cs`), all in the wrappers generator, the source-map generator and the wrapper attributes;
+  no vendored engine file changed. 249 vendored files. Upstream's Yoga tests: 780 of 780. Report:
+  `docs/sync/93ecabb7-53b094b8.md`.
+- **What failed loudly, and the fixes.** The upstream-sync dry run on #293's push failed with 13 rule errors:
+  - Upstream moved full-wrapper mode's cut-off table into `SourceMapShared.cs` (`WrapperModifiers.SurfacedChain`,
+    shared with the source-map generator). That file goes from tier 1 to tier 2, and `gen-full-wrapper-cutoffs`
+    rewrites it there, which also stops the four `winui-*` rules matching it.
+  - Four anchors in `WrapperGenerator.cs` moved: the model's `with` initialiser, the descriptor-only output's
+    reporting, and the descriptor's access (`public` or `internal` by the control's). The items-plan and callback
+    checks inserted before `var ns = …`, which the new `WrapperGenerator.Modifiers.cs` also has, so the anchor now
+    requires the line break that only the generator's own has.
+- **What compiled but wouldn't have worked.** Isotope's suites never built a full wrapper or an element slot, so they
+  passed while upstream's new code emitted WinUI calls into the generated code. A probe of each, compiled through the
+  generator, gave 40 and 31 errors; on `main` both compile. The new rules:
+  - **Slot state** (`gen-slot-*`; upstream's #1799 and #1807): a slot remembers what it mounted and the control's own
+    local value, in WinUI attached properties. They become Avalonia attached properties of `object` (`Holds` defaults
+    to a boxed `false`). WinUI's `ReadLocalValue` becomes `SlotValues.ReadLocalValue`, a public seam helper (generated
+    code in a library's assembly calls it), which reads the value at local priority (a direct property's value counts
+    as local) or `AvaloniaProperty.UnsetValue`.
+  - **Bindings, a difference:** upstream keeps a local binding as its `Binding` and sets it again on release. Avalonia
+    doesn't give a binding back, so the slot puts back its value.
+  - **Icon slots** (#1800): a control property typed exactly WinUI's `IconElement` takes `IconData`, mounted through
+    `Factories.Icon`. Isotope's icon element mounts a `PathIcon`, a text block or a bitmap presenter by the data's kind,
+    so no Avalonia property type takes every kind. **Dropped:** no type is an icon slot (`gen-no-icon-slots`).
+  - **`RegisterAssembly`**, now on descriptor-only records too: Avalonia has no XAML metadata to register, so nothing
+    is emitted (`gen-no-register-assembly`). The member stays, inert, as the wrapper attribute's already was.
+  - **Text-or-element inference** (#1808): a `{Prop}Template` companion is Avalonia's `IDataTemplate`.
+- **Taken as upstream's:** text-or-element slots (`TextProperty`), the event gate (`Enables`), the object-property
+  modes, and fluent modifiers for a full wrapper's members (`GenerateModifiers`, on by default, full wrappers only).
+  Upstream skips a modifier named like one in the core assembly; that's Isotope's assembly here, so the skip list is
+  Isotope's own modifiers.
+- **Tests:** `GeneratedSlotsTests` (5: in-place reconcile and the constructor default put back, text or element, a
+  value someone else wrote left alone, a CLR-only slot, `ReadLocalValue`) and two `GeneratorTests`: a full wrapper and a
+  descriptor's slots compile, with no WinUI name left. Library 2,275 → 2,282.
+- **Found, not caused, by this sync: #295.** A component inside an element slot doesn't show a change of its own state.
+  It's the same with `main`'s generator.
+- **Classified:** 29 new paths. `AccessibilityApplier.Generated.cs` is tier 3 beside `AccessibilityApplier.cs`; the
+  pooling files are tier 3 through the existing globs; the new tests, fixtures and CLI files aren't imported.
+- **Tier 3 PRs:** 11 were read (an Opus agent: 142,024 tokens and 2.7 minutes by its usage report; the verdict that
+  changes something was checked against our code).
+  - **Filed as #296:** #1783's Border background order. Upstream now lets a concrete `.Background(brush)` modifier win
+    over the record's `Background`; ours, consistently, lets the record win. Flipping that is a deliberate change of
+    tested behaviour, so it's its own PR.
+  - **Noted on #250:** #1754's `.WithFlyout` release on drop and unmount, for whoever builds `.WithFlyout`.
+  - **Not applicable:** the other 9. Interaction states, pooling, connected animations and the RichTextBlock scroll
+    anchor aren't ported. #1768 and #1772 are code motion; the agent compared the moved code to the generated code.
+
 ## Item controls from the generator (issue #281, part 2, 2026-12-03)
 
 - **The gap:** after part 1 a library could wire an item control by hand in `Customize`, but the generator still gave

@@ -46,6 +46,10 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
   `Items`, and on a selecting control its `SelectedIndex` and `OnSelectedIndexChanged`, behave as Isotope's own tabs and
   carousel, and `[WrapItemContainer]` shows each item (a pivot's page, say) in the library's container. By hand,
   `ItemsDescriptor` does the same in `Customize` (#281).
+  A secondary element slot (`[WrapElementSlot]`) may take text as well (`TextProperty`): the element wins while it's
+  there. A slot puts back the control's own value (one its constructor set) when it lets go, and leaves alone a
+  value something else wrote. A full wrapper (`[GenerateIsotopeWrapper]`) also gets fluent modifiers for its members
+  (`card.Footer("text")`), as Reactor's does (#294).
 - **Desktop startup** (`Isotope.UI.Avalonia.Desktop`): `IsotopeApp.Run(...)` opens a component in a window.
 - **Devtools** (`Isotope.UI.Devtools`): with `builder.UseDevtools()` and `--isotope-devtools`, the app runs headless
   as an MCP server over its own stdio, so a coding agent can read the element tree, take screenshots, read component
