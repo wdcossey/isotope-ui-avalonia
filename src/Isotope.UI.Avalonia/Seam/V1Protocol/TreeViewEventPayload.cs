@@ -2,7 +2,7 @@ namespace Isotope.UI.Core.V1Protocol;
 
 /// <summary>
 /// The per-control event payload of an Avalonia <see cref="Avalonia.Controls.TreeView"/> (#43): its tap, key and
-/// expansion trampolines, in one payload because a control holds one.
+/// expansion trampolines, in one payload.
 /// </summary>
 internal sealed class TreeViewEventPayload
 {

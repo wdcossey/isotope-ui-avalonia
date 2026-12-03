@@ -46,8 +46,7 @@ public partial record ToggleButtonElement(object? Content, bool? IsChecked = fal
         live.OnIsCheckedChanged?.Invoke(t.IsChecked);
     };
 
-    // As upstream's: IsThreeState is written before IsChecked. One event payload holds the click trampoline (a control
-    // holds one payload).
+    // As upstream's: IsThreeState is written before IsChecked. One event payload holds the click trampoline.
     private static partial ControlDescriptor<ToggleButtonElement, ToggleButton> Customize(ControlDescriptor<ToggleButtonElement, ToggleButton> d)
         => d.WithContent(static e => e.Content)
             .OneWay(

@@ -22,7 +22,7 @@ internal sealed class TextBoxEventPayload
 /// <summary>
 /// The per-control event payload of a <see cref="Avalonia.Controls.ListBox"/> (#19): the trampoline subscribed to
 /// <c>SelectionChanged</c>, which reports both the selected index and the multiple-selection snapshot, and the tap and
-/// key trampolines of its item click (#94), in one payload because a control holds one.
+/// key trampolines of its item click (#94), in one payload.
 /// </summary>
 internal sealed class ListBoxEventPayload
 {
@@ -37,7 +37,7 @@ internal sealed class ListBoxEventPayload
 
 /// <summary>
 /// The per-control event payload of a <see cref="Avalonia.Controls.ComboBox"/> (#19): its selection and its two drop-down
-/// events, in one payload because a control holds one (<c>Reconciler.GetOrCreateControlEventPayload</c>).
+/// events, in one payload (<c>Reconciler.GetOrCreateControlEventPayload</c>, which holds one per type).
 /// </summary>
 internal sealed class ComboBoxEventPayload
 {

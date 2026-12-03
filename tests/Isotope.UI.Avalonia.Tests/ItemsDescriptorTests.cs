@@ -63,6 +63,37 @@ public partial record TestItemsElement(Element[] Items) : Element
         => d.ElementItems(static e => e.Items);
 }
 
+/// <summary>A library's list: element items, a selection it may have none of.</summary>
+public sealed class TestList : SelectingItemsControl;
+
+/// <summary>A <see cref="TestList"/>, through <see cref="ItemsDescriptor.ElementItems"/> and a controlled selection.</summary>
+[GenerateIsotopeDescriptor(typeof(TestList))]
+[WrapManual("Items")]
+[WrapManual("SelectedIndex")]
+public partial record TestListElement(Element[] Items) : Element
+{
+    public Optional<int> SelectedIndex { get; init; }
+
+    public Action<int>? OnSelectedIndexChanged { get; init; }
+
+    internal Action<TestList>[] Setters { get; init; } = [];
+
+    private static partial ControlDescriptor<TestListElement, TestList> Customize(ControlDescriptor<TestListElement, TestList> d)
+        => d.ElementItems(static e => e.Items).ControlledSelectedIndex(static e => e.SelectedIndex, static e => e.OnSelectedIndexChanged);
+}
+
+/// <summary>A pivot whose containers wrap their content, which the items host can't reconcile through.</summary>
+[GenerateIsotopeDescriptor(typeof(TestPivot))]
+[WrapManual("Items")]
+public partial record WrappingPivotElement(TestPivotPage[] Items) : Element
+{
+    internal Action<TestPivot>[] Setters { get; init; } = [];
+
+    private static partial ControlDescriptor<WrappingPivotElement, TestPivot> Customize(ControlDescriptor<WrappingPivotElement, TestPivot> d)
+        => d.ContainerItems(static e => e.Items, static page => page.Content,
+            static (page, content) => new TestPivotItem { Header = page.Header, Content = new Border { Child = content } });
+}
+
 /// <summary>
 /// The items helper a control library uses (#281): pages in containers, matched by position as upstream's tab host;
 /// a controlled selection that reports the user's changes only; the selection kept when a page closes; element items
@@ -169,6 +200,40 @@ public sealed class ItemsDescriptorTests
         pivot.Refresh();
         Assert.Equal([1], selected);
         Assert.Equal(1, refreshed);
+    }
+
+    [AvaloniaFact]
+    public void A_list_that_can_have_no_selection_keeps_the_selected_item_where_it_moves_and_none_when_it_leaves()
+    {
+        // Only a control that always keeps an item selected gets the item now at the index: one that can have none
+        // keeps Avalonia's cleared selection, with nothing reported.
+        var reported = new List<int>();
+        string[] items = ["a", "b", "c", "d"];
+        var host = new TestHost(() => new TestListElement(items.Select(k => (Element)TextBlock(k).WithKey(k)).ToArray())
+        {
+            OnSelectedIndexChanged = reported.Add,
+        });
+        var list = host.All<TestList>()[0];
+        list.SelectedIndex = 2; // the user's click on c
+        reported.Clear();
+
+        items = ["c", "a", "b", "d"]; // c moves to the front, still selected
+        host.Render();
+        Assert.Equal(0, list.SelectedIndex);
+        Assert.Equal([0], reported);
+
+        items = ["a", "b", "d"]; // c leaves
+        host.Render();
+        Assert.Equal(-1, list.SelectedIndex);
+        Assert.Equal([0], reported);
+    }
+
+    [AvaloniaFact]
+    public void A_container_whose_content_is_not_the_mounted_content_is_refused()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            new TestHost(() => new WrappingPivotElement([new("A", TextBlock("a"))])));
+        Assert.Contains("ContentControl whose Content is the mounted content", error.Message);
     }
 
     [AvaloniaFact]

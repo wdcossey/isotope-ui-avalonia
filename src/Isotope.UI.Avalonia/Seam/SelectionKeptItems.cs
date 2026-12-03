@@ -20,7 +20,7 @@ internal sealed class ItemsSelectionPayload
 }
 
 /// <summary>
-/// The items of a control that always keeps an item selected (Avalonia's Carousel and TabControl) as an items host edits
+/// The items of a selecting control (Avalonia's Carousel and TabControl, a library's pivot) as an items host edits
 /// them: before the first edit of a render, the selected item and its index are kept, for <see cref="Restore"/> once the
 /// items are in place. Avalonia selects the first item when the selected one is taken out, where the item was moved
 /// (a keyed host's RemoveAt and Insert) or a tab closed (#229, #280).
@@ -53,8 +53,9 @@ internal sealed class SelectionKeptItems : IList<object>
     }
 
     /// <summary>
-    /// Selects the item selected before the render's edits again, at its new index, or the item now at its old index (the
-    /// last, when the items got shorter) when it left, and reports the index when it changed. Only for a control that owns
+    /// Selects the item selected before the render's edits again, at its new index, or, when it left and the control
+    /// always keeps an item selected, the item now at its old index (the last, when the items got shorter), and reports
+    /// the index when it changed. Only for a control that owns
     /// its selection: a <paramref name="controlled"/> one selects the state's index, written next (the state changed the
     /// items, so it says which one to select).
     /// </summary>
@@ -68,7 +69,13 @@ internal sealed class SelectionKeptItems : IList<object>
         var count = control.ItemCount;
         if (before < 0 || count == 0 || controlled) return;
         var index = item is not null ? control.Items.IndexOf(item) : -1;
-        if (index < 0) index = Math.Min(before, count - 1);
+        if (index < 0)
+        {
+            // The item left. A control that always keeps one selected (Avalonia moved it to the first) shows the item
+            // now at its index; one that can have none cleared its selection, which is left as Avalonia made it.
+            if (control.SelectedIndex < 0) return;
+            index = Math.Min(before, count - 1);
+        }
         if (control.SelectedIndex != index)
         {
             var state = Reconciler.GetOrCreateReactorState(control);

@@ -19,6 +19,8 @@ public static class ItemsDescriptor
     /// <summary>
     /// Items as elements, each mounted as the control's item and reconciled as a panel's children are: matched by key
     /// (give them <c>.WithKey(id)</c> when they move), so an item that moves keeps its control and a component's state.
+    /// On a <see cref="SelectingItemsControl"/>, call <see cref="ControlledSelectedIndex"/> too: it keeps the selection
+    /// across the edits.
     /// </summary>
     public static ControlDescriptor<TElement, TControl> ElementItems<TElement, TControl>(
         this ControlDescriptor<TElement, TControl> descriptor,
@@ -26,6 +28,7 @@ public static class ItemsDescriptor
         where TElement : Element
         where TControl : ItemsControl, new()
     {
+        ArgumentNullException.ThrowIfNull(descriptor);
         ArgumentNullException.ThrowIfNull(getItems);
         descriptor.Children = new ItemsHost<TElement, TControl>(getItems, static c => Collection(c));
         return descriptor;
@@ -34,28 +37,45 @@ public static class ItemsDescriptor
     /// <summary>
     /// Items built from data, each in a container the library makes (a pivot item with its header, say) whose content
     /// is the item's element, reconciled in place. As upstream's tab host, items match by position, keys or not: a
-    /// container stays at its index, and each index's content is reconciled against the item now there.
+    /// container stays at its index, and each index's content is reconciled against the item now there. On a
+    /// <see cref="SelectingItemsControl"/>, call <see cref="ControlledSelectedIndex"/> too: it keeps the selection across
+    /// the edits.
     /// </summary>
     /// <param name="descriptor">The record's descriptor.</param>
     /// <param name="getItems">The element's items.</param>
     /// <param name="getContent">An item's content element.</param>
-    /// <param name="createContainer">The container for an item, given the mounted content (null for no content).</param>
+    /// <param name="createContainer">The container for an item, given the mounted content (null for no content), which
+    /// it sets as the container's <c>Content</c> as it is: the content is reconciled and torn down through it.</param>
     /// <param name="updateContainer">Updates a container from its old item to the new one (its header, say); the
     /// content is reconciled before it runs.</param>
+    /// <exception cref="InvalidOperationException">A container's <c>Content</c> isn't the mounted content (thrown when
+    /// the item mounts).</exception>
     public static ControlDescriptor<TElement, TControl> ContainerItems<TElement, TControl, TItem>(
         this ControlDescriptor<TElement, TControl> descriptor,
         Func<TElement, IReadOnlyList<TItem>> getItems,
         Func<TItem, Element> getContent,
-        Func<TItem, Control?, object> createContainer,
-        Action<TItem, TItem, object>? updateContainer = null)
+        Func<TItem, Control?, ContentControl> createContainer,
+        Action<TItem, TItem, ContentControl>? updateContainer = null)
         where TElement : Element
         where TControl : ItemsControl, new()
     {
+        ArgumentNullException.ThrowIfNull(descriptor);
         ArgumentNullException.ThrowIfNull(getItems);
         ArgumentNullException.ThrowIfNull(getContent);
         ArgumentNullException.ThrowIfNull(createContainer);
+        // Upstream's host reconciles and tears down an item's content through its container's Content, so a container
+        // that wraps the content (or isn't a ContentControl) would leave it stale and its effects never cleaned up.
         descriptor.Children = new TabItemsHost<TElement, TControl, TItem>(
-            getItems, static c => Collection(c), getContent, createContainer, updateContainer);
+            getItems, static c => Collection(c), getContent,
+            (item, mounted) =>
+            {
+                var container = createContainer(item, mounted);
+                if (container is null || !ReferenceEquals(container.Content, mounted))
+                    throw new InvalidOperationException(
+                        $"The container {typeof(TControl).Name}'s items host made for an item must be a ContentControl whose Content is the mounted content, as it is.");
+                return container;
+            },
+            updateContainer is null ? null : (oldItem, newItem, container) => updateContainer(oldItem, newItem, (ContentControl)container));
         return descriptor;
     }
 
@@ -79,6 +99,7 @@ public static class ItemsDescriptor
         where TElement : Element
         where TControl : SelectingItemsControl, new()
     {
+        ArgumentNullException.ThrowIfNull(descriptor);
         ArgumentNullException.ThrowIfNull(getSelectedIndex);
         ArgumentNullException.ThrowIfNull(onSelectedIndexChanged);
         // SelectionChanged bubbles on Avalonia: a list inside an item raises it on this control too, so only the

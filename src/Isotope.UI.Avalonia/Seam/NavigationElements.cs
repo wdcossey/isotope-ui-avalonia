@@ -57,8 +57,8 @@ public partial record TabControlElement(TabItemData[] Items) : Element
 }
 
 /// <summary>
-/// The tab collection, with each change made in an echo-suppression scope on the TabControl, so the selection Avalonia
-/// moves in answer to it isn't reported as the user's.
+/// An items control's items as the items host edits them (<c>ItemsDescriptor</c>), each change made in an
+/// echo-suppression scope on the control, so the selection Avalonia moves in answer to it isn't reported as the user's.
 /// </summary>
 internal sealed class EchoScopedItems(Control owner, IList<object> inner) : IList<object>
 {
@@ -142,7 +142,7 @@ public partial record SplitViewElement(Element? Pane = null, Element? Content = 
     }
 
     // As upstream's: Pane and Content are named slots, reconciled in place; IsPaneOpen edge-triggered; the two events
-    // share one payload (a control holds one). Unlike upstream's, the engine's own IsPaneOpen write doesn't reach
+    // share one payload. Unlike upstream's, the engine's own IsPaneOpen write doesn't reach
     // OnIsPaneOpenChanged.
     private static partial ControlDescriptor<SplitViewElement, SplitView> Customize(ControlDescriptor<SplitViewElement, SplitView> d)
     {
