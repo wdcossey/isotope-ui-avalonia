@@ -10,6 +10,8 @@ namespace Isotope.UI.Core;
 // upstream's, with Avalonia's member names (#31) and value types; members with no Avalonia counterpart (add-tab button, close buttons, tab dragging, strip
 // header and footer) aren't on it. The descriptor is generated; the tabs go through upstream's TabItemsHost strategy
 // (vendored), which keeps each TabItem and reconciles its content in place, so a component in a tab keeps its state.
+// It matches tabs by position, keys or not: when tabs move, each position's content is reconciled against the tab now
+// there (keyed content is remounted), so state doesn't follow a moved tab (#280, known issues).
 
 /// <summary>One tab of a <see cref="TabControlElement"/>: its header text and its content (upstream's record).</summary>
 public record TabItemData(string Header, Element Content);
@@ -71,7 +73,7 @@ public partial record TabControlElement(TabItemData[] Items) : Element
         return d.Imperative(
                 mount:  static (c, _) => Reconciler.GetOrCreateControlEventPayload<TabControlEventPayload>(c).EditPending = false,
                 update: static (c, _, n) => SelectionKeptItems<TabControlEventPayload>.Restore(c,
-                    controlled: n.SelectedIndex.HasValue, n.OnSelectedIndexChanged))
+                    controlled: n.SelectedIndex is { HasValue: true, Value: >= 0 }, n.OnSelectedIndexChanged))
             .HandCodedControlled<TabControlEventPayload, int, EventHandler<SelectionChangedEventArgs>>(
             get:         static e => e.SelectedIndex,
             set:         static (c, v) => c.SelectedIndex = v,

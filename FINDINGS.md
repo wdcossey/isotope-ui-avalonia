@@ -152,8 +152,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   same with and without a window): it doesn't. The TabControl doesn't use the carousel's keyed items host but
   upstream's `TabItemsHost`, which matches tabs by position: a reorder keeps every `TabItem` and reconciles each tab's
   content where it stands, so the selected index stays and shows the tab moved there (`C, A, B` with the third
-  selected shows `B`), with nothing reported. Each moved tab's content is remounted, so a component in it loses its
-  state, as upstream's (known issues).
+  selected shows `B`), with nothing reported. A moved tab's state doesn't follow it, as upstream's: keyed content is
+  remounted, and unkeyed content of the same type keeps the state of its position (known issues).
 - **What did jump:** the host removes the surplus containers from the end, so closing a tab while the last one is
   selected (`A` closed, `C` selected) or closing the selected last tab takes the selected container, and Avalonia
   selected the first tab without a report. The carousel's restore now serves both controls (`SelectionKeptItems`): an

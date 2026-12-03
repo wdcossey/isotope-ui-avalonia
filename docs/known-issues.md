@@ -77,9 +77,10 @@ Windows:
 
 Tabs, as Reactor's:
 
-- Tabs match by position, keys or not. Reordering them keeps the selected index, which then shows the tab moved there,
-  and remounts each moved tab's content, so a component in it loses its state. Closing a tab before the selected one
-  keeps the selected index too, unless the selected tab was the last (#280).
+- Tabs match by position, keys or not. Reordering them keeps the selected index, which then shows the tab moved there.
+  A moved tab's state doesn't follow it: keyed content is remounted, and unkeyed content of the same type keeps its
+  state at its position, under the tab now there. Closing a tab before the selected one keeps the selected index too,
+  unless the selected tab was the last (#280).
 
 Controls, where Avalonia's defaults are kept:
 
