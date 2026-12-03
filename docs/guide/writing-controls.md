@@ -312,7 +312,8 @@ public static Element Scores(RenderContext ctx)
 
 **An item control** is a record over an `ItemsControl` with an `Items` member. The generator gives it an items host,
 and on a `SelectingItemsControl` (a list, a pivot) it wires `SelectedIndex` and `OnSelectedIndexChanged` as Isotope's
-own `TabControl` has them. When the items are your library's data, each shown in a container (a pivot's page in a
+own `TabControl` has them. (A control whose items are set another way, through `ItemsSource` say, gets neither: its
+`SelectedIndex` is written one way, as any property.) When the items are your library's data, each shown in a container (a pivot's page in a
 pivot item), name the container with `[WrapItemContainer]`:
 
 <!-- snippet: controls-pivot-record -->
@@ -338,9 +339,11 @@ public partial record PivotElement(PivotPage[] Items) : Element
 ```
 
 - **The containers.** The descriptor makes a `PivotItem` for each page and mounts the page's element member in it,
-  reconciled in place, so a component there keeps its state. Each other member of the item is written to the
-  container's property of the same name (`Header`), and one set back to null is cleared. An item has one element
-  member, its content: the container shows only that one mounted. An item that is itself an element is the content,
+  reconciled in place, so a component there keeps its state. Each other public member of the item is written to the
+  container's property of the same name (`Header`). One set back to null is cleared when the property is an Avalonia
+  property; a plain property is written null, or keeps its value when its type takes none. No member is named
+  `Content` or `IsSelected`, which are the host's and the selection's. An item has one element member, its content:
+  the container shows only that one mounted. An item that is itself an element is the content,
   with nothing else written. The container must be a `ContentControl` with a public parameterless constructor.
 - **They match by position,** as the tabs of Isotope's `TabControl` and upstream's tab host: a container stays at its
   index, and its content is reconciled against the item now there. A page that moves doesn't take its container, or the
@@ -354,7 +357,8 @@ public partial record PivotElement(PivotPage[] Items) : Element
   again where it went. When it left, the control selects the item now at its index (or none, for one that can have none)
   and reports the new index. A multiple selection is left as Avalonia makes it.
 - **By hand.** Mark `Items` or `SelectedIndex` `[WrapManual]` and call `ItemsDescriptor`'s `ElementItems`,
-  `ContainerItems` and `ControlledSelectedIndex` in `Customize`, as Isotope's `TabControl` and `Carousel` do.
+  `ContainerItems` and `ControlledSelectedIndex` in `Customize`, as Isotope's `TabControl` and `Carousel` do. With
+  `Items` alone taken over, the generator still wires the selection, after your items.
 
 Your users write pages as data, and keep the selected one in their state:
 
@@ -471,8 +475,9 @@ Each is an error, reported on your record rather than inside a generated file.
 | `ISOTOPEGEN1002` | the member | An `On{X}` callback the descriptor never wires: a plain .NET event with no `[WrapEvent]`, a name the control has no event or controlled property for, or a callback declared on a base record. | Name it after a routed event, add `[WrapEvent("X")]`, or mark it `[WrapManual("OnX")]` and wire it in `Customize`. Declare a base record's callback on the record itself. |
 | `ISOTOPEGEN1003` | the member | A callback whose delegate can't take what its event passes (an item control's `OnSelectedIndexChanged` takes an `int`). The event is left unwired. | The delegate the message names: `Action` for a routed event, `Action<TArgs>` for a bare `[WrapEvent]`, or the types its `Arg` or `Args` name. |
 | `ISOTOPEGEN1004` | the attribute | `[WrapDecorator]` or `[WrapPolymorphic]`, which Isotope doesn't support yet. Nothing is generated. | Map the control's properties with `[GenerateIsotopeDescriptor]` (the rest in `Setters` or `Customize`), or wrap the control in a component. |
-| `ISOTOPEGEN1005` | the attribute | A `[WrapItemContainer]` the generator can't use: a container that isn't a `ContentControl` with a public parameterless constructor, `Items` that isn't an array or `IReadOnlyList<T>` of the control's items, an item without exactly one element member, or an item member the container has no settable property of that name and type for. Nothing is generated for the items. | What the message names. |
+| `ISOTOPEGEN1005` | the attribute | A `[WrapItemContainer]` the generator can't use: a container that isn't a `ContentControl` with a public parameterless constructor, a control that isn't an `ItemsControl` whose `Items` is edited in place, `Items` that isn't an array or `IReadOnlyList<T>`, an item without exactly one element member, an item member named `Content` or `IsSelected`, or one the container has no settable property of that name and type for. Nothing is generated for the items. | What the message names. |
 | `ISOTOPEGEN1006` | the member | An item control's `SelectedIndex` that isn't an `int?`, `Optional<int>` or `int`. The selection is still kept, with the control's index. | One of those, or mark it `[WrapManual("SelectedIndex")]` and wire it in `Customize`. |
+| `ISOTOPEGEN1007` | the record | The generator couldn't apply its items and selection to the descriptor it generated: Isotope's error, not your record's. | Report it; meanwhile wire them by hand with `[WrapManual]` and `ItemsDescriptor`. |
 
 The generator also checks its attributes' arguments (a `[WrapEvent]`, `[WrapAlias]` or `[WrapConvert]` that names
 something the control doesn't have, for example). Those diagnostics are upstream's, and keep upstream's numbers under

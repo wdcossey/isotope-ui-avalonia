@@ -572,7 +572,10 @@ public class GeneratorTests
         using Isotope.UI.Wrappers;
         namespace Probe;
         public class Pivot : Avalonia.Controls.Primitives.SelectingItemsControl { }
-        public class PivotItem : Avalonia.Controls.Primitives.HeaderedContentControl { }
+        public class PivotItem : Avalonia.Controls.Primitives.HeaderedContentControl
+        {
+            public int Unread { get; set; } // a plain property, no UnreadProperty
+        }
         """;
 
     [Fact]
@@ -660,7 +663,7 @@ public class GeneratorTests
         Assert.Contains("ItemsDescriptor.ContainerItems<global::Probe.PivotElement, global::Probe.Pivot, global::Probe.PivotPage>(d,", generated);
         Assert.DoesNotContain("ItemsHost<", generated); // the helper sets the items host
         Assert.Contains("var c = new global::Probe.PivotItem();", generated);
-        Assert.Contains("if (item.@Header is { } __v) c.@Header = __v;", generated);
+        Assert.Contains("if (item.@Header is { } __Header) c.@Header = __Header;", generated);
         Assert.Contains("c.@IsEnabled = item.@IsEnabled;", generated);
         Assert.Contains("c.ClearValue(global::Probe.PivotItem.HeaderProperty)", generated);
         Assert.Contains("static item => item.Content!", generated);
@@ -770,6 +773,99 @@ public class GeneratorTests
         Assert.Contains("ItemsDescriptor.ControlledSelectedIndex<", generated);
         // __Items wraps Customize's descriptor, so the selection's entries follow the items host Customize sets.
         Assert.Matches(@"Value =\s+__Items\(\s+Customize\(", generated);
+    }
+
+    [Fact]
+    public void A_nullable_item_value_on_a_plain_property_and_a_callback_of_another_delegate_compile()
+    {
+        var (diagnostics, generated, errors) = Compile(PivotControls + """
+            public delegate void IndexChanged(int index);
+            public sealed record PivotPage(string Header, Element Content, int? Unread = null);
+            [GenerateIsotopeDescriptor(typeof(Pivot))]
+            [WrapItemContainer(typeof(PivotItem))]
+            public partial record PivotElement(PivotPage[] Items) : Element
+            {
+                public IndexChanged? OnSelectedIndexChanged { get; init; }
+            }
+            [GenerateIsotopeDescriptor(typeof(Pivot))]
+            public partial record OtherPivotElement(Element[] Items) : Element
+            {
+                public System.Action<int?>? OnSelectedIndexChanged { get; init; }
+            }
+            """, "PivotElement");
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(errors); // in PivotElement's generated file
+        Assert.Contains("{ if (n.@Unread is { } __Unread) c.@Unread = __Unread; }", generated); // a null leaves the last value
+        Assert.Contains("e.OnSelectedIndexChanged is { } __cb ? __i => __cb(__i) : null", generated);
+        var (_, _, otherErrors) = Compile(PivotControls + """
+            [GenerateIsotopeDescriptor(typeof(Pivot))]
+            public partial record OtherPivotElement(Element[] Items) : Element
+            {
+                public System.Action<int?>? OnSelectedIndexChanged { get; init; }
+            }
+            """, "OtherPivotElement");
+        Assert.Empty(otherErrors);
+    }
+
+    [Theory]
+    [InlineData("string Content")]
+    [InlineData("bool IsSelected")]
+    public void An_item_member_the_host_or_the_selection_owns_is_reported(string member)
+    {
+        var (diagnostics, _, errors) = Compile(PivotControls + $$"""
+            public sealed record PivotPage(string Header, Element Body, {{member}});
+            [GenerateIsotopeDescriptor(typeof(Pivot))]
+            [WrapItemContainer(typeof(PivotItem))]
+            public partial record PivotElement(PivotPage[] Items) : Element;
+            """, "PivotElement");
+
+        var d = Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN1005");
+        Assert.Contains("hold the mounted content and the selection", d.GetMessage());
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void A_selecting_control_whose_items_arent_the_helpers_keeps_the_vendored_selection()
+    {
+        // Items set another way (ItemsSource, in Setters) aren't echo suppressed: the helper's selection would report
+        // what Avalonia does while they change, so the generator leaves SelectedIndex as it was.
+        var (diagnostics, generated, _) = Compile("""
+            using Isotope.UI.Core;
+            using Isotope.UI.Wrappers;
+            namespace Probe;
+            [GenerateIsotopeDescriptor(typeof(Avalonia.Controls.ListBox), Include = new[] { "SelectedIndex" }, AutoDiscover = false)]
+            public partial record SourcedListElement : Element
+            {
+                public int? SelectedIndex { get; init; }
+                internal System.Action<Avalonia.Controls.ListBox>[] Setters { get; init; } = [];
+            }
+            """, "SourcedListElement");
+
+        Assert.DoesNotContain(diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        Assert.DoesNotContain("ItemsDescriptor", generated);
+        Assert.Contains("c.SelectedIndex = v", generated);
+    }
+
+    [Fact]
+    public void An_items_control_whose_Items_is_assigned_keeps_the_vendored_host()
+    {
+        var (diagnostics, generated, errors) = Compile("""
+            using Isotope.UI.Core;
+            using Isotope.UI.Wrappers;
+            namespace Probe;
+            public class TagList : Avalonia.Controls.ItemsControl
+            {
+                public new System.Collections.Generic.IList<object> Items { get; set; } = new System.Collections.Generic.List<object>();
+            }
+            [GenerateIsotopeDescriptor(typeof(TagList))]
+            public partial record TagListElement(System.Collections.Generic.IReadOnlyList<object> Items) : Element;
+            """, "TagListElement");
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(errors);
+        Assert.Contains("SetCollection", generated);
+        Assert.DoesNotContain("ItemsDescriptor", generated);
     }
 
     [Fact]

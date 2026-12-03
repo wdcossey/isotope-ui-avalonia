@@ -23,6 +23,14 @@ public sealed partial class WrapperGenerator
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    private static readonly DiagnosticDescriptor ItemsPlanNotApplied = new(
+        id: "ISOTOPEGEN1007",
+        title: "The items and selection couldn't be generated",
+        messageFormat: "Isotope's generator couldn't wire the items and selection of '{0}' into its descriptor (the generated source wasn't the shape it expects), so they would be left out. This is Isotope's error, not your record's: report it, and meanwhile mark Items and SelectedIndex [WrapManual] and wire them in Customize with ItemsDescriptor.",
+        category: "Isotope.Wrappers",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     private static readonly DiagnosticDescriptor SelectedIndexType = new(
         id: "ISOTOPEGEN1006",
         title: "Selected index isn't an int",
@@ -45,20 +53,34 @@ public sealed partial class WrapperGenerator
         public bool EditableItems { get; init; }
         /// <summary>The body of the generated <c>__Items</c> method, which takes and returns the descriptor; null for none.</summary>
         public string? Body { get; init; }
+        /// <summary>Where <see cref="ItemsPlanNotApplied"/> is reported when <see cref="Apply"/> can't apply the plan.</summary>
+        public Location? Location { get; init; }
+        public string Name { get; init; } = "";
+        /// <summary><see cref="Apply"/> didn't find what it changes: the items and selection would be left out.</summary>
+        public bool NotApplied { get; private set; }
 
         /// <summary>The generated source with the plan applied: the editable collection, and the whole descriptor passed
         /// through <c>__Items</c>, so the helper's entries come after the generated ones.</summary>
         public string Apply(string source, INamedTypeSymbol element, string descType)
         {
             if (EditableItems)
-                source = source.Replace(ItemsListOf,
-                    $"GetCollection: static c => {ItemsDescriptorFqn}.EditableItems(c)),");
+            {
+                if (!source.Contains(ItemsListOf))
+                {
+                    NotApplied = true;
+                    return source;
+                }
+                source = source.Replace(ItemsListOf, $"GetCollection: static c => {ItemsDescriptorFqn}.EditableItems(c)),");
+            }
             if (Body is null) return source;
             // The holder's Value is one expression from "Value =" to the first statement end at the holder's indentation.
             var start = Regex.Match(source, @"internal static readonly [^\r\n]* Value =(\r?\n)");
-            if (!start.Success) return source;
-            var end = Regex.Match(source.Substring(start.Index + start.Length), @";(\r?\n)    \}");
-            if (!end.Success) return source;
+            var end = start.Success ? Regex.Match(source.Substring(start.Index + start.Length), @";(\r?\n)    \}") : null;
+            if (end is not { Success: true })
+            {
+                NotApplied = true;
+                return source;
+            }
             var endIndex = start.Index + start.Length + end.Index;
             source = source.Substring(0, endIndex) + ")" + source.Substring(endIndex);
             source = source.Substring(0, start.Index + start.Length) + "        __Items(" + start.Groups[1].Value
@@ -112,16 +134,22 @@ public sealed partial class WrapperGenerator
 
         var elementFqn = element.ToDisplayString(Fqn);
         var controlFqn = control.ToDisplayString(Fqn);
-        // The helper's items are an ItemsControl's: a control that only has an Items list keeps the vendored host.
-        var hosted = items && InheritsFromName(control, "global::Avalonia.Controls.ItemsControl");
+        // The helper's items are an ItemsControl's, edited in place: a control that only has an Items list, or whose Items
+        // is assigned (the vendored host's other branch), keeps the vendored host.
+        var itemsControl = InheritsFromName(control, "global::Avalonia.Controls.ItemsControl") && !CanAssignItems(control);
+        var hosted = items && itemsControl;
         var editable = hosted;
         if (containerAttr is not null)
         {
             mapped.Add("Items");
             if (!hosted)
                 diagnostics.Add(Diagnostic.Create(ItemContainerUnsupported, attrLocation, element.Name,
-                    $"it has no Items member the generator maps over the items of '{controlName}' (an ItemsControl, with Items neither excluded nor [WrapManual])",
-                    "Declare the items as 'Items', or remove the attribute"));
+                    items
+                        ? $"'{controlName}' isn't an ItemsControl whose Items the generator edits in place"
+                        : $"it has no Items member the generator maps over the items of '{controlName}' (Items neither excluded nor [WrapManual])",
+                    items
+                        ? "Wrap an ItemsControl, or write the items in Customize"
+                        : "Declare the items as 'Items', or remove the attribute"));
             else
             {
                 // The helper sets the items host; when the containers can't be made there is none, as the items are the
@@ -136,14 +164,15 @@ public sealed partial class WrapperGenerator
             }
         }
 
-        // The selection, on a selecting control whose items the generator hosts or whose record declares it (one that
-        // writes its items in Customize, say): the helper's entries come after Customize's.
+        // The selection, on a selecting control whose items go through the helper: the generator's host, or Items taken
+        // over in Customize (ElementItems or ContainerItems), whose entries come before the helper's. Items set another
+        // way (ItemsSource) aren't echo suppressed, so the selection is left as the vendored generator has it.
         const string cbName = "OnSelectedIndexChanged";
         var index = FindMember(element, "SelectedIndex", compilation);
         var own = element.GetMembers(cbName).FirstOrDefault(m => !m.IsStatic && m is IPropertySymbol { IsIndexer: false } or IFieldSymbol);
         if (own is not null && (MemberType(own) is not { TypeKind: TypeKind.Delegate } || TakenOver(cbName, exclude))) own = null;
         if (InheritsFromName(control, "global::Avalonia.Controls.Primitives.SelectingItemsControl") && !exclude.Contains("SelectedIndex")
-            && (hosted || index is not null || own is not null))
+            && (hosted || (itemsControl && exclude.Contains("Items") && FindMember(element, "Items", compilation) is not null)))
         {
             var get = "static _ => default";
             if (index is not null)
@@ -157,7 +186,7 @@ public sealed partial class WrapperGenerator
                     && n.TypeArguments[0].SpecialType == SpecialType.System_Int32)
                     get = "static e => e.SelectedIndex is { } __i ? __i : default(global::Isotope.UI.Optional<int>)";
                 else
-                    diagnostics.Add(Diagnostic.Create(SelectedIndexType, index.Locations.FirstOrDefault() ?? element.Locations.FirstOrDefault(),
+                    diagnostics.Add(Diagnostic.Create(SelectedIndexType, SourceLocation(index, element, compilation),
                         element.Name, type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat), controlName));
             }
             var callback = "static _ => null";
@@ -165,11 +194,15 @@ public sealed partial class WrapperGenerator
             {
                 callbacks.Add(cbName);
                 var intType = compilation.GetSpecialType(SpecialType.System_Int32);
-                if (Accepts(cbType, [intType], compilation))
+                var actionOfInt = compilation.GetTypeByMetadataName("System.Action`1")?.Construct(intType);
+                if (actionOfInt is not null && SymbolEqualityComparer.Default.Equals(cbType.WithNullableAnnotation(NullableAnnotation.NotAnnotated), actionOfInt))
                     callback = "static e => e.OnSelectedIndexChanged";
+                else if (Accepts(cbType, [intType], compilation))
+                    // Another delegate that takes an int (Action<int?>, the library's own): called through an Action<int>.
+                    callback = "static e => e.OnSelectedIndexChanged is { } __cb ? __i => __cb(__i) : null";
                 else
                     diagnostics.Add(Diagnostic.Create(CallbackMismatch,
-                        own.Locations.FirstOrDefault() ?? element.Locations.FirstOrDefault(),
+                        SourceLocation(own, element, compilation),
                         element.Name, cbName, cbType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat), "(int)",
                         control.Name + ".SelectionChanged", "Action<int>", ""));
             }
@@ -187,6 +220,8 @@ public sealed partial class WrapperGenerator
             Diagnostics = diagnostics.ToImmutable(),
             EditableItems = editable,
             Body = body.Length == 0 ? null : body.ToString(),
+            Location = element.Locations.FirstOrDefault(),
+            Name = element.Name,
         };
     }
 
@@ -226,7 +261,7 @@ public sealed partial class WrapperGenerator
         var containerFqn = container.ToDisplayString(Fqn);
         var itemFqn = itemType.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(Fqn);
         string contentMember;
-        var writes = new List<(string Name, string TypeFqn, bool Guarded, string? ClearProperty)>();
+        var writes = new List<(string Name, string TypeFqn, bool Guarded, string? ClearProperty, bool NullableValue)>();
         if (DerivesFrom(itemType, elementBase))
             contentMember = ""; // the item is the content
         else
@@ -252,9 +287,16 @@ public sealed partial class WrapperGenerator
             var content = elementMembers[0];
             contentMember = content.Name;
             var missing = new List<string>();
+            var reserved = new List<string>();
             foreach (var p in members)
             {
                 if (p == content) continue;
+                // The container's Content holds the mounted element, and IsSelected is the control's selection.
+                if (p.Name is "Content" or "IsSelected")
+                {
+                    reserved.Add("'" + p.Name + "'");
+                    continue;
+                }
                 var target = FindSettable(container, p.Name, compilation, element);
                 var guarded = p.Type.IsReferenceType || p.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
                 var source = p.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
@@ -266,7 +308,14 @@ public sealed partial class WrapperGenerator
                     continue;
                 }
                 var clear = FindAvaloniaProperty(container, p.Name);
-                writes.Add((p.Name, p.Type.ToDisplayString(Fqn), guarded, clear));
+                var nullableValue = p.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
+                writes.Add((p.Name, p.Type.ToDisplayString(Fqn), guarded, clear, nullableValue));
+            }
+            if (reserved.Count > 0)
+            {
+                problem = ($"the item's {string.Join(", ", reserved)} would be written to the container's, which hold the mounted content and the selection",
+                    "Rename them: the content is the item's element member, and the selection is SelectedIndex");
+                return null;
             }
             if (missing.Count > 0)
             {
@@ -283,9 +332,9 @@ public sealed partial class WrapperGenerator
         sb.AppendLine("            static (item, mounted) =>");
         sb.AppendLine("            {");
         sb.AppendLine($"                var c = new {containerFqn}();");
-        foreach (var (name, _, guarded, _) in writes)
+        foreach (var (name, _, guarded, _, _) in writes)
             sb.AppendLine(guarded
-                ? $"                if (item.@{name} is {{ }} __v) c.@{name} = __v;"
+                ? $"                if (item.@{name} is {{ }} __{name}) c.@{name} = __{name};"
                 : $"                c.@{name} = item.@{name};");
         sb.AppendLine("                c.Content = mounted;");
         sb.AppendLine("                return c;");
@@ -297,13 +346,16 @@ public sealed partial class WrapperGenerator
             sb.AppendLine("            static (o, n, __c) =>");
             sb.AppendLine("            {");
             sb.AppendLine($"                var c = ({containerFqn})__c;");
-            foreach (var (name, typeFq, guarded, clear) in writes)
+            foreach (var (name, typeFq, guarded, clear, nullableValue) in writes)
             {
                 sb.AppendLine($"                if (!global::System.Collections.Generic.EqualityComparer<{typeFq}>.Default.Equals(o.@{name}, n.@{name}))");
                 if (!guarded)
                     sb.AppendLine($"                    c.@{name} = n.@{name};");
                 else if (clear is not null)
-                    sb.AppendLine($"                {{ if (n.@{name} is {{ }} __v) c.@{name} = __v; else c.ClearValue({containerFqn}.{clear}); }}");
+                    sb.AppendLine($"                {{ if (n.@{name} is {{ }} __{name}) c.@{name} = __{name}; else c.ClearValue({containerFqn}.{clear}); }}");
+                else if (nullableValue)
+                    // A plain property can't be cleared, and its type takes no null: a null leaves the last value.
+                    sb.AppendLine($"                {{ if (n.@{name} is {{ }} __{name}) c.@{name} = __{name}; }}");
                 else
                     sb.AppendLine($"                    c.@{name} = n.@{name}!;");
             }
@@ -311,6 +363,11 @@ public sealed partial class WrapperGenerator
         }
         return sb.ToString();
     }
+
+    // The member's location in this compilation's source, else the record's (a base record's member from another assembly).
+    private static Location? SourceLocation(ISymbol member, INamedTypeSymbol element, Compilation compilation)
+        => member.Locations.FirstOrDefault(l => l.IsInSource && l.SourceTree is { } tree && compilation.ContainsSyntaxTree(tree))
+            ?? element.Locations.FirstOrDefault();
 
     // The member type of a property or field.
     private static ITypeSymbol? MemberType(ISymbol member) => member switch
@@ -373,6 +430,8 @@ public sealed partial class WrapperGenerator
     private static ImmutableArray<Diagnostic> WithItemsDiagnostics(ImmutableArray<Diagnostic> callbacks, ItemsPlan? plan)
     {
         var all = callbacks.IsDefault ? ImmutableArray<Diagnostic>.Empty : callbacks;
-        return plan is null ? callbacks : all.AddRange(plan.Diagnostics);
+        if (plan is null) return callbacks;
+        all = all.AddRange(plan.Diagnostics);
+        return plan.NotApplied ? all.Add(Diagnostic.Create(ItemsPlanNotApplied, plan.Location, plan.Name)) : all;
     }
 }
