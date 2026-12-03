@@ -3637,6 +3637,11 @@ public class DescriptorHandler<TElement, TControl> : Isotope.UI.Core.V1Protocol.
 
 public delegate void DescriptorUnmountCallback<TControl>(in Isotope.UI.Core.V1Protocol.UnmountContext ctx, TControl control) where TControl : Avalonia.Controls.Control
 
+public static class ItemsDescriptor
+    public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<TElement, TControl> ContainerItems<TElement, TControl, TItem>(this Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<TElement, TControl> descriptor, System.Func<TElement, System.Collections.Generic.IReadOnlyList<TItem>> getItems, System.Func<TItem, Isotope.UI.Core.Element> getContent, System.Func<TItem, Avalonia.Controls.Control?, Avalonia.Controls.ContentControl> createContainer, System.Action<TItem, TItem, Avalonia.Controls.ContentControl>? updateContainer = null) where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.ItemsControl, new()
+    public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<TElement, TControl> ControlledSelectedIndex<TElement, TControl>(this Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<TElement, TControl> descriptor, System.Func<TElement, Isotope.UI.Optional<int>> getSelectedIndex, System.Func<TElement, System.Action<int>?> onSelectedIndexChanged) where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Primitives.SelectingItemsControl, new()
+    public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<TElement, TControl> ElementItems<TElement, TControl>(this Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<TElement, TControl> descriptor, System.Func<TElement, System.Collections.Generic.IReadOnlyList<Isotope.UI.Core.Element>> getItems) where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.ItemsControl, new()
+
 public delegate void OneWayBridgedSetter<in TControl, in TValue>(TControl ctrl, TValue value, Isotope.UI.Core.Reconciler reconciler, System.Action requestRerender) where TControl : Avalonia.Controls.Control
 
 public abstract class PropEntry<TElement, TControl> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control

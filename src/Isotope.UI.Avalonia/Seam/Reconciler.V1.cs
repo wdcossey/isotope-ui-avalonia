@@ -64,10 +64,21 @@ public sealed partial class Reconciler
     //  Per-control event payloads (upstream: ControlEventStateBox)
     // ════════════════════════════════════════════════════════════════════
 
+    // A control holds one payload per type, in a short list (#281): upstream's box holds one, and a second type (a
+    // record's generated events beside a helper's or a custom event's) replaced the first, which lost its trampoline
+    // slots and subscribed again.
     private sealed class ControlEventStateBox
     {
         public required Type HandlerType;
         public required object Payload;
+        public ControlEventStateBox? Next;
+    }
+
+    private static ControlEventStateBox? FindBox(ReactorState state, Type type)
+    {
+        for (var box = state.ControlEventState as ControlEventStateBox; box is not null; box = box.Next)
+            if (box.HandlerType == type) return box;
+        return null;
     }
 
     /// <summary>Keeps the trampolines <c>IsotopeBinding.OnCustomEvent</c> subscribed alive with the control.</summary>
@@ -78,23 +89,19 @@ public sealed partial class Reconciler
 
     internal static void AnchorCustomEventTrampoline(FrameworkElement fe, Delegate trampoline)
     {
-        var state = GetOrCreateReactorState(fe);
-        if (state.ControlEventState is not ControlEventStateBox box || box.HandlerType != typeof(CustomEventAnchorPayload))
-        {
-            box = new ControlEventStateBox { HandlerType = typeof(CustomEventAnchorPayload), Payload = new CustomEventAnchorPayload() };
-            state.ControlEventState = box;
-        }
-        ((CustomEventAnchorPayload)box.Payload).Trampolines.Add(trampoline);
+        GetOrCreateControlEventPayload<CustomEventAnchorPayload>(fe).Trampolines.Add(trampoline);
     }
 
     /// <summary>The control's event payload of type <typeparamref name="T"/>, created on first use.</summary>
     internal static T GetOrCreateControlEventPayload<T>(FrameworkElement fe) where T : class, new()
     {
         var state = GetOrCreateReactorState(fe);
-        if (state.ControlEventState is ControlEventStateBox existing && existing.HandlerType == typeof(T))
-            return (T)existing.Payload;
+        if (FindBox(state, typeof(T)) is { } existing) return (T)existing.Payload;
         var payload = new T();
-        state.ControlEventState = new ControlEventStateBox { HandlerType = typeof(T), Payload = payload };
+        state.ControlEventState = new ControlEventStateBox
+        {
+            HandlerType = typeof(T), Payload = payload, Next = state.ControlEventState as ControlEventStateBox,
+        };
         return payload;
     }
 
@@ -103,7 +110,7 @@ public sealed partial class Reconciler
         => fe.GetValue(ReactorAttached.StateProperty) is { } state ? TryGetControlEventPayload<T>(state) : null;
 
     internal static T? TryGetControlEventPayload<T>(ReactorState state) where T : class
-        => state.ControlEventState is ControlEventStateBox box && box.HandlerType == typeof(T) ? (T)box.Payload : null;
+        => FindBox(state, typeof(T))?.Payload as T;
 
     // ════════════════════════════════════════════════════════════════════
     //  Controls, setters, child slots

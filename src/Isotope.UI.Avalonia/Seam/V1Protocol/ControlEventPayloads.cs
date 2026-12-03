@@ -22,7 +22,7 @@ internal sealed class TextBoxEventPayload
 /// <summary>
 /// The per-control event payload of a <see cref="Avalonia.Controls.ListBox"/> (#19): the trampoline subscribed to
 /// <c>SelectionChanged</c>, which reports both the selected index and the multiple-selection snapshot, and the tap and
-/// key trampolines of its item click (#94), in one payload because a control holds one.
+/// key trampolines of its item click (#94), in one payload.
 /// </summary>
 internal sealed class ListBoxEventPayload
 {
@@ -37,7 +37,7 @@ internal sealed class ListBoxEventPayload
 
 /// <summary>
 /// The per-control event payload of a <see cref="Avalonia.Controls.ComboBox"/> (#19): its selection and its two drop-down
-/// events, in one payload because a control holds one (<c>Reconciler.GetOrCreateControlEventPayload</c>).
+/// events, in one payload (<c>Reconciler.GetOrCreateControlEventPayload</c>, which holds one per type).
 /// </summary>
 internal sealed class ComboBoxEventPayload
 {
@@ -57,30 +57,6 @@ internal sealed class SplitViewEventPayload
 {
     public EventHandler<Avalonia.Interactivity.CancelRoutedEventArgs>? PaneOpeningTrampoline;
     public EventHandler<Avalonia.Interactivity.CancelRoutedEventArgs>? PaneClosingTrampoline;
-}
-
-/// <summary>The per-control event payload of a <see cref="Avalonia.Controls.TabControl"/> (#26): its selection, and the tab selected before the items host edits the tabs (#280).</summary>
-internal sealed class TabControlEventPayload : ISelectionEditPayload
-{
-    public EventHandler<Avalonia.Controls.SelectionChangedEventArgs>? SelectionChangedTrampoline;
-
-    public bool EditPending { get; set; }
-
-    public int IndexBeforeEdit { get; set; } = -1;
-
-    public object? ItemBeforeEdit { get; set; }
-}
-
-/// <summary>The per-control event payload of a <see cref="Avalonia.Controls.Carousel"/> (#229): its selection, and the page shown before the items host edits the pages.</summary>
-internal sealed class CarouselEventPayload : ISelectionEditPayload
-{
-    public EventHandler<Avalonia.Controls.SelectionChangedEventArgs>? SelectionChangedTrampoline;
-
-    public bool EditPending { get; set; }
-
-    public int IndexBeforeEdit { get; set; } = -1;
-
-    public object? ItemBeforeEdit { get; set; }
 }
 
 /// <summary>The per-control event payload of a <see cref="Avalonia.Controls.RefreshContainer"/> (#229): its refresh request.</summary>

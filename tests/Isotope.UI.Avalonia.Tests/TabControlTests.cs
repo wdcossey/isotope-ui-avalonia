@@ -173,6 +173,11 @@ public class TabControlTests
         Assert.Equal(0, tabs.SelectedIndex);
         Assert.Equal("B", TextOf((TabItem)tabs.SelectedItem!));
         Assert.Equal([1, 0], reported);
+
+        open = []; // the last tab closed: no tab is selected, and that is reported (#281)
+        host.Render();
+        Assert.Equal(-1, tabs.SelectedIndex);
+        Assert.Equal([1, 0, -1], reported);
     }
 
     [AvaloniaFact]

@@ -37,60 +37,28 @@ public partial record TabControlElement(TabItemData[] Items) : Element
 
     protected internal override bool HasCallbacks => OnSelectedIndexChanged is not null;
 
-    // SelectionChanged is a bubbling routed event on Avalonia: a ComboBox or ListBox inside a tab raises it on the
-    // TabControl too, so only the TabControl's own selection is reported.
-    private static readonly EventHandler<SelectionChangedEventArgs> __SelectionChangedTrampoline = (s, args) =>
-    {
-        var tabs = (TabControl)s!;
-        if (!ReferenceEquals(args.Source, tabs)) return;
-        if (!Reconciler.TryGetReactorState(tabs, out var state)) return;
-        if (ChangeEchoSuppressor.ShouldSuppressEcho(state, tabs.SelectedIndex)) return;
-        (state.Element as TabControlElement)?.OnSelectedIndexChanged?.Invoke(tabs.SelectedIndex);
-    };
-
-    // As upstream's: the TabItemsHost (each TabItemData a TabItem, its content mounted as the item's content) and
-    // the controlled SelectedIndex on the value-diff channel: the write arms the value it expects to read back, and an
-    // index the control doesn't take (past the end) clears the arm rather than leaving a token for the user's next
-    // click to be dropped by.
+    // As upstream's: the TabItemsHost (each TabItemData a TabItem, its content mounted as the item's content), and the
+    // controlled SelectedIndex, through the helper a control library uses too (ItemsDescriptor, #281). Avalonia's
+    // TabControl always keeps a tab selected: adding the first tab, or removing the selected one, moves the selection
+    // inside the engine's update, which isn't reported. The host matches tabs by position and removes the surplus from
+    // the end, so a closed tab can take the selected tab's container (#280): an uncontrolled TabControl then selects the
+    // tab now at the index it had, the last when it was past the end, and reports it. Any controlled index, -1 included,
+    // is the state's: TabControl writes it to the control.
     private static partial ControlDescriptor<TabControlElement, TabControl> Customize(ControlDescriptor<TabControlElement, TabControl> d)
-    {
-        d.Children = new TabItemsHost<TabControlElement, TabControl, TabItemData>(
-            GetItems:        static e => e.Items,
-            GetCollection:   static c => new SelectionKeptItems<TabControlEventPayload>(c, new EchoScopedItems(c, ItemsList.Of(c.Items))),
-            GetContent:      static item => item.Content,
-            CreateContainer: static (item, mounted) => new TabItem { Header = item.Header, Content = mounted },
-            UpdateContainer: static (oldItem, newItem, container) =>
-            {
-                if (container is TabItem tab && !Equals(tab.Header, newItem.Header)) tab.Header = newItem.Header;
-            });
-        // Avalonia's TabControl always keeps a tab selected: adding the first tab, or removing the selected one, moves the
-        // selection and raises SelectionChanged in the middle of the engine's update. That change is the engine's, not
-        // the user's, so it is dropped (the controlled index, written next, corrects the selection when it differs).
-        // The host matches tabs by position and removes the surplus from the end, so a closed tab can take the selected
-        // tab's container, and Avalonia then selects the first tab (#280): an uncontrolled TabControl selects the tab now
-        // at the index it had (the last one, when it was past the end), as the carousel does, and reports the new index
-        // (SelectionKeptItems). Any controlled index is the state's, -1 included: unlike the carousel's, TabControl's
-        // controlled entry writes a negative index to the control rather than leaving the page to it.
-        return d.Imperative(
-                mount:  static (c, _) => Reconciler.GetOrCreateControlEventPayload<TabControlEventPayload>(c).EditPending = false,
-                update: static (c, _, n) => SelectionKeptItems<TabControlEventPayload>.Restore(c,
-                    controlled: n.SelectedIndex.HasValue, n.OnSelectedIndexChanged))
-            .HandCodedControlled<TabControlEventPayload, int, EventHandler<SelectionChangedEventArgs>>(
-            get:         static e => e.SelectedIndex,
-            set:         static (c, v) => c.SelectedIndex = v,
-            readBack:    static c => c.SelectedIndex,
-            subscribe:   static (c, h) => c.SelectionChanged += h,
-            callback:    static e => e.OnSelectedIndexChanged,
-            trampoline:  __SelectionChangedTrampoline,
-            slotIsNull:  static p => p.SelectionChangedTrampoline is null,
-            setSlot:     static (p, h) => p.SelectionChangedTrampoline = h,
-            valueDiffEcho: true);
-    }
+        => d.ContainerItems(
+                getItems:        static e => e.Items,
+                getContent:      static item => item.Content,
+                createContainer: static (item, mounted) => new TabItem { Header = item.Header, Content = mounted },
+                updateContainer: static (oldItem, newItem, container) =>
+                {
+                    if (container is TabItem tab && !Equals(tab.Header, newItem.Header)) tab.Header = newItem.Header;
+                })
+            .ControlledSelectedIndex(static e => e.SelectedIndex, static e => e.OnSelectedIndexChanged);
 }
 
 /// <summary>
-/// The tab collection, with each change made in an echo-suppression scope on the TabControl, so the selection Avalonia
-/// moves in answer to it isn't reported as the user's.
+/// An items control's items as the items host edits them (<c>ItemsDescriptor</c>), each change made in an
+/// echo-suppression scope on the control, so the selection Avalonia moves in answer to it isn't reported as the user's.
 /// </summary>
 internal sealed class EchoScopedItems(Control owner, IList<object> inner) : IList<object>
 {
@@ -174,7 +142,7 @@ public partial record SplitViewElement(Element? Pane = null, Element? Content = 
     }
 
     // As upstream's: Pane and Content are named slots, reconciled in place; IsPaneOpen edge-triggered; the two events
-    // share one payload (a control holds one). Unlike upstream's, the engine's own IsPaneOpen write doesn't reach
+    // share one payload. Unlike upstream's, the engine's own IsPaneOpen write doesn't reach
     // OnIsPaneOpenChanged.
     private static partial ControlDescriptor<SplitViewElement, SplitView> Customize(ControlDescriptor<SplitViewElement, SplitView> d)
     {

@@ -2,7 +2,7 @@ namespace Isotope.UI.Core.V1Protocol;
 
 /// <summary>
 /// The per-control event payload of an <see cref="Avalonia.Controls.AutoCompleteBox"/> (#29): its text, selection and
-/// Enter-key trampolines, in one payload because a control holds one, and the state they share.
+/// Enter-key trampolines, in one payload, and the state they share.
 /// </summary>
 internal sealed class AutoCompleteBoxEventPayload
 {

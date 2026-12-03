@@ -145,6 +145,55 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## A public items helper for item controls (issue #281, part 1, 2026-12-03)
+
+- **The gap:** a control library could reach upstream's items hosts (`ItemsHost`, `TabItemsHost`) and
+  `HandCodedControlled`, but not what makes them behave on Avalonia: each host edit in an echo-suppression scope, the
+  selected item kept across the edits (#229, #280), and a `SelectionChanged` trampoline that reports only the
+  control's own changes. Wired by hand, an item control had both bugs those issues fixed.
+- **The helper:** `ItemsDescriptor` (`Isotope.UI.Core.V1Protocol.Descriptor`, public, in `api/`): `ElementItems`
+  (element items, keyed, upstream's `ItemsHost`), `ContainerItems` (items in the library's containers, matched by
+  position as upstream's `TabItemsHost`; the developer chose upstream's positional matching over a keyed container
+  host, 2026-12-03) and `ControlledSelectedIndex` (on a `SelectingItemsControl`: the user's changes only, the restore
+  before the controlled write). Isotope's `TabControl` and `Carousel` now use it, so their tests cover it; their
+  payload types are gone, and one internal payload serves every control.
+- **One payload per type on a control:** upstream's per-control payload box held one type, and asking for another
+  replaced it. A record's generated events (the generator's `__EventPayload`) beside the helper's selection dropped
+  each other's trampoline slot on every render and subscribed again: with the old store, the generated-event test's
+  one click after a mount and three renders is reported four times. The custom-event anchor list
+  (`IsotopeBinding.OnCustomEvent`) was kept in the same box, so it and a hand-coded payload replaced each other too
+  (read from the code, not tested). The seam's store now holds a short list, one payload per type.
+- **The generator:** a record's `HasCallbacks` override was emitted `protected`, which CS0507 rejects in an assembly
+  that sees Isotope's internals (its own test projects); it is `protected internal` there now. A library elsewhere
+  still gets `protected`.
+- **A descriptor needs a public parameterless constructor:** `ControlDescriptor<TElement, TControl>` requires
+  `TControl : new()`, so a control without one can't have a record; its `Factory` changes only how the control is
+  made.
+- **Review pass 1** (`high`): the restore's fallback (the item now at the index of one that left) now applies only
+  where Avalonia selected an item itself, a control that always keeps one selected; a control that can have none (a
+  library's list) keeps its cleared selection, with nothing reported, while an item that only moved stays selected
+  where it went. `ContainerItems` takes a `ContentControl` whose `Content` is the mounted content, as upstream's host
+  reconciles and tears the content down through it, and refuses another when the item mounts. Elsewhere: the doc says
+  a selecting control needs `ControlledSelectedIndex` to keep its selection, the descriptor is null-checked, and the
+  comments saying a control holds one payload are updated.
+- **Review pass 2** (`medium`): a selection the edits cleared (the selected item left a control that can have none, or
+  the last item went) is reported as -1, so an uncontrolled app's index doesn't go stale; closing a TabControl's last
+  tab is reported too (#280 had waived it), while the first item added still isn't reported, as before. A multiple
+  selection is left as Avalonia makes it, neither restored nor reported: writing the index would deselect the rest
+  (`SelectionMode`, protected on Avalonia's `SelectingItemsControl`, is read through a subclass). The item kept for
+  the restore is held weakly, since a selecting control whose record has no controlled selection never restores.
+  Waived: a container refused at mount leaves its already-mounted content mounted (a library's programming error,
+  found on its first mount; the host's container callback has no reconciler to unmount with).
+- **Tests:** library 2,238 → 2,246 on each framework (8 new in `ItemsDescriptorTests`, over a test pivot (a
+  `SelectingItemsControl` always selected, with a plain .NET event), test lists with a single selection that can be
+  empty and with a multiple one, and a plain `ItemsControl`, each as a library writes them; a TabControl test gains
+  the last tab closed). Each break was run on committed work: a one-type store fails the generated-event test (one
+  click after a mount and three renders reported four times); no restore fails the pivot's close test with the
+  TabControl and carousel restore tests (5); no echo scope fails 8; no source filter fails the two nested-list tests;
+  the fallback on any control fails the list test; no container check fails the wrapping-container test; restoring a
+  multiple selection fails the multiple-selection test; no -1 report fails the list test and the TabControl close
+  test. The weak reference isn't tested. Reverting the generator's access fails the test project's build.
+
 ## A TabControl's selection when a tab is closed (issue #280, 2026-12-03)
 
 - **The question:** whether a keyed move of the selected tab makes the TabControl jump to its first tab, as it made
