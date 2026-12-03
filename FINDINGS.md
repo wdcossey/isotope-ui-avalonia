@@ -200,6 +200,15 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   default put back as one (a style still wins), a default control put back only while nothing else has taken it, a
   declared icon slot with two kinds of icon, `ReadLocalValue`) and two `GeneratorTests`: a full wrapper and a
   descriptor's slots compile, with no WinUI name left. Library 2,275 → 2,286 on each framework.
+- **Reviews:** pass 1 `high` (172,641 tokens by its usage report), 6 findings, all checked and fixed: the
+  `SetCurrentValue` default (confirmed by a probe first), declared icon slots, Reactor-named slot properties and
+  ISOTOPEGEN022 text, WinUI wording in the new attribute docs, FINDINGS' counts, and the CHANGELOG's missing full-wrapper
+  changes. The full build also caught CS8605 on the generated `(bool)` unboxing (`gen-slot-holds-test`). Pass 2
+  `medium` (140,886 tokens), 6 findings: fixed, a default control with a logical parent elsewhere, the
+  `SetCurrentValue` default coming back as a local value (it now comes back as a current value; the first try kept the
+  slot's local priority, which the new test caught), and the generator's comments; waived, a binding coming back as its
+  value and an animated local value (both documented limits, above) and #295 (tracked). Each new test fails with its
+  behaviour broken, on committed work.
 - **Found, not caused, by this sync: #295.** A component inside an element slot doesn't show a change of its own state.
   It's the same with `main`'s generator.
 - **Classified:** 29 new paths. `AccessibilityApplier.Generated.cs` is tier 3 beside `AccessibilityApplier.cs`; the
