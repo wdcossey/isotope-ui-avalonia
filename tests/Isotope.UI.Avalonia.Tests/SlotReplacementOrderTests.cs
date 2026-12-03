@@ -13,8 +13,9 @@ namespace Isotope.UI.Avalonia.Tests;
 /// <summary>
 /// #284: a slot that holds one control (the root, a component's output, an error boundary's child) unmounts the control
 /// it replaces before it mounts the replacement, as upstream's single slot does: the old component's cleanups run before
-/// the new one renders, as React's do. A child list mounts the replacement first (its effects run before the old one's
-/// cleanups), as upstream's does.
+/// the new one renders (React renders the new one first, and runs the old cleanups before the new effects). A child list
+/// mounts the replacement first (its effects run before the old one's cleanups), as upstream's does, except for a
+/// flyout whose target changes, which upstream unmounts first everywhere.
 /// </summary>
 [Collection("ReactorAppGlobals")]
 public class SlotReplacementOrderTests
@@ -73,6 +74,32 @@ public class SlotReplacementOrderTests
         }, Array.Empty<object>());
         return TextBlock(name);
     }
+
+    // A flyout whose target becomes another control unmounts the old target first, in a slot and in a child list alike,
+    // as upstream's UpdateFlyoutElement does.
+    private void SwapFlyoutTarget(Func<Element, Element> place)
+    {
+        var log = new List<string>();
+        var asButton = false;
+        var host = new TestHost(() => place(Flyout(
+            asButton
+                ? Button("b").OnMount(_ => log.Add("button mount")).OnUnmount(_ => log.Add("button unmount"))
+                : TextBox("a").OnMount(_ => log.Add("box mount")).OnUnmount(_ => log.Add("box unmount")),
+            TextBlock("menu"))));
+
+        asButton = true;
+        host.Render();
+
+        Assert.Equal(["box mount", "box unmount", "button mount"], log);
+    }
+
+    [AvaloniaFact]
+    public void A_flyouts_target_replaced_in_the_root_slot_unmounts_first()
+        => SwapFlyoutTarget(flyout => flyout);
+
+    [AvaloniaFact]
+    public void A_flyouts_target_replaced_in_a_child_list_unmounts_first_too()
+        => SwapFlyoutTarget(flyout => VStack(TextBlock("header"), flyout));
 
     // ── A replacement that fails to mount ───────────────────────────────
 

@@ -577,10 +577,11 @@ public sealed partial class Reconciler
         var newInner = Unwrap(newEl, out var newModifiers);
         if (!CanUpdateUnwrapped(oldInner, oldModifiers, newInner, newModifiers))
         {
-            // #149, #225: a flyout element whose target can't be updated: the new target is mounted, and its flyout is
-            // written against the last render's, so a flyout whose IsOpen didn't go from false to true isn't shown again.
-            _replacedFlyout = DecoratorOf(oldModifiers);
-            return Mount(newEl, requestRerender);
+            // #149, #225: a flyout element whose target can't be updated: the old target is unmounted first, as upstream's
+            // UpdateFlyoutElement does (#284), and the new one is mounted with its flyout written against the last render's,
+            // so a flyout whose IsOpen didn't go from false to true isn't shown again.
+            unmountedByUpdate = true;
+            return ReplaceUnmountingFirst(control, newEl, requestRerender, replacedFlyout: DecoratorOf(oldModifiers));
         }
         int pushed = PushContext(newInner);
         bool providerChanged = !Element.ContextValuesEqual(oldInner.ContextValues, newInner.ContextValues);
@@ -677,8 +678,7 @@ public sealed partial class Reconciler
         if (oldElement is null)
         {
             // A control with no element to diff against: tear it down and start afresh.
-            UnmountChild(existing);
-            return Mount(newElement, requestRerender);
+            return ReplaceUnmountingFirst(existing, newElement, requestRerender);
         }
         if (newElement is EmptyElement)
         {
@@ -692,25 +692,40 @@ public sealed partial class Reconciler
             if (!unmountedByUpdate) UnmountChild(existing);
             return replacement;
         }
-        // As upstream's single slot (ReconcileImperative), the old control goes first, so its cleanups run before the
-        // replacement renders, as React's do (#284). A child list mounts the replacement first, as upstream's does.
+        // As upstream's single slot (ReconcileImperative), the old control goes first (#284). A child list mounts the
+        // replacement first, as upstream's does.
+        return ReplaceUnmountingFirst(existing, newElement, requestRerender);
+    }
+
+    /// <summary>
+    /// Unmounts <paramref name="existing"/>, then mounts <paramref name="newElement"/> in its place (#284): the old
+    /// control's cleanups and <c>.OnUnmount</c> run before the replacement mounts. If the mount throws, the old control,
+    /// still where it was but already torn down, is recorded, so whatever discards the failed tree (a boundary, the host)
+    /// doesn't run its teardown again. <paramref name="replacedFlyout"/> is the old target's flyout, which the new target's
+    /// flyout is written against (#149, #225).
+    /// </summary>
+    private UIElement? ReplaceUnmountingFirst(UIElement existing, Element newElement, Action requestRerender,
+        Element? replacedFlyout = null)
+    {
         UnmountChild(existing);
         try
         {
+            _replacedFlyout = replacedFlyout;
             return Mount(newElement, requestRerender);
         }
         catch
         {
-            // The slot still holds the old control, already torn down: whatever discards the failed tree (a boundary,
-            // the host) skips it rather than running its teardown again.
             _tornDownBySlot.AddOrUpdate(existing, s_tornDown);
+            _tornDownBySlotRecorded = true;
             throw;
         }
     }
 
-    // The controls a slot tore down before a replacement that failed to mount (#284); they are never reconciled again.
+    // The controls torn down before a replacement that failed to mount (#284); they are never reconciled again. The flag
+    // spares every unmount the table's lookup until something is recorded.
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<UIElement, object> _tornDownBySlot = new();
     private static readonly object s_tornDown = new();
+    private bool _tornDownBySlotRecorded;
 
     /// <summary>
     /// The element a (possibly nested) legacy <see cref="ModifiedElement"/> chain wraps, and the modifiers that
@@ -1173,7 +1188,7 @@ public sealed partial class Reconciler
     public void UnmountChild(UIElement control)
     {
         // Already torn down by a slot whose replacement then failed to mount (#284).
-        if (_tornDownBySlot.TryGetValue(control, out _)) return;
+        if (_tornDownBySlotRecorded && _tornDownBySlot.TryGetValue(control, out _)) return;
         // Already torn down by a control teardown that failed part-way and is being recovered (isolated teardown only).
         if (SkipOrTrackIsolatedTeardown(control)) return;
         CountPerfChanges();
