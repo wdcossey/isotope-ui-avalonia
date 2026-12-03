@@ -172,6 +172,10 @@ public static class VendorFactories
     /// <summary>A card with a header and one child: <c>CalloutCard("Tip", TextBlock("..."))</c>.</summary>
     public static CalloutCardElement CalloutCard(string? header, Element content, Action? onDismissed = null) =>
         new(header, content) { OnDismissed = onDismissed };
+
+    /// <summary>A pivot of pages: <c>Pivot([new("Inbox", inbox), new("Sent", sent)], selected, setSelected)</c>.</summary>
+    public static PivotElement Pivot(PivotPage[] pages, Optional<int> selectedIndex = default, Action<int>? onSelectedIndexChanged = null) =>
+        new(pages) { SelectedIndex = selectedIndex, OnSelectedIndexChanged = onSelectedIndexChanged };
 }
 ```
 

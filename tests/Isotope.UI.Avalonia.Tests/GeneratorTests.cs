@@ -617,10 +617,35 @@ public class GeneratorTests
     }
 
     [Fact]
+    public void A_control_with_an_Items_list_that_isnt_an_ItemsControl_keeps_the_vendored_host()
+    {
+        // The helper's items are an ItemsControl's: another control's IList Items (a tag strip's, say) is edited as before.
+        var (diagnostics, generated, errors) = Compile("""
+            using Isotope.UI.Core;
+            using Isotope.UI.Wrappers;
+            namespace Probe;
+            public class TagStrip : Avalonia.Controls.Control
+            {
+                public System.Collections.IList Items { get; } = new System.Collections.ArrayList();
+            }
+            [GenerateIsotopeDescriptor(typeof(TagStrip))]
+            public partial record TagStripElement(System.Collections.Generic.IReadOnlyList<object> Items) : Element;
+            """, "TagStripElement");
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(errors);
+        Assert.Contains("ItemsList.Of(c.Items)", generated);
+        Assert.DoesNotContain("ItemsDescriptor", generated);
+    }
+
+    [Fact]
     public void WrapItemContainer_makes_each_items_container_and_writes_its_members()
     {
         var (diagnostics, generated, errors) = Compile(PivotControls + """
-            public sealed record PivotPage(string? Header, Element Content, bool IsEnabled = true);
+            public sealed record PivotPage(string? Header, Element Content, bool IsEnabled = true)
+            {
+                internal int Order { get; init; } // not public: not the container's
+            }
             [GenerateIsotopeDescriptor(typeof(Pivot))]
             [WrapItemContainer(typeof(PivotItem))]
             public partial record PivotElement(PivotPage[] Items) : Element
@@ -721,6 +746,30 @@ public class GeneratorTests
         Assert.DoesNotContain(diagnostics, d => d.Id is "ISOTOPEGEN1001" or "ISOTOPEGEN1002");
         Assert.Contains("static _ => default", generated); // the selection is still kept, with the control's index
         Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Items_written_in_Customize_still_get_the_generated_selection_after_them()
+    {
+        var (diagnostics, generated, errors) = Compile(PivotControls + """
+            public sealed record PivotPage(string Header, Element Content);
+            [GenerateIsotopeDescriptor(typeof(Pivot))]
+            [WrapManual("Items")]
+            public partial record PivotElement(PivotPage[] Items) : Element
+            {
+                public int? SelectedIndex { get; init; }
+                public System.Action<int>? OnSelectedIndexChanged { get; init; }
+                private static partial Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<PivotElement, Pivot> Customize(Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<PivotElement, Pivot> d)
+                    => Isotope.UI.Core.V1Protocol.Descriptor.ItemsDescriptor.ContainerItems(d, e => e.Items, p => p.Content,
+                        (p, mounted) => new PivotItem { Header = p.Header, Content = mounted });
+            }
+            """, "PivotElement");
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(errors);
+        Assert.Contains("ItemsDescriptor.ControlledSelectedIndex<", generated);
+        // __Items wraps Customize's descriptor, so the selection's entries follow the items host Customize sets.
+        Assert.Matches(@"Value =\s+__Items\(\s+Customize\(", generated);
     }
 
     [Fact]

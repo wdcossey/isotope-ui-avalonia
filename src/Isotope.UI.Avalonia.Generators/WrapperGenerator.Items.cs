@@ -110,36 +110,43 @@ public sealed partial class WrapperGenerator
         var controlName = control.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
         var body = new StringBuilder();
 
-        if (!items)
-        {
-            if (containerAttr is not null)
-                diagnostics.Add(Diagnostic.Create(ItemContainerUnsupported, attrLocation, element.Name,
-                    $"it has no Items member the generator maps over the items of '{controlName}' (an items control, with Items neither excluded nor [WrapManual])",
-                    "Declare the items as 'Items', or remove the attribute"));
-            return diagnostics.Count == 0 ? null : new ItemsPlan { Diagnostics = diagnostics.ToImmutable() };
-        }
-
         var elementFqn = element.ToDisplayString(Fqn);
         var controlFqn = control.ToDisplayString(Fqn);
-        bool editable = true;
+        // The helper's items are an ItemsControl's: a control that only has an Items list keeps the vendored host.
+        var hosted = items && InheritsFromName(control, "global::Avalonia.Controls.ItemsControl");
+        var editable = hosted;
         if (containerAttr is not null)
         {
             mapped.Add("Items");
-            // The helper sets the items host; when the containers can't be made there is none, as the items are the
-            // library's data, not the control's (only the attribute's diagnostic is reported).
-            items = false;
-            editable = false;
-            var containerBody = ContainerItemsBody(element, control, containerAttr, elementBase, compilation, out var problem);
-            if (containerBody is not null)
-                body.Append(containerBody);
+            if (!hosted)
+                diagnostics.Add(Diagnostic.Create(ItemContainerUnsupported, attrLocation, element.Name,
+                    $"it has no Items member the generator maps over the items of '{controlName}' (an ItemsControl, with Items neither excluded nor [WrapManual])",
+                    "Declare the items as 'Items', or remove the attribute"));
             else
-                diagnostics.Add(Diagnostic.Create(ItemContainerUnsupported, attrLocation, element.Name, problem.Reason, problem.Advice));
+            {
+                // The helper sets the items host; when the containers can't be made there is none, as the items are the
+                // library's data, not the control's (only the attribute's diagnostic is reported).
+                items = false;
+                editable = false;
+                var containerBody = ContainerItemsBody(element, control, containerAttr, elementBase, compilation, out var problem);
+                if (containerBody is not null)
+                    body.Append(containerBody);
+                else
+                    diagnostics.Add(Diagnostic.Create(ItemContainerUnsupported, attrLocation, element.Name, problem.Reason, problem.Advice));
+            }
         }
 
-        if (InheritsFromName(control, "global::Avalonia.Controls.Primitives.SelectingItemsControl") && !exclude.Contains("SelectedIndex"))
+        // The selection, on a selecting control whose items the generator hosts or whose record declares it (one that
+        // writes its items in Customize, say): the helper's entries come after Customize's.
+        const string cbName = "OnSelectedIndexChanged";
+        var index = FindMember(element, "SelectedIndex", compilation);
+        var own = element.GetMembers(cbName).FirstOrDefault(m => !m.IsStatic && m is IPropertySymbol { IsIndexer: false } or IFieldSymbol);
+        if (own is not null && (MemberType(own) is not { TypeKind: TypeKind.Delegate } || TakenOver(cbName, exclude))) own = null;
+        if (InheritsFromName(control, "global::Avalonia.Controls.Primitives.SelectingItemsControl") && !exclude.Contains("SelectedIndex")
+            && (hosted || index is not null || own is not null))
         {
             var get = "static _ => default";
-            if (FindMember(element, "SelectedIndex", compilation) is { } index)
+            if (index is not null)
             {
                 mapped.Add("SelectedIndex");
                 var type = MemberType(index)!;
@@ -154,9 +161,7 @@ public sealed partial class WrapperGenerator
                         element.Name, type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat), controlName));
             }
             var callback = "static _ => null";
-            const string cbName = "OnSelectedIndexChanged";
-            var own = element.GetMembers(cbName).FirstOrDefault(m => !m.IsStatic && m is IPropertySymbol { IsIndexer: false } or IFieldSymbol);
-            if (own is not null && MemberType(own) is { TypeKind: TypeKind.Delegate } cbType && !TakenOver(cbName, exclude))
+            if (own is not null && MemberType(own) is { } cbType)
             {
                 callbacks.Add(cbName);
                 var intType = compilation.GetSpecialType(SpecialType.System_Int32);
@@ -174,6 +179,7 @@ public sealed partial class WrapperGenerator
             body.AppendLine($"            {callback});");
         }
 
+        if (diagnostics.Count == 0 && body.Length == 0 && !editable) return null;
         return new ItemsPlan
         {
             Mapped = mapped.ToImmutable(),
@@ -229,8 +235,9 @@ public sealed partial class WrapperGenerator
             var seen = new HashSet<string>(System.StringComparer.Ordinal);
             for (ITypeSymbol? t = itemType; t is not null && t.SpecialType != SpecialType.System_Object; t = t.BaseType)
                 foreach (var p in t.GetMembers().OfType<IPropertySymbol>())
-                    if (!p.IsStatic && !p.IsIndexer && p.Name != "EqualityContract" && p.GetMethod is not null
-                        && compilation.IsSymbolAccessibleWithin(p.GetMethod, element) && seen.Add(p.Name))
+                    if (!p.IsStatic && !p.IsIndexer && p.Name != "EqualityContract"
+                        && p.DeclaredAccessibility == Accessibility.Public && p.GetMethod is { DeclaredAccessibility: Accessibility.Public }
+                        && seen.Add(p.Name))
                         members.Add(p);
             var elementMembers = members.Where(p => DerivesFrom(p.Type, elementBase)).ToList();
             if (elementMembers.Count != 1)

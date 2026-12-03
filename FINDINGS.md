@@ -145,6 +145,34 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Item controls from the generator (issue #281, part 2, 2026-12-03)
+
+- **The gap:** after part 1 a library could wire an item control by hand in `Customize`, but the generator still gave
+  its record upstream's items host with `ItemsList.Of` (no echo scope, no selection kept), wrote `SelectedIndex` one
+  way, and reported `OnSelectedIndexChanged` as never wired (ISOTOPEGEN1002); a pivot's pages, data in a container,
+  couldn't be generated at all.
+- **What the generator does now,** for a record outside the library (Isotope's own records wire theirs in
+  `Customize`, as before): an `Items` over an `ItemsControl` is edited through `ItemsDescriptor.EditableItems` (public,
+  new); on a `SelectingItemsControl`, `SelectedIndex` (`Optional<int>`, `int?` or `int`) and `OnSelectedIndexChanged`
+  become `ControlledSelectedIndex`, generated whenever the generator hosts the items or the record declares either
+  (items written in `Customize` too); `[WrapItemContainer(typeof(PivotItem))]` (new, `Isotope.UI.Wrappers`) makes each
+  item's container through `ContainerItems`, positional as decided in part 1, writing the item's other members to the
+  container's properties of the same name and clearing one set back to null. The helper's calls are in a generated
+  `__Items` method the descriptor is passed through, so its entries come after the generated ones and `Customize`'s.
+  Done in our generator part (`WrapperGenerator.Items.cs`) and three call-site transform rules.
+- **New diagnostics:** `ISOTOPEGEN1005` at the attribute (a container that isn't a `ContentControl` with a public
+  parameterless constructor, `Items` that isn't an array or `IReadOnlyList<T>` of an `ItemsControl`'s items, an item
+  without exactly one element member, an item member the container has no property for), and `ISOTOPEGEN1006` at the
+  member (a `SelectedIndex` that isn't an int); an `OnSelectedIndexChanged` that can't take an `int` is
+  `ISOTOPEGEN1003`. When the containers can't be made, the items host is dropped too, so only the attribute's
+  diagnostic shows (it otherwise added a compile error in the generated file).
+- **An item's element members:** an item has one, its content. A second (an element header) would have been written
+  to the container as an object, shown by its `ToString`, as upstream's tab host mounts only the content; so it's
+  ISOTOPEGEN1005, and the attribute has no option to name the content.
+- **Spike J** gains `Pivot` (a `SelectingItemsControl` showing the selected page's content, as Avalonia's
+  `TabControl` does) and `PivotItem`, the record (`[WrapItemContainer]`, nothing hand-written), the factory, the
+  guide's example, `PivotTests` and the `ItemsDiagnostics` probe; the guide has a section on item controls.
+
 ## A public items helper for item controls (issue #281, part 1, 2026-12-03)
 
 - **The gap:** a control library could reach upstream's items hosts (`ItemsHost`, `TabItemsHost`) and
