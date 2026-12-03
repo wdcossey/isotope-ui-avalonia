@@ -90,7 +90,7 @@ public sealed class ElementRefTests : IDisposable
         asButton = true;
         host.Render();
 
-        // The button mounted (taking the ref) before the text box unmounted, which left the ref alone.
+        // In a child list the button mounted (taking the ref) before the text box unmounted, which left the ref alone.
         Assert.Same(host.All<Button>().Single(), target.Current);
         Assert.Empty(host.All<TextBox>());
     }
@@ -282,7 +282,7 @@ public sealed class ElementRefTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_replacement_mounts_before_the_control_it_replaces_unmounts()
+    public void A_replacement_mounts_after_the_control_it_replaces_unmounts()
     {
         var log = new List<string>();
         var asButton = false;
@@ -293,7 +293,8 @@ public sealed class ElementRefTests : IDisposable
         asButton = true;
         host.Render();
 
-        Assert.Equal(["box mount", "button mount", "box unmount"], log);
+        // As upstream's single slot (#284); a child list mounts the replacement first, as upstream's does.
+        Assert.Equal(["box mount", "box unmount", "button mount"], log);
     }
 
     [AvaloniaFact]

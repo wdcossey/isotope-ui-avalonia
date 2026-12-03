@@ -61,8 +61,8 @@ public sealed partial class Reconciler
 
     /// <summary>
     /// Reconciles a root: mounts <paramref name="newElement"/> when there is no existing control, updates
-    /// <paramref name="existingControl"/> in place when it can, and otherwise mounts a replacement and
-    /// unmounts the old control. Returns the control that now represents <paramref name="newElement"/>.
+    /// <paramref name="existingControl"/> in place when it can, and otherwise unmounts the old control and mounts a
+    /// replacement. Returns the control that now represents <paramref name="newElement"/>.
     /// </summary>
     public UIElement? Reconcile(Element? oldElement, Element newElement, UIElement? existingControl, Action requestRerender)
     {
@@ -692,10 +692,25 @@ public sealed partial class Reconciler
             if (!unmountedByUpdate) UnmountChild(existing);
             return replacement;
         }
-        var fresh = Mount(newElement, requestRerender);
+        // As upstream's single slot (ReconcileImperative), the old control goes first, so its cleanups run before the
+        // replacement renders, as React's do (#284). A child list mounts the replacement first, as upstream's does.
         UnmountChild(existing);
-        return fresh;
+        try
+        {
+            return Mount(newElement, requestRerender);
+        }
+        catch
+        {
+            // The slot still holds the old control, already torn down: whatever discards the failed tree (a boundary,
+            // the host) skips it rather than running its teardown again.
+            _tornDownBySlot.AddOrUpdate(existing, s_tornDown);
+            throw;
+        }
     }
+
+    // The controls a slot tore down before a replacement that failed to mount (#284); they are never reconciled again.
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<UIElement, object> _tornDownBySlot = new();
+    private static readonly object s_tornDown = new();
 
     /// <summary>
     /// The element a (possibly nested) legacy <see cref="ModifiedElement"/> chain wraps, and the modifiers that
@@ -1157,6 +1172,8 @@ public sealed partial class Reconciler
     /// </summary>
     public void UnmountChild(UIElement control)
     {
+        // Already torn down by a slot whose replacement then failed to mount (#284).
+        if (_tornDownBySlot.TryGetValue(control, out _)) return;
         // Already torn down by a control teardown that failed part-way and is being recovered (isolated teardown only).
         if (SkipOrTrackIsolatedTeardown(control)) return;
         CountPerfChanges();

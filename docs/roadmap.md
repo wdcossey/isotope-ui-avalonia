@@ -61,7 +61,7 @@ samples", 2026-12-01).
 
 - #234 spike: how Reactor's animation maps onto Avalonia's (done: property transitions, one transform per channel;
   transforms pivot on the centre)
-- #235 Opacity, Scale, Translation and Rotation, and their transitions. Layout animation, springs and interaction
+- #235 Opacity, Scale, Translation and Rotation, and their transitions (done). Layout animation, springs and interaction
   states come after the alpha.
 
 ### Readiness and release

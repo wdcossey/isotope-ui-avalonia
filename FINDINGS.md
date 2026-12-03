@@ -145,6 +145,26 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## A single slot unmounts first (issue #284, 2026-12-03)
+
+- **What changed:** when a slot that holds one control (the root, a component's output, an error boundary's child)
+  gets an element it can't update, the seam's `ReconcileSlot` now unmounts the old control and then mounts the
+  replacement, as upstream's `ReconcileImperative` does. The old component's cleanups and `.OnUnmount` run before the
+  new one renders, as React's do, and a shared element ref is cleared and then taken by the replacement. A child list is
+  unchanged: upstream's vendored `ChildReconciler` mounts the replacement first, and its effects run before the old
+  one's cleanups.
+- **#157's rule corrected:** "a replacement takes the ref before the old control unmounts" holds in a child list only.
+  Its test in the root slot (`A_replacement_mounts_before_the_control_it_replaces_unmounts`) pinned the seam's order,
+  not upstream's; it is now `A_replacement_mounts_after_the_control_it_replaces_unmounts`.
+- **A replacement that throws:** the slot has already torn the old control down but still holds it, and whatever
+  discards the failed tree (a boundary's retry, the host's release) would walk it again. A component's cleanups and
+  `.OnUnmount` were already safe to call twice, but a control handler's or descriptor's unmount hook was not. The
+  reconciler now records such a control, and `UnmountChild` skips it. The boundary's retry from its fallback still
+  mounts the child first, on purpose: if the child fails again, the fallback is updated in place and keeps its state.
+- **Tests:** library 2,225 → 2,231 on each framework (6 new in `SlotReplacementOrderTests`: the order in the root
+  slot, a component's output and a boundary's child, the child list's unchanged order, and a failed replacement in a
+  boundary and at the root, each tearing the old control down once, counted by a descriptor's unmount hook).
+
 ## Accessibility hooks through a platform service (issue #231, 2026-12-02)
 
 - **What:** `UseReducedMotion`, `UseHighContrastScheme` and `UseAnnounce`, with Reactor's names. The first draft (PR

@@ -45,7 +45,7 @@ public class FunctionComponentIdentityTests
 
     // Swaps Settings → Tasks → Settings in the slot render builds, changing each one's state on the way: each mounts with
     // its own state, and the one swapped out is unmounted. Each component's own events are compared, not their
-    // interleaving: a replacement mounts the new one before it unmounts the old (#284 may change that in a single slot).
+    // interleaving, which differs between a single slot and a child list (#284).
     private void SwapBothWays(Func<int, Element> render, params string[] before)
     {
         var page = 0;
