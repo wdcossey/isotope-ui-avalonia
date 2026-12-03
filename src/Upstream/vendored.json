@@ -264,6 +264,7 @@
         "gen-slot-property-type",
         "gen-slot-attached-properties",
         "gen-slot-read-local-value",
+        "gen-slot-holds-test",
         "gen-slot-snapshot-value",
         "gen-slot-no-binding-restore",
         "gen-no-register-assembly",
@@ -274,7 +275,7 @@
         "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "2928c3bd517f49a401501d8358732fce17e5ea6c1b3c1046da72cc86e5dd7b2e"
+      "sha256": "08aa36dbcfcaee0645f80e0349fabbd3bc0540428667d6a8d78f30d9a109815f"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperIncludeExcludeAnalyzer.cs",

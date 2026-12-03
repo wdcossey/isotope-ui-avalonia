@@ -502,7 +502,7 @@
       ],
       "find": "sb\\.AppendLine\\(\\$\"        (internal|private) static readonly \\{Dp\\} (\\w+) =\"\\);(\\r?\\n\\s*)sb\\.AppendLine\\(\\$\"            \\{Dp\\}\\.RegisterAttached\\(\"\\);(\\r?\\n\\s*)sb\\.AppendLine\\(\\$\"                \\\\\"(Reactor\\w+\\{slot\\.Name\\})\\\\\", typeof\\((?:object|bool)\\), typeof\\(__\\{slot\\.Name\\}Slot\\), new global::Microsoft\\.UI\\.Xaml\\.PropertyMetadata\\((null|false)\\)\\);\"\\);",
       "replace": "sb.AppendLine($\"        $1 static readonly global::Avalonia.AttachedProperty<object?> $2 =\");$3sb.AppendLine($\"            global::Avalonia.AvaloniaProperty.RegisterAttached<__{slot.Name}Slot, global::Avalonia.AvaloniaObject, object?>(\");$4sb.AppendLine($\"                \\\"$5\\\", $6);\");",
-      "why": "An element slot's state (#294): the Owned, Default and Holds WinUI attached properties are Avalonia attached properties of object (Holds defaults to a boxed false, so the generated (bool) casts hold)."
+      "why": "An element slot's state (#294): the Owned, Default and Holds WinUI attached properties are Avalonia attached properties of object (Holds defaults to a boxed false; gen-slot-holds-test reads it)."
     },
     {
       "id": "gen-slot-read-local-value",
@@ -512,6 +512,15 @@
       "find": "c\\.ReadLocalValue\\(",
       "replace": "global::Isotope.UI.Core.V1Protocol.SlotValues.ReadLocalValue(c, ",
       "why": "An element slot (#294): WinUI's ReadLocalValue has no Avalonia counterpart; SlotValues.ReadLocalValue (Seam/V1Protocol) gives the local value or AvaloniaProperty.UnsetValue."
+    },
+    {
+      "id": "gen-slot-holds-test",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "\\(bool\\)c\\.GetValue\\(Holds\\)",
+      "replace": "(c.GetValue(Holds) is true)",
+      "why": "An element slot (#294): Avalonia's GetValue of an object? property is nullable, so upstream's (bool) unboxing is warning CS8605 in a nullable-enabled library (an error under warnings-as-errors); a pattern test reads the same."
     },
     {
       "id": "gen-slot-snapshot-value",

@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.cs, last changed upstream in 53b094b8038b; transforms: gen-target-base, gen-target-message, gen-uielement, gen-member-walk-cutoff, gen-routed-event-handler, gen-routed-event-args, gen-panel-children, gen-template-exclusions, gen-polymorphic-textblock, gen-avalonia-property-lookup, gen-avalonia-content-attribute, gen-obsolete-filter, gen-items-host-ilist, gen-items-host-adapter, gen-panel-children-flatten, gen-missing-counterpart-check, gen-missing-counterpart-report, gen-drop-try-register-assembly, gen-reference-clear-channel-of, gen-skip-members, gen-unsupported-handler, gen-callback-check, gen-setters-if-declared, gen-items-plan-apply, gen-more-diagnostics-member, gen-more-diagnostics-report, gen-manual-content-slot, gen-lazy-descriptor-open, gen-lazy-descriptor-close, gen-no-icon-slots, gen-slot-visual-parent, gen-slot-property-type, gen-slot-attached-properties, gen-slot-read-local-value, gen-slot-snapshot-value, gen-slot-no-binding-restore, gen-no-register-assembly, gen-template-companion, type-names-isotope, wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.cs, last changed upstream in 53b094b8038b; transforms: gen-target-base, gen-target-message, gen-uielement, gen-member-walk-cutoff, gen-routed-event-handler, gen-routed-event-args, gen-panel-children, gen-template-exclusions, gen-polymorphic-textblock, gen-avalonia-property-lookup, gen-avalonia-content-attribute, gen-obsolete-filter, gen-items-host-ilist, gen-items-host-adapter, gen-panel-children-flatten, gen-missing-counterpart-check, gen-missing-counterpart-report, gen-drop-try-register-assembly, gen-reference-clear-channel-of, gen-skip-members, gen-unsupported-handler, gen-callback-check, gen-setters-if-declared, gen-items-plan-apply, gen-more-diagnostics-member, gen-more-diagnostics-report, gen-manual-content-slot, gen-lazy-descriptor-open, gen-lazy-descriptor-close, gen-no-icon-slots, gen-slot-visual-parent, gen-slot-property-type, gen-slot-attached-properties, gen-slot-read-local-value, gen-slot-holds-test, gen-slot-snapshot-value, gen-slot-no-binding-restore, gen-no-register-assembly, gen-template-companion, type-names-isotope, wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -1992,7 +1992,7 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
                     // NativeAOT (the InteractionStateApplier precedent).
                     sb.AppendLine($"        internal static void Take({controlFqn} c)");
                     sb.AppendLine("        {");
-                    sb.AppendLine("            if ((bool)c.GetValue(Holds)) return;");
+                    sb.AppendLine("            if ((c.GetValue(Holds) is true)) return;");
                     sb.AppendLine($"            var __local = global::Isotope.UI.Core.V1Protocol.SlotValues.ReadLocalValue(c, {dp});");
                     sb.AppendLine($"            if (__local != {Dp}.UnsetValue) c.SetValue(Default, __local);");
                     sb.AppendLine("            c.SetValue(Holds, true);");
@@ -2005,7 +2005,7 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
                     // shows) or when the remembered UIElement now has another visual parent.
                     sb.AppendLine($"        internal static void Release({controlFqn} c, bool mine)");
                     sb.AppendLine("        {");
-                    sb.AppendLine("            if (!(bool)c.GetValue(Holds)) return;");
+                    sb.AppendLine("            if (!(c.GetValue(Holds) is true)) return;");
                     sb.AppendLine("            var __default = global::Isotope.UI.Core.V1Protocol.SlotValues.ReadLocalValue(c, Default);");
                     sb.AppendLine($"            if (__default != {Dp}.UnsetValue) c.ClearValue(Default);");
                     sb.AppendLine("            c.ClearValue(Holds);");
