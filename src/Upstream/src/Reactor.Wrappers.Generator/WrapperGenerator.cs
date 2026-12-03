@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.cs, last changed upstream in 53b094b8038b; transforms: gen-target-base, gen-target-message, gen-uielement, gen-member-walk-cutoff, gen-routed-event-handler, gen-routed-event-args, gen-panel-children, gen-template-exclusions, gen-polymorphic-textblock, gen-avalonia-property-lookup, gen-avalonia-content-attribute, gen-obsolete-filter, gen-items-host-ilist, gen-items-host-adapter, gen-panel-children-flatten, gen-missing-counterpart-check, gen-missing-counterpart-report, gen-drop-try-register-assembly, gen-reference-clear-channel-of, gen-skip-members, gen-unsupported-handler, gen-callback-check, gen-setters-if-declared, gen-items-plan-apply, gen-more-diagnostics-member, gen-more-diagnostics-report, gen-manual-content-slot, gen-lazy-descriptor-open, gen-lazy-descriptor-close, gen-no-icon-slots, gen-slot-visual-parent, gen-slot-property-type, gen-slot-attached-properties, gen-slot-read-local-value, gen-slot-holds-test, gen-slot-snapshot-value, gen-slot-no-binding-restore, gen-no-register-assembly, gen-template-companion, type-names-isotope, wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.cs, last changed upstream in 53b094b8038b; transforms: gen-target-base, gen-target-message, gen-uielement, gen-member-walk-cutoff, gen-routed-event-handler, gen-routed-event-args, gen-panel-children, gen-template-exclusions, gen-polymorphic-textblock, gen-avalonia-property-lookup, gen-avalonia-content-attribute, gen-obsolete-filter, gen-items-host-ilist, gen-items-host-adapter, gen-panel-children-flatten, gen-missing-counterpart-check, gen-missing-counterpart-report, gen-drop-try-register-assembly, gen-reference-clear-channel-of, gen-skip-members, gen-unsupported-handler, gen-callback-check, gen-setters-if-declared, gen-items-plan-apply, gen-more-diagnostics-member, gen-more-diagnostics-report, gen-manual-content-slot, gen-lazy-descriptor-open, gen-lazy-descriptor-close, gen-no-icon-slots, gen-slot-property-type, gen-slot-attached-properties, gen-slot-snapshot, gen-slot-release-read, gen-slot-read-local-value, gen-slot-restore, gen-slot-comments, gen-slot-holds-test, gen-no-register-assembly, gen-template-companion, type-names-isotope, wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -1986,35 +1986,30 @@ public sealed partial class WrapperGenerator : IIncrementalGenerator
                     sb.AppendLine();
                     // Take runs before every slot write and snapshots only the first one (mount
                     // drops any snapshot an earlier lifetime left, so a re-rented control never
-                    // restores a stale value). A
-                    // binding is kept as its Binding, read through the typed GetBindingExpression:
-                    // the raw local value does not reliably project as a BindingExpression under
-                    // NativeAOT (the InteractionStateApplier precedent).
+                    // restores a stale value). Isotope
+                    // (#294): SlotValues.Snapshot remembers a binding as its value, since Avalonia
+                    // doesn't give the binding back, and marks a SetCurrentValue default.
                     sb.AppendLine($"        internal static void Take({controlFqn} c)");
                     sb.AppendLine("        {");
                     sb.AppendLine("            if ((c.GetValue(Holds) is true)) return;");
-                    sb.AppendLine($"            var __local = global::Isotope.UI.Core.V1Protocol.SlotValues.ReadLocalValue(c, {dp});");
+                    sb.AppendLine($"            var __local = global::Isotope.UI.Core.V1Protocol.SlotValues.Snapshot(c, {dp});");
                     sb.AppendLine($"            if (__local != {Dp}.UnsetValue) c.SetValue(Default, __local);");
                     sb.AppendLine("            c.SetValue(Holds, true);");
                     sb.AppendLine("        }");
                     sb.AppendLine();
                     // Release drops the snapshot. A slot that never wrote the property leaves it
                     // alone. While the property still holds the slot's own value it puts the
-                    // snapshot back (a binding is set again, so it keeps following its source),
-                    // or clears the property when there was no local value (so a style value
-                    // shows) or when the remembered UIElement now has another visual parent.
+                    // snapshot back through SlotValues.Restore (a SetCurrentValue default as a current
+                    // value), or clears the property when there was no local value (so a style value
+                    // shows) or when the remembered control now has another visual or logical parent.
                     sb.AppendLine($"        internal static void Release({controlFqn} c, bool mine)");
                     sb.AppendLine("        {");
                     sb.AppendLine("            if (!(c.GetValue(Holds) is true)) return;");
-                    sb.AppendLine("            var __default = global::Isotope.UI.Core.V1Protocol.SlotValues.ReadLocalValue(c, Default);");
+                    sb.AppendLine("            var __default = global::Isotope.UI.Core.V1Protocol.SlotValues.Snapshot(c, Default);");
                     sb.AppendLine($"            if (__default != {Dp}.UnsetValue) c.ClearValue(Default);");
                     sb.AppendLine("            c.ClearValue(Holds);");
                     sb.AppendLine("            if (!mine) return;");
-                    sb.AppendLine($"            if (__default == {Dp}.UnsetValue");
-                    sb.AppendLine($"                || __default is {UIElement} __u && global::Avalonia.VisualTree.VisualExtensions.GetVisualParent(__u) is not null)");
-                    sb.AppendLine($"                c.ClearValue({dp});");
-                    // Isotope (#294): no binding branch; the snapshot is a value (gen-slot-snapshot-value)
-                    sb.AppendLine($"            else c.SetValue({dp}, __default);");
+                    sb.AppendLine($"            global::Isotope.UI.Core.V1Protocol.SlotValues.Restore(c, {dp}, __default);");
                     sb.AppendLine("        }");
                 }
                 sb.AppendLine("    }");

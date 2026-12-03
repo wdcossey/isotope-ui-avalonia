@@ -478,15 +478,6 @@
       "why": "Upstream surfaces a control property typed WinUI's IconElement as an IconData slot mounted through Factories.Icon. Isotope's icon element mounts a PathIcon, a TextBlock or a bitmap presenter by the data's kind, so no Avalonia property type is an icon slot by itself and such a property stays an element slot (#294). A slot whose member the record declares as IconData? is still an icon slot (upstream's opt-in), for a property that takes any control (object or Control)."
     },
     {
-      "id": "gen-slot-visual-parent",
-      "files": [
-        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
-      ],
-      "find": "global::Microsoft\\.UI\\.Xaml\\.Media\\.VisualTreeHelper\\.GetParent\\(__u\\)",
-      "replace": "global::Avalonia.VisualTree.VisualExtensions.GetVisualParent(__u)",
-      "why": "An element slot's release (#294, upstream's constructor-default restore): WinUI's VisualTreeHelper.GetParent is Avalonia's GetVisualParent."
-    },
-    {
       "id": "gen-slot-property-type",
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
@@ -505,6 +496,24 @@
       "why": "An element slot's state (#294): the Owned, Default and Holds WinUI attached properties are Avalonia attached properties of object (Holds defaults to a boxed false; gen-slot-holds-test reads it); their names take Isotope's prefix (IsotopeOwned{Slot}…), as names a user can see in devtools (#161)."
     },
     {
+      "id": "gen-slot-snapshot",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "var __local = c\\.ReadLocalValue\\(\\{dp\\}\\);\"\\);(\\r?\\n\\s*)sb\\.AppendLine\\(\\$\"            if \\(__local != \\{Dp\\}\\.UnsetValue\\) c\\.SetValue\\(Default, __local is null \\? null : \\(object\\?\\)c\\.GetBindingExpression\\(\\{dp\\}\\)\\?\\.ParentBinding \\?\\? __local\\);\"\\);",
+      "replace": "var __local = global::Isotope.UI.Core.V1Protocol.SlotValues.Snapshot(c, {dp});\");$1sb.AppendLine($\"            if (__local != {Dp}.UnsetValue) c.SetValue(Default, __local);\");",
+      "why": "An element slot's snapshot (#294): WinUI's ReadLocalValue and the binding kept as its Binding have no Avalonia counterpart. SlotValues.Snapshot (Seam/V1Protocol) remembers the local value (a binding as its value) and marks a SetCurrentValue default, so Restore puts it back the same way."
+    },
+    {
+      "id": "gen-slot-release-read",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "var __default = c\\.ReadLocalValue\\(Default\\);",
+      "replace": "var __default = global::Isotope.UI.Core.V1Protocol.SlotValues.Snapshot(c, Default);",
+      "why": "An element slot's release (#294): the remembered value is read back as Snapshot gives it, so a SetCurrentValue default keeps its mark for SlotValues.Restore (ReadLocalValue would unwrap it)."
+    },
+    {
       "id": "gen-slot-read-local-value",
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
@@ -512,6 +521,24 @@
       "find": "c\\.ReadLocalValue\\(",
       "replace": "global::Isotope.UI.Core.V1Protocol.SlotValues.ReadLocalValue(c, ",
       "why": "An element slot (#294): WinUI's ReadLocalValue has no Avalonia counterpart; SlotValues.ReadLocalValue (Seam/V1Protocol) gives the local value or AvaloniaProperty.UnsetValue."
+    },
+    {
+      "id": "gen-slot-restore",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "sb\\.AppendLine\\(\\$\"            if \\(__default == \\{Dp\\}\\.UnsetValue\"\\);[\\s\\S]*?sb\\.AppendLine\\(\\$\"            else c\\.SetValue\\(\\{dp\\}, __default\\);\"\\);",
+      "replace": "sb.AppendLine($\"            global::Isotope.UI.Core.V1Protocol.SlotValues.Restore(c, {dp}, __default);\");",
+      "why": "An element slot's release (#294): upstream clears the property, sets a kept binding again, or sets the value back, by WinUI's visual parent and BindingBase. SlotValues.Restore does it in Avalonia's terms: it clears when nothing was remembered or the remembered control has another visual or logical parent, puts back a SetCurrentValue default as a current value, and anything else as a local value."
+    },
+    {
+      "id": "gen-slot-comments",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "A(\\r?\\n\\s*)// binding is kept as its Binding, read through the typed GetBindingExpression:\\r?\\n\\s*// the raw local value does not reliably project as a BindingExpression under\\r?\\n\\s*// NativeAOT \\(the InteractionStateApplier precedent\\)\\.([\\s\\S]*?)snapshot back \\(a binding is set again, so it keeps following its source\\),(\\r?\\n\\s*)// or clears the property when there was no local value \\(so a style value\\r?\\n\\s*// shows\\) or when the remembered UIElement now has another visual parent\\.",
+      "replace": "Isotope$1// (#294): SlotValues.Snapshot remembers a binding as its value, since Avalonia$1// doesn't give the binding back, and marks a SetCurrentValue default.$2snapshot back through SlotValues.Restore (a SetCurrentValue default as a current$3// value), or clears the property when there was no local value (so a style value$3// shows) or when the remembered control now has another visual or logical parent.",
+      "why": "The generator's comments on an element slot's Take and Release (#294): upstream's describe WinUI's binding round trip, which gen-slot-snapshot and gen-slot-restore replace."
     },
     {
       "id": "gen-slot-holds-test",
@@ -558,24 +585,6 @@
       "find": "/// <para><b>Icon slots\\.</b> When the control property is typed exactly <c>IconElement</c>, the[\\s\\S]*?which is also how a descriptor-only record opts in\\.</para>",
       "replace": "/// <para><b>Icon slots.</b> A slot whose member the record declares as <c>IconData?</c> takes icon data\n    /// (<c>FontIcon(\"A\")</c>, <c>PathIcon(...)</c>) and mounts <c>Factories.Icon(data)</c> into the property, with the\n    /// same in-place reconcile, ownership and release rules; equal icon data leaves the mounted icon alone. That\n    /// element is a <c>PathIcon</c>, a text block or a bitmap presenter by the data's kind, so the property must take\n    /// any control (<c>object</c> or <c>Control</c>). No property becomes an icon slot by its type (#294); any other\n    /// member the record declares makes an element slot, which is also how a descriptor-only record opts in.</para>",
       "why": "WrapElementSlotAttribute's doc (#294): gen-no-icon-slots drops the inference from WinUI's IconElement; an icon slot is one the record declares as IconData."
-    },
-    {
-      "id": "gen-slot-snapshot-value",
-      "files": [
-        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
-      ],
-      "find": "__local is null \\? null : \\(object\\?\\)c\\.GetBindingExpression\\(\\{dp\\}\\)\\?\\.ParentBinding \\?\\? __local",
-      "replace": "__local",
-      "why": "An element slot's snapshot (#294): upstream keeps a local binding as its Binding, through WinUI's GetBindingExpression; Avalonia doesn't give a binding back, so the slot keeps the value (SlotValues.ReadLocalValue)."
-    },
-    {
-      "id": "gen-slot-no-binding-restore",
-      "files": [
-        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
-      ],
-      "find": "(\\r?\\n)\\s*sb\\.AppendLine\\(\\$\"            else if \\(__default is global::Microsoft\\.UI\\.Xaml\\.Data\\.BindingBase __binding\\) c\\.SetBinding\\(\\{dp\\}, __binding\\);\"\\);",
-      "replace": "$1                    // Isotope (#294): no binding branch; the snapshot is a value (gen-slot-snapshot-value)",
-      "why": "An element slot's release (#294): the snapshot is never a binding on Avalonia (gen-slot-snapshot-value), so upstream's SetBinding branch goes."
     },
     {
       "id": "gen-no-register-assembly",

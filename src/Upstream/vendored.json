@@ -265,13 +265,14 @@
         "gen-lazy-descriptor-open",
         "gen-lazy-descriptor-close",
         "gen-no-icon-slots",
-        "gen-slot-visual-parent",
         "gen-slot-property-type",
         "gen-slot-attached-properties",
+        "gen-slot-snapshot",
+        "gen-slot-release-read",
         "gen-slot-read-local-value",
+        "gen-slot-restore",
+        "gen-slot-comments",
         "gen-slot-holds-test",
-        "gen-slot-snapshot-value",
-        "gen-slot-no-binding-restore",
         "gen-no-register-assembly",
         "gen-template-companion",
         "type-names-isotope",
@@ -280,7 +281,7 @@
         "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "21557fd8a152932f5da7387e1b3c6a8a0c254ac19db2275c8313300126f4ab56"
+      "sha256": "f58e366dcd888781678bbc6d8b1036294a407afd7943713b2bc38929a42eaacd"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperIncludeExcludeAnalyzer.cs",

@@ -166,12 +166,16 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
     local value, in WinUI attached properties. They become Avalonia attached properties of `object`, named
     `IsotopeOwned{Slot}`, `IsotopeDefault{Slot}` and `IsotopeHolds{Slot}` (#161's prefix: devtools shows them); the
     held flag is read as a pattern (`is true`), since the nullable unboxing was CS8605 under warnings-as-errors. WinUI's
-    `ReadLocalValue` becomes `SlotValues.ReadLocalValue`, a public seam helper (generated code in a library's assembly
-    calls it), which reads the value at local priority, or `AvaloniaProperty.UnsetValue`. A direct property's value
-    counts as local, and so does a `SetCurrentValue` on a property with no other value: Avalonia reports that with
-    no priority (measured), and a constructor that sets its default that way would otherwise lose it. A local value
-    under a running animation reports the animation's priority, so a slot that first writes then won't put it back:
-    a documented limit.
+    `ReadLocalValue` becomes `SlotValues.ReadLocalValue`, and the snapshot and the restore become
+    `SlotValues.Snapshot` and `SlotValues.Restore` (`gen-slot-snapshot`, `gen-slot-release-read`, `gen-slot-restore`):
+    public seam helpers, since generated code in a library's assembly calls them. The value at local priority is
+    remembered, or nothing. A direct property's value counts as local, and so does a `SetCurrentValue` on a property
+    with no other value: Avalonia reports that with no priority (measured), and a constructor that sets its default
+    that way would otherwise lose it. It's marked, and put back as a current value after clearing the slot's own
+    (`SetCurrentValue` keeps the priority of the value there, measured), so a style still overrides it. A remembered
+    control is put back only while it has neither a visual nor a logical parent: one with no template yet has only a
+    logical one, and Avalonia would throw on a second. A local value under a running animation reports the
+    animation's priority, so a slot that first writes then won't put it back: a documented limit.
   - **Bindings, a difference:** upstream keeps a local binding as its `Binding` and sets it again on release. Avalonia
     doesn't give a binding back, so the slot puts back its value.
   - **Icon slots** (#1800): a control property typed exactly WinUI's `IconElement` takes `IconData`, mounted through
@@ -191,10 +195,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   modes, and fluent modifiers for a full wrapper's members (`GenerateModifiers`, on by default, full wrappers only).
   Upstream skips a modifier named like one in the core assembly; that's Isotope's assembly here, so the skip list is
   Isotope's own modifiers.
-- **Tests:** `GeneratedSlotsTests` (8: in-place reconcile and the constructor default put back, a component in a slot
+- **Tests:** `GeneratedSlotsTests` (9: in-place reconcile and the constructor default put back, a component in a slot
   cleaned up on release, text or element, a value someone else wrote left alone, a CLR-only slot, a `SetCurrentValue`
-  default put back, a declared icon slot with two kinds of icon, `ReadLocalValue`) and two `GeneratorTests`: a full
-  wrapper and a descriptor's slots compile, with no WinUI name left. Library 2,275 → 2,285 on each framework.
+  default put back as one (a style still wins), a default control put back only while nothing else has taken it, a
+  declared icon slot with two kinds of icon, `ReadLocalValue`) and two `GeneratorTests`: a full wrapper and a
+  descriptor's slots compile, with no WinUI name left. Library 2,275 → 2,286 on each framework.
 - **Found, not caused, by this sync: #295.** A component inside an element slot doesn't show a change of its own state.
   It's the same with `main`'s generator.
 - **Classified:** 29 new paths. `AccessibilityApplier.Generated.cs` is tier 3 beside `AccessibilityApplier.cs`; the

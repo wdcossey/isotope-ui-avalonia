@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Headless.XUnit;
 using Isotope.UI.Core;
@@ -50,6 +51,21 @@ public class TestCurrentValueCard : ContentControl
 public partial record GeneratedCurrentValueCardElement : Element
 {
     public Element? FooterContent { get; init; }
+}
+
+/// <summary>A headered control whose constructor puts a control in its header (a logical child).</summary>
+public class TestHeaderedCard : HeaderedContentControl
+{
+    public TestHeaderedCard() => Header = DefaultHeader;
+
+    public TextBlock DefaultHeader { get; } = new() { Text = "default header" };
+}
+
+[GenerateIsotopeDescriptor(typeof(TestHeaderedCard))]
+[WrapElementSlot("HeaderContent", ControlProperty = "Header")]
+public partial record GeneratedHeaderedCardElement : Element
+{
+    public Element? HeaderContent { get; init; }
 }
 
 /// <summary>An icon slot: the record declares the member as <see cref="IconData"/>, on a property that takes any control.</summary>
@@ -185,6 +201,33 @@ public sealed class GeneratedSlotsTests
         show = false;
         host.Render();
         Assert.Equal("current footer", card.Footer);
+
+        // Put back as a current value, as the control set it: a style still overrides it.
+        card.SetValue(TestCurrentValueCard.FooterProperty, "styled", BindingPriority.Style);
+        Assert.Equal("styled", card.Footer);
+    }
+
+    [AvaloniaFact]
+    public void A_slot_puts_back_a_default_control_only_while_nothing_else_has_taken_it()
+    {
+        var show = true;
+        var host = new TestHost(() => new GeneratedHeaderedCardElement { HeaderContent = show ? TextBlock("mine") : null });
+        var card = host.All<TestHeaderedCard>()[0];
+        Assert.Equal("mine", TextOf(card.Header));
+
+        show = false;
+        host.Render();
+        Assert.Same(card.DefaultHeader, card.Header);
+
+        show = true;
+        host.Render();
+        var elsewhere = new ContentControl { Content = card.DefaultHeader }; // a logical parent, not a visual one
+        Assert.Same(elsewhere, card.DefaultHeader.Parent);
+
+        show = false;
+        host.Render(); // would be "already has a parent" if put back
+        Assert.Null(card.Header);
+        Assert.Same(elsewhere, card.DefaultHeader.Parent);
     }
 
     [AvaloniaFact]

@@ -3558,6 +3558,8 @@ public sealed record SingleContent<TElement, TControl> : Isotope.UI.Core.V1Proto
 
 public static class SlotValues
     public static object? ReadLocalValue(Avalonia.AvaloniaObject target, Avalonia.AvaloniaProperty property)
+    public static void Restore(Avalonia.AvaloniaObject target, Avalonia.AvaloniaProperty property, object? snapshot)
+    public static object? Snapshot(Avalonia.AvaloniaObject target, Avalonia.AvaloniaProperty property)
 
 public sealed record TabItemsHost<TElement, TControl, TItem> : Isotope.UI.Core.V1Protocol.ChildrenStrategy<TElement, TControl>, System.IEquatable<Isotope.UI.Core.V1Protocol.TabItemsHost<TElement, TControl, TItem>> where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Control
     public TabItemsHost(System.Func<TElement, System.Collections.Generic.IReadOnlyList<TItem>> GetItems, System.Func<TControl, System.Collections.Generic.IList<object>> GetCollection, System.Func<TItem, Isotope.UI.Core.Element> GetContent, System.Func<TItem, Avalonia.Controls.Control?, object> CreateContainer, System.Action<TItem, TItem, object>? UpdateContainer = null)
