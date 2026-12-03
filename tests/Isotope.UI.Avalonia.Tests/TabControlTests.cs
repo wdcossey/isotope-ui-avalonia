@@ -204,6 +204,23 @@ public class TabControlTests
     }
 
     [AvaloniaFact]
+    public void TabControl_a_controlled_negative_index_is_the_states_when_a_tab_closes()
+    {
+        // TabControl writes a controlled -1 to the control (the carousel leaves a negative index to it), so -1 is the
+        // state's value: a close that takes the selected container reports nothing for the state to take.
+        var reported = new List<int>();
+        string[] open = ["A", "B", "C"];
+        var host = new TestHost(() => TabControl(-1, reported.Add, open.Select(k => TabItem(k, TextBlock(k).WithKey(k))).ToArray()));
+        var tabs = host.All<TabControl>()[0];
+        tabs.SelectedIndex = 2; // the user's click, which the state doesn't take
+        reported.Clear();
+
+        open = ["B", "C"];
+        host.Render();
+        Assert.Empty(reported);
+    }
+
+    [AvaloniaFact]
     public void TabControl_moving_the_selected_tab_keeps_the_selected_index_as_upstreams()
     {
         // Upstream's tab host reconciles each tab where it stands, keys or not, so a reorder keeps the selected index and
