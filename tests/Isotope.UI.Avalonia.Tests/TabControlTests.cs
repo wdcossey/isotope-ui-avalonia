@@ -176,6 +176,34 @@ public class TabControlTests
     }
 
     [AvaloniaFact]
+    public void TabControl_a_restored_selection_reported_into_state_renders_once_the_update_ends()
+    {
+        // The restore reports from inside the TabControl's update: a callback that sets state there is queued, and
+        // the next render shows the index.
+        string[] open = ["A", "B", "C"];
+        Action<string[]>? setOpen = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            var (tabs, setTabs) = ctx.UseState(open);
+            var (index, setIndex) = ctx.UseState(-1);
+            setOpen = setTabs;
+            return VStack(
+                TextBlock("index " + index),
+                TabControl(Optional<int>.Unset, setIndex, tabs.Select(k => TabItem(k, TextBlock(k).WithKey(k))).ToArray()));
+        }));
+        var tabControl = host.All<TabControl>()[0];
+        tabControl.SelectedIndex = 2; // the user's click on C
+        host.Flush();
+        Assert.Equal("index 2", host.Texts()[0]);
+
+        setOpen!(["B", "C"]);
+        host.Flush();
+        Assert.Equal(1, tabControl.SelectedIndex);
+        Assert.Equal("C", TextOf((TabItem)tabControl.SelectedItem!));
+        Assert.Equal("index 1", host.Texts()[0]);
+    }
+
+    [AvaloniaFact]
     public void TabControl_moving_the_selected_tab_keeps_the_selected_index_as_upstreams()
     {
         // Upstream's tab host reconciles each tab where it stands, keys or not, so a reorder keeps the selected index and

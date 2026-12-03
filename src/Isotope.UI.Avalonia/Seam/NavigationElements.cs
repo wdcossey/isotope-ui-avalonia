@@ -69,11 +69,12 @@ public partial record TabControlElement(TabItemData[] Items) : Element
         // The host matches tabs by position and removes the surplus from the end, so a closed tab can take the selected
         // tab's container, and Avalonia then selects the first tab (#280): an uncontrolled TabControl selects the tab now
         // at the index it had (the last one, when it was past the end), as the carousel does, and reports the new index
-        // (SelectionKeptItems).
+        // (SelectionKeptItems). Any controlled index is the state's, -1 included: unlike the carousel's, TabControl's
+        // controlled entry writes a negative index to the control rather than leaving the page to it.
         return d.Imperative(
                 mount:  static (c, _) => Reconciler.GetOrCreateControlEventPayload<TabControlEventPayload>(c).EditPending = false,
                 update: static (c, _, n) => SelectionKeptItems<TabControlEventPayload>.Restore(c,
-                    controlled: n.SelectedIndex is { HasValue: true, Value: >= 0 }, n.OnSelectedIndexChanged))
+                    controlled: n.SelectedIndex.HasValue, n.OnSelectedIndexChanged))
             .HandCodedControlled<TabControlEventPayload, int, EventHandler<SelectionChangedEventArgs>>(
             get:         static e => e.SelectedIndex,
             set:         static (c, v) => c.SelectedIndex = v,
