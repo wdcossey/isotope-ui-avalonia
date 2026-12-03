@@ -1,5 +1,5 @@
 # Upstream baseline. The sync script diffs upstream from this commit to a newer one.
 repo=https://github.com/microsoft/microsoft-ui-reactor
-baseline=93ecabb7c9bcabc0b837b0b5762927b19820cb02
-baseline_date=2026-11-27
-baseline_note=PR #1755
+baseline=53b094b8038bcc65b02b86ab3380e405d2ad401c
+baseline_date=2026-12-03
+baseline_note=PR #1806

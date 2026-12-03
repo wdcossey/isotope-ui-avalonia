@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapEventAnalyzer.cs, last changed upstream in 222a299a43e3; transforms: wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapEventAnalyzer.cs, last changed upstream in bdbeafbef1d8; transforms: wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -18,6 +18,8 @@ namespace Isotope.UI.Wrappers.Generator;
 ///   <item><b>ISOTOPEGEN009</b> — <c>EventName</c> is not a public event of the control.</item>
 ///   <item><b>ISOTOPEGEN010</b> — an <c>Arg</c> / <c>Args</c> entry is not a public
 ///   property of the event's argument type.</item>
+///   <item><b>ISOTOPEGEN020</b> — <c>Enables</c> does not name a public settable <c>bool</c>
+///   property of the control.</item>
 /// </list>
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -43,8 +45,16 @@ public sealed class WrapEventAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    private static readonly DiagnosticDescriptor EnablesNotBool = new(
+        id: "ISOTOPEGEN020",
+        title: "Invalid WrapEvent Enables property",
+        messageFormat: "WrapEvent Enables '{0}' is not a public settable bool property of control '{1}'. Name a non-nullable bool with a public setter, or set Enables = \"\" to turn the Is{{Event}}Enabled pairing off.",
+        category: "Isotope.Wrappers",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        ImmutableArray.Create(EventNotFound, ArgNotFound);
+        ImmutableArray.Create(EventNotFound, ArgNotFound, EnablesNotBool);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -82,6 +92,11 @@ public sealed class WrapEventAnalyzer : DiagnosticAnalyzer
                 continue;
             }
 
+            // An empty Enables opts out of the Is{Event}Enabled convention; anything
+            // else must name a bool the generated descriptor can write.
+            if (EnablesName(a) is { Length: > 0 } enables && !IsSettableBool(control, enables))
+                ctx.ReportDiagnostic(Diagnostic.Create(EnablesNotBool, loc, enables, control.Name));
+
             // The event-args type is the 2nd parameter of the delegate's Invoke
             // (sender, args). If the delegate doesn't follow that shape we can't
             // validate the projected properties — leave it to the generator.
@@ -106,6 +121,24 @@ public sealed class WrapEventAnalyzer : DiagnosticAnalyzer
                 if (e.DeclaredAccessibility == Accessibility.Public && !e.IsStatic)
                     return e;
         return null;
+    }
+
+    private static string? EnablesName(AttributeData a)
+    {
+        foreach (var na in a.NamedArguments)
+            if (na.Key == "Enables" && na.Value.Value is string s)
+                return s;
+        return null;
+    }
+
+    private static bool IsSettableBool(INamedTypeSymbol control, string name)
+    {
+        for (ITypeSymbol? t = control; t is not null; t = t.BaseType)
+            foreach (var p in t.GetMembers(name).OfType<IPropertySymbol>())
+                if (p.DeclaredAccessibility == Accessibility.Public && !p.IsStatic && !p.IsIndexer)
+                    return p.Type.SpecialType == SpecialType.System_Boolean &&
+                        p.SetMethod is { DeclaredAccessibility: Accessibility.Public, IsInitOnly: false };
+        return false;
     }
 
     private static IEnumerable<string> ArgPropertyNames(AttributeData a)
