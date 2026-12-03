@@ -170,14 +170,13 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   A teardown that itself throws part-way is still walked again by whatever discards the tree; recording it would skip
   the cleanups of the children the throw never reached, so it is left as it was (waived, pre-existing). The boundary's retry from its fallback still
   mounts the child first, on purpose: if the child fails again, the fallback is updated in place and keeps its state.
-- **Tests:** library 2,225 → 2,234 on each framework (9 new in `SlotReplacementOrderTests`: the order in the root
-  slot, a component's output and a boundary's child, the child list's unchanged order, a flyout's target replaced in
-  the root slot and in a child list, and a replacement that fails in
-  a boundary (a component's render, and a control's content) and at the root (a control's creation; a component's render there is caught first
-  and never reaches the slot), each tearing the old control down once, counted by a descriptor's unmount hook). Each
-  failed with its behaviour broken: mounting first fails the three order tests, the boundary failure and #157's ref
-  test; dropping the record fails both failure tests (the hook ran twice). The child list's test pins upstream's order
-  and passes either way.
+- **Tests:** library 2,225 → 2,234 on each framework (9 new in `SlotReplacementOrderTests`: the order in the root slot,
+  a component's output and a boundary's child, the child list's unchanged order, a flyout's target replaced in the root
+  slot and in a child list, and a replacement that fails in a boundary (a component's render, and a control's content)
+  and at the root (a control's creation; a component's render there is caught first and never reaches the slot), each
+  tearing the old control down once, counted by a descriptor's unmount hook). Each failed with its behaviour broken:
+  mounting first fails the three order tests, the boundary failure and #157's ref test; dropping the record fails both
+  failure tests (the hook ran twice). The child list's test pins upstream's order and passes either way.
 
 ## Accessibility hooks through a platform service (issue #231, 2026-12-02)
 
