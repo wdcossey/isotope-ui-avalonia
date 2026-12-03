@@ -169,11 +169,20 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **A descriptor needs a public parameterless constructor:** `ControlDescriptor<TElement, TControl>` requires
   `TControl : new()`, so a control without one can't have a record; its `Factory` changes only how the control is
   made.
-- **Tests:** library 2,238 → 2,243 on each framework (5 new in `ItemsDescriptorTests`, over a test pivot (a
-  `SelectingItemsControl` always selected, with a plain .NET event) and a plain `ItemsControl`, both as a library
-  writes them). Each break was run on committed work: a one-type store fails the generated-event test; no restore
-  fails it with the TabControl and carousel restore tests (5); no echo scope fails 8; no source filter fails the two
-  nested-list tests. Reverting the generator's access fails the test project's build.
+- **Review pass 1** (`high`): the restore's fallback (the item now at the index of one that left) now applies only
+  where Avalonia selected an item itself, a control that always keeps one selected; a control that can have none (a
+  library's list) keeps its cleared selection, with nothing reported, while an item that only moved stays selected
+  where it went. `ContainerItems` takes a `ContentControl` whose `Content` is the mounted content, as upstream's host
+  reconciles and tears the content down through it, and refuses another when the item mounts. Elsewhere: the doc says
+  a selecting control needs `ControlledSelectedIndex` to keep its selection, the descriptor is null-checked, and the
+  comments saying a control holds one payload are updated.
+- **Tests:** library 2,238 → 2,245 on each framework (7 new in `ItemsDescriptorTests`, over a test pivot (a
+  `SelectingItemsControl` always selected, with a plain .NET event), a test list that can have no selection, and a
+  plain `ItemsControl`, each as a library writes them). Each break was run on committed work: a one-type store fails
+  the generated-event test (one click after a mount and three renders reported four times); no restore fails the
+  pivot's close test with the TabControl and carousel restore tests (5); no echo scope fails 8; no source filter fails
+  the two nested-list tests; the fallback on any control fails the list test; no container check fails the
+  wrapping-container test. Reverting the generator's access fails the test project's build.
 
 ## A TabControl's selection when a tab is closed (issue #280, 2026-12-03)
 
