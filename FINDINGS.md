@@ -150,6 +150,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Range:** 6 first-parent commits (2026-12-03). 4 vendored files changed and one was added
   (`WrapperGenerator.Command.cs`): the wrappers generator, its attributes, and `KeyedListDiff.cs`. 250 vendored files.
   Report: `docs/sync/53b094b8-7020f0c8.md`.
+- **Spike A's error counts** go from 484 to 482 at step 3 and from 436 to 434 at step 4 (`run-spike.mjs`, measured):
+  upstream's #1820 took `ModifiedElement` uses out of engine files the spike compiles against its stubs.
 - **Migration baseline, measured again** (`measure-samples.mjs --write-baseline`, 36 projects, 358 files): unchanged.
   Compile errors are 13,697 before the fixes and 2,571 after; 141 of 358 files and 3 of 36 projects build. Only the
   baseline's upstream commit moved.
