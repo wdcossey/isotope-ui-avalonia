@@ -94,5 +94,7 @@ public static Element Needle(double degrees) =>
   control, and they come back when the modifiers go. On a Path, the transform modifiers replace the path's own
   `RenderTransform` while they are set, and it comes back when they go.
 - **The control's `Transitions`,** while `.OpacityTransition()` is set: they are the control's own (its theme's, or
-  those a `.Set(...)` writes) and the opacity's. A `.Set(...)` that writes `Transitions` runs on every render, before
-  the modifiers, so it can end a running opacity animation: set them once, in `.OnMount(...)`, instead.
+  those the element writes) and the opacity's. A `.Set(...)` that writes `Transitions` runs on every render, after the
+  modifiers (#304), so its collection replaces Isotope's and an opacity change doesn't animate: set them once, in
+  `.OnMount(...)`, instead, and Isotope merges its own into them. The transform transitions are on the transforms, so a
+  setter's `Transitions` doesn't touch them.

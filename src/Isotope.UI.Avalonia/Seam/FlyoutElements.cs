@@ -148,6 +148,43 @@ internal static class FlyoutSlots
     private static readonly AttachedProperty<bool> OwnSlotWatchedProperty =
         AvaloniaProperty.RegisterAttached<Owner, Control, bool>("IsotopeOwnFlyoutWatched");
 
+    // #304: a flyout Isotope created (a flyout element's, a command bar flyout's), which it may take out of a slot while
+    // it is open, as it did before; any other open flyout (a setter's) keeps the slot until it closes.
+    private static readonly AttachedProperty<bool> IsotopeCreatedProperty =
+        AvaloniaProperty.RegisterAttached<Owner, AvaloniaObject, bool>("IsotopeCreatedFlyout");
+
+    // The install waiting for an open flyout of someone else's to close (one per flyout; a later one replaces it).
+    private static readonly AttachedProperty<Action?> PendingInstallProperty =
+        AvaloniaProperty.RegisterAttached<Owner, AvaloniaObject, Action?>("IsotopePendingFlyoutInstall");
+
+    internal static T MarkCreated<T>(T flyout) where T : FlyoutBase
+    {
+        flyout.SetValue(IsotopeCreatedProperty, true);
+        return flyout;
+    }
+
+    /// <summary>Whether <paramref name="flyout"/> is open and someone else's (a setter's), so it keeps its slot (#304).</summary>
+    internal static bool IsOpenAndNotOurs(FlyoutBase? flyout) => flyout is { IsOpen: true } && !flyout.GetValue(IsotopeCreatedProperty);
+
+    /// <summary>
+    /// Runs <paramref name="install"/> when <paramref name="open"/> closes, if <paramref name="stillWanted"/> then: an
+    /// install skipped for a setter's open flyout, which a later render might not come to do (#304).
+    /// </summary>
+    internal static void InstallWhenClosed(FlyoutBase open, Func<bool> stillWanted, Action install)
+    {
+        bool hooked = open.GetValue(PendingInstallProperty) is not null;
+        open.SetValue(PendingInstallProperty, () => { if (stillWanted()) install(); });
+        if (hooked) return;
+        void OnClosed(object? sender, EventArgs e)
+        {
+            open.Closed -= OnClosed;
+            var pending = open.GetValue(PendingInstallProperty);
+            open.ClearValue(PendingInstallProperty);
+            pending?.Invoke();
+        }
+        open.Closed += OnClosed;
+    }
+
     private static AttachedProperty<Installed?> PropertyOf(Slot slot) => slot switch
     {
         Slot.Attached => AttachedSlotProperty,
@@ -259,13 +296,19 @@ internal static class FlyoutSlots
         installed.Current = newSpec;
         if (slot == Slot.Own)
         {
-            // Written before the setters and the modifiers, whose flyouts win and keep the slot: the button's own takes
+            // Written before the modifiers and the setters, whose flyouts win and keep the slot: the button's own takes
             // another flyout's place only when it comes (on mount, or after a render without one), and never an open one,
             // since Avalonia hides an open flyout when the slot changes. An emptied slot is filled at once (WatchOwn).
             var current = SlotFlyout(control, slot);
             if (current is null || (oldSpec is null && !current.IsOpen)) Install(control, slot, installed.Flyout);
         }
-        // As the other modifiers, it is written after the control's setters, so it wins over a flyout one assigned.
+        // As the other modifiers, it is written before the control's setters (#304), so a flyout a setter assigns wins. It
+        // doesn't take the place of a setter's open one, since Avalonia hides an open flyout when the slot changes and the
+        // setter would put it back closed: it goes in once that one closes, if the slot still holds it.
+        else if (SlotFlyout(control, slot) is { } open && IsOpenAndNotOurs(open))
+            InstallWhenClosed(open,
+                () => ReferenceEquals(SlotFlyout(control, slot), open) && ReferenceEquals(InstalledOn(control, slot), installed),
+                () => Install(control, slot, installed.Flyout));
         else Install(control, slot, installed.Flyout);
         if (installed.Flyout is PopupFlyoutBase popup)
         {
@@ -284,16 +327,16 @@ internal static class FlyoutSlots
         }
         if (FlyoutOf(slot, newSpec) is { } flyout)
         {
-            Reconciler.ApplySetters(flyout.Setters, (Flyout)installed.Flyout);
+            Reconciler.ApplySettersNow(flyout.Setters, (Flyout)installed.Flyout); // before it opens
             if (flyout.IsOpen && oldSpec is not FlyoutElement { IsOpen: true }) Open(control, slot, installed);
         }
         else if (MenuFlyoutOf(slot, newSpec) is { } menuFlyout)
-            Reconciler.ApplySetters(menuFlyout.Setters, (MenuFlyout)installed.Flyout);
+            Reconciler.ApplySettersNow(menuFlyout.Setters, (MenuFlyout)installed.Flyout); // before it opens
     }
 
     private static Installed Create(FlyoutBase flyout, Slot slot)
     {
-        var installed = new Installed(flyout, slot);
+        var installed = new Installed(MarkCreated(flyout), slot);
         // Raised after what opened or closed the flyout, through the slot's element current then, and not once the flyout is
         // taken off: a render's IsOpen opens it during the render, and Avalonia closes it when its target leaves the tree,
         // which a render that unmounts the target does before it takes the flyout off.

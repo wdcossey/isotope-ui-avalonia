@@ -414,14 +414,14 @@ public sealed class AnimationTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_transitions_collection_set_by_the_element_stays_under_the_opacity_transition()
+    public void A_transitions_collection_written_on_mount_stays_under_the_opacity_transition()
     {
         var mine = new Transitions { new DoubleTransition { Property = Layoutable.WidthProperty, Duration = D } };
         var declared = true;
         var faded = false;
         var host = Show(() =>
         {
-            var box = Border(null).Set(b => b.Transitions = mine).Width(40).Height(40).Opacity(faded ? 0 : 1).AutomationName("box");
+            var box = Border(null).OnMount(b => b.Transitions = mine).Width(40).Height(40).Opacity(faded ? 0 : 1).AutomationName("box");
             return declared ? Linear(box, opacity: true) : box;
         });
         var box = Named(host, "box");
@@ -437,6 +437,24 @@ public sealed class AnimationTests : IDisposable
         declared = false;
         host.Render();
         Assert.Same(mine, box.Transitions);
+    }
+
+    [AvaloniaFact]
+    public void A_setter_that_writes_Transitions_on_every_render_owns_them_so_an_opacity_change_does_not_fade()
+    {
+        // #304: the setter runs after the opacity transition is merged in and the value written, and replaces them.
+        var mine = new Transitions { new DoubleTransition { Property = Layoutable.WidthProperty, Duration = D } };
+        var faded = false;
+        var host = Show(() => Linear(Border(null).Set(b => b.Transitions = mine).Width(40).Height(40).Opacity(faded ? 0 : 1)
+            .AutomationName("box"), opacity: true));
+        var box = Named(host, "box");
+        Assert.Equal(2, box.Transitions!.Count); // merged when it was attached, after the mount's setters
+
+        faded = true;
+        host.Render();
+        Assert.Same(mine, box.Transitions);
+        Track.Start().At(D.TotalMilliseconds / 2);
+        Assert.Equal(0, box.Opacity);
     }
 
     [AvaloniaFact]

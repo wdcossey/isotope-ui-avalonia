@@ -255,9 +255,9 @@ public sealed class MenuAndToolTipTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Context_flyout_wins_over_a_setter_and_leaves_a_flyout_it_did_not_create()
+    public void A_setter_s_context_flyout_wins_over_the_modifier_which_leaves_it_alone()
     {
-        // As the other modifiers, it is written after the setters; it never fills or removes a flyout it didn't create.
+        // The setters run after the modifiers (#304); the modifier never fills or removes a flyout it didn't create.
         var own = new MenuFlyout();
         var on = true;
         var host = new TestHost(() =>
@@ -266,13 +266,12 @@ public sealed class MenuAndToolTipTests : IDisposable
             return on ? b.ContextFlyout(MenuItems(MenuItem("Copy"))) : b;
         });
         var text = host.All<TextBlock>()[0];
-        var flyout = Assert.IsType<MenuFlyout>(text.ContextFlyout);
-        Assert.NotSame(own, flyout);
-        Assert.Single(flyout.Items);
+        Assert.Same(own, text.ContextFlyout);
         Assert.Empty(own.Items);
 
-        host.Render(); // the setter puts its flyout back each render; the modifier's own one is reused
-        Assert.Same(flyout, text.ContextFlyout);
+        host.Render();
+        Assert.Same(own, text.ContextFlyout);
+        Assert.Empty(own.Items);
 
         on = false;
         host.Render();

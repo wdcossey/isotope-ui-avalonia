@@ -826,4 +826,119 @@ public sealed class SplitButtonTests : IDisposable
         Assert.Throws<ArgumentNullException>(() => SplitButton((Command)null!));
         Assert.Throws<ArgumentNullException>(() => ToggleSplitButton((Command)null!));
     }
+
+    [AvaloniaFact]
+    public void A_setter_s_flyout_wins_over_a_flyout_element_around_the_button()
+    {
+        // #304: the setters run after the wrapper's flyout is written, on every render.
+        var mine = new Flyout { Content = "mine" };
+        var host = new TestHost(() => Flyout(SplitButton("Apply", null).Set(b => b.Flyout = mine), TextBlock("outer")));
+        var button = Assert.Single(host.All<AvSplitButton>());
+        Assert.Same(mine, button.Flyout);
+
+        host.Render();
+        Assert.Same(mine, button.Flyout);
+    }
+
+    [AvaloniaFact]
+    public void An_open_flyout_a_setter_put_in_the_slot_stays_open_when_a_wrapper_or_context_flyout_renders_again()
+    {
+        // #304: the wrapper's and the context modifier's flyouts are written before the setters; they don't take the place
+        // of an open one, which Avalonia would hide.
+        var mine = new Flyout { Content = "mine" };
+        var own = new MenuFlyout();
+        var n = 0; // a new content each render, so no render is skipped
+        var host = new TestHost(() => VStack(
+            Flyout(SplitButton("Apply", null).Set(b => b.Flyout = mine), TextBlock("outer " + n)),
+            TextBlock("row " + n++).Set(t => t.ContextFlyout = own).ContextFlyout(MenuItems(MenuItem("Copy")))));
+        Show(host);
+        var button = Assert.Single(host.All<AvSplitButton>());
+        var row = host.All<TextBlock>().Single(t => t.Text!.StartsWith("row"));
+        mine.ShowAt(button);
+        own.ShowAt(row);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(mine.IsOpen && own.IsOpen);
+
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Same(mine, button.Flyout);
+        Assert.Same(own, row.ContextFlyout);
+        Assert.True(mine.IsOpen);
+        Assert.True(own.IsOpen);
+    }
+
+    [AvaloniaFact]
+    public void A_setter_wins_over_the_modifiers_when_the_handler_remounts_for_a_control_of_another_type()
+    {
+        // #304: upstream's #919 guard mounts the element afresh during an update; its setters still run after the
+        // update's own writes of the modifiers.
+        var reconciler = new Reconciler();
+        Element Row() => TextBlock("x").Margin(4).Set(c => c.Margin = new Thickness(9));
+        var block = Assert.IsType<TextBlock>(reconciler.Reconcile(Row(), Row(), new Border(), () => { }));
+        Assert.Equal(new Thickness(9), block.Margin);
+    }
+
+    [AvaloniaFact]
+    public void A_flyout_element_around_the_button_takes_the_slot_from_the_button_s_own_open_flyout()
+    {
+        // #304: only a setter's open flyout keeps the slot; Isotope's own may be replaced while open, as before.
+        var wrapped = false;
+        var same = SplitButton("Apply", null, ContentFlyout(TextBlock("own")));
+        var host = new TestHost(() => wrapped ? Flyout(same, TextBlock("outer")) : same);
+        Show(host);
+        var button = Assert.Single(host.All<AvSplitButton>());
+        var own = Assert.IsType<Flyout>(button.Flyout);
+        Click(host, Arrow(host, button));
+        Assert.True(own.IsOpen);
+
+        wrapped = true;
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        var outer = Assert.IsType<Flyout>(button.Flyout);
+        Assert.NotSame(own, outer);
+        Assert.Equal("outer", Assert.IsType<TextBlock>(outer.Content).Text);
+    }
+
+    [AvaloniaFact]
+    public void A_context_flyout_left_out_for_a_setter_s_open_one_goes_in_when_that_one_closes()
+    {
+        // #304: the setter goes in a render while its flyout is open; the modifier's flyout waits for it to close, since a
+        // later render (the same element) might never come.
+        var own = new MenuFlyout();
+        var withSetter = true;
+        var n = 0;
+        var host = new TestHost(() =>
+        {
+            var row = TextBlock("row " + n++);
+            if (withSetter) row = row.Set(t => t.ContextFlyout = own);
+            return row.ContextFlyout(MenuItems(MenuItem("Copy")));
+        });
+        Show(host);
+        var text = host.All<TextBlock>()[0];
+        own.ShowAt(text);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(own.IsOpen);
+
+        withSetter = false;
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Same(own, text.ContextFlyout);
+        Assert.True(own.IsOpen);
+
+        own.Hide();
+        Dispatcher.UIThread.RunJobs();
+        var modifiers = Assert.IsType<MenuFlyout>(text.ContextFlyout);
+        Assert.NotSame(own, modifiers);
+        Assert.Single(modifiers.Items);
+    }
+
+    [AvaloniaFact]
+    public void The_remount_for_a_control_of_another_type_runs_the_setters_before_the_ref_and_OnMount()
+    {
+        var log = new List<string>();
+        var reconciler = new Reconciler();
+        Element Row() => TextBlock("x").OnMount(_ => log.Add("mount")).Set(_ => log.Add("set"));
+        reconciler.Reconcile(Row(), Row(), new Border(), () => { });
+        Assert.Equal(["set", "mount"], log);
+    }
 }

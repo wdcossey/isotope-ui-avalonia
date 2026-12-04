@@ -64,8 +64,8 @@ public sealed partial class Reconciler
         if (oldTip is null && newTip is null) return;
         if (newTip is null)
         {
-            // Its tip is cleared only if it is still the one it mounted; the text tooltip is written after the setters, as
-            // the other modifiers are.
+            // Its tip is cleared only if it is still the one it mounted; the text tooltip is written, and a setter's tip
+            // (the setters run last, #304) replaces it.
             UnmountOwnedToolTip(control);
             WriteTextToolTip(control, oldEl, oldM, newEl, newM);
             return;
@@ -99,9 +99,9 @@ public sealed partial class Reconciler
         if (!ReferenceEquals(ToolTip.GetTip(control), next)) control.SetValue(ToolTip.TipProperty, next);
     }
 
-    // The text tooltip, when the element tooltip leaves it the slot: written when there is one (after the setters, as the
-    // other modifiers are), else the last one cleared if it is still there (an element tooltip that rendered nothing
-    // left it in place).
+    // The text tooltip, when the element tooltip leaves it the slot: written when there is one (before the setters, which
+    // run last, #304), else the last one cleared if it is still there (an element tooltip that rendered nothing left it
+    // in place).
     private static void WriteTextToolTip(UIElement control, Element? oldEl, ElementModifiers? oldM, Element newEl, ElementModifiers? newM)
     {
         if (TextToolTipOf(newEl, newM) is { } text) control.SetValue(ToolTip.TipProperty, text);

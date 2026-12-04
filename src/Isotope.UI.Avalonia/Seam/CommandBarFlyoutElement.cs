@@ -91,14 +91,20 @@ internal static class CommandBarFlyoutSync
         if (control.GetValue(InstalledProperty) is not { } installed)
         {
             var bar = new CommandBar();
-            var flyout = new Flyout { Content = bar };
+            var flyout = FlyoutSlots.MarkCreated(new Flyout { Content = bar });
             bar.SetValue(FlyoutOfBarProperty, flyout);
             installed = new Installed(flyout, bar);
             control.SetValue(InstalledProperty, installed);
         }
         installed.Current = newElement;
-        // As the other modifiers, it is written after the target's setters, so it wins over a flyout one assigned.
-        Install(control, installed.Flyout);
+        // As the other modifiers, it is written before the target's setters (#304), so a flyout a setter assigns wins. It
+        // doesn't take the place of a setter's open one (Avalonia hides an open flyout when the slot changes): it goes in
+        // once that one closes, if the slot still holds it.
+        if (SlotOf(control) is { } open && FlyoutSlots.IsOpenAndNotOurs(open))
+            FlyoutSlots.InstallWhenClosed(open,
+                () => ReferenceEquals(SlotOf(control), open) && ReferenceEquals(control.GetValue(InstalledProperty), installed),
+                () => Install(control, installed.Flyout));
+        else Install(control, installed.Flyout);
         if (newElement.Placement is { } placement)
         {
             if (installed.Flyout.Placement != placement) installed.Flyout.Placement = placement;
@@ -108,7 +114,7 @@ internal static class CommandBarFlyoutSync
         var owner = new CommandBarItemsSync.Owner(installed.Bar, reconciler, requestRerender);
         CommandBarItemsSync.Sync(owner, installed.Bar.PrimaryCommands, newElement.PrimaryCommands);
         CommandBarItemsSync.Sync(owner, installed.Bar.SecondaryCommands, newElement.SecondaryCommands);
-        Reconciler.ApplySetters(newElement.Setters, installed.Flyout);
+        Reconciler.ApplySettersNow(newElement.Setters, installed.Flyout); // before it opens
         if (newElement.IsOpen && oldElement is not { IsOpen: true }) Open(control, installed);
     }
 
@@ -145,6 +151,13 @@ internal static class CommandBarFlyoutSync
     }
 
     // A button's own Flyout, which its click opens; else the attached flyout, which only IsOpen opens (upstream's slots).
+    private static FlyoutBase? SlotOf(Control control) => control switch
+    {
+        Button button => button.Flyout,
+        SplitButton split => split.Flyout,
+        _ => FlyoutBase.GetAttachedFlyout(control),
+    };
+
     private static void Install(Control control, Flyout flyout)
     {
         switch (control)

@@ -145,6 +145,73 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Setters have the last word (issue #304, 2026-12-04)
+
+- **Decided** (the developer, 2026-12-04): one winner per property, ranked low to high as control
+  default or theme, theme token, record member, modifier, setter. Isotope may differ from Reactor here, with each
+  difference documented. Steps 1–3 (#304, #305, #306) come before the alpha, and #307 after.
+- **How:** setters ran inside the vendored descriptor handler (`DescriptorHandler.Mount`/`Update`), after the members and
+  before the children; the reconciler wrote the modifiers after that. No vendored file changes. While the reconciler
+  mounts or updates an element, `Reconciler.ApplySetters` (Isotope's own, which upstream's `MountContext.ApplySetters`
+  calls) holds the setters in a thread-static frame and runs them at the end of that element's mount or update: after the
+  modifiers, flyouts, enabled state and input events, and before the ref and `.OnMount`. A child's frame opens and closes
+  inside its parent's, so a child's setters run first. A frame that fails drops what it held. Outside a reconciler pass,
+  setters run at once, as before.
+- **What changed, measured by tests that fail with the old order** (7, checked in a scratch worktree with the hold
+  disabled):
+  - a setter beats a modifier on every render (it was the modifier on the mount, then the setter);
+  - a setter's content beats a declared element (it was the declared element);
+  - a setter sees the children mounted and the enabled state written;
+  - a child's setters run before its parent's;
+  - a setter's flyout beats a flyout wrapper's, and a setter's context flyout beats `.ContextFlyout(...)`;
+  - **a setter that writes `Transitions` on every render now owns them,** so an opacity change doesn't animate on that
+    control (the transform transitions are on the transforms, which a setter's `Transitions` doesn't touch). It already cut a fade that was running when a render came; now it also cuts the one the
+    render starts. Merging Isotope's transitions in again after the setters restores the collection but not the fade:
+    Avalonia ends a transition's animation when it leaves the collection, which the setter's write does. Writing
+    `Transitions` once in `.OnMount(...)` works, as before. The animation test now does that, and a new test pins the
+    setter case.
+- Library 2,305 → 2,316 on each framework: eleven new tests (children and enabled state, nested order, flyout wrapper,
+  `Transitions`, three from review pass 1 and four from pass 2). Four tests were rewritten to the new rule.
+- **Review `high`** (121,014 tokens by its usage report), 9 findings:
+  - **Fixed, important:**
+    - a flyout element's own setters were held past its `IsOpen` opening it. They now run at once on the flyout
+      (`ApplySettersNow`), as its own writes come before them anyway;
+    - an open flyout a setter put in the attached, context or command bar slot closed on every render, since the
+      wrapper's or modifier's flyout was written into the slot first. Those are no longer written over an open flyout;
+    - the update path where a handler remounts for a control of another type (upstream's #919 guard) ran the setters
+      inside its nested mount, before the update's own modifier writes. That mount now joins the update's frame;
+    - setters applied after a frame ran its own (from `.OnMount` code, say) were dropped. A frame now closes when it
+      runs, so later ones join the enclosing frame or run at once. The public `ApplySetters` documents the hold.
+  - **Fixed, minor:** a stale comment in `CommandBarFlyoutElement`; the transform claim (only opacity is affected); the
+    mention of where the decision was taken; and a closure and a list per held setter (now a struct entry and a cached
+    runner per control type).
+  - **Measured, no change:** an open tooltip a setter writes stays open across a render (`True setter` before and after,
+    by a throwaway probe test). The declared child that a setter's `Content` displaces stays mounted and is attached and
+    detached on each render. Now documented in the "what wins" row, which says to give one or the other. Kept: leaving the
+    slot to a setter would need the strategy to track what it wrote last, for a combination the page advises against.
+  - Each new review test fails with its fix reversed (scratch worktree); the flyout-opening one only once its setter
+    writes a new value on the opening render.
+- **Review `medium`** (118,140 tokens by its usage report), 7 findings:
+  - **Fixed, important:**
+    - pass 1's open-flyout guard kept any open flyout in the slot, the button's own included, so a wrapper arriving
+      while it was open was left out and opened outside the slot. The guard now covers only flyouts Isotope didn't
+      create (marked when created);
+    - an install skipped for a setter's open flyout was never made if no render came after it closed. It is now made
+      when that flyout closes, if the slot still holds it;
+    - on the remount path, the joined mount still ran the ref and `.OnMount` before the setters. It now leaves them to
+      the update, which runs them after.
+  - **Fixed, minor:** the remount marker is restored after a nested update rather than cleared (only a custom handler
+    that updates children before remounting could reach it, so no test); the setters now run before the element's input
+    handlers are subscribed, so an event a setter raises on the mount doesn't reach them, as before; the public
+    `ApplySetters` hold is in the guide for control authors and in the changelog.
+  - **Waived:** a setter that writes `Transitions` on every render makes Isotope merge its opacity transition in again
+    on every render, which the setter then replaces: an allocation and a cancelled animation per render. The
+    combination is documented as one to avoid (`.OnMount` instead).
+  - Each new test fails with its fix reversed (scratch worktree).
+- **A fresh-clone run once reported 2,216 library tests on net9.0** (2,312 on net10.0 and net11.0, all passed). The next
+  fresh run of the same code gave 2,316 on all three, and so did each local run. The cause is unknown; CI checks the
+  total on each framework.
+
 ## What wins when two things set the same property (issue #302, 2026-12-04)
 
 - **The page:** `docs/guide/what-wins.md`, linked from the guide's index. A read-only sweep of the library, tests and

@@ -53,23 +53,28 @@ The safe rule for anything not listed: set a property one way only.
 
 ## Setters (`.Set(...)`)
 
-A setter runs on the control after the record's members, on the mount and on every update; the modifiers are written
-after the setters, as Reactor's. An element that is skipped (equal to the last render's, with the same setter actions,
-as a memoized one is) runs neither, so the rows below hold for elements that render again.
+**A setter has the last word** (#304). It runs on the control on the mount and on every update, after everything else
+Isotope writes to it: the record's members, its children, its modifiers, flyouts and enabled state. Reactor runs setters
+before the children and modifiers; Isotope differs here ([Migrating from Reactor](migrating-from-reactor.md#behaviour-that-differs-from-reactor)).
+An element that is skipped (equal to the last render's, with the same setter actions, as a memoized one is) runs no
+setters, so the rows below hold for elements that render again.
 
 | Two things | What wins | Tests |
 |---|---|---|
-| A setter and a modifier writing the same property | **The modifier on the mount, then the setter.** On an update only a modifier that changed is written again, so from the second render on the setter's value stays. Don't set a property both ways. | `SetModifierTests.A_modifier_wins_over_a_setter_on_mount_and_a_setter_wins_over_an_unchanged_modifier_after` |
+| A setter and a modifier writing the same property | The setter, on every render. | `SetModifierTests.A_setter_wins_over_a_modifier_on_every_render` |
 | A setter and a record member | The setter, which runs after the members. | `SetModifierTests.Set_runs_after_the_record_s_members_and_in_order` |
-| A setter's content and a content control's declared element | The declared element. Text content (`Button("text")`) is written before the setters, so a setter's content replaces it. | `SetModifierTests.Declared_content_wins_over_a_setter_s_and_text_content_does_not` |
+| A flyout element's own setters (`Flyout(...).Set(f => ...)`) and its opening | The setters run on the flyout before `IsOpen` opens it, so what they set is in place when it shows. | `FlyoutTests.A_flyout_s_own_setters_run_before_IsOpen_opens_it` |
+| A setter's content and a content control's declared element or text | The setter's: the children are reconciled before it runs. The declared element stays mounted, and a setter that writes `Content` on every render takes the slot from it each time, so it is attached and detached on each render: give one or the other. | `SetModifierTests.A_setter_s_content_wins_over_declared_content_and_text_content` |
+| A setter and a control's children or enabled state | The setter sees them in place: it runs after the children are mounted and the enabled state written. A child's setters run before its parent's. | `SetModifierTests.A_setter_runs_after_the_children_are_mounted_and_after_the_enabled_state`, `SetModifierTests.A_setter_runs_after_a_nested_child_s_setter_and_once_per_render` |
+| A setter writing `Transitions` and Isotope's opacity transition | **The setter's**, when it writes them on every render: an opacity change then doesn't animate on that control. Write your own `Transitions` once, in `.OnMount(...)`, and Isotope merges its own into them. | `AnimationTests.A_setter_that_writes_Transitions_on_every_render_owns_them_so_an_opacity_change_does_not_fade`, `AnimationTests.A_transitions_collection_written_on_mount_stays_under_the_opacity_transition` |
 | A setter's placement and a popup's own | The setter's: the popup writes its placement first. | `PopupTests.Set_runs_on_the_popup_after_its_own_placement_so_it_can_place_it_elsewhere` |
 
 ## Content, flyouts and popups
 
 | Two things | What wins | Tests |
 |---|---|---|
-| A button's own flyout, a setter's flyout, and a `Flyout(...)` or command bar flyout around the button | The setter's or the wrapper's: the button's own is written first, and comes back as soon as the slot is empty. A flyout never replaces one that is open. | `SplitButtonTests.A_flyout_element_around_the_button_wins_and_when_it_goes_while_open_the_button_s_own_is_back_at_once`, `SplitButtonTests.An_open_flyout_a_setter_or_a_command_bar_flyout_put_in_the_slot_stays_open_across_renders` |
-| `.ContextFlyout(...)` and a setter's context flyout | The modifier's; a flyout it didn't create is left alone when it goes. | `MenuAndToolTipTests.Context_flyout_wins_over_a_setter_and_leaves_a_flyout_it_did_not_create` |
+| A button's own flyout, a setter's flyout, and a `Flyout(...)` or command bar flyout around the button | The setter's, then the wrapper's: the button's own is written first, and comes back as soon as the slot is empty. A setter's open flyout keeps the slot across renders, and the wrapper's goes in once it closes, if the slot still holds it. | `SplitButtonTests.A_setter_s_flyout_wins_over_a_flyout_element_around_the_button`, `SplitButtonTests.An_open_flyout_a_setter_put_in_the_slot_stays_open_when_a_wrapper_or_context_flyout_renders_again`, `SplitButtonTests.A_flyout_element_around_the_button_wins_and_when_it_goes_while_open_the_button_s_own_is_back_at_once`, `SplitButtonTests.An_open_flyout_a_setter_or_a_command_bar_flyout_put_in_the_slot_stays_open_across_renders` |
+| `.ContextFlyout(...)` and a setter's context flyout | The setter's; the modifier leaves a flyout it didn't create alone and doesn't fill it. A setter's open flyout keeps the slot, and the modifier's goes in once it closes. | `SplitButtonTests.A_context_flyout_left_out_for_a_setter_s_open_one_goes_in_when_that_one_closes`, `MenuAndToolTipTests.A_setter_s_context_flyout_wins_over_the_modifier_which_leaves_it_alone` |
 
 ## Wrappers: flyouts around an element
 
@@ -106,7 +111,7 @@ the wrapper's modifiers go on the target's control.
 | A slider's `TickFrequency` and `.StepFrequency(...)` | The ticks. | `CommonMemberTests.A_slider_s_step_is_its_snapping_and_small_change_and_its_own_tick_frequency_wins` |
 | `.Header(...)` and a label the app set with `LabeledBy` | The app's label is kept. | `CommonMemberTests.A_header_keeps_a_label_the_app_gave_and_follows_a_class_that_switches_the_template` |
 | Two shortcuts on one key | The one that appeared first, not the one nearest the focus (WinUI picks the nearest); a `CommandHost`'s goes before the focused button's while the focus is inside the host. ([Known issues](../known-issues.md)) | `CommandHostTests.A_host_s_shortcut_wins_over_a_button_s_on_the_same_key_only_while_the_focus_is_inside_the_host` |
-| A transform transition and `RenderTransform`, or a setter writing `Transitions` | The transition takes over `RenderTransform`; a setter's `Transitions` can end an opacity fade. ([Animation](animation.md)) | No test. |
+| A transform transition and `RenderTransform` | The transition takes over `RenderTransform`. ([Animation](animation.md)) A setter writing `Transitions` is under [Setters](#setters-set). | No test. |
 | `UseWindowAspectRatio` in two components | The last one mounted; unmounting it gives back the one before. | `WindowHooksTests.UseWindowAspectRatio_last_mounted_wins_and_unmounting_restores_the_one_before` |
 
 ## Names that clash when you compile

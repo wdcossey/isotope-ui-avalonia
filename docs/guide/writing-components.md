@@ -655,10 +655,11 @@ public static Element SettingsPanel(RenderContext ctx)
 and `.StrokeThickness(...)` (a stroke is 1 wide unless set, as WinUI's; Avalonia's own is 0); a rectangle's `RadiusX` and `RadiusY` round
 its corners. A shape stretches to its box, so
 size it. `.Set(c => ...)` is the escape hatch on the control elements (icons and item data have none): it runs on the
-Avalonia control after the mount and every update, after the element's own members and before its modifiers, and a
-value it writes doesn't come back through the element's callback. As in Reactor, the modifiers are all written after it
-on the mount but only when they change on an update, so don't write one property both ways. A new action each render
-means the element is never skipped, so keep it for what has no member:
+Avalonia control after the mount and every update, and a value it writes doesn't come back through the element's
+callback. It has the last word: it runs after the element's own members, its children, its modifiers, flyouts and enabled
+state, so what it writes wins (Reactor runs it before the children and modifiers;
+[what wins](what-wins.md#setters-set) lists the cases). A new action each render means the element is never skipped, so
+keep it for what has no member:
 
 <!-- snippet: shapes -->
 ```csharp

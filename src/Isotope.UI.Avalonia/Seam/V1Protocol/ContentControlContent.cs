@@ -50,9 +50,9 @@ internal static class ContentControlContent
         where TElement : Element
         where TControl : ContentControl, new()
     {
-        // As upstream's: the strategy owns reconciliation and removal of the declared child. Setters run between the
-        // text bridge below and this strategy, so a declared element wins while an undeclared slot leaves a setter's
-        // content alone.
+        // As upstream's: the strategy owns reconciliation and removal of the declared child. The setters run after it
+        // (#304), so a setter's content replaces a declared element as it does text, and an undeclared slot leaves it alone.
+        // A setter that writes Content on every render takes it back from the declared child each time.
         descriptor.Children = new Imperative<TElement, TControl>((ctx, oldElement, newElement, control) =>
         {
             if (getChild(newElement) is not { } newChild) return;
@@ -90,7 +90,7 @@ internal static class ContentControlContent
                 }
                 if (oldChild is not null)
                 {
-                    // Tear down a declared child before the text takes its slot and the setters run.
+                    // Tear down a declared child before the text takes its slot.
                     UnmountOwnedContent(ctx.Reconciler, control);
                     WriteValue(control, getText(newElement));
                 }

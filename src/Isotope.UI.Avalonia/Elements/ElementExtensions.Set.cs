@@ -3,10 +3,11 @@ using Isotope.UI.Core;
 namespace Isotope.UI;
 
 // The escape hatch (#115), from upstream's Set overloads in src/Reactor/Elements/ElementExtensions.cs: one per record,
-// on its Avalonia control. Each action runs after every mount and update of the control, after the record's members
-// are written, inside the echo-suppression scope (Reconciler.ApplySetters), so a value it writes doesn't come back
-// through the element's own callback. As upstream's, the modifiers come after it: all of them on the mount, a changed one
-// on an update. A record's element can't be skipped while its actions are new instances. Icons and item data have none.
+// on its Avalonia control. Each action runs after every mount and update of the control, inside the echo-suppression
+// scope (Reconciler.ApplySetters), so a value it writes doesn't come back through the element's own callback. It has the
+// last word (#304): it runs after the record's members, its children, its modifiers, flyouts and enabled state, where
+// upstream runs it before the children and modifiers. A record's element can't be skipped while its actions are new
+// instances. Icons and item data have none.
 
 public static partial class ElementExtensions
 {
