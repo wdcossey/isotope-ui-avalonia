@@ -170,8 +170,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
     Avalonia ends a transition's animation when it leaves the collection, which the setter's write does. Writing
     `Transitions` once in `.OnMount(...)` works, as before. The animation test now does that, and a new test pins the
     setter case.
-- Library 2,305 → 2,312 on each framework: seven new tests (children and enabled state, nested order, flyout wrapper,
-  `Transitions`, and three from the review below). Four tests were rewritten to the new rule.
+- Library 2,305 → 2,316 on each framework: eleven new tests (children and enabled state, nested order, flyout wrapper,
+  `Transitions`, three from review pass 1 and four from pass 2). Four tests were rewritten to the new rule.
 - **Review `high`** (121,014 tokens by its usage report), 9 findings:
   - **Fixed, important:**
     - a flyout element's own setters were held past its `IsOpen` opening it. They now run at once on the flyout
@@ -191,6 +191,26 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
     slot to a setter would need the strategy to track what it wrote last, for a combination the page advises against.
   - Each new review test fails with its fix reversed (scratch worktree); the flyout-opening one only once its setter
     writes a new value on the opening render.
+- **Review `medium`** (118,140 tokens by its usage report), 7 findings:
+  - **Fixed, important:**
+    - pass 1's open-flyout guard kept any open flyout in the slot, the button's own included, so a wrapper arriving
+      while it was open was left out and opened outside the slot. The guard now covers only flyouts Isotope didn't
+      create (marked when created);
+    - an install skipped for a setter's open flyout was never made if no render came after it closed. It is now made
+      when that flyout closes, if the slot still holds it;
+    - on the remount path, the joined mount still ran the ref and `.OnMount` before the setters. It now leaves them to
+      the update, which runs them after.
+  - **Fixed, minor:** the remount marker is restored after a nested update rather than cleared (only a custom handler
+    that updates children before remounting could reach it, so no test); the setters now run before the element's input
+    handlers are subscribed, so an event a setter raises on the mount doesn't reach them, as before; the public
+    `ApplySetters` hold is in the guide for control authors and in the changelog.
+  - **Waived:** a setter that writes `Transitions` on every render makes Isotope merge its opacity transition in again
+    on every render, which the setter then replaces: an allocation and a cancelled animation per render. The
+    combination is documented as one to avoid (`.OnMount` instead).
+  - Each new test fails with its fix reversed (scratch worktree).
+- **A fresh-clone run once reported 2,216 library tests on net9.0** (2,312 on net10.0 and net11.0, all passed). The next
+  fresh run of the same code gave 2,316 on all three, and so did each local run. The cause is unknown; CI checks the
+  total on each framework.
 
 ## What wins when two things set the same property (issue #302, 2026-12-04)
 

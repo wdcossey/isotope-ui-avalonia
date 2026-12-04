@@ -38,6 +38,8 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
   flexbox (`FlexPanel`, over Reactor's port of Yoga) layouts.
 - **The escape hatch** (`.Set(c => ...)`) on every control element, with the last word: it runs after the element's
   members, children and modifiers on every render, so what it writes wins (#304; Reactor runs it before the modifiers).
+  `Reconciler.ApplySetters`, which a control library's handler may call, holds them to the end of the element's mount or
+  update.
 - **Commands:** a command bar and its flyout, Reactor's preset commands (`StandardCommand.Copy`, `Save`…) with the
   platform's shortcuts, and shortcuts scoped to a part of the UI (`CommandHost`).
 - **Animation:** `.Opacity`, `.Scale`, `.Rotation` and `.Translation`, and a transition for each
