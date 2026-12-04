@@ -247,6 +247,7 @@ public sealed class PopupTests : IDisposable
         // The popup writes its placement on mount, before the setters (#302).
         var host = new TestHost(() => VStack(Popup(TextBlock("hello")).Set(p => p.Placement = PlacementMode.Top)));
         var popup = Assert.IsType<Popup>(Assert.IsType<StackPanel>(host.Root.Child).Children[0]);
+        Dispatcher.UIThread.RunJobs(); // nothing written later takes it back
         Assert.Equal(PlacementMode.Top, popup.Placement);
     }
 }
