@@ -145,6 +145,34 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Setters have the last word (issue #304, 2026-12-04)
+
+- **Decided** (the developer, on the decision hub, 2026-12-04): one winner per property, ranked low to high as control
+  default or theme, theme token, record member, modifier, setter. Isotope may differ from Reactor here, with each
+  difference documented. Steps 1–3 (#304, #305, #306) come before the alpha, and #307 after.
+- **How:** setters ran inside the vendored descriptor handler (`DescriptorHandler.Mount`/`Update`), after the members and
+  before the children; the reconciler wrote the modifiers after that. No vendored file changes. While the reconciler
+  mounts or updates an element, `Reconciler.ApplySetters` (Isotope's own, which upstream's `MountContext.ApplySetters`
+  calls) holds the setters in a thread-static frame and runs them at the end of that element's mount or update: after the
+  modifiers, flyouts, enabled state and input events, and before the ref and `.OnMount`. A child's frame opens and closes
+  inside its parent's, so a child's setters run first. A frame that fails drops what it held. Outside a reconciler pass,
+  setters run at once, as before.
+- **What changed, measured by tests that fail with the old order** (7, checked in a scratch worktree with the hold
+  disabled):
+  - a setter beats a modifier on every render (it was the modifier on the mount, then the setter);
+  - a setter's content beats a declared element (it was the declared element);
+  - a setter sees the children mounted and the enabled state written;
+  - a child's setters run before its parent's;
+  - a setter's flyout beats a flyout wrapper's, and a setter's context flyout beats `.ContextFlyout(...)`;
+  - **a setter that writes `Transitions` on every render now owns them,** so an opacity or transform change doesn't
+    animate on that control. It already cut a fade that was running when a render came; now it also cuts the one the
+    render starts. Merging Isotope's transitions in again after the setters restores the collection but not the fade:
+    Avalonia ends a transition's animation when it leaves the collection, which the setter's write does. Writing
+    `Transitions` once in `.OnMount(...)` works, as before. The animation test now does that, and a new test pins the
+    setter case.
+- Library 2,305 → 2,309 on each framework: the four new tests (children and enabled state, nested order, flyout wrapper,
+  `Transitions`). Four tests were rewritten to the new rule.
+
 ## What wins when two things set the same property (issue #302, 2026-12-04)
 
 - **The page:** `docs/guide/what-wins.md`, linked from the guide's index. A read-only sweep of the library, tests and
