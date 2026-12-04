@@ -3,6 +3,8 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Isotope.UI.Core;
+using Isotope.UI.Core.V1Protocol;
+using Isotope.UI.Core.V1Protocol.Descriptor;
 using Xunit;
 using static Isotope.UI.Factories;
 using AvaloniaBorder = Avalonia.Controls.Border;
@@ -15,6 +17,30 @@ namespace Isotope.UI.Avalonia.Tests;
 /// </summary>
 public class SourceTableTests
 {
+    // A library's record derived from Isotope's button, for a control that shows the command's description itself: its
+    // descriptor binds the command without the description.
+    private sealed record QuietButtonElement(object? Content) : ButtonElement(Content);
+
+    static SourceTableTests()
+    {
+        ControlRegistry.Register<QuietButtonElement, Button>(static () =>
+            new DescriptorHandler<QuietButtonElement, Button>(
+                new ControlDescriptor<QuietButtonElement, Button>()
+                    .BindCommand(static e => e.Command, applyDescription: false)));
+    }
+
+    [AvaloniaFact]
+    public void A_button_record_whose_descriptor_binds_its_command_without_the_description_shows_none()
+    {
+        var host = new TestHost(() => new QuietButtonElement("Save")
+        {
+            Command = new Command { Label = "Save", Description = "Save the file" },
+        });
+        var button = host.All<Button>()[0];
+        Assert.False(button.IsSet(AutomationProperties.HelpTextProperty));
+        Assert.Null(ToolTip.GetTip(button));
+    }
+
     [AvaloniaFact]
     public void A_property_is_written_when_its_effective_value_changes_not_when_its_sources_do()
     {

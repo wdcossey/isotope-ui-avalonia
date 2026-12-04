@@ -8,9 +8,10 @@ namespace Isotope.UI.Core;
 // highest-ranked source's (Ranked), and the table keeps the value it wrote last. Outside the table: IsEnabled, which takes
 // every source, any one disabling, and compares with the control's own value (ApplyEnabled); an inline, which isn't a
 // control, diffs its element against the last one (Reconciler.Inlines.cs), with its decorations added up
-// (InlineDecorations); and what a handler writes from the record's other members. The ranking, lowest to highest: the control's default or its theme's, a theme token (a style
-// binding, Reconciler.Theme.cs, so under every local value), the record's member, a modifier, a setter (which runs last,
-// #304, outside the table). The member still wins over a modifier here; #306 makes the modifier win, in Ranked.
+// (InlineDecorations); and what a handler writes from the record's other members.
+// The ranking, lowest to highest, is the control's default or its theme's, a theme token (a style binding,
+// Reconciler.Theme.cs, so under every local value), a modifier, the record's member, then a setter (which runs last,
+// #304, outside the table). #306 puts the modifier above the member, in Ranked.
 //
 // A row's value is written when it differs from the one the table wrote last, not when a source's value changed since the
 // last render: one source going and another taking over is a change only if the effective value changes, and a value the

@@ -75,24 +75,34 @@ public static class CommandBindings
     }
 
     /// <summary>
-    /// The command whose description an element's control shows (its tooltip and help text): a button-family element's, or
-    /// that of an element whose descriptor has a <see cref="BindCommand"/> entry that applies the description. Otherwise null.
+    /// The command whose description an element's control shows (its tooltip and help text): that of an element whose
+    /// descriptor has a <see cref="BindCommand"/> entry that applies the description, none for one whose entry doesn't
+    /// (a record derived from a button's too), else a button-family element's. Otherwise null.
     /// </summary>
-    internal static Command? CommandOf(Element? element) => element switch
+    internal static Command? CommandOf(Element? element)
     {
-        null => null,
+        if (element is null) return null;
+        // No BindCommand yet: the common case costs nothing.
+        if (!BoundCommands.IsEmpty && BoundCommandOf(element.GetType()) is { } getCommand) return getCommand(element);
+        return BuiltInCommandOf(element);
+    }
+
+    private static Command? BuiltInCommandOf(Element element) => element switch
+    {
         ButtonElement b => b.Command,
         ToggleButtonElement t => t.Command,
         RepeatButtonElement r => r.Command,
         HyperlinkButtonElement h => h.Command,
         SplitButtonElement s => s.Command,
         ToggleSplitButtonElement ts => ts.Command,
-        _ when BoundCommands.IsEmpty => null, // no BindCommand yet: the common case costs nothing
-        _ => BoundCommandOf(element.GetType()) is { } getCommand ? getCommand(element) : null,
+        _ => null,
     };
 
-    // For each element type whose descriptor has a BindCommand entry that applies the description, how to read its command.
+    // For each element type whose descriptor has a BindCommand entry, how to read the command whose description it shows:
+    // NoDescription for an entry that doesn't apply it (#305: a record derived from a button's shows none either).
     private static readonly ConcurrentDictionary<Type, Func<Element, Command?>> BoundCommands = new();
+
+    private static readonly Func<Element, Command?> NoDescription = static _ => null;
 
     // For each element type looked up, the entry of the nearest bound type it is or derives from (a record derived from a
     // bound one mounts through its base's descriptor), or null. Cleared when an entry changes.
@@ -146,8 +156,7 @@ public static class CommandBindings
         ArgumentNullException.ThrowIfNull(descriptor);
         ArgumentNullException.ThrowIfNull(getCommand);
         // The tooltip and help text are written with the modifiers' (CommandOf), as a button's are.
-        if (applyDescription) BoundCommands[typeof(TElement)] = e => e is TElement t ? getCommand(t) : null;
-        else BoundCommands.TryRemove(typeof(TElement), out _);
+        BoundCommands[typeof(TElement)] = applyDescription ? e => e is TElement t ? getCommand(t) : null : NoDescription;
         ResolvedCommands.Clear();
         return descriptor.OneWayCommand(Button.CommandProperty, getCommand, hasUserCallback: null);
     }
