@@ -273,6 +273,8 @@
         "gen-slot-restore",
         "gen-slot-comments",
         "gen-slot-holds-test",
+        "gen-slot-own",
+        "gen-slot-disown",
         "gen-no-register-assembly",
         "gen-template-companion",
         "type-names-isotope",
@@ -281,7 +283,7 @@
         "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "f58e366dcd888781678bbc6d8b1036294a407afd7943713b2bc38929a42eaacd"
+      "sha256": "375e52127aaf14a0493ec256bb19096f7718e2e57847c002fe3fe5352bd60519"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperIncludeExcludeAnalyzer.cs",

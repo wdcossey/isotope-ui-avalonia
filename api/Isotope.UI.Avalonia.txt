@@ -3557,6 +3557,8 @@ public sealed record SingleContent<TElement, TControl> : Isotope.UI.Core.V1Proto
     public static bool operator !=(Isotope.UI.Core.V1Protocol.SingleContent<TElement, TControl>? left, Isotope.UI.Core.V1Protocol.SingleContent<TElement, TControl>? right)
 
 public static class SlotValues
+    public static void Disown(Avalonia.Controls.Control owner, Avalonia.AttachedProperty<object?> slot)
+    public static void Own(Avalonia.Controls.Control owner, Avalonia.AttachedProperty<object?> slot, Avalonia.Controls.Control? child)
     public static object? ReadLocalValue(Avalonia.AvaloniaObject target, Avalonia.AvaloniaProperty property)
     public static void Restore(Avalonia.AvaloniaObject target, Avalonia.AvaloniaProperty property, object? snapshot)
     public static object? Snapshot(Avalonia.AvaloniaObject target, Avalonia.AvaloniaProperty property)

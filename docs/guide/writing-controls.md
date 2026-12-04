@@ -509,8 +509,8 @@ wins while it's there. A slot remembers the control's own local value (one its c
 give the binding back, and a value an animation is covering when the slot first writes isn't seen
 (`SlotValues.ReadLocalValue`). A slot leaves alone a value something else wrote in the property. A slot member the
 record declares as `IconData?` takes icon data (`FontIcon("A")`) and mounts the icon, on a property that takes any
-control. A component inside a
-slot doesn't show a change of its own state yet (#295).
+control. A component inside a slot re-renders on its own state change, or on a context value it read, as one in
+content does (#295).
 
 The worked example doesn't cover a secondary element slot, an item container whose content is
 wrapped (the container's `Content` must be the item's mounted element, as it is), more than one controlled property on

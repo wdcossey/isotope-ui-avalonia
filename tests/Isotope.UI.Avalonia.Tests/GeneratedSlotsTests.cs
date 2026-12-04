@@ -5,6 +5,7 @@ using Avalonia.Data;
 using Avalonia.Headless.XUnit;
 using Isotope.UI.Core;
 using Isotope.UI.Core.V1Protocol;
+using Isotope.UI.Navigation;
 using Isotope.UI.Wrappers;
 using Xunit;
 using static Isotope.UI.Factories;
@@ -139,6 +140,137 @@ public sealed class GeneratedSlotsTests
         host.Render();
         Assert.Equal(["cleanup"], log);
         Assert.Equal("default footer", card.Footer);
+    }
+
+    [AvaloniaFact]
+    public void A_component_in_a_slot_shows_a_change_of_its_own_state()
+    {
+        Action bump = () => { };
+        var counter = Component(ctx =>
+        {
+            var (n, setN) = ctx.UseState(0);
+            bump = () => setN(n + 1);
+            return TextBlock("count " + n);
+        });
+        var host = new TestHost(() => new GeneratedCardElement { FooterContent = counter });
+        var card = host.All<TestCard>()[0];
+        Assert.Equal("count 0", TextOf(card.Footer));
+
+        bump();
+        host.Flush();
+        Assert.Equal("count 1", TextOf(card.Footer));
+
+        bump();
+        host.Flush();
+        Assert.Equal("count 2", TextOf(card.Footer));
+    }
+
+    [AvaloniaFact]
+    public void A_component_nested_in_a_slot_or_put_there_in_place_of_another_shows_its_own_state()
+    {
+        var bumps = new Dictionary<string, Action>();
+        Element Counter(string name) => Component(ctx =>
+        {
+            var (n, setN) = ctx.UseState(0);
+            bumps[name] = () => setN(n + 1);
+            return TextBlock(name + " " + n);
+        });
+        var first = VStack(TextBlock("above"), Counter("first")); // nested under a panel in the slot
+        var second = Counter("second");
+        Element? show = first;
+        var host = new TestHost(() => new GeneratedCardElement { FooterContent = show });
+        var card = host.All<TestCard>()[0];
+        string? FooterText() => card.Footer switch
+        {
+            StackPanel p => TextOf(p.Children[1]),
+            var other => TextOf(other),
+        };
+        Assert.Equal("first 0", FooterText());
+
+        bumps["first"]();
+        host.Flush();
+        Assert.Equal("first 1", FooterText());
+        var held = Assert.Single(Reconciler.SlotChildrenOf(card));
+
+        show = second; // another element: the first is unmounted and no longer held
+        host.Render();
+        Assert.Equal("second 0", FooterText());
+        Assert.NotSame(held, Assert.Single(Reconciler.SlotChildrenOf(card)));
+
+        bumps["second"]();
+        host.Flush();
+        Assert.Equal("second 1", FooterText());
+
+        show = null;
+        host.Render();
+        Assert.Empty(Reconciler.SlotChildrenOf(card));
+    }
+
+    [AvaloniaFact]
+    public void A_component_in_a_slot_whose_property_makes_it_a_logical_child_shows_its_own_state()
+    {
+        Action bump = () => { };
+        var counter = Component(ctx =>
+        {
+            var (n, setN) = ctx.UseState(0);
+            bump = () => setN(n + 1);
+            return TextBlock("count " + n);
+        });
+        var host = new TestHost(() => new GeneratedHeaderedCardElement { HeaderContent = counter });
+        var card = host.All<TestHeaderedCard>()[0];
+        Assert.Same(card, ((Control)card.Header!).Parent);
+
+        bump();
+        host.Flush();
+        Assert.Equal("count 1", TextOf(card.Header));
+    }
+
+    [AvaloniaFact]
+    public void A_component_in_a_slot_can_refuse_to_be_navigated_away_from()
+    {
+        NavigationHandle<NavRoute>? nav = null;
+        var log = new List<string>();
+        var host = new TestHost(() => Component(ctx =>
+        {
+            nav = ctx.UseNavigation<NavRoute>(new NavHome());
+            return NavigationHost(nav, route => route switch
+            {
+                NavHome => new GeneratedCardElement
+                {
+                    FooterContent = Component(c =>
+                    {
+                        c.UseNavigationLifecycle(onNavigatingFrom: e => { log.Add("footer navigatingFrom"); e.Cancel(); });
+                        return TextBlock("footer");
+                    }),
+                },
+                _ => TextBlock("away"),
+            }) with { Transition = NavigationTransition.None };
+        }));
+
+        Assert.False(nav!.Navigate(new NavAway()));
+        host.Flush();
+        Assert.Equal(["footer navigatingFrom"], log);
+        Assert.IsType<NavHome>(nav.CurrentRoute);
+    }
+
+    private abstract record NavRoute;
+    private sealed record NavHome : NavRoute;
+    private sealed record NavAway : NavRoute;
+
+    [AvaloniaFact]
+    public void An_unchanged_card_is_not_skipped_when_a_component_in_its_slot_read_a_context_value_that_changed()
+    {
+        // The same card element each render: the child diff would skip it, but the context check walks into the slot.
+        var theme = new Context<string>("none");
+        var value = "light";
+        var same = new GeneratedCardElement { FooterContent = Component(ctx => TextBlock("theme " + ctx.UseContext(theme))) };
+        var host = new TestHost(() => VStack(same).Provide(theme, value));
+        var card = host.All<TestCard>()[0];
+        Assert.Equal("theme light", TextOf(card.Footer));
+
+        value = "dark";
+        host.Render();
+        Assert.Equal("theme dark", TextOf(card.Footer));
     }
 
     [AvaloniaFact]

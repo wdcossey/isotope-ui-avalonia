@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Diagnostics;
 using Avalonia.VisualTree;
@@ -69,6 +70,37 @@ public static class SlotValues
         }
         else
             target.SetValue(property, value);
+    }
+
+    /// <summary>
+    /// Records that an element slot of <paramref name="owner"/> holds <paramref name="child"/>, in the slot's own
+    /// attached property <paramref name="slot"/> (#295). The engine then sees the child as part of its owner, whatever
+    /// the property does with it: a component inside re-renders on its own state change, or on a context value it read,
+    /// even when its owner's element is unchanged. For the code the generator writes for <c>[WrapElementSlot]</c>; public
+    /// because that code lives in the control library's assembly.
+    /// </summary>
+    public static void Own(Control owner, AttachedProperty<object?> slot, Control? child)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(slot);
+        var old = owner.GetValue(slot) as Control;
+        owner.SetValue(slot, child);
+        if (ReferenceEquals(old, child)) return;
+        if (old is not null) Reconciler.ReleaseSlotChild(owner, old);
+        if (child is not null) Reconciler.HoldSlotChild(owner, child);
+    }
+
+    /// <summary>
+    /// Records that the element slot <paramref name="slot"/> of <paramref name="owner"/> holds nothing (#295), for generated
+    /// code as <see cref="Own"/> is. It doesn't unmount the control the slot held: the caller does that.
+    /// </summary>
+    public static void Disown(Control owner, AttachedProperty<object?> slot)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(slot);
+        var old = owner.GetValue(slot) as Control;
+        owner.ClearValue(slot);
+        if (old is not null) Reconciler.ReleaseSlotChild(owner, old);
     }
 
     /// <summary>A value the control set with <c>SetCurrentValue</c>, as <see cref="Snapshot"/> remembers it.</summary>

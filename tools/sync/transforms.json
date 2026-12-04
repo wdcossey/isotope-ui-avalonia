@@ -550,6 +550,24 @@
       "why": "An element slot (#294): Avalonia's GetValue of an object? property is nullable, so upstream's (bool) unboxing is warning CS8605 in a nullable-enabled library (an error under warnings-as-errors); a pattern test reads the same."
     },
     {
+      "id": "gen-slot-own",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "c\\.SetValue\\(\\{owned\\}, (__child|__next)\\);",
+      "replace": "global::Isotope.UI.Core.V1Protocol.SlotValues.Own(c, {owned}, $1);",
+      "why": "An element slot's control (#295): SlotValues.Own writes the slot's Owned property and records the owner on the child, so the dirty path and the context check reach a component in the slot even when the property doesn't make it a logical child."
+    },
+    {
+      "id": "gen-slot-disown",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "c\\.ClearValue\\(\\{owned\\}\\);",
+      "replace": "global::Isotope.UI.Core.V1Protocol.SlotValues.Disown(c, {owned});",
+      "why": "An element slot's control (#295): SlotValues.Disown clears the slot's Owned property and the owner recorded on the child (gen-slot-own)."
+    },
+    {
       "id": "gen-core-modifier-name",
       "files": [
         "src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs",
