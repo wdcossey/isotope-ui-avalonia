@@ -326,6 +326,8 @@ when a new trap is hit, with the date. Never name people, other projects or clie
   margins ignored, because symmetric margins plus centring hid the bug.
 - **A real run finds what tests miss.** Keep one real-window run per batch; it is ask-first.
 - **`--no-build` runs stale binaries.**
+- **Keep `dotnet test`'s `Passed!`/`Failed!` lines verbatim when filtering a break run.** A `sed` that shortened test
+  names also rewrote the summary, so a break whose tests all passed read as a failure (#305, 2026-12-04).
 - **Test in the layouts an app really uses,** not only a fixed-size box.
 - **A custom Avalonia automation peer built on `ContentControlAutomationPeer` is invisible to screen readers.** That
   base class reports `IsControlElement` and `IsContentElement` as false. Override both to true, as
