@@ -15,7 +15,8 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
 - **Components:** function and class components, keyed lists (a reorder moves controls instead of rebuilding them) and
   error boundaries, on Reactor's engine (vendored unchanged or through deterministic transforms, so its semantics track
   upstream's). One difference: a function component is its render function, so another function in the same slot
-  mounts afresh with its own state, where Reactor reused the first one's hooks and threw (#282).
+  mounts afresh with its own state, where Reactor reused the first one's hooks and threw (#282). Modifiers are set on
+  the element itself: Reactor's legacy `ModifiedElement` wrapper isn't there, as upstream has since removed it too (#300).
 - **Hooks:** `UseState`, `UseReducer`, `UseEffect`, `UseMemo`, `UseCallback`, `UseRef` and `UseContext`; async data
   (`UseResource`, `UseMutation`, `UseInfiniteResource`); element refs and mount callbacks (`.Ref`, `UseElementRef`,
   `.OnMount`, `.OnUnmount`, `FocusManager.Focus`); focus by name and focus traps (`UseFocus`, `UseFocusTrap`); and cells

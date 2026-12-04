@@ -159,8 +159,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `gen-command-no-icon-element` replace what they matched.
 - **Reactor `Command` on a generated button (upstream PR #1805), taken.** A full wrapper of a control derived from
   WinUI's `ButtonBase` gets a `Command? Command` member, factory parameter and modifier. A click runs it unless
-  `OnClick` is set, and the descriptor's `CommandBindings.BindCommand` entry disables the control while it can't run and
-  writes its description, accelerator and access key. `[WrapCommand(Label, Description, Icon)]` fills the control's own
+  `OnClick` is set, and upstream's `CommandBindings.BindCommand` entry disables the control while it can't run and
+  writes its description, accelerator and access key (Isotope's writes no access key, below). `[WrapCommand(Label, Description, Icon)]` fills the control's own
   properties from the command when the element leaves them unset (`ISOTOPEGEN024` when one can't take it). On Avalonia:
   - `ButtonBase` is `Button` (`gen-command-buttonbase`, `gen-command-button-reason`), the base of `ToggleButton`,
     `RepeatButton`, `HyperlinkButton` and `DropDownButton`. The button's own `ICommand` isn't surfaced under that name,
@@ -184,8 +184,14 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   - Upstream PR #1790 puts a concrete `.BorderBrush(brush)` modifier first on a Border, and a `.Background(brush)` on a
     Canvas. Isotope's `CanvasElement` has no `Background` of its own, so only the modifier writes one and nothing
     changes. The Border half joins #296 (Background), which now asks for both.
-  - Upstream PR #1820 removes the legacy `ModifiedElement`. Isotope keeps it public and only its tests build one:
-    filed as #300. Its tier 2 part (`KeyedListDiff.CallSiteOf`) came with the sync.
+  - Upstream PR #1820 removes the legacy `ModifiedElement`. Its tier 2 part (`KeyedListDiff.CallSiteOf` no longer
+    looks through one) came with the sync, so Isotope's goes in the same PR (#300, the developer's call): nothing in the
+    library built one, only tests. `Reconciler.Unwrap` keeps its loop for the flyout decorators, which merge their
+    modifiers, keys, provided values, theme tokens and resource overrides onto their target as the wrapper did. Of the
+    15 tests that built one, 13 now build a flyout wrapper (`Flyout(target, content)`), keeping that merge covered, and
+    2 set the modifiers inline. None was dropped. The migration's table of Reactor names, written from upstream at the
+    lock (`reactor-api.mjs`), drops it and gains `CommandBindings`, now public upstream; a Reactor app that still built
+    one gets the compiler's error for an unknown type.
 - **Tests:** `GeneratedCommandTests` (5, a library button `TestCommandButton : Button`):
   - a click runs the command once, and `OnClick` takes it instead;
   - the button is disabled while the command can't run;

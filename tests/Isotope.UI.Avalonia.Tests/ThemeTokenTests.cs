@@ -616,7 +616,7 @@ public sealed class ThemeTokenTests : IDisposable
     [AvaloniaFact]
     public void WithBorder_on_a_wrapped_border_element_gives_the_border_its_width()
     {
-        var wrapped = new ModifiedElement(Border(TextBlock("in")), new ElementModifiers { Margin = new Thickness(2) })
+        var wrapped = Flyout(Border(TextBlock("in")).Margin(2), TextBlock("more"))
             .WithBorder(Theme.CardStroke, thickness: 3);
         var m = Mount(_ => wrapped, ThemeVariant.Light);
         var border = m.First<Border>();
@@ -654,10 +654,10 @@ public sealed class ThemeTokenTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Tokens_on_a_ModifiedElement_wrapper_reach_its_control_inner_ones_winning()
+    public void Tokens_on_a_flyout_wrapper_reach_its_target_s_control_inner_ones_winning()
     {
         var inner = TextBlock("a").Foreground(Theme.SecondaryText);
-        var wrapped = new ModifiedElement(inner, new ElementModifiers { Margin = new Thickness(4) })
+        var wrapped = Flyout(inner, TextBlock("more")).Margin(4)
             .Foreground(Theme.PrimaryText).Background(Theme.CardBackground);
         var m = Mount(_ => wrapped, ThemeVariant.Light);
         var text = m.First<TextBlock>();

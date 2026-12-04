@@ -2237,22 +2237,6 @@ public record MenuFlyoutSubItemData : Isotope.UI.Core.MenuFlyoutItemBase, System
     public static bool operator ==(Isotope.UI.Core.MenuFlyoutSubItemData? left, Isotope.UI.Core.MenuFlyoutSubItemData? right)
     public static bool operator !=(Isotope.UI.Core.MenuFlyoutSubItemData? left, Isotope.UI.Core.MenuFlyoutSubItemData? right)
 
-public record ModifiedElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ModifiedElement>
-    protected ModifiedElement(Isotope.UI.Core.ModifiedElement original)
-    public ModifiedElement(Isotope.UI.Core.Element Inner, Isotope.UI.Core.ElementModifiers WrappedModifiers)
-    protected override System.Type EqualityContract { get; }
-    public Isotope.UI.Core.Element Inner { get; init; }
-    public Isotope.UI.Core.ElementModifiers WrappedModifiers { get; init; }
-    public void Deconstruct(out Isotope.UI.Core.Element Inner, out Isotope.UI.Core.ElementModifiers WrappedModifiers)
-    public override bool Equals(object? obj)
-    public sealed override bool Equals(Isotope.UI.Core.Element? other)
-    public virtual bool Equals(Isotope.UI.Core.ModifiedElement? other)
-    public override int GetHashCode()
-    protected override bool PrintMembers(System.Text.StringBuilder builder)
-    public override string ToString()
-    public static bool operator ==(Isotope.UI.Core.ModifiedElement? left, Isotope.UI.Core.ModifiedElement? right)
-    public static bool operator !=(Isotope.UI.Core.ModifiedElement? left, Isotope.UI.Core.ModifiedElement? right)
-
 public record NavigationHostElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.NavigationHostElement>
     protected NavigationHostElement(Isotope.UI.Core.NavigationHostElement original)
     public NavigationHostElement(object NavigationHandle, System.Func<object, Isotope.UI.Core.Element> RouteMap)
