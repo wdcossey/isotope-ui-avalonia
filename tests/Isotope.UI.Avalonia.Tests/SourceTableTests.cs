@@ -106,4 +106,32 @@ public class SourceTableTests
         host.Render();
         Assert.Equal("Saves", AutomationProperties.GetHelpText(button));
     }
+
+    [AvaloniaFact]
+    public void The_help_text_row_writes_its_next_change_after_something_else_wrote_the_help_text()
+    {
+        // Something else's value stays until the row's value changes: a changed modifier is written over it; when the
+        // modifier goes, the description doesn't come back over it; and a changed description is written again.
+        string? description = "Save the file", help = "Saves";
+        var host = new TestHost(() =>
+        {
+            var b = Button(new Command { Label = "Save", Description = description });
+            return help is null ? b : b.HelpText(help);
+        });
+        var button = host.All<Button>()[0];
+        AutomationProperties.SetHelpText(button, "an action's");
+
+        help = "Saves the file";
+        host.Render();
+        Assert.Equal("Saves the file", AutomationProperties.GetHelpText(button));
+
+        AutomationProperties.SetHelpText(button, "an action's");
+        help = null;
+        host.Render();
+        Assert.Equal("an action's", AutomationProperties.GetHelpText(button));
+
+        description = "Save it";
+        host.Render();
+        Assert.Equal("Save it", AutomationProperties.GetHelpText(button));
+    }
 }

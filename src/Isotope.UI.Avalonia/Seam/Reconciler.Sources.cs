@@ -3,11 +3,12 @@ using Avalonia.Controls;
 
 namespace Isotope.UI.Core;
 
-// One table of sources per control (#305). Each property the reconciler writes from an element is a row: its sources (the
-// record's own member, a modifier, a button's command) give one effective value by the row's rule, and the table keeps
-// the value it wrote last. Most rows take the highest-ranked source (Ranked); IsEnabled takes every source, any one
-// disabling (ApplyEnabled, which compares with the control's own value, as before); an inline's decorations add up
-// (InlineDecorations). The ranking, lowest to highest: the control's default or its theme's, a theme token (a style
+// One table of sources per control (#305). Each property the reconciler writes on a control from its element's members and
+// modifiers is a row: its sources (the record's own member, a modifier, a button's command) give one effective value, the
+// highest-ranked source's (Ranked), and the table keeps the value it wrote last. Outside the table: IsEnabled, which takes
+// every source, any one disabling, and compares with the control's own value (ApplyEnabled); an inline, which isn't a
+// control, diffs its element against the last one (Reconciler.Inlines.cs), with its decorations added up
+// (InlineDecorations); and what a handler writes from the record's other members. The ranking, lowest to highest: the control's default or its theme's, a theme token (a style
 // binding, Reconciler.Theme.cs, so under every local value), the record's member, a modifier, a setter (which runs last,
 // #304, outside the table). The member still wins over a modifier here; #306 makes the modifier win, in Ranked.
 //
@@ -32,7 +33,10 @@ public sealed partial class Reconciler
         /// <summary>The row writes its next value over it, but doesn't clear it (the text tooltip).</summary>
         KeepOnClear,
 
-        /// <summary>The row leaves it in place (the help text).</summary>
+        /// <summary>
+        /// The row leaves it in place, as when clearing, and records its own value without writing it, so it writes its
+        /// next change: the help text when the modifier goes and the command's description comes back.
+        /// </summary>
         Keep,
     }
 
@@ -140,7 +144,11 @@ public sealed partial class Reconciler
                 {
                     var last = _written!.ValueAt(index);
                     if (Equals(last, value)) return;
-                    if (others == OtherWriters.Keep && !Equals(control.GetValue(property), last)) return;
+                    if (others == OtherWriters.Keep && !Equals(control.GetValue(property), last))
+                    {
+                        Store(index, property, value);
+                        return;
+                    }
                 }
                 control.SetValue(property, value);
                 Store(index, property, value);

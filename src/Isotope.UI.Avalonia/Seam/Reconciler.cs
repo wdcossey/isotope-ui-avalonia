@@ -918,9 +918,10 @@ public sealed partial class Reconciler
         // first. An element tooltip owns the tip while either side has one (ApplyRichToolTip).
         if (oldM?.RichToolTip is null && newM?.RichToolTip is null)
             table.WriteRef<object?>(ToolTip.TipProperty, TextToolTipOf(newEl, newM), OtherWriters.KeepOnClear);
-        // #115: so has the help text, the modifier's first; the command's description returns when the modifier goes.
+        // #115: so has the help text, the modifier's first. When the modifier goes, the command's description comes back
+        // only over the modifier's own value, and neither clears a value something else wrote.
         table.WriteRef(AutomationProperties.HelpTextProperty, newM?.HelpText ?? CommandBindings.CommandOf(newEl)?.Description,
-            OtherWriters.Keep);
+            newM?.HelpText is null && oldM?.HelpText is not null ? OtherWriters.Keep : OtherWriters.KeepOnClear);
         if (oldM is null && newM is null) return;
         table.Write(Layoutable.MarginProperty, newM?.Margin);
         table.Write(Layoutable.WidthProperty, newM?.Width);

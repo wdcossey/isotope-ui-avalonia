@@ -108,8 +108,11 @@ public static class CommandBindings
     /// <summary>
     /// Adds a descriptor entry that applies the element's <see cref="Command"/> to the button as <c>Button(Command)</c> does
     /// (#299, upstream's <c>BindCommand</c>): the button is disabled while <see cref="Command.IsEnabled"/> is false, the
-    /// command's description is its tooltip and help text, and its accelerator is a keyboard shortcut. They're written again
-    /// only when a rendered member of the command changes, and what the command wrote is cleared when it goes.
+    /// command's description is its tooltip and help text, and its accelerator is a keyboard shortcut. The adapter and the
+    /// shortcut are written again only when a rendered member of the command changes, and the shortcut is cleared when it
+    /// goes if nothing else replaced it. The tooltip and help text are written by the reconciler, each as one value with the
+    /// <c>.ToolTip(...)</c> or <c>.HelpText(...)</c> modifier, the modifier's first: a value something else wrote is left
+    /// in place when the command's would clear it, or come back in place of the modifier's.
     /// </summary>
     /// <remarks>
     /// The button is disabled through its <c>Command</c>, an adapter whose <see cref="ICommand.CanExecute"/> is
@@ -155,7 +158,7 @@ public static class CommandBindings
 
     /// <summary>
     /// The command entry of a button's descriptor: on mount, and on an update whose command renders differently, the
-    /// control's <c>Command</c> adapter, its enabled state and the command's metadata. <paramref name="hasUserCallback"/>
+    /// control's <c>Command</c> adapter, its enabled state and the command's shortcut. <paramref name="hasUserCallback"/>
     /// says whether the element's own callback takes the click instead of the command's action.
     /// </summary>
     internal static ControlDescriptor<TElement, TControl> OneWayCommand<TElement, TControl>(

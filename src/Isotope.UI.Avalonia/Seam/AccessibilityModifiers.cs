@@ -35,10 +35,8 @@ public partial record ElementModifiers
 
 public sealed partial class Reconciler
 {
-    // Writes the accessibility modifiers: a set one when it changes, a gone one is cleared. The help text has a second
-    // source, a button's command description (CommandBindings), written by the descriptor before this runs when the
-    // description changes: the two are one value, the modifier's first, so the modifier is written again then too.
-    // The help text is written before these, with the command's description, its second source (ApplyModifiers).
+    // The accessibility modifiers, rows of the control's table (#305). The help text is written before these, with the
+    // command's description, its second source (ApplyModifiers).
     private static void ApplyAccessibilityModifiers(ref SourceTable table, ElementModifiers? newM)
     {
         table.WriteRef(AutomationProperties.AutomationIdProperty, newM?.AutomationId);

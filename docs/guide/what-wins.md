@@ -7,12 +7,14 @@ says so. Where Reactor decides differently, the row says that too.
 
 The safe rule for anything not listed: set a property one way only.
 
-**How Isotope writes them** (#305): each property a control's element sets has one row in a table kept for that control.
+**How Isotope writes them** (#305): each property a control's element sets through its members and modifiers has one row
+in a table kept for that control (a button's `IsEnabled`, any source of which disables it, and an inline's properties
+keep their own rules).
 The row's sources (the record's member, a modifier, a button's command) give one value, written when it differs from the
 value the row wrote last and cleared when no source has one. So one source going and another taking over with the same
 value writes nothing, and a value something else wrote in between (an `.OnMount` action's) stays until the row's value
 changes. Two rows leave another writer's value alone when they would clear it: the text tooltip, and the help text, which
-also doesn't write over it. A setter runs after the table, on every render (see [Setters](#setters-set)).
+also leaves it when the modifier goes and the command's description would come back. A setter runs after the table, on every render (see [Setters](#setters-set)).
 
 - [Brushes, borders and themes](#brushes-borders-and-themes)
 - [Text](#text)

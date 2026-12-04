@@ -42,7 +42,7 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
   update.
 - **One value per property** (#305): each property an element sets is written from one row of a table kept per control,
   when its value, from all its sources, changes ([what wins](docs/guide/what-wins.md)). A command's description and the
-  `.HelpText(...)` modifier are one row, which leaves a help text something else wrote in place.
+  `.HelpText(...)` modifier are one row.
 - **Commands:** a command bar and its flyout, Reactor's preset commands (`StandardCommand.Copy`, `Save`…) with the
   platform's shortcuts, and shortcuts scoped to a part of the UI (`CommandHost`).
 - **Animation:** `.Opacity`, `.Scale`, `.Rotation` and `.Translation`, and a transition for each
