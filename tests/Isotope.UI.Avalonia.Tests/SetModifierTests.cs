@@ -151,5 +151,9 @@ public sealed class SetModifierTests
         var buttons = host.All<global::Avalonia.Controls.Button>();
         Assert.Equal("declared", Assert.IsType<global::Avalonia.Controls.TextBlock>(buttons[0].Content).Text);
         Assert.Equal("setter", buttons[1].Content);
+
+        host.Render(); // and on an update, through the other path
+        Assert.Equal("declared", Assert.IsType<global::Avalonia.Controls.TextBlock>(buttons[0].Content).Text);
+        Assert.Equal("setter", buttons[1].Content);
     }
 }

@@ -49,19 +49,20 @@ The safe rule for anything not listed: set a property one way only.
 | An element tooltip (`.WithToolTip(element)`), a text tooltip, and a setter's | The element tooltip while there is one; when it goes or renders nothing, the text one is back. A setter's tooltip is never taken for the element tooltip. | `ToolTipElementTests.A_setter_tip_is_never_taken_for_the_element_tooltip` |
 | An `OnClick` (or a toggle's callback) and a command's action | The callback, as Reactor's, for a click and for the command's shortcut alike. | `CommandTests.OnClick_wins_over_the_command`, `SplitButtonTests.The_callback_wins_over_the_command_and_the_Command_modifier_clears_it` |
 | `.IsEnabled(...)` and a button's own `IsEnabled` | Either one disables it. | `ChildDiffTests.A_button_disabled_by_either_source_stays_disabled_across_updates` |
-| `.IsEnabled(true)` and a command that can't run | The command: the button stays disabled. Avalonia adds the command's state to `IsEnabled`. | `CommandTests.IsEnabled_true_does_not_enable_a_button_whose_command_cannot_run` |
+| `.IsEnabled(true)` and a command that can't run | The command: the button stays disabled. Avalonia disables a button whose `ICommand` can't run, so `IsEffectivelyEnabled` is false while `IsEnabled` still reads true. | `CommandTests.IsEnabled_true_does_not_enable_a_button_whose_command_cannot_run` |
 
 ## Setters (`.Set(...)`)
 
 A setter runs on the control after the record's members, on the mount and on every update; the modifiers are written
-after the setters, as Reactor's.
+after the setters, as Reactor's. An element that is skipped (equal to the last render's, with the same setter actions,
+as a memoized one is) runs neither, so the rows below hold for elements that render again.
 
 | Two things | What wins | Tests |
 |---|---|---|
 | A setter and a modifier writing the same property | **The modifier on the mount, then the setter.** On an update only a modifier that changed is written again, so from the second render on the setter's value stays. Don't set a property both ways. | `SetModifierTests.A_modifier_wins_over_a_setter_on_mount_and_a_setter_wins_over_an_unchanged_modifier_after` |
 | A setter and a record member | The setter, which runs after the members. | `SetModifierTests.Set_runs_after_the_record_s_members_and_in_order` |
 | A setter's content and a content control's declared element | The declared element. Text content (`Button("text")`) is written before the setters, so a setter's content replaces it. | `SetModifierTests.Declared_content_wins_over_a_setter_s_and_text_content_does_not` |
-| A setter's placement and a popup's own | The setter's: the popup writes its placement first. | `PopupTests.A_setter_s_placement_wins_over_the_popup_s_own` |
+| A setter's placement and a popup's own | The setter's: the popup writes its placement first. | `PopupTests.Set_runs_on_the_popup_after_its_own_placement_so_it_can_place_it_elsewhere` |
 
 ## Content, flyouts and popups
 

@@ -409,7 +409,7 @@ public sealed class CommandTests : IDisposable
     [AvaloniaFact]
     public void IsEnabled_true_does_not_enable_a_button_whose_command_cannot_run()
     {
-        // #302: the command disables the button through its ICommand, which Avalonia adds to IsEnabled.
+        // #302: the command disables the button through its ICommand: IsEnabled stays true, IsEffectivelyEnabled is false.
         var host = new TestHost(() => Button(new Command { Label = "Send", CanExecute = false, Execute = () => { } }).IsEnabled(true));
         Show(host);
         var button = host.All<Button>()[0];
