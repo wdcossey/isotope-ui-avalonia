@@ -240,4 +240,13 @@ public sealed class PopupTests : IDisposable
     {
         Assert.Throws<ArgumentNullException>(() => Popup(null!));
     }
+
+    [AvaloniaFact]
+    public void A_setter_s_placement_wins_over_the_popup_s_own()
+    {
+        // The popup writes its placement on mount, before the setters (#302).
+        var host = new TestHost(() => VStack(Popup(TextBlock("hello")).Set(p => p.Placement = PlacementMode.Top)));
+        var popup = Assert.IsType<Popup>(Assert.IsType<StackPanel>(host.Root.Child).Children[0]);
+        Assert.Equal(PlacementMode.Top, popup.Placement);
+    }
 }

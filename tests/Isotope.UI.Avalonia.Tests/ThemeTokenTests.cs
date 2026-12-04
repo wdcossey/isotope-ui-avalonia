@@ -625,6 +625,19 @@ public sealed class ThemeTokenTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_border_s_own_thickness_wins_over_WithBorder_s_and_a_later_thickness_modifier_replaces_it()
+    {
+        // #302: WithBorder's width is the BorderThickness modifier, so the member wins and a later modifier replaces it.
+        var m = Mount(_ => VStack(
+            (Border(TextBlock("own")) with { BorderThickness = 5 }).WithBorder(Theme.CardStroke, thickness: 2),
+            Border(TextBlock("later")).WithBorder(Theme.CardStroke, thickness: 2).BorderThickness(7)), ThemeVariant.Light);
+        var borders = m.Host.GetVisualDescendants().OfType<Border>().Where(b => b.Child is TextBlock).ToList();
+        Assert.Equal(new Thickness(5), borders[0].BorderThickness);
+        Assert.Equal(new Thickness(7), borders[1].BorderThickness);
+        Assert.Equal(Hex(0x0F000000), ColorOf(borders[0].BorderBrush));
+    }
+
+    [AvaloniaFact]
     public void A_memo_skips_an_ordinary_root_pass_but_not_a_resource_refresh()
     {
         int memoRenders = 0;
