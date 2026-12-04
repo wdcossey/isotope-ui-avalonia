@@ -164,7 +164,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
     it is: it follows from Reactor's order (setters, then modifiers) and from writing only a changed modifier again.
 - Still without a test: an `ICommand` against a generated button's `Command` (one replaces the other), `FocusManager`'s
   three namespaces, and a transform transition against `RenderTransform`.
-- Library 2,299 → 2,305 on each framework.
+- Library 2,299 → 2,306 on each framework: the six tests, and the snippet check's case for the new page.
 
 ## Upstream sync 53b094b8 → 7020f0c8 (issue #299, 2026-12-04)
 
