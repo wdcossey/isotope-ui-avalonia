@@ -9,7 +9,8 @@ namespace Isotope.UI.Core;
 public sealed partial class Reconciler
 {
     // On a text block, FontSize, FontWeight and FontFamily have a second source, the element's own member: written as one
-    // value each (#305), as Background is on a Border; a font icon's size and font have a default under both.
+    // value each (#305), the modifier's first (#306), as Background is on a Border; a font icon's size and font have a
+    // default under both.
     private static void ApplyTextModifiers(UIElement control, ref SourceTable table, ElementModifiers? oldM, Element newEl,
         ElementModifiers? newM)
     {

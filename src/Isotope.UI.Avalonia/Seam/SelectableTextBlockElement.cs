@@ -34,17 +34,20 @@ public partial record SelectableTextBlockElement(string Text) : Element
     public RichTextParagraph[]? Paragraphs { get; init; }
 
     /// <summary>The font size, in DIPs; <see langword="null"/> leaves the control's own.</summary>
-    /// <remarks>Also an element-wide modifier: on a selectable text block, this member wins.</remarks>
+    /// <remarks>
+    /// Also an element-wide modifier (<c>.FontSize</c> on any element). On a selectable text block <c>.FontSize</c> sets
+    /// this member, so the last call wins; a modifier set as such (a wrapper's) wins over it.
+    /// </remarks>
     public double? FontSize { get; init; }
 
     /// <summary>The font weight.</summary>
-    /// <remarks>Also an element-wide modifier: on a selectable text block, this member wins.</remarks>
+    /// <remarks>Also an element-wide modifier, which sets this member on a selectable text block: see <see cref="FontSize"/>.</remarks>
     public FontWeight? FontWeight { get; init; }
 
     public FontStyle? FontStyle { get; init; }
 
     /// <summary>The font family.</summary>
-    /// <remarks>Also an element-wide modifier: on a selectable text block, this member wins.</remarks>
+    /// <remarks>Also an element-wide modifier, which sets this member on a selectable text block: see <see cref="FontSize"/>.</remarks>
     public FontFamily? FontFamily { get; init; }
 
     public TextWrapping? TextWrapping { get; init; }
@@ -87,7 +90,7 @@ public partial record SelectableTextBlockElement(string Text) : Element
 
     // The text, inlines or paragraphs, through the reconciler's inline diff (Reconciler.Inlines.cs). FontSize, FontWeight and
     // FontFamily have a second source, the element-wide modifier of the same name: the reconciler writes the two as one
-    // value, this record's first (Reconciler.ApplyTextModifiers), as on a text block.
+    // value, the modifier's first (#306; Reconciler.ApplyTextModifiers), as on a text block.
     private static partial ControlDescriptor<SelectableTextBlockElement, SelectableTextBlock> Customize(
         ControlDescriptor<SelectableTextBlockElement, SelectableTextBlock> d)
         => d.ImperativeBridged(

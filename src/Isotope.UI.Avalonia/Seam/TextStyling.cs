@@ -9,8 +9,8 @@ namespace Isotope.UI.Core;
 // tools/naming/renames.json maps upstream's Weight to FontWeight) and Avalonia's value types.
 
 // FontSize, FontWeight and FontFamily have a second source, the element-wide modifier of the same name: the reconciler
-// writes the two as one value (Reconciler.ApplyTextModifiers), the element's first, so neither overwrites the other, and
-// the descriptor leaves them alone.
+// writes the two as one value (Reconciler.ApplyTextModifiers), the modifier's first (#306), so neither overwrites the
+// other, and the descriptor leaves them alone.
 [WrapManual("FontSize")]
 [WrapManual("FontWeight")]
 [WrapManual("FontFamily")]
@@ -26,18 +26,21 @@ public partial record TextBlockElement
     public InlineElement[]? Inlines { get; init; }
 
     /// <summary>The font size, in DIPs; <see langword="null"/> leaves the control's own.</summary>
-    /// <remarks>Also an element-wide modifier (<c>.FontSize</c> on any element): on a text block, this member wins.</remarks>
+    /// <remarks>
+    /// Also an element-wide modifier (<c>.FontSize</c> on any element). On a text block <c>.FontSize</c> sets this member,
+    /// so the last call wins; a modifier set as such (a wrapper's) wins over it.
+    /// </remarks>
     public double? FontSize { get; init; }
 
     /// <summary>The font weight (upstream's <c>Weight</c>); <c>.Bold()</c> and <c>.SemiBold()</c> set it.</summary>
-    /// <remarks>Also an element-wide modifier: on a text block, this member wins.</remarks>
+    /// <remarks>Also an element-wide modifier, which sets this member on a text block: see <see cref="FontSize"/>.</remarks>
     public FontWeight? FontWeight { get; init; }
 
     /// <summary>Normal, italic or oblique.</summary>
     public FontStyle? FontStyle { get; init; }
 
     /// <summary>The font family (<c>.FontFamily("Consolas")</c>).</summary>
-    /// <remarks>Also an element-wide modifier: on a text block, this member wins.</remarks>
+    /// <remarks>Also an element-wide modifier, which sets this member on a text block: see <see cref="FontSize"/>.</remarks>
     public FontFamily? FontFamily { get; init; }
 
     public TextWrapping? TextWrapping { get; init; }
