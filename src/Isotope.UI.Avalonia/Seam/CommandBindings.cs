@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Automation;
@@ -22,12 +23,22 @@ namespace Isotope.UI.Core;
 /// from an underscore in the content); the tooltip is written with the tooltip modifier, as one value whose modifier
 /// wins (<c>Reconciler.ApplyModifiers</c>), so either can come and go; and only what the command wrote is cleared when
 /// it goes.
+/// <para>A control library's generated wrapper of a <see cref="Button"/>-derived control gets a <c>Command</c> too (#299, as
+/// upstream's): its descriptor calls <see cref="BindCommand"/>, and its click handler <see cref="EffectiveCallback"/> and
+/// <see cref="Invoke"/>.</para>
 /// </remarks>
-internal static class CommandBindings
+public static class CommandBindings
 {
-    /// <summary>Runs <see cref="Command.Execute"/>, or starts <see cref="Command.ExecuteAsync"/> without awaiting it.</summary>
-    internal static void Invoke(Command cmd)
+    /// <summary>
+    /// Runs <see cref="Command.Execute"/>, or starts <see cref="Command.ExecuteAsync"/> without awaiting it. A command with
+    /// neither does nothing. This is what a click on <c>Button(Command)</c> runs. It doesn't check
+    /// <see cref="Command.IsEnabled"/>: a control bound with <see cref="BindCommand"/> is disabled while the command can't run.
+    /// </summary>
+    /// <param name="cmd">The command to run.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="cmd"/> is <see langword="null"/>.</exception>
+    public static void Invoke(Command cmd)
     {
+        ArgumentNullException.ThrowIfNull(cmd);
         if (cmd.Execute is not null) cmd.Execute();
         else if (cmd.ExecuteAsync is not null) _ = cmd.ExecuteAsync();
     }
@@ -36,8 +47,16 @@ internal static class CommandBindings
     internal static Delegate? Invokable(Command? cmd) =>
         cmd is null ? null : (Delegate?)cmd.Execute ?? cmd.ExecuteAsync;
 
-    /// <summary>The callback a click runs: the explicit one, else the command's action.</summary>
-    internal static Delegate? EffectiveCallback(Delegate? userCallback, Command? cmd) =>
+    /// <summary>
+    /// The callback a click runs: <paramref name="userCallback"/> when there is one, else the command's
+    /// <see cref="Command.Execute"/> or <see cref="Command.ExecuteAsync"/>, else <see langword="null"/>. A command with neither
+    /// only carries metadata, so it counts as no callback. Use it as the click event's subscription gate next to a handler
+    /// that calls the user callback when there is one and <see cref="Invoke"/> otherwise, so the gate and the handler agree.
+    /// </summary>
+    /// <param name="userCallback">The element's own click callback, or <see langword="null"/>.</param>
+    /// <param name="cmd">The element's command, or <see langword="null"/>.</param>
+    /// <returns>The delegate a click runs, or <see langword="null"/> when a click does nothing.</returns>
+    public static Delegate? EffectiveCallback(Delegate? userCallback, Command? cmd) =>
         userCallback ?? Invokable(cmd);
 
     /// <summary>Whether two commands render the same: every member but the delegates (upstream's comparison).</summary>
@@ -53,17 +72,60 @@ internal static class CommandBindings
             && Equals(a.Accelerator, b.Accelerator);
     }
 
-    /// <summary>The command a button-family element carries, or null.</summary>
+    /// <summary>
+    /// The command whose description an element's control shows (its tooltip and help text): a button-family element's, or
+    /// that of an element whose descriptor has a <see cref="BindCommand"/> entry that applies the description. Otherwise null.
+    /// </summary>
     internal static Command? CommandOf(Element? element) => element switch
     {
+        null => null,
         ButtonElement b => b.Command,
         ToggleButtonElement t => t.Command,
         RepeatButtonElement r => r.Command,
         HyperlinkButtonElement h => h.Command,
         SplitButtonElement s => s.Command,
         ToggleSplitButtonElement ts => ts.Command,
-        _ => null,
+        _ => BoundCommands.TryGetValue(element.GetType(), out var getCommand) ? getCommand(element) : null,
     };
+
+    // For each element type whose descriptor has a BindCommand entry that applies the description, how to read its command.
+    private static readonly ConcurrentDictionary<Type, Func<Element, Command?>> BoundCommands = new();
+
+    /// <summary>
+    /// Adds a descriptor entry that applies the element's <see cref="Command"/> to the button as <c>Button(Command)</c> does
+    /// (#299, upstream's <c>BindCommand</c>): the button is disabled while <see cref="Command.IsEnabled"/> is false, the
+    /// command's description is its tooltip and help text, and its accelerator is a keyboard shortcut. They're written again
+    /// only when a rendered member of the command changes, and what the command wrote is cleared when it goes.
+    /// </summary>
+    /// <remarks>
+    /// The button is disabled through its <c>Command</c>, an adapter whose <see cref="ICommand.CanExecute"/> is
+    /// <see cref="Command.IsEnabled"/> and whose <see cref="ICommand.Execute"/> does nothing. The click isn't part of this
+    /// entry: wire the control's <c>Click</c> through <see cref="EffectiveCallback"/> and <see cref="Invoke"/>, as generated
+    /// wrappers do. Unlike upstream's, no access key is written: Avalonia's come from an underscore in the content.
+    /// </remarks>
+    /// <typeparam name="TElement">The element record type.</typeparam>
+    /// <typeparam name="TControl">The button type.</typeparam>
+    /// <param name="descriptor">The descriptor to add the entry to.</param>
+    /// <param name="getCommand">Reads the command from the element; <see langword="null"/> when there is none.</param>
+    /// <param name="applyDescription">When <see langword="false"/>, the command's description isn't the tooltip or help
+    /// text. Pass <see langword="false"/> when the control already shows it.</param>
+    /// <returns><paramref name="descriptor"/>, for chaining.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="descriptor"/> or <paramref name="getCommand"/> is
+    /// <see langword="null"/>.</exception>
+    public static ControlDescriptor<TElement, TControl> BindCommand<TElement, TControl>(
+        this ControlDescriptor<TElement, TControl> descriptor,
+        Func<TElement, Command?> getCommand,
+        bool applyDescription = true)
+        where TElement : Element
+        where TControl : Button, new()
+    {
+        ArgumentNullException.ThrowIfNull(descriptor);
+        ArgumentNullException.ThrowIfNull(getCommand);
+        // The tooltip and help text are written with the modifiers' (CommandOf), as a button's are.
+        if (applyDescription) BoundCommands[typeof(TElement)] = e => e is TElement t ? getCommand(t) : null;
+        else BoundCommands.TryRemove(typeof(TElement), out _);
+        return descriptor.OneWayCommand(Button.CommandProperty, getCommand, hasUserCallback: null, applyDescription);
+    }
 
     /// <summary>Avalonia's gesture for an accelerator.</summary>
     internal static KeyGesture? Gesture(KeyboardAcceleratorData? accelerator) =>
@@ -80,7 +142,7 @@ internal static class CommandBindings
         Func<TElement, bool> hasUserCallback)
         where TElement : Element
         where TControl : Button, new()
-        => d.OneWayCommand(Button.CommandProperty, getCommand, hasUserCallback);
+        => d.OneWayCommand(Button.CommandProperty, getCommand, hasUserCallback, applyDescription: true);
 
     /// <summary>
     /// The command entry of a split button's descriptor (#226), as a button's: Avalonia's <see cref="SplitButton"/> isn't a
@@ -93,22 +155,25 @@ internal static class CommandBindings
         Func<TElement, bool> hasUserCallback)
         where TElement : Element
         where TControl : SplitButton, new()
-        => d.OneWayCommand(SplitButton.CommandProperty, getCommand, hasUserCallback);
+        => d.OneWayCommand(SplitButton.CommandProperty, getCommand, hasUserCallback, applyDescription: true);
 
+    // hasUserCallback null: the control's click handler runs the command, so the adapter only enables the control.
     private static ControlDescriptor<TElement, TControl> OneWayCommand<TElement, TControl>(
         this ControlDescriptor<TElement, TControl> d,
         StyledProperty<ICommand?> commandProperty,
         Func<TElement, Command?> getCommand,
-        Func<TElement, bool> hasUserCallback)
+        Func<TElement, bool>? hasUserCallback,
+        bool applyDescription)
         where TElement : Element
         where TControl : Control, new()
         => d.ImperativeBridged(
-            mount: (_, c, e) => Apply(c, commandProperty, null, getCommand(e), getCommand, hasUserCallback),
+            mount: (_, c, e) => Apply(c, commandProperty, null, getCommand(e), getCommand, hasUserCallback, applyDescription),
             update: (_, c, o, n) =>
             {
                 var oldCmd = getCommand(o);
                 var newCmd = getCommand(n);
-                if (!CommandsEqual(oldCmd, newCmd)) Apply(c, commandProperty, oldCmd, newCmd, getCommand, hasUserCallback);
+                if (!CommandsEqual(oldCmd, newCmd))
+                    Apply(c, commandProperty, oldCmd, newCmd, getCommand, hasUserCallback, applyDescription);
             });
 
     private sealed class CommandOwner;
@@ -118,18 +183,19 @@ internal static class CommandBindings
         AvaloniaProperty.RegisterAttached<CommandOwner, Control, ElementCommand?>("IsotopeCommand");
 
     private static void Apply<TElement>(Control c, StyledProperty<ICommand?> commandProperty, Command? oldCmd, Command? newCmd,
-        Func<TElement, Command?> getCommand, Func<TElement, bool> hasUserCallback) where TElement : Element
+        Func<TElement, Command?> getCommand, Func<TElement, bool>? hasUserCallback, bool applyDescription) where TElement : Element
     {
         if (newCmd is null)
         {
             if (c.GetValue(AdapterProperty) is { } gone && ReferenceEquals(c.GetValue(commandProperty), gone)) c.ClearValue(commandProperty);
             c.ClearValue(AdapterProperty);
-            ClearMetadata(c, oldCmd);
+            ClearMetadata(c, oldCmd, applyDescription);
             return;
         }
         if (c.GetValue(AdapterProperty) is not { } adapter)
         {
-            adapter = new ElementCommand(c, e => e is TElement t ? getCommand(t) : null, e => e is TElement t && hasUserCallback(t));
+            adapter = new ElementCommand(c, e => e is TElement t ? getCommand(t) : null,
+                hasUserCallback is null ? null : e => e is TElement t && hasUserCallback(t));
             c.SetValue(AdapterProperty, adapter);
         }
         // Its enabled state first: Avalonia asks CanExecute when the command is set.
@@ -142,18 +208,18 @@ internal static class CommandBindings
             if (Gesture(newCmd.Accelerator) is { } gesture) AcceleratorScope.Set(c, gesture);
             else if (Equals(AcceleratorScope.Get(c), Gesture(oldCmd?.Accelerator))) AcceleratorScope.Set(c, null);
         }
-        if (oldCmd?.Description != newCmd.Description)
+        if (applyDescription && oldCmd?.Description != newCmd.Description)
         {
             if (newCmd.Description is { } description) AutomationProperties.SetHelpText(c, description);
-            else ClearMetadata(c, oldCmd, acceleratorToo: false);
+            else ClearMetadata(c, oldCmd, applyDescription, acceleratorToo: false);
         }
     }
 
     // Clears only what the old command wrote and nothing else has replaced since.
-    private static void ClearMetadata(Control c, Command? oldCmd, bool acceleratorToo = true)
+    private static void ClearMetadata(Control c, Command? oldCmd, bool applyDescription, bool acceleratorToo = true)
     {
         if (oldCmd is null) return;
-        if (oldCmd.Description is { } description && AutomationProperties.GetHelpText(c) == description)
+        if (applyDescription && oldCmd.Description is { } description && AutomationProperties.GetHelpText(c) == description)
             c.ClearValue(AutomationProperties.HelpTextProperty);
         if (acceleratorToo && Gesture(oldCmd.Accelerator) is { } gesture && Equals(AcceleratorScope.Get(c), gesture))
             AcceleratorScope.Set(c, null);
@@ -161,9 +227,10 @@ internal static class CommandBindings
 
     /// <summary>
     /// The <see cref="ICommand"/> a button with a <see cref="Command"/> holds: enabled while the command is, running the
-    /// command its control's current element carries unless the element's own callback takes the click.
+    /// command its control's current element carries unless the element's own callback takes the click. With no
+    /// <paramref name="hasUserCallback"/>, it runs nothing: the control's click handler runs the command (<see cref="BindCommand"/>).
     /// </summary>
-    private sealed class ElementCommand(Control owner, Func<Element, Command?> getCommand, Func<Element, bool> hasUserCallback) : ICommand
+    private sealed class ElementCommand(Control owner, Func<Element, Command?> getCommand, Func<Element, bool>? hasUserCallback) : ICommand
     {
         private bool _canExecute = true;
 
@@ -173,7 +240,7 @@ internal static class CommandBindings
 
         public void Execute(object? parameter)
         {
-            if (Reconciler.GetMountedElement(owner) is not { } live || hasUserCallback(live)) return;
+            if (hasUserCallback is null || Reconciler.GetMountedElement(owner) is not { } live || hasUserCallback(live)) return;
             if (getCommand(live) is { } cmd) Invoke(cmd);
         }
 

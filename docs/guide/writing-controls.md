@@ -512,6 +512,13 @@ record declares as `IconData?` takes icon data (`FontIcon("A")`) and mounts the 
 control. A component inside a slot re-renders on its own state change, or on a context value it read, as one in
 content does (#295).
 
+A full wrapper (`[GenerateIsotopeWrapper]`) of a control derived from Avalonia's `Button` gets a Reactor `Command`, as
+`Button(Command)` has (#299): a click runs it unless `OnClick` is set, the button is disabled while it can't run, its
+description is the tooltip and its accelerator a shortcut. The button's own `ICommand` isn't surfaced under that name.
+`[WrapCommand(Label = "...", Description = "...", Icon = "...")]` shows the command's label, description or icon in
+the control's own properties when the element leaves them unset (`ISOTOPEGEN024` when one can't take it), and
+`CommandBindings.BindCommand` adds the same command entry to a descriptor you write.
+
 The worked example doesn't cover a secondary element slot, an item container whose content is
 wrapped (the container's `Content` must be the item's mounted element, as it is), more than one controlled property on
 a control, a callback wired by hand in `Customize`, a handler registered with

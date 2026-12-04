@@ -989,6 +989,48 @@ public class GeneratorTests
     }
 
     [Fact]
+    public void A_full_wrapper_of_a_button_gets_a_Reactor_Command_and_another_control_does_not()
+    {
+        // Upstream's #1805 (#299): its ButtonBase is Avalonia's Button. The wrapper's Command replaces the button's own
+        // ICommand-typed one, and the descriptor binds it; a control that isn't a button gets none.
+        var (diagnostics, generated, errors) = Compile("""
+            using Isotope.UI.Core;
+            using Isotope.UI.Wrappers;
+            namespace Probe;
+            public class Pill : Avalonia.Controls.Primitives.ToggleButton { }
+            [GenerateIsotopeWrapper(typeof(Pill))]
+            public partial record PillElement;
+            """, "PillElement");
+        Assert.Empty(errors);
+        Assert.DoesNotContain(diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        Assert.DoesNotContain("Microsoft.UI", generated);
+        Assert.Contains("public global::Isotope.UI.Core.Command? Command { get; init; }", generated);
+        Assert.Contains("global::Isotope.UI.Core.CommandBindings.BindCommand(", generated);
+        Assert.Contains("CommandBindings.EffectiveCallback(el.OnClick, el.Command)", generated);
+        Assert.DoesNotContain("ICommand", generated);
+
+        var (_, card, cardErrors) = Compile(CardControl + """
+            [GenerateIsotopeWrapper(typeof(Card))]
+            public partial record CardElement;
+            """, "CardElement");
+        Assert.Empty(cardErrors);
+        Assert.DoesNotContain("CommandBindings", card);
+    }
+
+    [Fact]
+    public void WrapCommand_on_a_control_that_is_not_a_button_is_an_error()
+    {
+        var (diagnostics, _, _) = Compile(CardControl + """
+            [GenerateIsotopeWrapper(typeof(Card))]
+            [WrapCommand(Label = "TitleText")]
+            public partial record CardElement;
+            """, "CardElement");
+        var error = Assert.Single(diagnostics, d => d.Id == "ISOTOPEGEN024");
+        Assert.Equal(DiagnosticSeverity.Error, error.Severity);
+        Assert.Contains("doesn't derive from", error.GetMessage());
+    }
+
+    [Fact]
     public void Element_slots_of_a_descriptor_compile_on_Avalonia_properties()
     {
         // [WrapElementSlot] with a text property, one on a CLR-only property, and RegisterAssembly (nothing to register
