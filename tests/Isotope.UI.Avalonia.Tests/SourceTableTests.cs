@@ -129,6 +129,8 @@ public class SourceTableTests
         help = null;
         host.Render();
         Assert.Equal("an action's", AutomationProperties.GetHelpText(button));
+        host.Render(); // and on the next render, which changes nothing
+        Assert.Equal("an action's", AutomationProperties.GetHelpText(button));
 
         description = "Save it";
         host.Render();
