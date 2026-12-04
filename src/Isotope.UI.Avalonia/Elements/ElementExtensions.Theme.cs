@@ -26,8 +26,9 @@ public static partial class ElementExtensions
     /// <summary>
     /// A border from a theme token, <paramref name="thickness"/> wide on every side:
     /// <c>Border(child).WithBorder(Theme.CardStroke)</c>. The width is the <c>BorderThickness</c> modifier, as upstream's
-    /// (#49: it reaches a border element too, whose own <see cref="BorderElement.BorderThickness"/> wins over it), so a
-    /// later <c>.BorderThickness(...)</c> replaces it. A stack, grid or wrap panel gets a border around it (#49).
+    /// (#49: it reaches a border element too, and wins over its own <see cref="BorderElement.BorderThickness"/>, #306), so
+    /// a later <c>.BorderThickness(...)</c> replaces it. The brush is a token, so a border's own <c>BorderBrush</c> wins
+    /// over it. A stack, grid or wrap panel gets a border around it (#49).
     /// </summary>
     public static T WithBorder<T>(this T el, ThemeRef theme, double thickness = 1) where T : Element
         => ModifyTheme(el.WithModifiers(m => m with { BorderThickness = new Thickness(thickness) }), "BorderBrush", theme);

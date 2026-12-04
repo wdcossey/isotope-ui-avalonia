@@ -314,7 +314,7 @@ public partial record ElementModifiers
 
     /// <summary>
     /// The border's width per side (#41, #49: <c>.WithBorder(...)</c>, <c>.BorderThickness(...)</c>), where
-    /// <see cref="BorderBrush"/> is written; a Border element's own width wins over it.
+    /// <see cref="BorderBrush"/> is written; it wins over a Border element's own width (#306).
     /// </summary>
     public Thickness? BorderThickness { get; init; }
 

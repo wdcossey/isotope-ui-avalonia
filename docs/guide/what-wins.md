@@ -19,8 +19,11 @@ also leaves it when the modifier goes and the command's description would come b
 
 **The ranking**, lowest to highest: the control's default or its theme's, a theme token, the record's member, a modifier,
 then a setter. A modifier wins over the record's member of the same name (#306), as a literal brush or a member wins over
-a token. Reactor ranks a border's `.Background(brush)` and `.BorderBrush(brush)` that way; Isotope does it for every
-member a modifier shares ([Migrating from Reactor](migrating-from-reactor.md#behaviour-that-differs-from-reactor)).
+a token. Reactor ranks a border's `.Background(brush)` and `.BorderBrush(brush)` that way; Isotope does it for each of
+a border's members that a modifier shares, a font icon's font and size, and the fonts of a text block, a selectable text
+block or an inline (and an inline's brushes)
+([Migrating from Reactor](migrating-from-reactor.md#behaviour-that-differs-from-reactor)). `IsEnabled` is the exception:
+any source that disables it wins.
 
 - [Brushes, borders and themes](#brushes-borders-and-themes)
 - [Text](#text)

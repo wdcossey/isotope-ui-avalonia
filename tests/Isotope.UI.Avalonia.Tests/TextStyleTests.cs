@@ -6,6 +6,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Isotope.UI;
 using Isotope.UI.Core;
 using Isotope.UI.Hosting;
@@ -427,4 +428,21 @@ public sealed class TextStyleTests : IDisposable
         Assert.Equal(Color.FromUInt32(0x0F000000), Assert.IsAssignableFrom<ISolidColorBrush>(border.BorderBrush).Color);
         Assert.Equal("x", Assert.IsType<TextBlock>(border.Child).Text);
     }
+
+    [AvaloniaFact]
+    public void A_card_s_sizes_and_brushes_change_through_its_members_or_modifiers()
+    {
+        // #306: Card's sizes are members, so `with` changes them as a modifier does; its brushes are tokens, under both.
+        var m = Mount(_ => VStack(
+            Card(TextBlock("members")) with { CornerRadius = 2, Padding = new Thickness(3), BorderThickness = 4, Background = Brushes.Red, BorderBrush = Brushes.Green },
+            Card(TextBlock("modifiers")).CornerRadius(5).Padding(6).BorderThickness(7).Background(Brushes.Blue).BorderBrush(Brushes.Yellow)),
+            ThemeVariant.Light);
+        var borders = m.Host.GetVisualDescendants().OfType<Border>().Where(b => b.Child is TextBlock).ToList();
+        Assert.Equal((new CornerRadius(2), new Thickness(3), new Thickness(4), Colors.Red, Colors.Green),
+            (borders[0].CornerRadius, borders[0].Padding, borders[0].BorderThickness, ColorOf(borders[0].Background), ColorOf(borders[0].BorderBrush)));
+        Assert.Equal((new CornerRadius(5), new Thickness(6), new Thickness(7), Colors.Blue, Colors.Yellow),
+            (borders[1].CornerRadius, borders[1].Padding, borders[1].BorderThickness, ColorOf(borders[1].Background), ColorOf(borders[1].BorderBrush)));
+    }
+
+    private static Color ColorOf(IBrush? brush) => Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
 }

@@ -123,8 +123,8 @@ The migration rewrites names; these are differences in what an app does, which i
 - **A modifier wins over the record's own member of the same name** (#306). Reactor puts a border's
   `.Background(brush)` and `.BorderBrush(brush)` modifiers above the record's; Isotope lets the modifier win for each of a border's
   `Background`, `BorderBrush`, `BorderThickness`, `CornerRadius` and `Padding` (so `.WithBorder(token, thickness)`'s
-  width wins over the border's own `BorderThickness`), a font icon's font and size, and a text block's or an inline's
-  font and brushes where a modifier is set as such. A theme token modifier (`.Background(Theme.X)`) still yields to the
+  width wins over the border's own `BorderThickness`), a font icon's font and size, and the fonts of a text block, a
+  selectable text block or an inline (and an inline's brushes) where a modifier is set as such. A theme token modifier (`.Background(Theme.X)`) still yields to the
   record's member, as in Reactor. [What wins](what-wins.md#brushes-borders-and-themes) lists every case.
 
 ## Steps
