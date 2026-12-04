@@ -161,7 +161,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   - `OnDrop<T>` takes a drag of its type and `OnDrop` the rest;
   - **a setter against a modifier on the same property:** the modifier wins on the mount, and the setter from the next
     render on, since an unchanged modifier isn't written again. The page says to set a property one way only. Left as
-    it is: it follows the order Reactor uses (members, setters, then modifiers that changed).
+    it is: it follows from Reactor's order (setters, then modifiers) and from writing only a changed modifier again.
 - Still without a test: an `ICommand` against a generated button's `Command` (one replaces the other), `FocusManager`'s
   three namespaces, and a transform transition against `RenderTransform`.
 - Library 2,299 → 2,305 on each framework.
