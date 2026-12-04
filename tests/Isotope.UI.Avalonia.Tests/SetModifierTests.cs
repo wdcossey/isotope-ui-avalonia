@@ -124,4 +124,36 @@ public sealed class SetModifierTests
         var host = new TestHost(() => list);
         Assert.Equal("typed", Assert.IsAssignableFrom<Control>(host.Root.Child).Tag);
     }
+
+    // ── What wins (#302) ──────────────────────────────────────────────
+
+    [AvaloniaFact]
+    public void A_modifier_wins_over_a_setter_on_mount_and_a_setter_wins_over_an_unchanged_modifier_after()
+    {
+        // The setters run after the members on every mount and update, and the modifiers after them; on an update only a
+        // modifier that changed is written again, so a setter writing the same property then keeps its value.
+        var host = new TestHost(() => TextBlock("x").Set(c => c.Margin = new global::Avalonia.Thickness(9)).Margin(4));
+        var block = Assert.IsType<global::Avalonia.Controls.TextBlock>(host.Root.Child);
+        Assert.Equal(new global::Avalonia.Thickness(4), block.Margin);
+
+        host.Render();
+        Assert.Equal(new global::Avalonia.Thickness(9), block.Margin);
+    }
+
+    [AvaloniaFact]
+    public void Declared_content_wins_over_a_setter_s_and_text_content_does_not()
+    {
+        // A declared element is reconciled after the setters, so it stays; text is written before them, so the setter's
+        // content replaces it.
+        var host = new TestHost(() => VStack(
+            Button(TextBlock("declared")).Set(b => b.Content = "setter"),
+            Button("text").Set(b => b.Content = "setter")));
+        var buttons = host.All<global::Avalonia.Controls.Button>();
+        Assert.Equal("declared", Assert.IsType<global::Avalonia.Controls.TextBlock>(buttons[0].Content).Text);
+        Assert.Equal("setter", buttons[1].Content);
+
+        host.Render(); // and on an update, through the other path
+        Assert.Equal("declared", Assert.IsType<global::Avalonia.Controls.TextBlock>(buttons[0].Content).Text);
+        Assert.Equal("setter", buttons[1].Content);
+    }
 }

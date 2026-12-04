@@ -231,6 +231,7 @@ public sealed class PopupTests : IDisposable
     {
         var host = new TestHost(() => VStack(Popup(TextBlock("hello")).Set(p => p.Placement = PlacementMode.Top)));
         var popup = host.All<Popup>().Single();
+        Dispatcher.UIThread.RunJobs(); // nothing written later takes it back
         Assert.Equal(PlacementMode.Top, popup.Placement);
         Assert.Same(popup, popup.PlacementTarget);
     }

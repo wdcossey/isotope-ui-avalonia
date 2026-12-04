@@ -145,6 +145,31 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## What wins when two things set the same property (issue #302, 2026-12-04)
+
+- **The page:** `docs/guide/what-wins.md`, linked from the guide's index. A read-only sweep of the library, tests and
+  docs (an agent, 117,520 tokens by its usage report) found the clashes: a record's member against a modifier, a literal
+  against a token, a setter against anything, a callback against a command, and so on, plus the compile-time name
+  clashes. Each row names what wins, where Reactor differs, and the test that pins it.
+- **Five had no test, and two of them were only inferred.** Each is measured now, and each test fails with its rule
+  reversed (a sixth, a popup's placement, had one the sweep missed, which now also runs pending jobs):
+  - `.WithBorder(...)`'s width is the thickness modifier, so a Border's own `BorderThickness` wins over it and a later
+    `.BorderThickness(...)` replaces it;
+  - `.IsEnabled(true)` doesn't enable a button whose command can't run (`IsEnabled` reads true, `IsEffectivelyEnabled`
+    false);
+  - a content control's declared element wins over a setter's content, and text content doesn't, on the mount and on
+    an update;
+  - `OnDrop<T>` takes a drag of its type and `OnDrop` the rest;
+  - **a setter against a modifier on the same property:** the modifier wins on the mount, and the setter from the next
+    render on, since an unchanged modifier isn't written again. The page says to set a property one way only. Left as
+    it is: it follows from Reactor's order (setters, then modifiers) and from writing only a changed modifier again.
+- Still without a test: an `ICommand` against a generated button's `Command` (one replaces the other), `FocusManager`'s
+  three namespaces, and a transform transition against `RenderTransform`.
+- Library 2,299 → 2,305 on each framework: the five tests, and the snippet check's case for the new page.
+- **Review:** `medium` (87,224 tokens by its usage report), 4 findings, all fixed: the popup test repeated one already
+  there; the page said Avalonia adds the command's state to `IsEnabled` (it's `IsEffectivelyEnabled`); a skipped element
+  runs neither setters nor modifiers; the content test checks an update too.
+
 ## Upstream sync 53b094b8 → 7020f0c8 (issue #299, 2026-12-04)
 
 - **Range:** 6 first-parent commits (2026-12-03). 4 vendored files changed and one was added

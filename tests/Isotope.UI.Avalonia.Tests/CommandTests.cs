@@ -405,4 +405,15 @@ public sealed class CommandTests : IDisposable
         Press(host, PhysicalKey.S, RawInputModifiers.Control);
         Assert.Equal(["save"], log);
     }
+
+    [AvaloniaFact]
+    public void IsEnabled_true_does_not_enable_a_button_whose_command_cannot_run()
+    {
+        // #302: the command disables the button through its ICommand: IsEnabled stays true, IsEffectivelyEnabled is false.
+        var host = new TestHost(() => Button(new Command { Label = "Send", CanExecute = false, Execute = () => { } }).IsEnabled(true));
+        Show(host);
+        var button = host.All<Button>()[0];
+        Assert.True(button.IsEnabled);
+        Assert.False(button.IsEffectivelyEnabled);
+    }
 }

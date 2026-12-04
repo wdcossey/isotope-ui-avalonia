@@ -555,4 +555,22 @@ public sealed class DragDropTests : IDisposable
         window.MouseUp(onGate + new Vector(30, 0), MouseButton.Left);
         Assert.Single(started);
     }
+
+    [AvaloniaFact]
+    public void A_typed_drop_wins_over_a_raw_one_on_the_same_target_and_other_data_reaches_the_raw_one()
+    {
+        // #302: OnDrop<T> takes a drag that carries its type; OnDrop takes the rest.
+        var log = new List<string>();
+        var host = new TestHost(() => Target(Border(TextBlock("both")))
+            .OnDrop<BorderElement, string>(id => log.Add("typed " + id))
+            .OnDrop(a => log.Add($"raw {a.Data.TryGetText(out var t)} {t}")));
+        var window = Show(host);
+
+        DragTo(window, On, Typed("card-1"), DragDropEffects.Copy);
+        var outside = new DataTransfer();
+        outside.Add(DataTransferItem.CreateText("hello"));
+        DragTo(window, On, outside, DragDropEffects.Copy);
+
+        Assert.Equal(["typed card-1", "raw True hello"], log);
+    }
 }

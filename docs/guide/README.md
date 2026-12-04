@@ -30,5 +30,6 @@ API may change in any release.
 | Navigation between pages | [Navigation](navigation.md) |
 | Starting an app (`Isotope.UI.Avalonia.Desktop`) | [Running an app](writing-components.md#running-an-app) |
 | Controls from other Avalonia libraries | [Writing controls for Isotope](writing-controls.md) |
+| What wins when two things set the same property | [What wins](what-wins.md) |
 | Devtools for coding agents (`Isotope.UI.Devtools`) | [Devtools](devtools.md) |
 | Moving a Reactor app to Isotope | [Migrating from Reactor](migrating-from-reactor.md) |

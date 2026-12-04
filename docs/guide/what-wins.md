@@ -1,0 +1,121 @@
+# What wins when two things set the same property
+
+Most properties of a control can be set more than one way: a record's member and a modifier of the same name, a literal
+brush and a theme token, a callback and a command, a setter and anything at all. This page lists each pair Isotope
+knows of, what wins, and the test that pins it. **Tests** are in `tests/Isotope.UI.Avalonia.Tests`; a row with no test
+says so. Where Reactor decides differently, the row says that too.
+
+The safe rule for anything not listed: set a property one way only.
+
+- [Brushes, borders and themes](#brushes-borders-and-themes)
+- [Text](#text)
+- [Tooltips, help text and commands](#tooltips-help-text-and-commands)
+- [Setters (`.Set(...)`)](#setters-set)
+- [Content, flyouts and popups](#content-flyouts-and-popups)
+- [Wrappers: flyouts around an element](#wrappers-flyouts-around-an-element)
+- [Values the user edits](#values-the-user-edits)
+- [Controls from other libraries](#controls-from-other-libraries)
+- [Smaller ones](#smaller-ones)
+- [Names that clash when you compile](#names-that-clash-when-you-compile)
+
+## Brushes, borders and themes
+
+| Two things | What wins | Tests |
+|---|---|---|
+| A `Border`'s own `Background`, `Padding`, `BorderBrush`, `BorderThickness` or `CornerRadius`, and the modifier of the same name | The border's own member. Both are written as one value, so when the member goes the modifier's comes back. Reactor now lets a `.Background(brush)` or `.BorderBrush(brush)` modifier win instead: #296. ([ContainerElements.cs](../../src/Isotope.UI.Avalonia/Seam/ContainerElements.cs)) | `LayoutModifierTests.On_a_Border_element_its_members_win_over_the_modifiers_and_the_modifiers_return_when_the_members_go`, `ContainerControlTests.Border_background_and_the_background_modifier_are_written_as_one_value` |
+| `.WithBorder(token, thickness)` and a `Border`'s own `BorderThickness`, or a later `.BorderThickness(...)` | `WithBorder`'s width is the `BorderThickness` modifier, so the border's own member wins over it, and a later `.BorderThickness(...)` replaces it. | `ThemeTokenTests.A_border_s_own_thickness_wins_over_WithBorder_s_and_a_later_thickness_modifier_replaces_it` |
+| A literal brush (a modifier such as `.Background(Brushes.Red)`, or a member) and a theme token | The literal, as a local value beats a style in Avalonia; when it goes, the token shows again. ([Theme tokens](theme-tokens.md)) | `ThemeTokenTests.A_brush_the_element_sets_wins_and_its_removal_shows_the_token` |
+| A button's `.AccentButton(AccentButtonLook.Brushes)` or `.SubtleButton()` and the element's own `Background` | The look, in every state: the exception to the row above. | `AccentButtonLookTests.Both_looks_cover_a_background_the_element_sets_itself_in_every_state` |
+| `.AccentButton()` and `.SubtleButton()` on one button | The one named last, as Reactor's. | `CommonMemberTests.The_look_named_last_wins_and_swapping_looks_swaps_the_brushes_on_the_same_button` |
+| Resource overrides (`.Resources(...)`) on an element and on an element around it | The inner one, key by key. For one key, a token wins over a literal, as Reactor's. An override takes away only the keys it wrote that still hold its value. | `ResourceOverrideTests.A_token_wins_over_a_literal_for_its_key_which_shows_while_the_token_resolves_to_nothing`, `ResourceOverrideTests.A_key_another_value_replaced_since_is_left_when_the_render_drops_it` |
+| `.RequestedThemeVariant(...)` inside another | The innermost. | `RequestedThemeVariantTests.The_innermost_variant_wins_and_a_light_one_inside_a_dark_window_is_light` |
+
+## Text
+
+| Two things | What wins | Tests |
+|---|---|---|
+| An element's member or modifier and a named text style (`Title(...)`, `.ApplyStyle(...)`) | The element. Among styles, an app's theme of that key wins over Isotope's, and an app style for every `TextBlock` outranks the type ramp (WinUI does the reverse). ([Text styles](text-styles.md)) | `TextStyleTests.The_elements_members_and_modifiers_win_over_the_style`, `TextStyleTests.An_apps_style_for_every_text_block_wins_over_the_type_ramp` |
+| A text block's own `FontSize`, `FontWeight` or `FontFamily`, and the font modifier of the same name | The member, written as one value with the modifier. On a text block the modifiers set the member, so the last call wins (Reactor keeps them apart). | `TextStylingTests.On_a_text_block_the_member_wins_over_the_modifier_and_the_modifier_returns_when_the_member_goes`, `TextStylingTests.The_last_font_call_wins_on_a_text_block_typed_as_Element_or_derived` |
+| A font icon's own font and size, the font modifiers, and the defaults | The icon's own, then the modifiers, then the defaults. | `IconTests.A_font_icons_own_font_and_size_win_over_the_modifiers_which_win_over_the_defaults` |
+| A text block's text and its inlines | The inlines while there are any; switching from one to the other clears the first. | `RichTextTests.Text_and_inlines_replace_each_other_on_the_same_control` |
+| A selectable text block's paragraphs, inlines and text | Paragraphs, then inlines, then text. | `RichTextTests.Paragraphs_win_over_inlines_and_text` |
+| `.Underline()` or `.Strikethrough()` and `TextDecorations` | The decorators add to decorations set before them; `TextDecorations` set after them replaces what they added. | `RichTextTests.Underline_adds_to_set_decorations_and_TextDecorations_replaces_what_was_added` |
+
+## Tooltips, help text and commands
+
+| Two things | What wins | Tests |
+|---|---|---|
+| A `.ToolTip(...)` or `.HelpText(...)` modifier and a command's `Description` | The modifier; the description comes back when it goes. Reactor also lets help text win. | `CommandTests.A_tooltip_modifier_wins_over_the_command_description`, `AccessibilityModifierTests.HelpText_wins_over_a_command_description_and_gives_it_back_when_it_goes` |
+| An element tooltip (`.WithToolTip(element)`), a text tooltip, and a setter's | The element tooltip while there is one; when it goes or renders nothing, the text one is back. A setter's tooltip is never taken for the element tooltip. | `ToolTipElementTests.A_setter_tip_is_never_taken_for_the_element_tooltip` |
+| An `OnClick` (or a toggle's callback) and a command's action | The callback, as Reactor's, for a click and for the command's shortcut alike. | `CommandTests.OnClick_wins_over_the_command`, `SplitButtonTests.The_callback_wins_over_the_command_and_the_Command_modifier_clears_it` |
+| `.IsEnabled(...)` and a button's own `IsEnabled` | Either one disables it. | `ChildDiffTests.A_button_disabled_by_either_source_stays_disabled_across_updates` |
+| `.IsEnabled(true)` and a command that can't run | The command: the button stays disabled. Avalonia disables a button whose `ICommand` can't run, so `IsEffectivelyEnabled` is false while `IsEnabled` still reads true. | `CommandTests.IsEnabled_true_does_not_enable_a_button_whose_command_cannot_run` |
+
+## Setters (`.Set(...)`)
+
+A setter runs on the control after the record's members, on the mount and on every update; the modifiers are written
+after the setters, as Reactor's. An element that is skipped (equal to the last render's, with the same setter actions,
+as a memoized one is) runs neither, so the rows below hold for elements that render again.
+
+| Two things | What wins | Tests |
+|---|---|---|
+| A setter and a modifier writing the same property | **The modifier on the mount, then the setter.** On an update only a modifier that changed is written again, so from the second render on the setter's value stays. Don't set a property both ways. | `SetModifierTests.A_modifier_wins_over_a_setter_on_mount_and_a_setter_wins_over_an_unchanged_modifier_after` |
+| A setter and a record member | The setter, which runs after the members. | `SetModifierTests.Set_runs_after_the_record_s_members_and_in_order` |
+| A setter's content and a content control's declared element | The declared element. Text content (`Button("text")`) is written before the setters, so a setter's content replaces it. | `SetModifierTests.Declared_content_wins_over_a_setter_s_and_text_content_does_not` |
+| A setter's placement and a popup's own | The setter's: the popup writes its placement first. | `PopupTests.Set_runs_on_the_popup_after_its_own_placement_so_it_can_place_it_elsewhere` |
+
+## Content, flyouts and popups
+
+| Two things | What wins | Tests |
+|---|---|---|
+| A button's own flyout, a setter's flyout, and a `Flyout(...)` or command bar flyout around the button | The setter's or the wrapper's: the button's own is written first, and comes back as soon as the slot is empty. A flyout never replaces one that is open. | `SplitButtonTests.A_flyout_element_around_the_button_wins_and_when_it_goes_while_open_the_button_s_own_is_back_at_once`, `SplitButtonTests.An_open_flyout_a_setter_or_a_command_bar_flyout_put_in_the_slot_stays_open_across_renders` |
+| `.ContextFlyout(...)` and a setter's context flyout | The modifier's; a flyout it didn't create is left alone when it goes. | `MenuAndToolTipTests.Context_flyout_wins_over_a_setter_and_leaves_a_flyout_it_did_not_create` |
+
+## Wrappers: flyouts around an element
+
+A `Flyout(target, content)`, `MenuFlyout` or `CommandBarFlyout` wraps its target: the target is mounted as itself, and
+the wrapper's modifiers go on the target's control.
+
+| Two things | What wins | Tests |
+|---|---|---|
+| The wrapper's modifiers, theme tokens, resource overrides or provided values, and the target's | The target's (the inner one), key by key. | `ChildDiffTests.A_flyout_wrapper_merges_its_modifiers_under_its_target_s`, `ThemeTokenTests.Tokens_on_a_flyout_wrapper_reach_its_target_s_control_inner_ones_winning` |
+| The wrapper's key and the target's | The wrapper's, as Reactor's; with none, the target keeps its own. | `ChildDiffTests.A_wrapper_keeps_its_own_modifiers_and_an_inner_key` |
+| Nested flyout wrappers | The outermost flyout is the one attached; every level's modifiers merge. | `ChildDiffTests.Nested_flyout_wrappers_merge_every_level_and_provide_their_values` |
+
+## Values the user edits
+
+| Two things | What wins | Tests |
+|---|---|---|
+| A controlled value (`TextBox(value, onChanged)`) and the user's edit | The edit reaches the callback, and the state written back doesn't echo. If the callback doesn't take it, the edit stays until the element's value changes. With no value, the control keeps what the user typed. ([Controlled inputs](writing-components.md#children-components-and-controlled-inputs)) | `ControlTests.TextBox_rejected_edit_stays_until_the_controlled_value_changes`, `ControlTests.TextBox_with_no_value_keeps_what_the_user_typed_across_renders`, `ListBoxTests.A_controlled_selection_reports_the_user_s_choice_and_the_declared_index_wins` |
+| A value a setter writes and the element's change callback | The setter's write doesn't call the callback. | `SetModifierTests.A_value_a_setter_writes_does_not_echo_through_the_element_s_callback` |
+
+## Controls from other libraries
+
+| Two things | What wins | Tests |
+|---|---|---|
+| A generated element slot (`[WrapElementSlot]`) and a value something else wrote in the property | The other value: the slot leaves it alone, and puts back the control's own value when it lets go. A binding comes back as its value (Reactor keeps the binding). ([Writing controls](writing-controls.md#not-covered-yet)) | `GeneratedSlotsTests.A_slot_leaves_alone_a_value_someone_else_put_in_the_property`, `GeneratedSlotsTests.A_slot_puts_back_a_default_the_control_set_with_SetCurrentValue` |
+| A slot's element and its text | The element, while there is one. | `GeneratedSlotsTests.A_text_or_element_slot_writes_its_text_while_the_element_is_null` |
+| A generated button's Reactor `Command` and an `ICommand` written to the button's own `Command` (a setter, or a `[WrapAlias]`) | **Neither:** both use the same property, so one replaces the other. Use one or the other. | No test. |
+| `[WrapCommand]`'s label or description and the element's own value | The element's: the command fills only what the element leaves unset. | `GeneratedCommandTests.WrapCommand_shows_the_label_and_description_where_the_element_leaves_them_unset` |
+
+## Smaller ones
+
+| Two things | What wins | Tests |
+|---|---|---|
+| `.OnDrop<T>(...)` and `.OnDrop(...)` on one target | `OnDrop<T>` for a drag that carries its type; `OnDrop` for anything else. | `DragDropTests.A_typed_drop_wins_over_a_raw_one_on_the_same_target_and_other_data_reaches_the_raw_one` |
+| A slider's `TickFrequency` and `.StepFrequency(...)` | The ticks. | `CommonMemberTests.A_slider_s_step_is_its_snapping_and_small_change_and_its_own_tick_frequency_wins` |
+| `.Header(...)` and a label the app set with `LabeledBy` | The app's label is kept. | `CommonMemberTests.A_header_keeps_a_label_the_app_gave_and_follows_a_class_that_switches_the_template` |
+| Two shortcuts on one key | The one that appeared first, not the one nearest the focus (WinUI picks the nearest); a `CommandHost`'s goes before the focused button's while the focus is inside the host. ([Known issues](../known-issues.md)) | `CommandHostTests.A_host_s_shortcut_wins_over_a_button_s_on_the_same_key_only_while_the_focus_is_inside_the_host` |
+| A transform transition and `RenderTransform`, or a setter writing `Transitions` | The transition takes over `RenderTransform`; a setter's `Transitions` can end an opacity fade. ([Animation](animation.md)) | No test. |
+| `UseWindowAspectRatio` in two components | The last one mounted; unmounting it gives back the one before. | `WindowHooksTests.UseWindowAspectRatio_last_mounted_wins_and_unmounting_restores_the_one_before` |
+
+## Names that clash when you compile
+
+| Two things | What happens | Where |
+|---|---|---|
+| A library's factory with the name and parameters of one of Isotope's (`Card`, `Border`, `Button`, `TextBlock`…), both imported with `using static` | CS0121, ambiguous. Check names with the MCP server's `search_api`. | [Writing controls](writing-controls.md#name-clashes); spike J's `NameClash` probe |
+| A factory named after its control (`Button`, `Grid`, a library's `RatingBar`) and the control type | The factory hides the type in member access (`RatingBar.ValueProperty` is CS0119); a type position still names the control. Alias the type (`using AvButton = Avalonia.Controls.Button;`). | `FactoryTests.Factories_named_like_Avalonia_controls_are_the_factories_in_calls_and_the_controls_as_types` |
+| `FocusManager` in `Isotope.UI.Input`, `Isotope.UI.Hooks` and `Avalonia.Input` | CS0104 when two are imported. Alias the one you mean. | No test. |
+| A generated modifier and one of Isotope's of the same name (`HorizontalContentAlignment`), a record member, or an existing extension | The generated one isn't made (ISOTOPEGEN022, information). Use `[WrapAlias]` or write it by hand. | `GeneratorTests.A_full_wrapper_compiles_with_its_text_or_element_slots_and_fluent_modifiers` |
+| A generated event modifier and the record's `On{Event}` property | The modifier takes the bare event name (`card.Click(...)`): `card.OnClick(h)` would call the property. | [Writing controls](writing-controls.md) |
+| A library's factory class named `Factories` | Name it after the library (`VendorFactories`), so a file can name both classes. | [Writing controls](writing-controls.md#factories-and-modifiers) |
