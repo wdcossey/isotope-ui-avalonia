@@ -259,13 +259,13 @@ internal static class FlyoutSlots
         installed.Current = newSpec;
         if (slot == Slot.Own)
         {
-            // Written before the setters and the modifiers, whose flyouts win and keep the slot: the button's own takes
+            // Written before the modifiers and the setters, whose flyouts win and keep the slot: the button's own takes
             // another flyout's place only when it comes (on mount, or after a render without one), and never an open one,
             // since Avalonia hides an open flyout when the slot changes. An emptied slot is filled at once (WatchOwn).
             var current = SlotFlyout(control, slot);
             if (current is null || (oldSpec is null && !current.IsOpen)) Install(control, slot, installed.Flyout);
         }
-        // As the other modifiers, it is written after the control's setters, so it wins over a flyout one assigned.
+        // As the other modifiers, it is written before the control's setters (#304), so a flyout a setter assigns wins.
         else Install(control, slot, installed.Flyout);
         if (installed.Flyout is PopupFlyoutBase popup)
         {

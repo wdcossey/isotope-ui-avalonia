@@ -508,6 +508,7 @@ public sealed partial class Reconciler
         int pushed = PushContext(element);
         // While an error boundary records completed mounts (#25): where this mount's completed roots start.
         int boundaryRootsStart = BoundaryRootsMark;
+        int setters = HoldSetters(); // #304
         try
         {
             UIElement? control = element switch
@@ -541,6 +542,7 @@ public sealed partial class Reconciler
                     ApplyFlyouts(control, replacedFlyout is CommandBarFlyoutElement ? null : replacedFlyout, null, modifiers, requestRerender);
                     ApplyEnabled(control, element, modifiers);
                     ApplyInputEventModifiers(control, modifiers); // #172
+                    RunHeldSetters(setters); // #304: the setters have the last word
                     // #157: the ref, then .OnMount, last (Reconciler.Lifecycle.cs).
                     ApplyLifecycleModifiers(control, null, modifiers, mounting: true);
                 }
@@ -558,6 +560,7 @@ public sealed partial class Reconciler
         }
         finally
         {
+            ReleaseSetters(setters);
             PopContext(pushed);
         }
     }
@@ -592,6 +595,7 @@ public sealed partial class Reconciler
         int pushed = PushContext(newInner);
         bool providerChanged = !Element.ContextValuesEqual(oldInner.ContextValues, newInner.ContextValues);
         if (providerChanged) _providerChangeDepth++;
+        int setters = HoldSetters(); // #304
         try
         {
             if (Element.CanSkipUpdate(oldInner, newInner) && Element.ModifiersEqual(oldModifiers, newModifiers)
@@ -643,6 +647,7 @@ public sealed partial class Reconciler
                             ApplyFlyouts(updated, oldModifiers?.DecoratorFlyout, null, newModifiers, requestRerender);
                             ApplyEnabled(updated, newInner, newModifiers);
                             ApplyInputEventModifiers(updated, newModifiers); // #172
+                            RunHeldSetters(setters); // #304: the setters have the last word
                             // #157: the handler mounted the new control through Mount, which wrote the element's own ref and
                             // ran its own .OnMount: a wrapper's (a flyout decorator's) is written here, and only a mount action
                             // Mount didn't run is run. The caller unmounts the old control, which keeps the ref only while
@@ -662,12 +667,14 @@ public sealed partial class Reconciler
             ApplyFlyouts(control, oldModifiers?.DecoratorFlyout, oldModifiers, newModifiers, requestRerender); // #225
             ApplyEnabled(control, newInner, newModifiers);
             ApplyInputEventModifiers(control, newModifiers); // #172
+            RunHeldSetters(setters); // #304: the setters have the last word
             ApplyLifecycleModifiers(control, oldModifiers, newModifiers, mounting: false); // #157
             GetOrCreateReactorState(control).Element = newInner;
             return null;
         }
         finally
         {
+            ReleaseSetters(setters);
             if (providerChanged) _providerChangeDepth--;
             PopContext(pushed);
         }

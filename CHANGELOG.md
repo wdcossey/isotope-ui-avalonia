@@ -36,6 +36,8 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
   pager; tabs, menus, context menus, tooltips, flyouts and popups; a dialog (`ContentDialog`); split view, refresh container, expander,
   border, scroll viewer, separator, tree view, viewbox; and stack, grid, uniform grid, wrap, canvas, relative and
   flexbox (`FlexPanel`, over Reactor's port of Yoga) layouts.
+- **The escape hatch** (`.Set(c => ...)`) on every control element, with the last word: it runs after the element's
+  members, children and modifiers on every render, so what it writes wins (#304; Reactor runs it before the modifiers).
 - **Commands:** a command bar and its flyout, Reactor's preset commands (`StandardCommand.Copy`, `Save`…) with the
   platform's shortcuts, and shortcuts scoped to a part of the UI (`CommandHost`).
 - **Animation:** `.Opacity`, `.Scale`, `.Rotation` and `.Translation`, and a transition for each

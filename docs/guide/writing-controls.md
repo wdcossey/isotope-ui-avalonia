@@ -146,7 +146,7 @@ public partial record RatingBarElement(
   - The descriptor adds the `Customize` entries first (below), then the one-way members, then the controlled value.
     So `Maximum` is in place before `Value`, and the control's coercion of `Value` sees the new bound.
 - **`Setters`,** an `Action<TControl>[]`, holds the escape hatch (`.Set(c => ...)`, below), run after every mount and
-  update. It is optional: without it the descriptor reads none.
+  update, after the members, children and modifiers (#304). It is optional: without it the descriptor reads none.
 
 ## Factories and modifiers
 

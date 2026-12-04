@@ -68,8 +68,9 @@ public sealed partial class Reconciler
         }
         var state = GetOrCreateReactorState(control);
         bool attached = control.IsAttachedToVisualTree();
-        // The element's .Set(...) wrote its own Transitions over Isotope's this render (its actions run before the
-        // modifiers): merged again on top of them, before any value is written.
+        // The element wrote its own Transitions over Isotope's since the last render (an .OnMount action, or a .Set(...),
+        // which runs after the modifiers, #304): merged again on top of them, before any value is written. A setter that
+        // writes them on every render replaces Isotope's after the values, which ends a transition just started.
         if ((state.WrittenTransitions is not null || state.Transforms is not null)
             && !ReferenceEquals(control.GetBaseValue(Animatable.TransitionsProperty).GetValueOrDefault(),
                 state.WrittenTransitions ?? state.UnderTransitions))

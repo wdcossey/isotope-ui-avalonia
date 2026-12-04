@@ -126,11 +126,54 @@ public sealed partial class Reconciler
 
     /// <summary>
     /// Runs each setter on <paramref name="control"/> inside the echo-suppression scope, so a value a setter writes
-    /// doesn't echo back through the element's change callback (upstream's contract).
+    /// doesn't echo back through the element's change callback (upstream's contract). While the reconciler mounts or
+    /// updates an element, the setters are held and run after everything else it writes to the control: its members,
+    /// children, modifiers, flyouts and enabled state (#304: a setter has the last word, where upstream runs them before
+    /// the children and modifiers).
     /// </summary>
     public static void ApplySetters<T>(Action<T>[] setters, T control) where T : class
     {
         if (setters.Length == 0) return;
+        if (t_setterFrames > 0)
+        {
+            (t_heldSetters ??= new()).Add(() => RunSetters(setters, control));
+            return;
+        }
+        RunSetters(setters, control);
+    }
+
+    // #304: the setters held while the reconciler mounts or updates an element. Each mount or update opens a frame at the
+    // list's end and runs its own range after the modifiers; a nested mount (a child) opens and closes its own range
+    // first. Thread-static as the setters are applied from static code (MountContext.ApplySetters); the UI thread is the
+    // only one that reconciles.
+    [ThreadStatic] private static List<Action>? t_heldSetters;
+    [ThreadStatic] private static int t_setterFrames;
+
+    private static int HoldSetters()
+    {
+        t_setterFrames++;
+        return t_heldSetters?.Count ?? 0;
+    }
+
+    // Runs the frame's held setters, in the order they were applied, and drops them, so a later run in the same frame
+    // (none today) runs only what was added since.
+    private static void RunHeldSetters(int start)
+    {
+        if (t_heldSetters is not { } held || held.Count <= start) return;
+        var run = held.GetRange(start, held.Count - start);
+        held.RemoveRange(start, held.Count - start);
+        foreach (var setter in run) setter();
+    }
+
+    // Closes the frame; setters a failed mount or update never ran are dropped.
+    private static void ReleaseSetters(int start)
+    {
+        t_setterFrames--;
+        if (t_heldSetters is { } held && held.Count > start) held.RemoveRange(start, held.Count - start);
+    }
+
+    private static void RunSetters<T>(Action<T>[] setters, T control) where T : class
+    {
         ReactorState? state = control is FrameworkElement fe ? fe.GetValue(ReactorAttached.StateProperty) : null;
         if (state is not null) state.EchoSuppressScopeDepth++;
         try

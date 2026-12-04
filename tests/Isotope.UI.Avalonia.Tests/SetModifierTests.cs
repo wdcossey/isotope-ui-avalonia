@@ -125,35 +125,63 @@ public sealed class SetModifierTests
         Assert.Equal("typed", Assert.IsAssignableFrom<Control>(host.Root.Child).Tag);
     }
 
-    // ── What wins (#302) ──────────────────────────────────────────────
+    // ── Setters have the last word (#304) ─────────────────────────────
 
     [AvaloniaFact]
-    public void A_modifier_wins_over_a_setter_on_mount_and_a_setter_wins_over_an_unchanged_modifier_after()
+    public void A_setter_wins_over_a_modifier_on_every_render()
     {
-        // The setters run after the members on every mount and update, and the modifiers after them; on an update only a
-        // modifier that changed is written again, so a setter writing the same property then keeps its value.
-        var host = new TestHost(() => TextBlock("x").Set(c => c.Margin = new global::Avalonia.Thickness(9)).Margin(4));
+        // The setters run after the modifiers, on the mount and on every update, whether the modifier changed or not.
+        var margin = 4.0;
+        var host = new TestHost(() => TextBlock("x").Set(c => c.Margin = new global::Avalonia.Thickness(9)).Margin(margin));
         var block = Assert.IsType<global::Avalonia.Controls.TextBlock>(host.Root.Child);
-        Assert.Equal(new global::Avalonia.Thickness(4), block.Margin);
+        Assert.Equal(new global::Avalonia.Thickness(9), block.Margin);
 
+        host.Render();
+        Assert.Equal(new global::Avalonia.Thickness(9), block.Margin);
+
+        margin = 5;
         host.Render();
         Assert.Equal(new global::Avalonia.Thickness(9), block.Margin);
     }
 
     [AvaloniaFact]
-    public void Declared_content_wins_over_a_setter_s_and_text_content_does_not()
+    public void A_setter_s_content_wins_over_declared_content_and_text_content()
     {
-        // A declared element is reconciled after the setters, so it stays; text is written before them, so the setter's
-        // content replaces it.
+        // The children are reconciled before the setters run, so a setter's content replaces a declared element too.
         var host = new TestHost(() => VStack(
             Button(TextBlock("declared")).Set(b => b.Content = "setter"),
             Button("text").Set(b => b.Content = "setter")));
         var buttons = host.All<global::Avalonia.Controls.Button>();
-        Assert.Equal("declared", Assert.IsType<global::Avalonia.Controls.TextBlock>(buttons[0].Content).Text);
+        Assert.Equal("setter", buttons[0].Content);
         Assert.Equal("setter", buttons[1].Content);
 
         host.Render(); // and on an update, through the other path
-        Assert.Equal("declared", Assert.IsType<global::Avalonia.Controls.TextBlock>(buttons[0].Content).Text);
+        Assert.Equal("setter", buttons[0].Content);
         Assert.Equal("setter", buttons[1].Content);
+    }
+
+    [AvaloniaFact]
+    public void A_setter_runs_after_the_children_are_mounted_and_after_the_enabled_state()
+    {
+        var seen = new List<string>();
+        var host = new TestHost(() => VStack(TextBlock("a"), TextBlock("b")).IsEnabled(false)
+            .Set(p => seen.Add($"{p.Children.Count} {p.IsEnabled}")));
+        Assert.Equal(["2 False"], seen);
+
+        host.Render();
+        Assert.Equal(["2 False", "2 False"], seen);
+    }
+
+    [AvaloniaFact]
+    public void A_setter_runs_after_a_nested_child_s_setter_and_once_per_render()
+    {
+        // Each element's setters run at the end of its own mount or update: a child's, mounted inside its parent's, first.
+        var order = new List<string>();
+        var host = new TestHost(() => VStack(TextBlock("a").Set(_ => order.Add("child"))).Set(_ => order.Add("parent")));
+        Assert.Equal(["child", "parent"], order);
+
+        order.Clear();
+        host.Render();
+        Assert.Equal(["child", "parent"], order);
     }
 }

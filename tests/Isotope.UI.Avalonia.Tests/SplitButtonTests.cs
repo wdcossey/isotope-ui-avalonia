@@ -826,4 +826,17 @@ public sealed class SplitButtonTests : IDisposable
         Assert.Throws<ArgumentNullException>(() => SplitButton((Command)null!));
         Assert.Throws<ArgumentNullException>(() => ToggleSplitButton((Command)null!));
     }
+
+    [AvaloniaFact]
+    public void A_setter_s_flyout_wins_over_a_flyout_element_around_the_button()
+    {
+        // #304: the setters run after the wrapper's flyout is written, on every render.
+        var mine = new Flyout { Content = "mine" };
+        var host = new TestHost(() => Flyout(SplitButton("Apply", null).Set(b => b.Flyout = mine), TextBlock("outer")));
+        var button = Assert.Single(host.All<AvSplitButton>());
+        Assert.Same(mine, button.Flyout);
+
+        host.Render();
+        Assert.Same(mine, button.Flyout);
+    }
 }
