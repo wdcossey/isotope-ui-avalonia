@@ -202,21 +202,22 @@ public sealed partial class Reconciler
         }
     }
 
-    // An inline's text properties: its member, else (for the five that are element-wide modifiers too) the modifier; under
-    // them, its theme tokens (.Foreground(Theme.X)), resolved for its text block, as a control's are for the control.
+    // An inline's text properties: its member, except that for the five that are element-wide modifiers too, a modifier
+    // wins, ranked as a control's are (#306). Under them, its theme tokens (.Foreground(Theme.X)), resolved for its text
+    // block, as a control's are for the control.
     private static void ApplyInlineProperties(Inline inline, InlineElement? oldEl, InlineElement newEl, TextBlock host)
     {
         var oldM = oldEl?.Modifiers;
         var newM = newEl.Modifiers;
         if (!ReferenceEquals(oldM, newM)) WarnIfModifiersIgnored(newEl);
         ApplyThemeBindings(inline, host, newEl.ThemeBindings);
-        Set(inline, TextElement.FontSizeProperty, oldEl?.FontSize ?? oldM?.FontSize, newEl.FontSize ?? newM?.FontSize);
-        Set(inline, TextElement.FontWeightProperty, oldEl?.FontWeight ?? oldM?.FontWeight, newEl.FontWeight ?? newM?.FontWeight);
+        Set(inline, TextElement.FontSizeProperty, Ranked(oldEl?.FontSize, oldM?.FontSize), Ranked(newEl.FontSize, newM?.FontSize));
+        Set(inline, TextElement.FontWeightProperty, Ranked(oldEl?.FontWeight, oldM?.FontWeight), Ranked(newEl.FontWeight, newM?.FontWeight));
         Set(inline, TextElement.FontStyleProperty, oldEl?.FontStyle, newEl.FontStyle);
-        SetRef(inline, TextElement.FontFamilyProperty, oldEl?.FontFamily ?? oldM?.FontFamily, newEl.FontFamily ?? newM?.FontFamily);
+        SetRef(inline, TextElement.FontFamilyProperty, RankedRef(oldEl?.FontFamily, oldM?.FontFamily), RankedRef(newEl.FontFamily, newM?.FontFamily));
         Set(inline, TextElement.FontStretchProperty, oldEl?.FontStretch, newEl.FontStretch);
-        SetRef(inline, TextElement.ForegroundProperty, oldEl?.Foreground ?? oldM?.Foreground, newEl.Foreground ?? newM?.Foreground);
-        SetRef(inline, TextElement.BackgroundProperty, oldEl?.Background ?? oldM?.Background, newEl.Background ?? newM?.Background);
+        SetRef(inline, TextElement.ForegroundProperty, RankedRef(oldEl?.Foreground, oldM?.Foreground), RankedRef(newEl.Foreground, newM?.Foreground));
+        SetRef(inline, TextElement.BackgroundProperty, RankedRef(oldEl?.Background, oldM?.Background), RankedRef(newEl.Background, newM?.Background));
         Set(inline, TextElement.LetterSpacingProperty, oldEl?.LetterSpacing, newEl.LetterSpacing);
         // A decoration collection compares by its decorations, so one built afresh each render isn't written again. Those
         // .Underline() and .Strikethrough() added are built here, on the UI thread (#112).

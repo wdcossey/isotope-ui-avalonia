@@ -167,25 +167,23 @@ public sealed class TextStylingTests
     }
 
     [AvaloniaFact]
-    public void On_a_text_block_the_member_wins_over_the_modifier_and_the_modifier_returns_when_the_member_goes()
+    public void On_a_text_block_the_modifier_wins_over_the_member_and_the_member_returns_when_the_modifier_goes()
     {
-        var member = true;
-        var modifier = 10.0;
-        var host = new TestHost(() =>
-        {
-            var text = member ? TextBlock("a").FontSize(20) : TextBlock("a");
-            return text.WithModifiers(m => m with { FontSize = modifier });
-        });
+        // #306. The font modifiers set a text block's member, so only a modifier set as such (a wrapper's, merged onto
+        // the text block) is the second source.
+        var member = 20.0;
+        double? modifier = 10;
+        var host = new TestHost(() => TextBlock("a").FontSize(member).WithModifiers(m => m with { FontSize = modifier }));
         var block = host.All<TextBlock>()[0];
-        Assert.Equal(20, block.FontSize);
+        Assert.Equal(10, block.FontSize);
 
-        modifier = 12; // a changed modifier doesn't overwrite the member
+        member = 24; // a changed member doesn't overwrite the modifier
         host.Render();
-        Assert.Equal(20, block.FontSize);
+        Assert.Equal(10, block.FontSize);
 
-        member = false; // the member goes: the modifier's value
+        modifier = null; // the modifier goes: the member's value
         host.Render();
-        Assert.Equal(12, block.FontSize);
+        Assert.Equal(24, block.FontSize);
     }
 
     [AvaloniaFact]

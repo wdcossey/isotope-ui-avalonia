@@ -428,14 +428,19 @@ public sealed class RichTextTests
     }
 
     [AvaloniaFact]
-    public void An_inline_takes_the_element_wide_modifiers_where_its_members_are_unset()
+    public void An_inline_takes_the_element_wide_modifiers_over_its_members()
     {
         AssertRunStyled(r => r.WithModifiers(m => m with { FontSize = 18, Foreground = Brushes.Red }),
             r => r.WithModifiers(m => m with { FontSize = 24, Foreground = Brushes.Blue }), TextElement.FontSizeProperty, r => (r.FontSize, ColorOf(r.Foreground)),
             (18.0, Colors.Red), (24.0, Colors.Blue));
-        // The member wins over the modifier.
-        var run = (Run)InlinesOf(new TestHost(() => TextBlock(Run("a").FontSize(12).WithModifiers(m => m with { FontSize = 40 }))))[0];
-        Assert.Equal(12, run.FontSize);
+        // A modifier wins over the member (#306), and the member is back when it goes.
+        double? modifier = 40;
+        var host = new TestHost(() => TextBlock(Run("a").FontSize(12).WithModifiers(m => m with { FontSize = modifier })));
+        var run = (Run)InlinesOf(host)[0];
+        Assert.Equal(40, run.FontSize);
+        modifier = null;
+        host.Render();
+        Assert.Equal(12, ((Run)InlinesOf(host)[0]).FontSize);
     }
 
     [AvaloniaFact]

@@ -625,14 +625,37 @@ public sealed class ThemeTokenTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_border_s_own_thickness_wins_over_WithBorder_s_and_a_later_thickness_modifier_replaces_it()
+    public void A_border_s_own_brushes_win_over_token_modifiers_which_show_when_the_brushes_go()
     {
-        // #302: WithBorder's width is the BorderThickness modifier, so the member wins and a later modifier replaces it.
+        // #296/#306: a literal modifier outranks the border's own brush, but a token modifier is a style, under every
+        // local value, so the border's own brushes still win over it.
+        Action<bool>? setOwn = null;
+        var m = Mount(ctx =>
+        {
+            var (own, set) = ctx.UseState(true);
+            setOwn = set;
+            var border = own ? Border(TextBlock("a")) with { Background = Brushes.Red, BorderBrush = Brushes.Green } : Border(TextBlock("a"));
+            return border.Background(Theme.CardBackground).WithBorder(Theme.CardStroke, thickness: 1);
+        }, ThemeVariant.Light);
+        var b = m.First<Border>();
+        Assert.Equal((Colors.Red, Colors.Green), (ColorOf(b.Background), ColorOf(b.BorderBrush)));
+
+        setOwn!(false);
+        Pump();
+        Assert.Same(b, m.First<Border>());
+        Assert.Equal((Hex(0xB3FFFFFF), Hex(0x0F000000)), (ColorOf(b.Background), ColorOf(b.BorderBrush)));
+    }
+
+    [AvaloniaFact]
+    public void WithBorder_s_thickness_wins_over_a_border_s_own_and_a_later_thickness_modifier_replaces_it()
+    {
+        // #302: WithBorder's width is the BorderThickness modifier, so it wins over the member (#306) and a later modifier
+        // replaces it.
         var m = Mount(_ => VStack(
             (Border(TextBlock("own")) with { BorderThickness = 5 }).WithBorder(Theme.CardStroke, thickness: 2),
             Border(TextBlock("later")).WithBorder(Theme.CardStroke, thickness: 2).BorderThickness(7)), ThemeVariant.Light);
         var borders = m.Host.GetVisualDescendants().OfType<Border>().Where(b => b.Child is TextBlock).ToList();
-        Assert.Equal(new Thickness(5), borders[0].BorderThickness);
+        Assert.Equal(new Thickness(2), borders[0].BorderThickness);
         Assert.Equal(new Thickness(7), borders[1].BorderThickness);
         Assert.Equal(Hex(0x0F000000), ColorOf(borders[0].BorderBrush));
     }

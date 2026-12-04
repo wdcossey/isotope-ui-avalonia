@@ -67,7 +67,8 @@ public class ContainerControlTests
     [AvaloniaFact]
     public void Border_background_and_the_background_modifier_are_written_as_one_value()
     {
-        // The record's background wins; removing it shows the modifier's, and removing that clears it.
+        // The modifier wins over the record's background (#306, as upstream's); removing it shows the record's, and
+        // removing that clears it.
         IBrush? own = Brushes.Red, modifier = Brushes.Blue;
         var host = new TestHost(() =>
         {
@@ -75,21 +76,21 @@ public class ContainerControlTests
             return modifier is null ? b : b.Background(modifier);
         });
         var border = host.All<Border>()[0];
-        Assert.Same(Brushes.Red, border.Background);
+        Assert.Same(Brushes.Blue, border.Background);
 
-        own = null;
+        own = Brushes.Green; // a changed member doesn't overwrite the modifier
         host.Render();
         Assert.Same(Brushes.Blue, border.Background);
 
-        own = Brushes.Green;
+        modifier = null; // the modifier goes: the record's
         host.Render();
         Assert.Same(Brushes.Green, border.Background);
 
-        modifier = null; // the modifier goes: the record's stays
+        modifier = Brushes.Blue;
         host.Render();
-        Assert.Same(Brushes.Green, border.Background);
+        Assert.Same(Brushes.Blue, border.Background);
 
-        own = null;
+        (own, modifier) = (null, null);
         host.Render();
         Assert.Null(border.Background);
         Assert.False(border.IsSet(global::Avalonia.Controls.Border.BackgroundProperty));

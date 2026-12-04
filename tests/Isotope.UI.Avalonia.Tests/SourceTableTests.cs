@@ -65,15 +65,15 @@ public class SourceTableTests
         host.Render();
         Assert.Equal(new Thickness(3), border.Padding);
 
-        own = 4; // the member comes back, and outranks the modifier (#306 flips that)
+        own = 4; // the member comes back, under the modifier (#306): nothing to write
+        host.Render();
+        Assert.Equal(new Thickness(3), border.Padding);
+
+        modifier = null; // the modifier goes: the member's
         host.Render();
         Assert.Equal(new Thickness(4), border.Padding);
 
         own = null;
-        host.Render();
-        Assert.Equal(new Thickness(3), border.Padding);
-
-        modifier = null;
         host.Render();
         Assert.False(border.IsSet(Decorator.PaddingProperty));
         Assert.Equal(default, border.Padding);
