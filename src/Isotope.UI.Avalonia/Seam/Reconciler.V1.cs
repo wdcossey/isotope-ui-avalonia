@@ -126,50 +126,80 @@ public sealed partial class Reconciler
 
     /// <summary>
     /// Runs each setter on <paramref name="control"/> inside the echo-suppression scope, so a value a setter writes
-    /// doesn't echo back through the element's change callback (upstream's contract). While the reconciler mounts or
-    /// updates an element, the setters are held and run after everything else it writes to the control: its members,
-    /// children, modifiers, flyouts and enabled state (#304: a setter has the last word, where upstream runs them before
-    /// the children and modifiers).
+    /// doesn't echo back through the element's change callback (upstream's contract).
     /// </summary>
+    /// <remarks>
+    /// A setter has the last word (#304): while the reconciler mounts or updates an element, this holds the setters and
+    /// returns at once, and the reconciler runs them at the end of that element's mount or update, after everything else
+    /// it writes to the control (its members, children, modifiers, flyouts and enabled state). Upstream runs them here, so
+    /// a handler that reads what a setter wrote right after this call (none of Isotope's) reads the value from before it.
+    /// Outside a mount or update, they run at once.
+    /// </remarks>
     public static void ApplySetters<T>(Action<T>[] setters, T control) where T : class
     {
         if (setters.Length == 0) return;
         if (t_setterFrames > 0)
         {
-            (t_heldSetters ??= new()).Add(() => RunSetters(setters, control));
+            (t_heldSetters ??= new()).Add(new HeldSetters(setters, control, SetterRunner<T>.Run));
             return;
         }
         RunSetters(setters, control);
     }
 
+    /// <summary>Runs the setters at once, even during a mount or update: a flyout's own, before it opens.</summary>
+    internal static void ApplySettersNow<T>(Action<T>[] setters, T control) where T : class
+    {
+        if (setters.Length > 0) RunSetters(setters, control);
+    }
+
     // #304: the setters held while the reconciler mounts or updates an element. Each mount or update opens a frame at the
-    // list's end and runs its own range after the modifiers; a nested mount (a child) opens and closes its own range
-    // first. Thread-static as the setters are applied from static code (MountContext.ApplySetters); the UI thread is the
-    // only one that reconciles.
-    [ThreadStatic] private static List<Action>? t_heldSetters;
+    // list's end and runs its own range after the modifiers, which closes it; a nested mount (a child) opens and closes its
+    // own range inside it, first. Setters applied after a frame closed join the enclosing frame, or run at once outside
+    // every frame; a frame that fails drops what it held. Thread-static as the setters are applied from static code
+    // (MountContext.ApplySetters); the UI thread is the only one that reconciles. Entries are structs and the runner a
+    // cached delegate per control type, so holding allocates no closure.
+    [ThreadStatic] private static List<HeldSetters>? t_heldSetters;
     [ThreadStatic] private static int t_setterFrames;
 
+    private readonly record struct HeldSetters(object Setters, object Control, Action<object, object> Run);
+
+    private static class SetterRunner<T> where T : class
+    {
+        public static readonly Action<object, object> Run = static (setters, control) => RunSetters((Action<T>[])setters, (T)control);
+    }
+
+    /// <summary>Opens a frame; returns where it starts, for <see cref="RunHeldSetters"/> and <see cref="ReleaseSetters"/>.</summary>
     private static int HoldSetters()
     {
         t_setterFrames++;
         return t_heldSetters?.Count ?? 0;
     }
 
-    // Runs the frame's held setters, in the order they were applied, and drops them, so a later run in the same frame
-    // (none today) runs only what was added since.
-    private static void RunHeldSetters(int start)
+    // Runs the frame's held setters, in the order they were applied, and closes the frame (frame becomes -1).
+    private static void RunHeldSetters(ref int frame)
     {
-        if (t_heldSetters is not { } held || held.Count <= start) return;
-        var run = held.GetRange(start, held.Count - start);
-        held.RemoveRange(start, held.Count - start);
-        foreach (var setter in run) setter();
+        if (frame < 0) return;
+        int start = frame;
+        frame = -1;
+        t_setterFrames--;
+        if (t_heldSetters is not { } held) return;
+        try
+        {
+            // By index: a setter that mounts something (none should) appends, and runs here too.
+            for (int i = start; i < held.Count; i++) held[i].Run(held[i].Setters, held[i].Control);
+        }
+        finally
+        {
+            if (held.Count > start) held.RemoveRange(start, held.Count - start);
+        }
     }
 
-    // Closes the frame; setters a failed mount or update never ran are dropped.
-    private static void ReleaseSetters(int start)
+    // Closes a frame that didn't run (a mount or update that failed, or one with no control): what it held is dropped.
+    private static void ReleaseSetters(int frame)
     {
+        if (frame < 0) return;
         t_setterFrames--;
-        if (t_heldSetters is { } held && held.Count > start) held.RemoveRange(start, held.Count - start);
+        if (t_heldSetters is { } held && held.Count > frame) held.RemoveRange(frame, held.Count - frame);
     }
 
     private static void RunSetters<T>(Action<T>[] setters, T control) where T : class

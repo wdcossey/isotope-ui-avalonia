@@ -265,8 +265,11 @@ internal static class FlyoutSlots
             var current = SlotFlyout(control, slot);
             if (current is null || (oldSpec is null && !current.IsOpen)) Install(control, slot, installed.Flyout);
         }
-        // As the other modifiers, it is written before the control's setters (#304), so a flyout a setter assigns wins.
-        else Install(control, slot, installed.Flyout);
+        // As the other modifiers, it is written before the control's setters (#304), so a flyout a setter assigns wins; it
+        // doesn't take the place of an open one, since Avalonia hides an open flyout when the slot changes and the setter
+        // would put it back closed.
+        else if (SlotFlyout(control, slot) is not { IsOpen: true } open || ReferenceEquals(open, installed.Flyout))
+            Install(control, slot, installed.Flyout);
         if (installed.Flyout is PopupFlyoutBase popup)
         {
             if (PlacementOf(slot, newSpec) is { } placement)
@@ -284,11 +287,11 @@ internal static class FlyoutSlots
         }
         if (FlyoutOf(slot, newSpec) is { } flyout)
         {
-            Reconciler.ApplySetters(flyout.Setters, (Flyout)installed.Flyout);
+            Reconciler.ApplySettersNow(flyout.Setters, (Flyout)installed.Flyout); // before it opens
             if (flyout.IsOpen && oldSpec is not FlyoutElement { IsOpen: true }) Open(control, slot, installed);
         }
         else if (MenuFlyoutOf(slot, newSpec) is { } menuFlyout)
-            Reconciler.ApplySetters(menuFlyout.Setters, (MenuFlyout)installed.Flyout);
+            Reconciler.ApplySettersNow(menuFlyout.Setters, (MenuFlyout)installed.Flyout); // before it opens
     }
 
     private static Installed Create(FlyoutBase flyout, Slot slot)

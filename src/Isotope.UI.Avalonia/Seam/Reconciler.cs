@@ -496,6 +496,9 @@ public sealed partial class Reconciler
     //  Mount
     // ════════════════════════════════════════════════════════════════════
 
+    // #304: the element a handler's update is about to remount (UpdateChildTracked), whose Mount joins the update's frame.
+    private Element? _remountForUpdate;
+
     /// <summary>Creates the Avalonia control tree for <paramref name="element"/>; null for an empty element.</summary>
     public UIElement? Mount(Element element, Action requestRerender)
     {
@@ -508,7 +511,11 @@ public sealed partial class Reconciler
         int pushed = PushContext(element);
         // While an error boundary records completed mounts (#25): where this mount's completed roots start.
         int boundaryRootsStart = BoundaryRootsMark;
-        int setters = HoldSetters(); // #304
+        // #304: the element's setters run at the end of its own mount, unless this mount is a handler's remount during an
+        // update, whose frame runs them after the update's own writes.
+        bool joinsUpdate = ReferenceEquals(element, _remountForUpdate);
+        if (joinsUpdate) _remountForUpdate = null;
+        int setters = joinsUpdate ? -1 : HoldSetters();
         try
         {
             UIElement? control = element switch
@@ -542,7 +549,7 @@ public sealed partial class Reconciler
                     ApplyFlyouts(control, replacedFlyout is CommandBarFlyoutElement ? null : replacedFlyout, null, modifiers, requestRerender);
                     ApplyEnabled(control, element, modifiers);
                     ApplyInputEventModifiers(control, modifiers); // #172
-                    RunHeldSetters(setters); // #304: the setters have the last word
+                    RunHeldSetters(ref setters); // #304: the setters have the last word
                     // #157: the ref, then .OnMount, last (Reconciler.Lifecycle.cs).
                     ApplyLifecycleModifiers(control, null, modifiers, mounting: true);
                 }
@@ -626,7 +633,12 @@ public sealed partial class Reconciler
                     {
                         // #49: the handler updates the panel inside a chrome border.
                         var target = HandlerControl(control);
-                        var updated = entry.Update(oldInner, newInner, target, requestRerender, this);
+                        // #304: a handler that mounts afresh (a control of the wrong type) mounts newInner through Mount,
+                        // whose setters then run in this frame, after the wrapper's modifiers below.
+                        _remountForUpdate = newInner;
+                        UIElement updated;
+                        try { updated = entry.Update(oldInner, newInner, target, requestRerender, this); }
+                        finally { _remountForUpdate = null; }
                         if (!ReferenceEquals(updated, target))
                         {
                             // Mount already put a panel that needs one in its chrome border.
@@ -647,7 +659,7 @@ public sealed partial class Reconciler
                             ApplyFlyouts(updated, oldModifiers?.DecoratorFlyout, null, newModifiers, requestRerender);
                             ApplyEnabled(updated, newInner, newModifiers);
                             ApplyInputEventModifiers(updated, newModifiers); // #172
-                            RunHeldSetters(setters); // #304: the setters have the last word
+                            RunHeldSetters(ref setters); // #304: the setters have the last word
                             // #157: the handler mounted the new control through Mount, which wrote the element's own ref and
                             // ran its own .OnMount: a wrapper's (a flyout decorator's) is written here, and only a mount action
                             // Mount didn't run is run. The caller unmounts the old control, which keeps the ref only while
@@ -667,7 +679,7 @@ public sealed partial class Reconciler
             ApplyFlyouts(control, oldModifiers?.DecoratorFlyout, oldModifiers, newModifiers, requestRerender); // #225
             ApplyEnabled(control, newInner, newModifiers);
             ApplyInputEventModifiers(control, newModifiers); // #172
-            RunHeldSetters(setters); // #304: the setters have the last word
+            RunHeldSetters(ref setters); // #304: the setters have the last word
             ApplyLifecycleModifiers(control, oldModifiers, newModifiers, mounting: false); // #157
             GetOrCreateReactorState(control).Element = newInner;
             return null;

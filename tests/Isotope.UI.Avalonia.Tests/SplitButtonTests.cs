@@ -839,4 +839,42 @@ public sealed class SplitButtonTests : IDisposable
         host.Render();
         Assert.Same(mine, button.Flyout);
     }
+
+    [AvaloniaFact]
+    public void An_open_flyout_a_setter_put_in_the_slot_stays_open_when_a_wrapper_or_context_flyout_renders_again()
+    {
+        // #304: the wrapper's and the context modifier's flyouts are written before the setters; they don't take the place
+        // of an open one, which Avalonia would hide.
+        var mine = new Flyout { Content = "mine" };
+        var own = new MenuFlyout();
+        var n = 0; // a new content each render, so no render is skipped
+        var host = new TestHost(() => VStack(
+            Flyout(SplitButton("Apply", null).Set(b => b.Flyout = mine), TextBlock("outer " + n)),
+            TextBlock("row " + n++).Set(t => t.ContextFlyout = own).ContextFlyout(MenuItems(MenuItem("Copy")))));
+        Show(host);
+        var button = Assert.Single(host.All<AvSplitButton>());
+        var row = host.All<TextBlock>().Single(t => t.Text!.StartsWith("row"));
+        mine.ShowAt(button);
+        own.ShowAt(row);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(mine.IsOpen && own.IsOpen);
+
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Same(mine, button.Flyout);
+        Assert.Same(own, row.ContextFlyout);
+        Assert.True(mine.IsOpen);
+        Assert.True(own.IsOpen);
+    }
+
+    [AvaloniaFact]
+    public void A_setter_wins_over_the_modifiers_when_the_handler_remounts_for_a_control_of_another_type()
+    {
+        // #304: upstream's #919 guard mounts the element afresh during an update; its setters still run after the
+        // update's own writes of the modifiers.
+        var reconciler = new Reconciler();
+        Element Row() => TextBlock("x").Margin(4).Set(c => c.Margin = new Thickness(9));
+        var block = Assert.IsType<TextBlock>(reconciler.Reconcile(Row(), Row(), new Border(), () => { }));
+        Assert.Equal(new Thickness(9), block.Margin);
+    }
 }

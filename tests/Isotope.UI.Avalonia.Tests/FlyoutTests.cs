@@ -668,4 +668,26 @@ public sealed class FlyoutTests : IDisposable
         Border { Child: TextBlock t } => t.Text,
         _ => null,
     }).ToList();
+
+    [AvaloniaFact]
+    public void A_flyout_s_own_setters_run_before_IsOpen_opens_it()
+    {
+        // #304: a flyout element's actions run on the flyout at once, not at the end of its target's update.
+        var open = false;
+        var n = 0; // a new content each render, so no render is skipped
+        PlacementMode? whenOpened = null;
+        var host = new TestHost(() => Flyout(Button("Options"), TextBlock("menu " + n++))
+            .Set(f => f.Placement = PlacementMode.Right) with { IsOpen = open });
+        var flyout = FlyoutOf(Assert.IsType<AvButton>(host.Root.Child));
+        flyout.Opened += (_, _) => whenOpened ??= flyout.Placement;
+        Show(host);
+
+        open = true;
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(flyout.IsOpen);
+        Assert.Equal(PlacementMode.Right, whenOpened);
+        foreach (var w in _windows) w.Close();
+        Dispatcher.UIThread.RunJobs();
+    }
 }
