@@ -147,7 +147,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 
 ## Setters have the last word (issue #304, 2026-12-04)
 
-- **Decided** (the developer, on the decision hub, 2026-12-04): one winner per property, ranked low to high as control
+- **Decided** (the developer, 2026-12-04): one winner per property, ranked low to high as control
   default or theme, theme token, record member, modifier, setter. Isotope may differ from Reactor here, with each
   difference documented. Steps 1–3 (#304, #305, #306) come before the alpha, and #307 after.
 - **How:** setters ran inside the vendored descriptor handler (`DescriptorHandler.Mount`/`Update`), after the members and
@@ -164,14 +164,33 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   - a setter sees the children mounted and the enabled state written;
   - a child's setters run before its parent's;
   - a setter's flyout beats a flyout wrapper's, and a setter's context flyout beats `.ContextFlyout(...)`;
-  - **a setter that writes `Transitions` on every render now owns them,** so an opacity or transform change doesn't
-    animate on that control. It already cut a fade that was running when a render came; now it also cuts the one the
+  - **a setter that writes `Transitions` on every render now owns them,** so an opacity change doesn't animate on that
+    control (the transform transitions are on the transforms, which a setter's `Transitions` doesn't touch). It already cut a fade that was running when a render came; now it also cuts the one the
     render starts. Merging Isotope's transitions in again after the setters restores the collection but not the fade:
     Avalonia ends a transition's animation when it leaves the collection, which the setter's write does. Writing
     `Transitions` once in `.OnMount(...)` works, as before. The animation test now does that, and a new test pins the
     setter case.
-- Library 2,305 → 2,309 on each framework: the four new tests (children and enabled state, nested order, flyout wrapper,
-  `Transitions`). Four tests were rewritten to the new rule.
+- Library 2,305 → 2,312 on each framework: seven new tests (children and enabled state, nested order, flyout wrapper,
+  `Transitions`, and three from the review below). Four tests were rewritten to the new rule.
+- **Review `high`** (121,014 tokens by its usage report), 9 findings:
+  - **Fixed, important:**
+    - a flyout element's own setters were held past its `IsOpen` opening it. They now run at once on the flyout
+      (`ApplySettersNow`), as its own writes come before them anyway;
+    - an open flyout a setter put in the attached, context or command bar slot closed on every render, since the
+      wrapper's or modifier's flyout was written into the slot first. Those are no longer written over an open flyout;
+    - the update path where a handler remounts for a control of another type (upstream's #919 guard) ran the setters
+      inside its nested mount, before the update's own modifier writes. That mount now joins the update's frame;
+    - setters applied after a frame ran its own (from `.OnMount` code, say) were dropped. A frame now closes when it
+      runs, so later ones join the enclosing frame or run at once. The public `ApplySetters` documents the hold.
+  - **Fixed, minor:** a stale comment in `CommandBarFlyoutElement`; the transform claim (only opacity is affected); the
+    mention of where the decision was taken; and a closure and a list per held setter (now a struct entry and a cached
+    runner per control type).
+  - **Measured, no change:** an open tooltip a setter writes stays open across a render (`True setter` before and after,
+    by a throwaway probe test). The declared child that a setter's `Content` displaces stays mounted and is attached and
+    detached on each render. Now documented in the "what wins" row, which says to give one or the other. Kept: leaving the
+    slot to a setter would need the strategy to track what it wrote last, for a combination the page advises against.
+  - Each new review test fails with its fix reversed (scratch worktree); the flyout-opening one only once its setter
+    writes a new value on the opening render.
 
 ## What wins when two things set the same property (issue #302, 2026-12-04)
 

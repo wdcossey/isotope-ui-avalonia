@@ -95,5 +95,6 @@ public static Element Needle(double degrees) =>
   `RenderTransform` while they are set, and it comes back when they go.
 - **The control's `Transitions`,** while `.OpacityTransition()` is set: they are the control's own (its theme's, or
   those the element writes) and the opacity's. A `.Set(...)` that writes `Transitions` runs on every render, after the
-  modifiers (#304), so its collection replaces Isotope's and an opacity or transform change doesn't animate: set them
-  once, in `.OnMount(...)`, instead, and Isotope merges its own into them.
+  modifiers (#304), so its collection replaces Isotope's and an opacity change doesn't animate: set them once, in
+  `.OnMount(...)`, instead, and Isotope merges its own into them. The transform transitions are on the transforms, so a
+  setter's `Transitions` doesn't touch them.

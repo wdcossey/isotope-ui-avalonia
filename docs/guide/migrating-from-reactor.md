@@ -118,8 +118,8 @@ The migration rewrites names; these are differences in what an app does, which i
 - **A setter (`.Set(...)`) has the last word** (#304). Reactor runs an element's setters after its members and before its
   children and modifiers, so a modifier won on the mount and a setter after it; Isotope runs them after everything else
   it writes, on every render. A setter now wins over a modifier, a declared child (`Content`), a flyout wrapper's flyout
-  and `.ContextFlyout(...)`. A setter that writes `Transitions` on every render replaces Isotope's transitions: write
-  them once in `.OnMount(...)`. [What wins](what-wins.md#setters-set) lists every case.
+  and `.ContextFlyout(...)`. A setter that writes `Transitions` on every render replaces Isotope's opacity transition:
+  write them once in `.OnMount(...)`. [What wins](what-wins.md#setters-set) lists every case.
 
 ## Steps
 

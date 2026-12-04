@@ -677,9 +677,9 @@ public sealed class FlyoutTests : IDisposable
         var n = 0; // a new content each render, so no render is skipped
         PlacementMode? whenOpened = null;
         var host = new TestHost(() => Flyout(Button("Options"), TextBlock("menu " + n++))
-            .Set(f => f.Placement = PlacementMode.Right) with { IsOpen = open });
+            .Set(f => f.Placement = open ? PlacementMode.Right : PlacementMode.Left) with { IsOpen = open });
         var flyout = FlyoutOf(Assert.IsType<AvButton>(host.Root.Child));
-        flyout.Opened += (_, _) => whenOpened ??= flyout.Placement;
+        flyout.Opening += (_, _) => whenOpened ??= flyout.Placement;
         Show(host);
 
         open = true;

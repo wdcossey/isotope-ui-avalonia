@@ -66,8 +66,8 @@ Animation:
 - A transform transition with no transform value still takes over the control's `RenderTransform`: a button's
   pressed shrink is gone while it is set.
 - A theme changed while a control stays attached isn't read again for its transitions.
-- A `.Set(...)` that writes `Transitions` on every render replaces Isotope's transitions, so opacity and transform
-  changes don't animate on that control: set them once in `.OnMount(...)`.
+- A `.Set(...)` that writes `Transitions` on every render replaces Isotope's opacity transition, so an opacity change
+  doesn't animate on that control: set them once in `.OnMount(...)`.
 
 Windows:
 
