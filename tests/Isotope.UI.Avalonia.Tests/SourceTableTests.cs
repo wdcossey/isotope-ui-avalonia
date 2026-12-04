@@ -113,9 +113,10 @@ public class SourceTableTests
         // Something else's value stays until the row's value changes: a changed modifier is written over it; when the
         // modifier goes, the description doesn't come back over it; and a changed description is written again.
         string? description = "Save the file", help = "Saves";
+        double margin = 0;
         var host = new TestHost(() =>
         {
-            var b = Button(new Command { Label = "Save", Description = description });
+            var b = Button(new Command { Label = "Save", Description = description }).Margin(margin);
             return help is null ? b : b.HelpText(help);
         });
         var button = host.All<Button>()[0];
@@ -129,7 +130,8 @@ public class SourceTableTests
         help = null;
         host.Render();
         Assert.Equal("an action's", AutomationProperties.GetHelpText(button));
-        host.Render(); // and on the next render, which changes nothing
+        margin = 1; // and on the next update, which changes nothing of the help text's
+        host.Render();
         Assert.Equal("an action's", AutomationProperties.GetHelpText(button));
 
         description = "Save it";
