@@ -295,6 +295,7 @@
         "gen-slot-disown",
         "gen-command-buttonbase",
         "gen-command-no-access-key",
+        "gen-command-no-access-key-mapped",
         "gen-command-button-reason",
         "gen-no-register-assembly",
         "gen-template-companion",
@@ -304,7 +305,7 @@
         "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "c47ef3b5d07ec9c4567153d459a0dbf61cc08a522be5164781f658920e72fb69"
+      "sha256": "4f95d7084e53fc0348a4e6758370b068cd368a533db630429ea3c39b4695ce32"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperIncludeExcludeAnalyzer.cs",

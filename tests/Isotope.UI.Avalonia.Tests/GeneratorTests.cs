@@ -1008,6 +1008,20 @@ public class GeneratorTests
         Assert.Contains("global::Isotope.UI.Core.CommandBindings.BindCommand(", generated);
         Assert.Contains("CommandBindings.EffectiveCallback(el.OnClick, el.Command)", generated);
         Assert.DoesNotContain("ICommand", generated);
+        // Isotope writes no access key, so the member's doc names what it writes.
+        Assert.Contains("and its\n    /// description (as a tooltip) and accelerator are applied.</summary>", generated.ReplaceLineEndings("\n"));
+
+        var (_, mapped, mappedErrors) = Compile("""
+            using Isotope.UI.Core;
+            using Isotope.UI.Wrappers;
+            namespace Probe;
+            public class Pill : Avalonia.Controls.Primitives.ToggleButton { }
+            [GenerateIsotopeWrapper(typeof(Pill))]
+            [WrapCommand(Description = "Content")]
+            public partial record PillElement;
+            """, "PillElement");
+        Assert.Empty(mappedErrors);
+        Assert.Contains("and its\n    /// accelerator is applied.</summary>", mapped.ReplaceLineEndings("\n"));
 
         var (_, card, cardErrors) = Compile(CardControl + """
             [GenerateIsotopeWrapper(typeof(Card))]

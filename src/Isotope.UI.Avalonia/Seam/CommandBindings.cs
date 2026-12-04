@@ -102,6 +102,13 @@ public static class CommandBindings
     /// <see cref="Command.IsEnabled"/> and whose <see cref="ICommand.Execute"/> does nothing. The click isn't part of this
     /// entry: wire the control's <c>Click</c> through <see cref="EffectiveCallback"/> and <see cref="Invoke"/>, as generated
     /// wrappers do. Unlike upstream's, no access key is written: Avalonia's come from an underscore in the content.
+    /// <para>The adapter is the button's own <c>Command</c>, so while the element has a <see cref="Command"/>, an
+    /// <see cref="ICommand"/> written to that property another way (a <c>.Set(...)</c>, or a member a
+    /// <c>[WrapAlias]</c> maps to it) is replaced, or replaces the adapter: use one or the other. With no
+    /// <see cref="Command"/>, nothing is written there.</para>
+    /// <para>Whether the description is the tooltip is recorded for <typeparamref name="TElement"/>, so the last
+    /// <see cref="BindCommand"/> for an element type decides it for every descriptor of that type (a generated wrapper
+    /// has one).</para>
     /// </remarks>
     /// <typeparam name="TElement">The element record type.</typeparam>
     /// <typeparam name="TControl">The button type.</typeparam>

@@ -514,7 +514,9 @@ content does (#295).
 
 A full wrapper (`[GenerateIsotopeWrapper]`) of a control derived from Avalonia's `Button` gets a Reactor `Command`, as
 `Button(Command)` has (#299): a click runs it unless `OnClick` is set, the button is disabled while it can't run, its
-description is the tooltip and its accelerator a shortcut. The button's own `ICommand` isn't surfaced under that name.
+description is the tooltip and its accelerator a shortcut. The button's own `ICommand` isn't surfaced under that name,
+and the command is bound through that property, so don't also set an `ICommand` there (with `.Set(...)` or a
+`[WrapAlias]`) on an element that has a `Command`.
 `[WrapCommand(Label = "...", Description = "...", Icon = "...")]` shows the command's label, description or icon in
 the control's own properties when the element leaves them unset (`ISOTOPEGEN024` when one can't take it), and
 `CommandBindings.BindCommand` adds the same command entry to a descriptor you write.

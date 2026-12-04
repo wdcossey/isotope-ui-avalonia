@@ -583,9 +583,18 @@
       "files": [
         "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
       ],
-      "find": "accelerator and access key are applied\\.</summary>\"",
-      "replace": "and accelerator are applied.</summary>\"",
-      "why": "#299: the Command member's generated doc. Isotope's command binding writes no access key (Avalonia's come from an underscore in the content; Seam/CommandBindings.cs), so the doc says what it writes."
+      "find": "description \\(as a tooltip\\), accelerator and access key are applied\\.</summary>\"",
+      "replace": "description (as a tooltip) and accelerator are applied.</summary>\"",
+      "why": "#299: the Command member's generated doc. Isotope's command binding writes no access key (Avalonia's come from an underscore in the content; Seam/CommandBindings.cs), so the doc says what it writes. This line is for a command whose description is the tooltip."
+    },
+    {
+      "id": "gen-command-no-access-key-mapped",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "\"    /// accelerator and access key are applied\\.</summary>\"",
+      "replace": "\"    /// accelerator is applied.</summary>\"",
+      "why": "#299: the Command member's generated doc. Isotope's command binding writes no access key (Avalonia's come from an underscore in the content; Seam/CommandBindings.cs), so the doc says what it writes. This line is for a [WrapCommand] that maps the description; the line before ends \"and its\"."
     },
     {
       "id": "gen-command-slot-types",
