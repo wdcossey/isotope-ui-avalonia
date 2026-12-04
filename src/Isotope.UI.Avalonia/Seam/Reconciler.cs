@@ -465,6 +465,9 @@ public sealed partial class Reconciler
 
         /// <summary>Whether the control's attach event merges its Transitions again (#235).</summary>
         internal bool TransitionsHooked;
+
+        /// <summary>The values the control's table of sources wrote last (#305, Reconciler.Sources.cs).</summary>
+        internal WrittenValues? Written;
     }
 
     internal sealed class ReactorAttached : AvaloniaObject
@@ -895,41 +898,47 @@ public sealed partial class Reconciler
 
     private static void ApplyModifiers(UIElement control, Element? oldEl, ElementModifiers? oldM, Element newEl, ElementModifiers? newM)
     {
+        // #305: the control's table of sources; each property below is written as one value from its sources.
+        var table = new SourceTable(control);
         // #199: the subtree's theme variant first, so the tokens below resolve for it from the start.
-        ApplyRequestedThemeVariant(control, oldM, newM);
+        ApplyRequestedThemeVariant(ref table, newM);
         // #41: the element's theme tokens (Reconciler.Theme.cs), below the modifiers' own brushes.
         ApplyThemeBindings(control, newEl.ThemeBindings);
         // #200: its resource overrides, in the control's resources (Reconciler.Resources.cs).
         ApplyResourceOverrides(control, newEl.ResourceOverrides);
-        // Background has two sources on a Border element, its own and the modifier: written as one value, the
-        // element's first, so neither overwrites the other (upstream folds them in Border's descriptor).
+        // Background has two sources on a Border element, its own and the modifier (upstream folds them in Border's
+        // descriptor).
         if (BackgroundProperty(control) is { } background)
-            SetRef(control, background, BackgroundOf(oldEl, oldM), BackgroundOf(newEl, newM));
+            table.WriteRef(background, RankedRef((newEl as BorderElement)?.Background, newM?.Background));
         // #42: the text modifiers, and on a text block its font members, which apply without modifiers too.
-        ApplyTextModifiers(control, oldEl, oldM, newEl, newM);
+        ApplyTextModifiers(control, ref table, oldM, newEl, newM);
         // #49: the layout modifiers, and on a Border element its own padding, border and corners.
-        ApplyLayoutModifiers(control, oldEl, oldM, newEl, newM);
-        // The text tooltip has two sources too, the modifier and a button's command description (#29): written as one
-        // value, the modifier's first. An element tooltip owns the tip while either side has one (ApplyRichToolTip).
+        ApplyLayoutModifiers(ref table, control, oldEl, oldM, newEl, newM);
+        // The text tooltip has two sources too, the modifier and a button's command description (#29), the modifier's
+        // first. An element tooltip owns the tip while either side has one (ApplyRichToolTip).
         if (oldM?.RichToolTip is null && newM?.RichToolTip is null)
-            SetRef<object?>(control, ToolTip.TipProperty, TextToolTipOf(oldEl, oldM), TextToolTipOf(newEl, newM));
+            table.WriteRef<object?>(ToolTip.TipProperty, TextToolTipOf(newEl, newM), OtherWriters.KeepOnClear);
+        // #115: so has the help text, the modifier's first. When the modifier goes, the command's description comes back
+        // only over the modifier's own value, and neither clears a value something else wrote.
+        table.WriteRef(AutomationProperties.HelpTextProperty, newM?.HelpText ?? CommandBindings.CommandOf(newEl)?.Description,
+            newM?.HelpText is null && oldM?.HelpText is not null ? OtherWriters.Keep : OtherWriters.KeepOnClear);
         if (oldM is null && newM is null) return;
-        Set(control, Layoutable.MarginProperty, oldM?.Margin, newM?.Margin);
-        Set(control, Layoutable.WidthProperty, oldM?.Width, newM?.Width);
-        Set(control, Layoutable.HeightProperty, oldM?.Height, newM?.Height);
-        Set(control, Layoutable.HorizontalAlignmentProperty, oldM?.HorizontalAlignment, newM?.HorizontalAlignment);
-        Set(control, Layoutable.VerticalAlignmentProperty, oldM?.VerticalAlignment, newM?.VerticalAlignment);
+        table.Write(Layoutable.MarginProperty, newM?.Margin);
+        table.Write(Layoutable.WidthProperty, newM?.Width);
+        table.Write(Layoutable.HeightProperty, newM?.Height);
+        table.Write(Layoutable.HorizontalAlignmentProperty, newM?.HorizontalAlignment);
+        table.Write(Layoutable.VerticalAlignmentProperty, newM?.VerticalAlignment);
         // #235: the opacity, the transform channels, their pivot and their transitions (Reconciler.Animation.cs).
-        ApplyVisualModifiers(control, oldM, newM);
-        SetRef(control, AutomationProperties.NameProperty, oldM?.AutomationName, newM?.AutomationName);
-        // #115: the automation id, help text, landmark, live setting and accessibility view.
-        ApplyAccessibilityModifiers(control, oldEl, oldM, newEl, newM);
+        ApplyVisualModifiers(control, ref table, oldM, newM);
+        table.WriteRef(AutomationProperties.NameProperty, newM?.AutomationName);
+        // #115: the automation id, landmark, live setting and accessibility view.
+        ApplyAccessibilityModifiers(ref table, newM);
         // #26: the tooltip's placement (its text is written above). The context flyout is written with the other flyouts
         // (ApplyFlyouts, #225), as its content may be elements.
-        Set(control, ToolTip.PlacementProperty, oldM?.ToolTipPlacement, newM?.ToolTipPlacement);
+        table.Write(ToolTip.PlacementProperty, newM?.ToolTipPlacement);
         // #180: a mouse hold on the control itself, or not (false keeps an outer element's from it); the controls inside
         // are its input events' (Reconciler.Gestures.cs).
-        Set(control, InputElement.IsHoldWithMouseEnabledProperty, oldM?.IsHoldWithMouseEnabled, newM?.IsHoldWithMouseEnabled);
+        table.Write(InputElement.IsHoldWithMouseEnabledProperty, newM?.IsHoldWithMouseEnabled);
     }
 
     // IsEnabled has two sources, the element's own (ButtonElement.IsEnabled) and the modifier: either one
@@ -945,9 +954,6 @@ public sealed partial class Reconciler
         else if (control.IsSet(InputElement.IsEnabledProperty))
             control.ClearValue(InputElement.IsEnabledProperty);
     }
-
-    private static Avalonia.Media.IBrush? BackgroundOf(Element? element, ElementModifiers? modifiers)
-        => (element as BorderElement)?.Background ?? modifiers?.Background;
 
     private static AvaloniaProperty<Avalonia.Media.IBrush?>? BackgroundProperty(UIElement control) => control switch
     {

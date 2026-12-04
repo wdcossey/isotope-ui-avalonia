@@ -33,46 +33,44 @@ public sealed partial class Reconciler
         if (control is PanelChrome { Child: { } panel }) GetOrCreateReactorState(panel).Element = element;
     }
 
-    private static void ApplyLayoutModifiers(UIElement control, Element? oldEl, ElementModifiers? oldM, Element newEl, ElementModifiers? newM)
+    private static void ApplyLayoutModifiers(ref SourceTable table, UIElement control, Element? oldEl, ElementModifiers? oldM,
+        Element newEl, ElementModifiers? newM)
     {
         // A Border element's own Padding, BorderBrush, BorderThickness and CornerRadius and the modifiers of the same
-        // name are written as one value, the element's first, so neither overwrites the other (as Background is).
-        var oldB = oldEl as BorderElement;
-        var newB = newEl as BorderElement;
-        if (oldM is null && newM is null && oldB is null && newB is null) return;
-        Set(control, Layoutable.MinWidthProperty, oldM?.MinWidth, newM?.MinWidth);
-        Set(control, Layoutable.MinHeightProperty, oldM?.MinHeight, newM?.MinHeight);
-        Set(control, Layoutable.MaxWidthProperty, oldM?.MaxWidth, newM?.MaxWidth);
-        Set(control, Layoutable.MaxHeightProperty, oldM?.MaxHeight, newM?.MaxHeight);
-        Set(control, Visual.IsVisibleProperty, oldM?.IsVisible, newM?.IsVisible);
+        // name are written as one value each (#305), as Background is.
+        var border = newEl as BorderElement;
+        if (oldM is null && newM is null && oldEl is not BorderElement && border is null) return;
+        table.Write(Layoutable.MinWidthProperty, newM?.MinWidth);
+        table.Write(Layoutable.MinHeightProperty, newM?.MinHeight);
+        table.Write(Layoutable.MaxWidthProperty, newM?.MaxWidth);
+        table.Write(Layoutable.MaxHeightProperty, newM?.MaxHeight);
+        table.Write(Visual.IsVisibleProperty, newM?.IsVisible);
         // Content alignment, on the controls that declare it (ContentControl's property, which TextBox, ComboBox,
         // NumericUpDown, … add as owners), as upstream writes it on a WinUI Control.
         if ((oldM?.HorizontalContentAlignment ?? newM?.HorizontalContentAlignment) is not null
             && AvaloniaPropertyRegistry.Instance.IsRegistered(control, ContentControl.HorizontalContentAlignmentProperty))
-            Set(control, ContentControl.HorizontalContentAlignmentProperty, oldM?.HorizontalContentAlignment, newM?.HorizontalContentAlignment);
+            table.Write(ContentControl.HorizontalContentAlignmentProperty, newM?.HorizontalContentAlignment);
         if ((oldM?.VerticalContentAlignment ?? newM?.VerticalContentAlignment) is not null
             && AvaloniaPropertyRegistry.Instance.IsRegistered(control, ContentControl.VerticalContentAlignmentProperty))
-            Set(control, ContentControl.VerticalContentAlignmentProperty, oldM?.VerticalContentAlignment, newM?.VerticalContentAlignment);
+            table.Write(ContentControl.VerticalContentAlignmentProperty, newM?.VerticalContentAlignment);
         switch (control)
         {
             // A Border element, a panel's chrome border, or a component's wrapper.
             case Border:
-                Set(control, Decorator.PaddingProperty, oldB?.Padding ?? oldM?.Padding, newB?.Padding ?? newM?.Padding);
-                SetRef(control, Border.BorderBrushProperty, oldB?.BorderBrush ?? oldM?.BorderBrush, newB?.BorderBrush ?? newM?.BorderBrush);
-                Set(control, Border.BorderThicknessProperty, Uniform(oldB?.BorderThickness) ?? oldM?.BorderThickness,
-                    Uniform(newB?.BorderThickness) ?? newM?.BorderThickness);
-                Set(control, Border.CornerRadiusProperty, Corners(oldB?.CornerRadius) ?? oldM?.CornerRadius,
-                    Corners(newB?.CornerRadius) ?? newM?.CornerRadius);
+                table.Write(Decorator.PaddingProperty, Ranked(border?.Padding, newM?.Padding));
+                table.WriteRef(Border.BorderBrushProperty, RankedRef(border?.BorderBrush, newM?.BorderBrush));
+                table.Write(Border.BorderThicknessProperty, Ranked(Uniform(border?.BorderThickness), newM?.BorderThickness));
+                table.Write(Border.CornerRadiusProperty, Ranked(Corners(border?.CornerRadius), newM?.CornerRadius));
                 break;
             case TemplatedControl:
-                Set(control, TemplatedControl.PaddingProperty, oldM?.Padding, newM?.Padding);
-                SetRef(control, TemplatedControl.BorderBrushProperty, oldM?.BorderBrush, newM?.BorderBrush);
-                Set(control, TemplatedControl.BorderThicknessProperty, oldM?.BorderThickness, newM?.BorderThickness);
-                Set(control, TemplatedControl.CornerRadiusProperty, oldM?.CornerRadius, newM?.CornerRadius);
+                table.Write(TemplatedControl.PaddingProperty, newM?.Padding);
+                table.WriteRef(TemplatedControl.BorderBrushProperty, newM?.BorderBrush);
+                table.Write(TemplatedControl.BorderThicknessProperty, newM?.BorderThickness);
+                table.Write(TemplatedControl.CornerRadiusProperty, newM?.CornerRadius);
                 break;
             // A text block has padding, and no border (as WinUI's).
             case TextBlock:
-                Set(control, TextBlock.PaddingProperty, oldM?.Padding, newM?.Padding);
+                table.Write(TextBlock.PaddingProperty, newM?.Padding);
                 break;
         }
     }

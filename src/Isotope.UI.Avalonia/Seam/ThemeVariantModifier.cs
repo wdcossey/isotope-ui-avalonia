@@ -27,6 +27,6 @@ public sealed partial class Reconciler
     /// <see cref="ThemeVariant.Default"/> is written as itself, which Avalonia reads as "inherit": the control's actual
     /// variant is its parent's again. Only a modifier taken off clears the property.
     /// </summary>
-    private static void ApplyRequestedThemeVariant(UIElement control, ElementModifiers? oldM, ElementModifiers? newM)
-        => SetRef(control, ThemeVariantScope.RequestedThemeVariantProperty, oldM?.RequestedThemeVariant, newM?.RequestedThemeVariant);
+    private static void ApplyRequestedThemeVariant(ref SourceTable table, ElementModifiers? newM)
+        => table.WriteRef(ThemeVariantScope.RequestedThemeVariantProperty, newM?.RequestedThemeVariant);
 }

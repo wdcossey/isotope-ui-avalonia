@@ -75,24 +75,34 @@ public static class CommandBindings
     }
 
     /// <summary>
-    /// The command whose description an element's control shows (its tooltip and help text): a button-family element's, or
-    /// that of an element whose descriptor has a <see cref="BindCommand"/> entry that applies the description. Otherwise null.
+    /// The command whose description an element's control shows (its tooltip and help text): that of an element whose
+    /// descriptor has a <see cref="BindCommand"/> entry that applies the description, none for one whose entry doesn't
+    /// (a record derived from a button's too), else a button-family element's. Otherwise null.
     /// </summary>
-    internal static Command? CommandOf(Element? element) => element switch
+    internal static Command? CommandOf(Element? element)
     {
-        null => null,
+        if (element is null) return null;
+        // No BindCommand yet: the common case costs nothing.
+        if (!BoundCommands.IsEmpty && BoundCommandOf(element.GetType()) is { } getCommand) return getCommand(element);
+        return BuiltInCommandOf(element);
+    }
+
+    private static Command? BuiltInCommandOf(Element element) => element switch
+    {
         ButtonElement b => b.Command,
         ToggleButtonElement t => t.Command,
         RepeatButtonElement r => r.Command,
         HyperlinkButtonElement h => h.Command,
         SplitButtonElement s => s.Command,
         ToggleSplitButtonElement ts => ts.Command,
-        _ when BoundCommands.IsEmpty => null, // no BindCommand yet: the common case costs nothing
-        _ => BoundCommandOf(element.GetType()) is { } getCommand ? getCommand(element) : null,
+        _ => null,
     };
 
-    // For each element type whose descriptor has a BindCommand entry that applies the description, how to read its command.
+    // For each element type whose descriptor has a BindCommand entry, how to read the command whose description it shows:
+    // NoDescription for an entry that doesn't apply it (#305: a record derived from a button's shows none either).
     private static readonly ConcurrentDictionary<Type, Func<Element, Command?>> BoundCommands = new();
+
+    private static readonly Func<Element, Command?> NoDescription = static _ => null;
 
     // For each element type looked up, the entry of the nearest bound type it is or derives from (a record derived from a
     // bound one mounts through its base's descriptor), or null. Cleared when an entry changes.
@@ -108,8 +118,11 @@ public static class CommandBindings
     /// <summary>
     /// Adds a descriptor entry that applies the element's <see cref="Command"/> to the button as <c>Button(Command)</c> does
     /// (#299, upstream's <c>BindCommand</c>): the button is disabled while <see cref="Command.IsEnabled"/> is false, the
-    /// command's description is its tooltip and help text, and its accelerator is a keyboard shortcut. They're written again
-    /// only when a rendered member of the command changes, and what the command wrote is cleared when it goes.
+    /// command's description is its tooltip and help text, and its accelerator is a keyboard shortcut. The adapter and the
+    /// shortcut are written again only when a rendered member of the command changes, and the shortcut is cleared when it
+    /// goes if nothing else replaced it. The tooltip and help text are written by the reconciler, each as one value with the
+    /// <c>.ToolTip(...)</c> or <c>.HelpText(...)</c> modifier, the modifier's first: a value something else wrote is left
+    /// in place when the command's would clear it, or come back in place of the modifier's.
     /// </summary>
     /// <remarks>
     /// The button is disabled through its <c>Command</c>, an adapter whose <see cref="ICommand.CanExecute"/> is
@@ -143,10 +156,9 @@ public static class CommandBindings
         ArgumentNullException.ThrowIfNull(descriptor);
         ArgumentNullException.ThrowIfNull(getCommand);
         // The tooltip and help text are written with the modifiers' (CommandOf), as a button's are.
-        if (applyDescription) BoundCommands[typeof(TElement)] = e => e is TElement t ? getCommand(t) : null;
-        else BoundCommands.TryRemove(typeof(TElement), out _);
+        BoundCommands[typeof(TElement)] = applyDescription ? e => e is TElement t ? getCommand(t) : null : NoDescription;
         ResolvedCommands.Clear();
-        return descriptor.OneWayCommand(Button.CommandProperty, getCommand, hasUserCallback: null, applyDescription);
+        return descriptor.OneWayCommand(Button.CommandProperty, getCommand, hasUserCallback: null);
     }
 
     /// <summary>Avalonia's gesture for an accelerator.</summary>
@@ -155,7 +167,7 @@ public static class CommandBindings
 
     /// <summary>
     /// The command entry of a button's descriptor: on mount, and on an update whose command renders differently, the
-    /// control's <c>Command</c> adapter, its enabled state and the command's metadata. <paramref name="hasUserCallback"/>
+    /// control's <c>Command</c> adapter, its enabled state and the command's shortcut. <paramref name="hasUserCallback"/>
     /// says whether the element's own callback takes the click instead of the command's action.
     /// </summary>
     internal static ControlDescriptor<TElement, TControl> OneWayCommand<TElement, TControl>(
@@ -164,7 +176,7 @@ public static class CommandBindings
         Func<TElement, bool> hasUserCallback)
         where TElement : Element
         where TControl : Button, new()
-        => d.OneWayCommand(Button.CommandProperty, getCommand, hasUserCallback, applyDescription: true);
+        => d.OneWayCommand(Button.CommandProperty, getCommand, hasUserCallback);
 
     /// <summary>
     /// The command entry of a split button's descriptor (#226), as a button's: Avalonia's <see cref="SplitButton"/> isn't a
@@ -177,25 +189,24 @@ public static class CommandBindings
         Func<TElement, bool> hasUserCallback)
         where TElement : Element
         where TControl : SplitButton, new()
-        => d.OneWayCommand(SplitButton.CommandProperty, getCommand, hasUserCallback, applyDescription: true);
+        => d.OneWayCommand(SplitButton.CommandProperty, getCommand, hasUserCallback);
 
     // hasUserCallback null: the control's click handler runs the command, so the adapter only enables the control.
     private static ControlDescriptor<TElement, TControl> OneWayCommand<TElement, TControl>(
         this ControlDescriptor<TElement, TControl> d,
         StyledProperty<ICommand?> commandProperty,
         Func<TElement, Command?> getCommand,
-        Func<TElement, bool>? hasUserCallback,
-        bool applyDescription)
+        Func<TElement, bool>? hasUserCallback)
         where TElement : Element
         where TControl : Control, new()
         => d.ImperativeBridged(
-            mount: (_, c, e) => Apply(c, commandProperty, null, getCommand(e), getCommand, hasUserCallback, applyDescription),
+            mount: (_, c, e) => Apply(c, commandProperty, null, getCommand(e), getCommand, hasUserCallback),
             update: (_, c, o, n) =>
             {
                 var oldCmd = getCommand(o);
                 var newCmd = getCommand(n);
                 if (!CommandsEqual(oldCmd, newCmd))
-                    Apply(c, commandProperty, oldCmd, newCmd, getCommand, hasUserCallback, applyDescription);
+                    Apply(c, commandProperty, oldCmd, newCmd, getCommand, hasUserCallback);
             });
 
     private sealed class CommandOwner;
@@ -205,13 +216,13 @@ public static class CommandBindings
         AvaloniaProperty.RegisterAttached<CommandOwner, Control, ElementCommand?>("IsotopeCommand");
 
     private static void Apply<TElement>(Control c, StyledProperty<ICommand?> commandProperty, Command? oldCmd, Command? newCmd,
-        Func<TElement, Command?> getCommand, Func<TElement, bool>? hasUserCallback, bool applyDescription) where TElement : Element
+        Func<TElement, Command?> getCommand, Func<TElement, bool>? hasUserCallback) where TElement : Element
     {
         if (newCmd is null)
         {
             if (c.GetValue(AdapterProperty) is { } gone && ReferenceEquals(c.GetValue(commandProperty), gone)) c.ClearValue(commandProperty);
             c.ClearValue(AdapterProperty);
-            ClearMetadata(c, oldCmd, applyDescription);
+            ClearAccelerator(c, oldCmd);
             return;
         }
         if (c.GetValue(AdapterProperty) is not { } adapter)
@@ -230,20 +241,14 @@ public static class CommandBindings
             if (Gesture(newCmd.Accelerator) is { } gesture) AcceleratorScope.Set(c, gesture);
             else if (Equals(AcceleratorScope.Get(c), Gesture(oldCmd?.Accelerator))) AcceleratorScope.Set(c, null);
         }
-        if (applyDescription && oldCmd?.Description != newCmd.Description)
-        {
-            if (newCmd.Description is { } description) AutomationProperties.SetHelpText(c, description);
-            else ClearMetadata(c, oldCmd, applyDescription, acceleratorToo: false);
-        }
+        // The description is the tooltip and help text: the reconciler writes them with the modifiers of the same name
+        // (CommandOf, #29, #305), as one value each.
     }
 
-    // Clears only what the old command wrote and nothing else has replaced since.
-    private static void ClearMetadata(Control c, Command? oldCmd, bool applyDescription, bool acceleratorToo = true)
+    // Clears only the shortcut the old command set, if nothing else has replaced it since.
+    private static void ClearAccelerator(Control c, Command? oldCmd)
     {
-        if (oldCmd is null) return;
-        if (applyDescription && oldCmd.Description is { } description && AutomationProperties.GetHelpText(c) == description)
-            c.ClearValue(AutomationProperties.HelpTextProperty);
-        if (acceleratorToo && Gesture(oldCmd.Accelerator) is { } gesture && Equals(AcceleratorScope.Get(c), gesture))
+        if (Gesture(oldCmd?.Accelerator) is { } gesture && Equals(AcceleratorScope.Get(c), gesture))
             AcceleratorScope.Set(c, null);
     }
 

@@ -145,6 +145,36 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## One table of sources per control (issue #305, 2026-12-04)
+
+- **Done:** part 2 of "one winner per property". Each property the reconciler writes on a control from its element's
+  members and modifiers is a row of a table kept per control (`Seam/Reconciler.Sources.cs`): the row's sources give one
+  value, written when it differs from the value the row wrote last and cleared when no source has one. The Border's,
+  the text block's, the text tooltip's and the help text's folds are rows; the member still outranks the modifier, in
+  one place (`Ranked`), which #306 flips. The command binding no longer writes the help text: the command's description
+  and `.HelpText(...)` are one row. Outside the table: `IsEnabled` (any source disables; compared with the control),
+  inlines (not controls) and what a handler writes from the record's other members.
+- **No visible change,** with one exception found in review: a library record derived from a built-in button whose
+  descriptor calls `BindCommand(applyDescription: false)` now shows no description, as documented (before, the built-in
+  button's case won, for the tooltip already and, with this change, the help text too).
+- **Measured** (`SourceTableMeasurements`: 200 rows of a border, a text block, a button and a text box under changing
+  members and modifiers, 1,001 elements, Release, net10.0, tiered compilation off, median of 101 renders per round;
+  the baseline commit and the branch run alternately, three runs of three rounds each). The machine was shared and
+  loaded (4 to 11 on 8 cores), and rounds varied up to 2x, so these are medians of the nine rounds with the best round
+  in brackets: an update that leaves every modifier as it was 2.14 ms (1.69) before, 2.08 ms (1.51) after; one that
+  changes them 1.81 ms (1.42) before, 2.29 ms (1.49) after; a mount and unmount 18.9 ms (15.1) before, 21.2 ms (18.2)
+  after. So updates show no difference beyond the noise, and a mount may be 12-20% slower. Allocation, which doesn't
+  vary: a mount +163 KiB (7,096 to 7,259 KiB, the tables), an update 84 KiB less unchanged and 42 KiB less changed.
+- **Reviews:** pass 1 high, 136,874 tokens, 4 findings, all fixed (the important one: the help text's "leave another
+  writer's value" rule stopped the row for good once anything else wrote it; it now backs off only when the modifier
+  goes, and follows its next change). Pass 2 medium, 117,828 tokens, 3 findings: 2 fixed (the `BindCommand` case above;
+  a comment), 1 waived as it was already so: a help-text modifier and a setter that wrote the help text, both removed
+  in one render, leave the setter's text until the description changes (a setter's write stays when the setter goes,
+  for every property).
+- **Proved:** eight breaks of the final head (always rewrite, keep any written value, no tooltip hand-back, no help-text
+  row, the help text always or never backing off, backing off without recording, the built-in button's command first),
+  each failing the tests that pin it.
+
 ## Setters have the last word (issue #304, 2026-12-04)
 
 - **Decided** (the developer, 2026-12-04): one winner per property, ranked low to high as control

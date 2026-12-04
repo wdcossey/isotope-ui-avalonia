@@ -9,28 +9,25 @@ namespace Isotope.UI.Core;
 public sealed partial class Reconciler
 {
     // On a text block, FontSize, FontWeight and FontFamily have a second source, the element's own member: written as one
-    // value, the element's first, so neither overwrites the other (as Background is on a Border).
-    private static void ApplyTextModifiers(UIElement control, Element? oldEl, ElementModifiers? oldM, Element newEl, ElementModifiers? newM)
+    // value each (#305), as Background is on a Border; a font icon's size and font have a default under both.
+    private static void ApplyTextModifiers(UIElement control, ref SourceTable table, ElementModifiers? oldM, Element newEl,
+        ElementModifiers? newM)
     {
-        var oldText = FontMembers(oldEl);
-        var newText = FontMembers(newEl);
-        var oldDefault = FontDefaults(oldEl);
-        var newDefault = FontDefaults(newEl);
         switch (control)
         {
             case TextBlock:
-                SetRef(control, TextBlock.ForegroundProperty, oldM?.Foreground, newM?.Foreground);
-                Set(control, TextBlock.FontSizeProperty, oldText.Size ?? oldM?.FontSize ?? oldDefault.Size,
-                    newText.Size ?? newM?.FontSize ?? newDefault.Size);
-                Set(control, TextBlock.FontWeightProperty, oldText.Weight ?? oldM?.FontWeight, newText.Weight ?? newM?.FontWeight);
-                SetRef(control, TextBlock.FontFamilyProperty, oldText.Family ?? oldM?.FontFamily ?? oldDefault.Family,
-                    newText.Family ?? newM?.FontFamily ?? newDefault.Family);
+                var text = FontMembers(newEl);
+                var fallback = FontDefaults(newEl);
+                table.WriteRef(TextBlock.ForegroundProperty, newM?.Foreground);
+                table.Write(TextBlock.FontSizeProperty, Ranked(text.Size, newM?.FontSize) ?? fallback.Size);
+                table.Write(TextBlock.FontWeightProperty, Ranked(text.Weight, newM?.FontWeight));
+                table.WriteRef(TextBlock.FontFamilyProperty, RankedRef(text.Family, newM?.FontFamily) ?? fallback.Family);
                 break;
             case TemplatedControl when oldM is not null || newM is not null:
-                SetRef(control, TemplatedControl.ForegroundProperty, oldM?.Foreground, newM?.Foreground);
-                Set(control, TemplatedControl.FontSizeProperty, oldM?.FontSize, newM?.FontSize);
-                Set(control, TemplatedControl.FontWeightProperty, oldM?.FontWeight, newM?.FontWeight);
-                SetRef(control, TemplatedControl.FontFamilyProperty, oldM?.FontFamily, newM?.FontFamily);
+                table.WriteRef(TemplatedControl.ForegroundProperty, newM?.Foreground);
+                table.Write(TemplatedControl.FontSizeProperty, newM?.FontSize);
+                table.Write(TemplatedControl.FontWeightProperty, newM?.FontWeight);
+                table.WriteRef(TemplatedControl.FontFamilyProperty, newM?.FontFamily);
                 break;
         }
     }

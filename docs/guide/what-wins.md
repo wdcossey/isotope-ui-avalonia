@@ -7,6 +7,15 @@ says so. Where Reactor decides differently, the row says that too.
 
 The safe rule for anything not listed: set a property one way only.
 
+**How Isotope writes them** (#305): each property a control's element sets through its members and modifiers has one row
+in a table kept for that control (a button's `IsEnabled`, any source of which disables it, and an inline's properties
+keep their own rules).
+The row's sources (the record's member, a modifier, a button's command) give one value, written when it differs from the
+value the row wrote last and cleared when no source has one. So one source going and another taking over with the same
+value writes nothing, and a value something else wrote in between (an `.OnMount` action's) stays until the row's value
+changes. Two rows leave another writer's value alone when they would clear it: the text tooltip, and the help text, which
+also leaves it when the modifier goes and the command's description would come back. A setter runs after the table, on every render (see [Setters](#setters-set)).
+
 - [Brushes, borders and themes](#brushes-borders-and-themes)
 - [Text](#text)
 - [Tooltips, help text and commands](#tooltips-help-text-and-commands)
@@ -22,7 +31,7 @@ The safe rule for anything not listed: set a property one way only.
 
 | Two things | What wins | Tests |
 |---|---|---|
-| A `Border`'s own `Background`, `Padding`, `BorderBrush`, `BorderThickness` or `CornerRadius`, and the modifier of the same name | The border's own member. Both are written as one value, so when the member goes the modifier's comes back. Reactor now lets a `.Background(brush)` or `.BorderBrush(brush)` modifier win instead: #296. ([ContainerElements.cs](../../src/Isotope.UI.Avalonia/Seam/ContainerElements.cs)) | `LayoutModifierTests.On_a_Border_element_its_members_win_over_the_modifiers_and_the_modifiers_return_when_the_members_go`, `ContainerControlTests.Border_background_and_the_background_modifier_are_written_as_one_value` |
+| A `Border`'s own `Background`, `Padding`, `BorderBrush`, `BorderThickness` or `CornerRadius`, and the modifier of the same name | The border's own member. Both are written as one value, so when the member goes the modifier's comes back. Reactor now lets a `.Background(brush)` or `.BorderBrush(brush)` modifier win instead: #296. ([ContainerElements.cs](../../src/Isotope.UI.Avalonia/Seam/ContainerElements.cs)) | `LayoutModifierTests.On_a_Border_element_its_members_win_over_the_modifiers_and_the_modifiers_return_when_the_members_go`, `ContainerControlTests.Border_background_and_the_background_modifier_are_written_as_one_value`, `SourceTableTests.A_property_is_written_when_its_effective_value_changes_not_when_its_sources_do` |
 | `.WithBorder(token, thickness)` and a `Border`'s own `BorderThickness`, or a later `.BorderThickness(...)` | `WithBorder`'s width is the `BorderThickness` modifier, so the border's own member wins over it, and a later `.BorderThickness(...)` replaces it. | `ThemeTokenTests.A_border_s_own_thickness_wins_over_WithBorder_s_and_a_later_thickness_modifier_replaces_it` |
 | A literal brush (a modifier such as `.Background(Brushes.Red)`, or a member) and a theme token | The literal, as a local value beats a style in Avalonia; when it goes, the token shows again. ([Theme tokens](theme-tokens.md)) | `ThemeTokenTests.A_brush_the_element_sets_wins_and_its_removal_shows_the_token` |
 | A button's `.AccentButton(AccentButtonLook.Brushes)` or `.SubtleButton()` and the element's own `Background` | The look, in every state: the exception to the row above. | `AccentButtonLookTests.Both_looks_cover_a_background_the_element_sets_itself_in_every_state` |
@@ -45,8 +54,8 @@ The safe rule for anything not listed: set a property one way only.
 
 | Two things | What wins | Tests |
 |---|---|---|
-| A `.ToolTip(...)` or `.HelpText(...)` modifier and a command's `Description` | The modifier; the description comes back when it goes. Reactor also lets help text win. | `CommandTests.A_tooltip_modifier_wins_over_the_command_description`, `AccessibilityModifierTests.HelpText_wins_over_a_command_description_and_gives_it_back_when_it_goes` |
-| An element tooltip (`.WithToolTip(element)`), a text tooltip, and a setter's | The element tooltip while there is one; when it goes or renders nothing, the text one is back. A setter's tooltip is never taken for the element tooltip. | `ToolTipElementTests.A_setter_tip_is_never_taken_for_the_element_tooltip` |
+| A `.ToolTip(...)` or `.HelpText(...)` modifier and a command's `Description` | The modifier; the description comes back when it goes. Reactor also lets help text win. | `CommandTests.A_tooltip_modifier_wins_over_the_command_description`, `AccessibilityModifierTests.HelpText_wins_over_a_command_description_and_gives_it_back_when_it_goes`, `SourceTableTests.A_command_s_description_and_the_help_text_modifier_are_one_row` |
+| An element tooltip (`.WithToolTip(element)`), a text tooltip, and a setter's | The element tooltip while there is one; when it goes or renders nothing, the text one is back. A setter's tooltip is never taken for the element tooltip. | `ToolTipElementTests.A_setter_tip_is_never_taken_for_the_element_tooltip`, `SourceTableTests.The_text_tooltip_is_written_again_after_an_element_tooltip_held_the_slot` |
 | An `OnClick` (or a toggle's callback) and a command's action | The callback, as Reactor's, for a click and for the command's shortcut alike. | `CommandTests.OnClick_wins_over_the_command`, `SplitButtonTests.The_callback_wins_over_the_command_and_the_Command_modifier_clears_it` |
 | `.IsEnabled(...)` and a button's own `IsEnabled` | Either one disables it. | `ChildDiffTests.A_button_disabled_by_either_source_stays_disabled_across_updates` |
 | `.IsEnabled(true)` and a command that can't run | The command: the button stays disabled. Avalonia disables a button whose `ICommand` can't run, so `IsEffectivelyEnabled` is false while `IsEnabled` still reads true. | `CommandTests.IsEnabled_true_does_not_enable_a_button_whose_command_cannot_run` |
