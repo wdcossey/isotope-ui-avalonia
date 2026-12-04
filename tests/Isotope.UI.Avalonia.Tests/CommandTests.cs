@@ -292,8 +292,8 @@ public sealed class CommandTests : IDisposable
     public void A_wrapper_tooltip_wins_over_the_command_description()
     {
         var description = "A";
-        var host = new TestHost(() => new ModifiedElement(Button(new Command { Label = "Go", Description = description }),
-            new ElementModifiers { ToolTip = "Mine" }));
+        var host = new TestHost(() => Flyout(Button(new Command { Label = "Go", Description = description }), TextBlock("more"))
+            .ToolTip("Mine"));
         var button = host.All<Button>()[0];
         description = "B";
         host.Render();

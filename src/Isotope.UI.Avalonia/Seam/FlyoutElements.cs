@@ -10,7 +10,7 @@ namespace Isotope.UI.Core;
 // Flyouts (#225): upstream's FlyoutElement, MenuFlyoutElement and ContentFlyoutElement (src/Reactor/Core/Element.cs) and
 // their lifecycle (OverlayLifecycle's MountFlyout/UpdateFlyoutElement and MountMenuFlyout/UpdateMenuFlyout, and
 // Reconciler.Flyouts' flyout slots), on Avalonia's Flyout and MenuFlyout. As the command bar flyout (#149), a flyout that
-// wraps its target is read as a ModifiedElement is (Reconciler.Unwrap): the target is mounted and updated as itself, and
+// wraps its target is unwrapped (Reconciler.Unwrap): the target is mounted and updated as itself, and
 // the flyout is written on its control with the other modifiers. ContentFlyout and MenuItems describe a flyout for a slot:
 // the context flyout (.ContextFlyout(...)), and the drop-down and split buttons' own flyout (their Flyout, #226, #256).
 //

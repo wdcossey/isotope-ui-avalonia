@@ -1124,6 +1124,11 @@ public record CommandBarToggleButtonData : Isotope.UI.Core.CommandBarItemBase, S
     public static bool operator ==(Isotope.UI.Core.CommandBarToggleButtonData? left, Isotope.UI.Core.CommandBarToggleButtonData? right)
     public static bool operator !=(Isotope.UI.Core.CommandBarToggleButtonData? left, Isotope.UI.Core.CommandBarToggleButtonData? right)
 
+public static class CommandBindings
+    public static Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<TElement, TControl> BindCommand<TElement, TControl>(this Isotope.UI.Core.V1Protocol.Descriptor.ControlDescriptor<TElement, TControl> descriptor, System.Func<TElement, Isotope.UI.Core.Command?> getCommand, bool applyDescription = true) where TElement : Isotope.UI.Core.Element where TControl : Avalonia.Controls.Button, new()
+    public static System.Delegate? EffectiveCallback(System.Delegate? userCallback, Isotope.UI.Core.Command? cmd)
+    public static void Invoke(Isotope.UI.Core.Command cmd)
+
 public record CommandHostElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.CommandHostElement>
     protected CommandHostElement(Isotope.UI.Core.CommandHostElement original)
     public CommandHostElement(Isotope.UI.Core.Command[] Commands, Isotope.UI.Core.Element Child)
@@ -2231,22 +2236,6 @@ public record MenuFlyoutSubItemData : Isotope.UI.Core.MenuFlyoutItemBase, System
     public override string ToString()
     public static bool operator ==(Isotope.UI.Core.MenuFlyoutSubItemData? left, Isotope.UI.Core.MenuFlyoutSubItemData? right)
     public static bool operator !=(Isotope.UI.Core.MenuFlyoutSubItemData? left, Isotope.UI.Core.MenuFlyoutSubItemData? right)
-
-public record ModifiedElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.ModifiedElement>
-    protected ModifiedElement(Isotope.UI.Core.ModifiedElement original)
-    public ModifiedElement(Isotope.UI.Core.Element Inner, Isotope.UI.Core.ElementModifiers WrappedModifiers)
-    protected override System.Type EqualityContract { get; }
-    public Isotope.UI.Core.Element Inner { get; init; }
-    public Isotope.UI.Core.ElementModifiers WrappedModifiers { get; init; }
-    public void Deconstruct(out Isotope.UI.Core.Element Inner, out Isotope.UI.Core.ElementModifiers WrappedModifiers)
-    public override bool Equals(object? obj)
-    public sealed override bool Equals(Isotope.UI.Core.Element? other)
-    public virtual bool Equals(Isotope.UI.Core.ModifiedElement? other)
-    public override int GetHashCode()
-    protected override bool PrintMembers(System.Text.StringBuilder builder)
-    public override string ToString()
-    public static bool operator ==(Isotope.UI.Core.ModifiedElement? left, Isotope.UI.Core.ModifiedElement? right)
-    public static bool operator !=(Isotope.UI.Core.ModifiedElement? left, Isotope.UI.Core.ModifiedElement? right)
 
 public record NavigationHostElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Core.NavigationHostElement>
     protected NavigationHostElement(Isotope.UI.Core.NavigationHostElement original)
@@ -4711,6 +4700,12 @@ public sealed class WrapAliasAttribute : System.Attribute
     public WrapAliasAttribute(string name, string controlProperty)
     public string ControlProperty { get; }
     public string Name { get; }
+
+public sealed class WrapCommandAttribute : System.Attribute
+    public WrapCommandAttribute()
+    public string? Description { get; set; }
+    public string? Icon { get; set; }
+    public string? Label { get; set; }
 
 public sealed class WrapContentAttribute : System.Attribute
     public WrapContentAttribute(string property)

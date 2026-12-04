@@ -401,11 +401,11 @@ public sealed class ResourceOverrideTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Overrides_on_a_ModifiedElement_wrapper_reach_its_control_inner_ones_winning()
+    public void Overrides_on_a_flyout_wrapper_reach_its_target_s_control_inner_ones_winning()
     {
         var inner = Button("Go", () => { }).Resources(r => r.Set("ButtonBackground", "#D13438"));
         // The inner literal wins over the wrapper's token for its key, as it would over a literal.
-        var wrapped = new ModifiedElement(inner, new ElementModifiers { Margin = new Thickness(4) })
+        var wrapped = Flyout(inner, TextBlock("more")).Margin(4)
             .Resources(r => r.Set("ButtonBackground", Theme.Accent).Set("ButtonForeground", "#FFFFFF"));
         var m = Mount(_ => wrapped, ThemeVariant.Light);
         var button = m.First<Button>();

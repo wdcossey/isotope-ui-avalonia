@@ -356,7 +356,7 @@ public sealed class ElementRefTests : IDisposable
         var updated = host.Reconciler.UpdateChildTracked(TextBox("a"), TextBox("b").OnMount(_ => mounts.Add("own")).Ref(target),
             foreign, () => { }, out _);
         var wrapped = host.Reconciler.UpdateChildTracked(TextBox("a"),
-            new ModifiedElement(TextBox("b"), new ElementModifiers { OnMountAction = _ => mounts.Add("wrapper") }), foreign, () => { }, out _);
+            Flyout(TextBox("b"), TextBlock("more")).OnMount(_ => mounts.Add("wrapper")), foreign, () => { }, out _);
 
         Assert.IsType<TextBox>(updated);
         Assert.Same(updated, target.Current);
@@ -430,7 +430,7 @@ public sealed class ElementRefTests : IDisposable
     {
         var box = new ElementRef();
         var mounted = 0;
-        var host = new TestHost(() => new ModifiedElement(TextBox("a"), new ElementModifiers { Ref = box, OnMountAction = _ => mounted++ }));
+        var host = new TestHost(() => Flyout(TextBox("a"), TextBlock("more")).Ref(box).OnMount(_ => mounted++));
 
         Assert.Same(host.Root.Child, box.Current);
         Assert.Equal(1, mounted);

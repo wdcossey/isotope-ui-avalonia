@@ -149,22 +149,22 @@ public class ChildDiffTests
     }
 
     [AvaloniaFact]
-    public void A_modified_element_merges_its_modifiers_under_the_inner_ones()
+    public void A_flyout_wrapper_merges_its_modifiers_under_its_target_s()
     {
         var inner = TextBlock("a").WithModifiers(m => m with { Width = 10 });
-        var host = new TestHost(() => VStack(new ModifiedElement(inner, new ElementModifiers { Width = 99, Height = 20 })));
+        var host = new TestHost(() => VStack(Flyout(inner, TextBlock("more")).WithModifiers(m => m with { Width = 99, Height = 20 })));
         var text = host.All<TextBlock>()[0];
         Assert.Equal(10, text.Width);
         Assert.Equal(20, text.Height);
     }
 
     [AvaloniaFact]
-    public void Nested_modified_elements_merge_every_level_and_provide_their_values()
+    public void Nested_flyout_wrappers_merge_every_level_and_provide_their_values()
     {
         var ctx = new Context<string>("default");
         var inner = Component(c => TextBlock(c.UseContext(ctx))).WithModifiers(m => m with { Width = 10 });
-        var nested = new ModifiedElement(new ModifiedElement(inner, new ElementModifiers { Width = 99, Height = 20 }),
-            new ElementModifiers { Height = 77, Opacity = 0.5 }).Provide(ctx, "provided");
+        var nested = Flyout(Flyout(inner, TextBlock("inner")).WithModifiers(m => m with { Width = 99, Height = 20 }),
+            TextBlock("outer")).WithModifiers(m => m with { Height = 77, Opacity = 0.5 }).Provide(ctx, "provided");
         var host = new TestHost(() => VStack(nested));
 
         var wrapper = Assert.IsType<Border>(Assert.IsType<StackPanel>(host.Root.Child).Children[0]);
@@ -177,8 +177,8 @@ public class ChildDiffTests
     [AvaloniaFact]
     public void A_wrapper_keeps_its_own_modifiers_and_an_inner_key()
     {
-        var wrapped = new ModifiedElement(TextBlock("a").WithKey("k"), new ElementModifiers { Height = 20 })
-            .WithModifiers(m => m with { Width = 30 });
+        var wrapped = Flyout(TextBlock("a").WithKey("k"), TextBlock("more"))
+            .WithModifiers(m => m with { Width = 30, Height = 20 });
         var host = new TestHost(() => VStack(wrapped));
         var text = host.All<TextBlock>()[0];
 
@@ -206,11 +206,11 @@ public class ChildDiffTests
     }
 
     [AvaloniaFact]
-    public void Keyed_modified_elements_keep_their_controls_when_reordered()
+    public void Keyed_flyout_wrappers_keep_their_controls_when_reordered()
     {
         string[] items = ["a", "b", "c"];
-        var mods = new ElementModifiers { Width = 40 };
-        var host = new TestHost(() => VStack(items.Select(i => (Element)new ModifiedElement(TextBlock(i), mods) { Key = i }).ToArray()));
+        var host = new TestHost(() => VStack(items.Select(i =>
+            (Element)(Flyout(TextBlock(i), TextBlock("more")).WithModifiers(m => m with { Width = 40 }) with { Key = i })).ToArray()));
         var before = host.All<TextBlock>().ToDictionary(t => t.Text!);
 
         items = ["c", "x", "a"];

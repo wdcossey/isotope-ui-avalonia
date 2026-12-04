@@ -644,7 +644,7 @@ public sealed partial class Reconciler
                             ApplyEnabled(updated, newInner, newModifiers);
                             ApplyInputEventModifiers(updated, newModifiers); // #172
                             // #157: the handler mounted the new control through Mount, which wrote the element's own ref and
-                            // ran its own .OnMount: a wrapper's (a ModifiedElement's) is written here, and only a mount action
+                            // ran its own .OnMount: a wrapper's (a flyout decorator's) is written here, and only a mount action
                             // Mount didn't run is run. The caller unmounts the old control, which keeps the ref only while
                             // it still holds the old control.
                             ApplyLifecycleModifiers(updated, null, newModifiers,
@@ -735,12 +735,11 @@ public sealed partial class Reconciler
     private bool _tornDownBySlotRecorded;
 
     /// <summary>
-    /// The element a (possibly nested) legacy <see cref="ModifiedElement"/> chain wraps, and the modifiers that
-    /// apply to its control: each wrapper's, with inner ones winning, as upstream merges them. The result
-    /// carries the outermost key and every wrapper's provided context values, since the child diff and the
-    /// context scope see the wrapper, not what it wraps. A flyout element in the chain (a <see cref="CommandBarFlyoutElement"/>,
-    /// #149; a <see cref="FlyoutElement"/> or <see cref="MenuFlyoutElement"/>, #225) is a wrapper too: its target is the
-    /// element, and the modifiers carry the flyout.
+    /// The element a (possibly nested) chain of flyout decorators wraps (a <see cref="CommandBarFlyoutElement"/>, #149; a
+    /// <see cref="FlyoutElement"/> or <see cref="MenuFlyoutElement"/>, #225), and the modifiers that apply to its control:
+    /// each wrapper's, with inner ones winning, and the flyout. The result carries the outermost key and every wrapper's
+    /// provided context values, since the child diff and the context scope see the wrapper, not what it wraps. (Upstream's
+    /// legacy ModifiedElement wrapper went with its #1820, and Isotope's with #300.)
     /// </summary>
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Element[], Element[]> s_flattened = new();
 
@@ -783,7 +782,7 @@ public sealed partial class Reconciler
 
     private static Element Unwrap(Element element, out ElementModifiers? modifiers)
     {
-        if (element is not ModifiedElement && !IsDecorator(element))
+        if (!IsDecorator(element))
         {
             modifiers = element.Modifiers;
             return element;
@@ -794,24 +793,14 @@ public sealed partial class Reconciler
         Dictionary<ContextBase, object?>? provided = null;
         Dictionary<string, ThemeRef>? themeBindings = null;
         Isotope.UI.Elements.ResourceOverrides? resourceOverrides = null;
-        while (element is ModifiedElement || IsDecorator(element))
+        while (IsDecorator(element))
         {
-            Element inner;
-            if (element is ModifiedElement mod)
-            {
-                wrapped = wrapped is null ? mod.WrappedModifiers : wrapped.Merge(mod.WrappedModifiers);
-                inner = mod.Inner;
-            }
-            else
-            {
-                // #149, #225: a flyout element wraps its target, which is mounted as itself; the flyout goes on the target's
-                // control with the modifiers. Of nested ones, the outermost is the flyout, as upstream's nested flyout
-                // decorators share a target and attach the outermost.
-                flyout ??= element;
-                inner = TargetOf(element);
-            }
-            // The wrapper's own modifiers (set through WithModifiers) apply too. Upstream reads only
-            // WrappedModifiers; dropping these silently would surprise.
+            // #149, #225: a flyout element wraps its target, which is mounted as itself; the flyout goes on the target's
+            // control with the modifiers. Of nested ones, the outermost is the flyout, as upstream's nested flyout
+            // decorators share a target and attach the outermost.
+            flyout ??= element;
+            var inner = TargetOf(element);
+            // The wrapper's own modifiers (set through WithModifiers) apply to the target's control.
             if (element.Modifiers is not null) wrapped = wrapped is null ? element.Modifiers : wrapped.Merge(element.Modifiers);
             AddProvided(ref provided, element.ContextValues);
             if (element.ThemeBindings is { Count: > 0 } wrapperTokens)

@@ -581,8 +581,8 @@ public sealed class InputEventTests : IDisposable
         // in a chrome border, which takes the element's handlers: the panel mustn't keep its own subscription too.
         var log = new List<string>();
         var reconciler = new Reconciler();
-        Element Panel() => new ModifiedElement(VStack(TextBlock("x")).OnKeyDown((_, _) => log.Add("key")),
-            new ElementModifiers { Padding = new Thickness(4) });
+        Element Panel() => VStack(TextBlock("x")).OnKeyDown((_, _) => log.Add("key"))
+            .WithModifiers(m => m with { Padding = new Thickness(4) });
         var replaced = reconciler.UpdateChildTracked(Panel(), Panel(), new TextBlock(), () => { }, out _);
 
         var chrome = Assert.IsAssignableFrom<AvBorder>(replaced);

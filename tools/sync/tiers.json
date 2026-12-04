@@ -57,6 +57,11 @@
       "note": "#294: the full wrapper's generated fluent modifiers; ISOTOPEGEN022's text names Isotope's core modifiers"
     },
     {
+      "path": "src/Reactor.Wrappers.Generator/WrapperGenerator.Command.cs",
+      "tier": 2,
+      "note": "#299: a full wrapper's Reactor Command (upstream PR #1805): Avalonia's slot types, no icon-typed slot"
+    },
+    {
       "glob": "src/Reactor.Wrappers.Generator/*.cs",
       "tier": 1,
       "note": "Spike F (#12): the wrappers generator, built for Avalonia; the analyzers and helpers compile unmodified"

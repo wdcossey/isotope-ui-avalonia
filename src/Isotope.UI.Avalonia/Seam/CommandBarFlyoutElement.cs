@@ -8,7 +8,7 @@ namespace Isotope.UI.Core;
 // The command bar flyout (#149): upstream's CommandBarFlyoutElement (src/Reactor/Core/Element.cs) and its lifecycle
 // (OverlayLifecycle's MountCommandBarFlyout and UpdateCommandBarFlyout). Avalonia has no CommandBarFlyout, so it is an
 // Avalonia Flyout whose content is an Avalonia CommandBar, its items #147's data, updated in place by position. The record
-// wraps its target, as upstream's does; the reconciler reads it as it reads a ModifiedElement (Reconciler.Unwrap): the
+// wraps its target, as upstream's does; the reconciler unwraps it (Reconciler.Unwrap): the
 // target is mounted and updated as itself, so its control keeps its own element, and the flyout is written on that control
 // with the other modifiers, as .ContextFlyout(...) writes its menu (MenuElements.cs): made once, updated in place, and
 // taken off when the wrapper goes or the control is unmounted.

@@ -205,13 +205,13 @@ public class ControlTests
     }
 
     [AvaloniaFact]
-    public void A_control_remounted_by_its_handler_keeps_the_wrapper_modifiers()
+    public void A_control_remounted_by_its_handler_keeps_its_modifiers()
     {
         // A slot holding the wrong kind of control: the handler mounts a new one in its place.
         var host = new TestHost(() => TextBlock("x"));
         var mods = new ElementModifiers { Width = 99, IsEnabled = false };
         var replacement = host.Reconciler.UpdateChildTracked(
-            new ModifiedElement(TextBlock("a"), mods), new ModifiedElement(TextBlock("b"), mods), new Button(), () => { }, out _);
+            TextBlock("a").WithModifiers(_ => mods), TextBlock("b").WithModifiers(_ => mods), new Button(), () => { }, out _);
 
         var text = Assert.IsType<TextBlock>(replacement);
         Assert.Equal("b", text.Text);

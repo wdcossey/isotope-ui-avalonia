@@ -15,7 +15,8 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
 - **Components:** function and class components, keyed lists (a reorder moves controls instead of rebuilding them) and
   error boundaries, on Reactor's engine (vendored unchanged or through deterministic transforms, so its semantics track
   upstream's). One difference: a function component is its render function, so another function in the same slot
-  mounts afresh with its own state, where Reactor reused the first one's hooks and threw (#282).
+  mounts afresh with its own state, where Reactor reused the first one's hooks and threw (#282). Modifiers are set on
+  the element itself: Reactor's legacy `ModifiedElement` wrapper isn't there, as upstream has since removed it too (#300).
 - **Hooks:** `UseState`, `UseReducer`, `UseEffect`, `UseMemo`, `UseCallback`, `UseRef` and `UseContext`; async data
   (`UseResource`, `UseMutation`, `UseInfiniteResource`); element refs and mount callbacks (`.Ref`, `UseElementRef`,
   `.OnMount`, `.OnUnmount`, `FocusManager.Focus`); focus by name and focus traps (`UseFocus`, `UseFocusTrap`); and cells
@@ -55,7 +56,9 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
   `Title`, `Description`, a name ending in `Content`, or one with a `{Prop}Template`) is now a `string?` with an
   element `{Prop}Content` beside it (`ObjectProperties = ObjectPropertyMode.Value` keeps the `object?`), and an event
   turns on the control's `bool Is{Event}Enabled` while its callback is set (`[WrapEvent(..., Enables = "")]` turns
-  that off) (#294).
+  that off) (#294). A full wrapper of a control derived from `Button` gets a Reactor `Command`, as `Button(Command)`
+  has, in place of the button's own `ICommand`; `[WrapCommand]` shows its label, description or icon in the control's
+  own properties, and `CommandBindings.BindCommand` adds it to a descriptor written by hand (#299).
 - **Desktop startup** (`Isotope.UI.Avalonia.Desktop`): `IsotopeApp.Run(...)` opens a component in a window.
 - **Devtools** (`Isotope.UI.Devtools`): with `builder.UseDevtools()` and `--isotope-devtools`, the app runs headless
   as an MCP server over its own stdio, so a coding agent can read the element tree, take screenshots, read component

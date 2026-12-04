@@ -145,6 +145,79 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Upstream sync 53b094b8 → 7020f0c8 (issue #299, 2026-12-04)
+
+- **Range:** 6 first-parent commits (2026-12-03). 4 vendored files changed and one was added
+  (`WrapperGenerator.Command.cs`): the wrappers generator, its attributes, and `KeyedListDiff.cs`. 250 vendored files.
+  Report: `docs/sync/53b094b8-7020f0c8.md`.
+- **Spike A's error counts** go from 484 to 482 at step 3 and from 436 to 434 at step 4 (`run-spike.mjs`, measured):
+  upstream's #1820 took `ModifiedElement` uses out of engine files the spike compiles against its stubs.
+- **Migration baseline, measured again** (`measure-samples.mjs --write-baseline`, 36 projects, 358 files): unchanged.
+  Compile errors are 13,697 before the fixes and 2,571 after; 141 of 358 files and 3 of 36 projects build. Only the
+  baseline's upstream commit moved.
+- **What failed loudly:** four rules (`gen-uielement`, `gen-polymorphic-textblock`, `winui-qualified-element` and
+  `winui-global-controls`) matched the new `WrapperGenerator.Command.cs`. It goes to tier 2 with the generator, and the
+  first two list it. The `winui-*` pair is for engine files, so `gen-command-slot-types` and
+  `gen-command-no-icon-element` replace what they matched.
+- **Reactor `Command` on a generated button (upstream PR #1805), taken.** A full wrapper of a control derived from
+  WinUI's `ButtonBase` gets a `Command? Command` member, factory parameter and modifier. A click runs it unless
+  `OnClick` is set, and upstream's `CommandBindings.BindCommand` entry disables the control while it can't run and
+  writes its description, accelerator and access key (Isotope's writes no access key, below). `[WrapCommand(Label, Description, Icon)]` fills the control's own
+  properties from the command when the element leaves them unset (`ISOTOPEGEN024` when one can't take it). On Avalonia:
+  - `ButtonBase` is `Button` (`gen-command-buttonbase`, `gen-command-button-reason`), the base of `ToggleButton`,
+    `RepeatButton`, `HyperlinkButton` and `DropDownButton`. The button's own `ICommand` isn't surfaced under that name,
+    as upstream's.
+  - `CommandBindings` is public now, with upstream's three public members (`BindCommand`, `Invoke`,
+    `EffectiveCallback`), since generated code in a library's assembly calls them. `BindCommand` reuses Isotope's
+    command binding for `Button(Command)` (#29): the button's `Command` is an adapter whose `CanExecute` is
+    `Command.IsEnabled`, so Avalonia disables the button. Upstream writes `IsEnabled` directly. Here the adapter's
+    `Execute` does nothing, because the generated click handler runs the command, and a second run from the adapter
+    would run it twice (a test pins once). `BindCommand` constrains the control to `Button`, where upstream's takes any
+    `Control`: the adapter needs a `Command` property.
+  - The description is the tooltip and help text through the same path as a button's (`CommandOf`). `BindCommand`
+    records, by element type, how to read the command. With `applyDescription: false` (a `[WrapCommand]` that maps
+    `Description`), it isn't recorded, so the description isn't also the tooltip. No access key is written, as for
+    `Button(Command)` (Avalonia's come from an underscore in the content), so the generated doc no longer mentions one
+    (`gen-command-no-access-key`).
+  - An icon fallback goes only in a slot that takes any control (`gen-command-no-icon-element`, as #294's
+    `gen-no-icon-slots`). The attribute's doc is reworded: Avalonia's `Button`, an example on a button's own content,
+    and the icon's slot (`attr-doc-wrap-command-*`).
+- **Tier 3, read:**
+  - Upstream PR #1790 puts a concrete `.BorderBrush(brush)` modifier first on a Border, and a `.Background(brush)` on a
+    Canvas. Isotope's `CanvasElement` has no `Background` of its own, so only the modifier writes one and nothing
+    changes. The Border half joins #296 (Background), which now asks for both.
+  - Upstream PR #1820 removes the legacy `ModifiedElement`. Its tier 2 part (`KeyedListDiff.CallSiteOf` no longer
+    looks through one) came with the sync, so Isotope's goes in the same PR (#300, the developer's call): nothing in the
+    library built one, only tests. `Reconciler.Unwrap` keeps its loop for the flyout decorators, which merge their
+    modifiers, keys, provided values, theme tokens and resource overrides onto their target as the wrapper did. Of the
+    15 tests that built one, 13 now build a flyout wrapper (`Flyout(target, content)`), keeping that merge covered, and
+    2 set the modifiers inline. None was dropped. The migration's table of Reactor names, written from upstream at the
+    lock (`reactor-api.mjs`), drops it and gains `CommandBindings`, now public upstream; a Reactor app that still built
+    one gets the compiler's error for an unknown type.
+- **Tests:** `GeneratedCommandTests` (5, a library button `TestCommandButton : Button`):
+  - a click runs the command once, and `OnClick` takes it instead;
+  - the button is disabled while the command can't run;
+  - the description is the tooltip and help text until the command goes;
+  - the accelerator clicks the button;
+  - `[WrapCommand]` shows the label as content and the description as a caption, not the tooltip, until the element
+    sets its own.
+  Two `GeneratorTests`: a button wrapper gets the command and a card doesn't (and the member's doc reads right in both
+  forms), and `[WrapCommand]` on a card is `ISOTOPEGEN024`. Then, from review pass 2, a record derived from a generated
+  one shows the description too. Library 2,291 → 2,299 on each framework. Each fails with its behaviour broken. Without
+  `gen-command-buttonbase`, the test project doesn't compile at all: `Command` is the button's `ICommand` again.
+- **Reviews:** pass 1 `high` (159,580 tokens by its usage report), 5 findings:
+  - fixed: the generated `Command` doc, where `gen-command-no-access-key` matched both of upstream's lines and garbled
+    them (now two exact rules, pinned by a test); and FINDINGS contradicting itself on access keys;
+  - documented: a native `ICommand` set through `.Set(...)` or a `[WrapAlias]` clashes with the Reactor `Command` on
+    the same property (the guide and `BindCommand`'s remarks), and whether the description is the tooltip is recorded
+    per element type, so the last `BindCommand` for a type decides;
+  - no longer applies: the keyed-list call site lost through a `ModifiedElement`, since the type went too.
+  Pass 2 `medium` (128,699 tokens), 4 findings, all fixed:
+  - `CommandOf` returns at once while nothing is bound, so other elements pay no lookup;
+  - a record derived from a bound one finds its base's entry (cached);
+  - `Invoke`'s doc says an async command's fault isn't observed (older than this PR, public now);
+  - a comment named #299 for the removal instead of #300.
+
 ## A component in an element slot re-renders on its own (issue #295, 2026-12-03)
 
 - **The bug:** a component inside a generated element slot (`[WrapElementSlot]`) never showed a change of its own

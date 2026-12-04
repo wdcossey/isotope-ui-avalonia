@@ -253,9 +253,6 @@ public record EmptyElement : Element
 /// <summary>A transparent grouping element (like React's Fragment), flattened into its container's children.</summary>
 public record GroupElement(Element[] Children) : Element;
 
-/// <summary>Wraps an element with modifiers. Kept for upstream compatibility: new code sets <see cref="Element.Modifiers"/>.</summary>
-public record ModifiedElement(Element Inner, ElementModifiers WrappedModifiers) : Element;
-
 /// <summary>A class component (<see cref="Component"/>) in the element tree.</summary>
 public record ComponentElement(
     [param: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]

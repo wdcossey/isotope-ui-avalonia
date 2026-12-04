@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.Modifiers.cs, last changed upstream in 53b094b8038b; transforms: gen-core-modifier-name, wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Generator/WrapperGenerator.Modifiers.cs, last changed upstream in afc51647aa51; transforms: gen-core-modifier-name, wrapper-attributes-isotope, generator-ids-isotope, generator-category-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -57,7 +57,8 @@ public sealed partial class WrapperGenerator
         string? contentProp,
         IReadOnlyList<ElementSlotInfo> elementSlots,
         ImmutableArray<EventInfo> events,
-        ImmutableHashSet<string> authorDeclared)
+        ImmutableHashSet<string> authorDeclared,
+        bool hasCommand)
     {
         const string Action = "global::System.Action";
         const string ElementFqn = "global::Isotope.UI.Core.Element";
@@ -136,6 +137,10 @@ public sealed partial class WrapperGenerator
         if (contentProp is not null)
             Add(WrapperModifiers.ContentName, "Content", ElementFqn + "?", "value", "value",
                 $"Sets the <see cref=\"{element.Name}.Content\"/> child.");
+        // The Reactor Command of a ButtonBase wrapper (issue #1793), like the built-in `Button(...).Command(cmd)`.
+        if (hasCommand)
+            Add("Command", "Command", CommandFqn + "?", "value", "value",
+                $"Sets the Reactor <see cref=\"{element.Name}.Command\"/> a click runs.");
         foreach (var slot in elementSlots)
         {
             // An icon slot holds IconData (#1795); a slot member the author declares is theirs.

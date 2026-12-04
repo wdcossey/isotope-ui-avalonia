@@ -189,10 +189,10 @@ public sealed class TextStylingTests
     }
 
     [AvaloniaFact]
-    public void A_wrapper_s_text_modifiers_merge_with_the_inner_element_s()
+    public void A_flyout_wrapper_s_text_modifiers_merge_with_its_target_s()
     {
         var inner = TextBlock("a").Margin(4);
-        var wrapped = new ModifiedElement(inner, new ElementModifiers
+        var wrapped = Flyout(inner, TextBlock("more")).WithModifiers(_ => new ElementModifiers
         {
             Foreground = Brushes.Red, FontSize = 21, FontWeight = FontWeight.Bold, FontFamily = Mono,
         });
