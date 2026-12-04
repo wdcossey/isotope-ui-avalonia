@@ -35,7 +35,8 @@ public record PathIconData(string Data) : IconData;
 /// A glyph of a font (upstream's <c>FontIconData</c>; Avalonia's core has no glyph icon), shown as a text block in
 /// <see cref="FontFamily"/> at <see cref="FontSize"/>, in the icon's foreground. Left null, they are WinUI's: the Segoe
 /// icon fonts that ship with Windows (<c>"Segoe Fluent Icons, Segoe MDL2 Assets"</c>), which other systems lack, and 20.
-/// A <c>.FontFamily(...)</c> or <c>.FontSize(...)</c> modifier is used when the member is null.
+/// A <c>.FontFamily(...)</c> or <c>.FontSize(...)</c> modifier wins over the member (#306); the defaults apply when
+/// neither is set.
 /// </summary>
 public record FontIconData(string Glyph, FontFamily? FontFamily = null, double? FontSize = null) : IconData
 {

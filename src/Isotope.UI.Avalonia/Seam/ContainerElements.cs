@@ -55,8 +55,8 @@ public partial record BorderElement(Element? Child) : Element
 
     // Background, Padding, BorderBrush, BorderThickness and CornerRadius have a second source, the modifier of the same
     // name: the reconciler writes each pair as one value, the modifier's first (#306), so neither overwrites the other
-    // (Reconciler.ApplyModifiers and ApplyLayoutModifiers), and a modifier that goes gives the control the member's value
-    // or its default again.
+    // (Reconciler.ApplyModifiers and ApplyLayoutModifiers), and a modifier that goes gives the control the member's
+    // value or its default again.
     private static partial ControlDescriptor<BorderElement, Border> Customize(ControlDescriptor<BorderElement, Border> d) => d;
 }
 

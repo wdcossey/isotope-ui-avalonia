@@ -46,7 +46,8 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
   border's background, brush, thickness, corner radius and padding, a font icon's font and size, and the fonts of a text
   block, a selectable text block or an inline (and an inline's brushes) where a modifier is set as such (a wrapper's);
   Reactor does it for a border's `.Background(brush)` and `.BorderBrush(brush)`. A theme token modifier still yields to
-  the member. `Card(...)`'s sizes are now the border's members, so `Card(child) with { BorderThickness = 2 }` works.
+  the member. `Card(...)`'s sizes are now the border's members, so `Card(child) with { BorderThickness = 2 }` keeps
+  working, and a card's `.Padding(...)` and `.CornerRadius(...)` now take effect (its members won over them before).
 - **Commands:** a command bar and its flyout, Reactor's preset commands (`StandardCommand.Copy`, `Save`…) with the
   platform's shortcuts, and shortcuts scoped to a part of the UI (`CommandHost`).
 - **Animation:** `.Opacity`, `.Scale`, `.Rotation` and `.Translation`, and a transition for each

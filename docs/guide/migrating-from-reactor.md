@@ -120,12 +120,13 @@ The migration rewrites names; these are differences in what an app does, which i
   it writes, on every render. A setter now wins over a modifier, a declared child (`Content`), a flyout wrapper's flyout
   and `.ContextFlyout(...)`. A setter that writes `Transitions` on every render replaces Isotope's opacity transition:
   write them once in `.OnMount(...)`. [What wins](what-wins.md#setters-set) lists every case.
-- **A modifier wins over the record's own member of the same name** (#306). Reactor puts a border's
-  `.Background(brush)` and `.BorderBrush(brush)` modifiers above the record's; Isotope lets the modifier win for each of a border's
+- **A modifier wins over the record's own member of the same name** (#306). Reactor puts a border's `.Background(brush)`
+  and `.BorderBrush(brush)` modifiers above the record's; Isotope lets the modifier win for each of a border's
   `Background`, `BorderBrush`, `BorderThickness`, `CornerRadius` and `Padding` (so `.WithBorder(token, thickness)`'s
   width wins over the border's own `BorderThickness`), a font icon's font and size, and the fonts of a text block, a
-  selectable text block or an inline (and an inline's brushes) where a modifier is set as such. A theme token modifier (`.Background(Theme.X)`) still yields to the
-  record's member, as in Reactor. [What wins](what-wins.md#brushes-borders-and-themes) lists every case.
+  selectable text block or an inline (and an inline's brushes) where a modifier is set as such. A theme token modifier
+  (`.Background(Theme.X)`) still yields to the record's member, as in Reactor.
+  [What wins](what-wins.md#brushes-borders-and-themes) lists every case.
 
 ## Steps
 

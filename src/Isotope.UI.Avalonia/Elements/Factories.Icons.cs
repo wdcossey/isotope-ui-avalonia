@@ -25,7 +25,8 @@ public static partial class Factories
 
     /// <summary>
     /// A glyph of a font, in <paramref name="fontFamily"/> (WinUI's Segoe icon fonts when null) at
-    /// <paramref name="fontSize"/> (20 when null, or the <c>.FontSize(...)</c> modifier's).
+    /// <paramref name="fontSize"/> (20 when null). A <c>.FontFamily(...)</c> or <c>.FontSize(...)</c> modifier wins over
+    /// both (#306).
     /// </summary>
     public static FontIconData FontIcon(string glyph, FontFamily? fontFamily = null, double? fontSize = null) =>
         new(glyph, fontFamily, fontSize);
