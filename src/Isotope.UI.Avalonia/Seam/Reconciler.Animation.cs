@@ -58,12 +58,12 @@ public sealed partial class Reconciler
     /// A channel whose modifier is taken off goes back to its identity (animated if its transition is still declared);
     /// with every transform modifier and transition off, the RenderTransform is cleared and the transforms dropped.
     /// </summary>
-    private static void ApplyVisualModifiers(UIElement control, ElementModifiers? oldM, ElementModifiers? newM)
+    private static void ApplyVisualModifiers(UIElement control, ref SourceTable table, ElementModifiers? oldM, ElementModifiers? newM)
     {
-        Set(control, Visual.RenderTransformOriginProperty, oldM?.RenderTransformOrigin, newM?.RenderTransformOrigin);
+        table.Write(Visual.RenderTransformOriginProperty, newM?.RenderTransformOrigin);
         if (!Animates(oldM) && !Animates(newM))
         {
-            Set(control, Visual.OpacityProperty, oldM?.Opacity, newM?.Opacity);
+            table.Write(Visual.OpacityProperty, newM?.Opacity);
             return;
         }
         var state = GetOrCreateReactorState(control);
@@ -81,7 +81,7 @@ public sealed partial class Reconciler
         if (!attached && oldM is null && state.Transforms is { } mounted)
             mounted.Scale.Transitions = mounted.Rotate.Transitions = mounted.Translate.Transitions = null;
         if (attached) WriteTransitions(control, state, oldM, newM);
-        WriteValues(control, state, oldM, newM);
+        WriteValues(control, ref table, state, oldM, newM);
         if (!attached) WriteTransitions(control, state, oldM, newM);
         if (!HasTransform(newM) && state.Transforms is { } channels)
         {
@@ -98,9 +98,10 @@ public sealed partial class Reconciler
         }
     }
 
-    private static void WriteValues(UIElement control, ReactorState state, ElementModifiers? oldM, ElementModifiers? newM)
+    private static void WriteValues(UIElement control, ref SourceTable table, ReactorState state, ElementModifiers? oldM,
+        ElementModifiers? newM)
     {
-        Set(control, Visual.OpacityProperty, oldM?.Opacity, newM?.Opacity);
+        table.Write(Visual.OpacityProperty, newM?.Opacity);
         if (!HasTransform(newM)) return;
         // The transforms are new when the last render had no transform channel: its values were all null, so every
         // value set now differs from it and is written, and the unset ones are the new transforms' identity already.

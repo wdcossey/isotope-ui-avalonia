@@ -1,0 +1,109 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Isotope.UI.Core;
+using Xunit;
+using static Isotope.UI.Factories;
+using AvaloniaBorder = Avalonia.Controls.Border;
+
+namespace Isotope.UI.Avalonia.Tests;
+
+/// <summary>
+/// One table of sources per control (#305): each property the reconciler writes from an element is written as one value
+/// from its sources, when it differs from the value the table wrote last, and cleared when no source has one.
+/// </summary>
+public class SourceTableTests
+{
+    [AvaloniaFact]
+    public void A_property_is_written_when_its_effective_value_changes_not_when_its_sources_do()
+    {
+        // The Border's own padding and the modifier: one source going and the other taking over with the same value is no
+        // change, so a value something else wrote since (an action's) stays; a new value is written, and the last source
+        // going clears it, with nothing stale left.
+        double? own = 2, modifier = 2;
+        var host = new TestHost(() =>
+        {
+            var b = Border(TextBlock("x")) with { Padding = own is { } p ? new Thickness(p) : null };
+            return modifier is { } m ? b.Padding(m) : b;
+        });
+        var border = host.All<AvaloniaBorder>()[0];
+        Assert.Equal(new Thickness(2), border.Padding);
+
+        border.Padding = new Thickness(9);
+        own = null; // the modifier takes over, with the same value
+        host.Render();
+        Assert.Equal(new Thickness(9), border.Padding);
+
+        modifier = 3;
+        host.Render();
+        Assert.Equal(new Thickness(3), border.Padding);
+
+        own = 4; // the member comes back, and outranks the modifier (#306 flips that)
+        host.Render();
+        Assert.Equal(new Thickness(4), border.Padding);
+
+        own = null;
+        host.Render();
+        Assert.Equal(new Thickness(3), border.Padding);
+
+        modifier = null;
+        host.Render();
+        Assert.False(border.IsSet(Decorator.PaddingProperty));
+        Assert.Equal(default, border.Padding);
+    }
+
+    [AvaloniaFact]
+    public void The_text_tooltip_is_written_again_after_an_element_tooltip_held_the_slot()
+    {
+        // The table wrote "Save"; the element tooltip then took the slot, and when it goes the same text is written again,
+        // though the text's own sources didn't change.
+        bool rich = false;
+        var host = new TestHost(() =>
+        {
+            var b = Button("Save").ToolTip("Save");
+            return rich ? b.WithToolTip(TextBlock("Save the file")) : b;
+        });
+        var button = host.All<Button>()[0];
+        Assert.Equal("Save", ToolTip.GetTip(button));
+
+        rich = true;
+        host.Render();
+        Assert.IsType<TextBlock>(ToolTip.GetTip(button));
+
+        rich = false;
+        host.Render();
+        Assert.Equal("Save", ToolTip.GetTip(button));
+    }
+
+    [AvaloniaFact]
+    public void A_command_s_description_and_the_help_text_modifier_are_one_row()
+    {
+        // The modifier first; the description when it goes; a new description written; none clears it; the modifier back.
+        string? description = "Save the file", help = "Saves";
+        var host = new TestHost(() =>
+        {
+            var b = Button(new Command { Label = "Save", Description = description });
+            return help is null ? b : b.HelpText(help);
+        });
+        var button = host.All<Button>()[0];
+        Assert.Equal("Saves", AutomationProperties.GetHelpText(button));
+
+        help = null;
+        host.Render();
+        Assert.Equal("Save the file", AutomationProperties.GetHelpText(button));
+
+        description = "Save it";
+        host.Render();
+        Assert.Equal("Save it", AutomationProperties.GetHelpText(button));
+
+        description = null;
+        host.Render();
+        Assert.False(button.IsSet(AutomationProperties.HelpTextProperty));
+
+        help = "Saves";
+        description = "Save it";
+        host.Render();
+        Assert.Equal("Saves", AutomationProperties.GetHelpText(button));
+    }
+}

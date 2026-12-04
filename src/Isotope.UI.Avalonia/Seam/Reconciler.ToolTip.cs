@@ -67,7 +67,7 @@ public sealed partial class Reconciler
             // Its tip is cleared only if it is still the one it mounted; the text tooltip is written, and a setter's tip
             // (the setters run last, #304) replaces it.
             UnmountOwnedToolTip(control);
-            WriteTextToolTip(control, oldEl, oldM, newEl, newM);
+            WriteTextToolTip(control, newEl, newM);
             return;
         }
         var owned = control.GetValue(OwnedToolTipProperty);
@@ -87,7 +87,7 @@ public sealed partial class Reconciler
                 owned.ClearValue(ToolTipOwnerProperty);
                 if (ReferenceEquals(ToolTip.GetTip(control), owned)) control.ClearValue(ToolTip.TipProperty);
             }
-            WriteTextToolTip(control, oldEl, oldM, newEl, newM);
+            WriteTextToolTip(control, newEl, newM);
             return;
         }
         if (!ReferenceEquals(owned, next))
@@ -96,17 +96,19 @@ public sealed partial class Reconciler
             control.SetValue(OwnedToolTipProperty, next);
             next.SetValue(ToolTipOwnerProperty, (Control)control);
         }
-        if (!ReferenceEquals(ToolTip.GetTip(control), next)) control.SetValue(ToolTip.TipProperty, next);
+        if (!ReferenceEquals(ToolTip.GetTip(control), next))
+        {
+            control.SetValue(ToolTip.TipProperty, next);
+            // #305: the text tooltip's row no longer holds the tip; it writes its text afresh when the slot is back.
+            new SourceTable(control).Forget(ToolTip.TipProperty);
+        }
     }
 
-    // The text tooltip, when the element tooltip leaves it the slot: written when there is one (before the setters, which
-    // run last, #304), else the last one cleared if it is still there (an element tooltip that rendered nothing left it
-    // in place).
-    private static void WriteTextToolTip(UIElement control, Element? oldEl, ElementModifiers? oldM, Element newEl, ElementModifiers? newM)
-    {
-        if (TextToolTipOf(newEl, newM) is { } text) control.SetValue(ToolTip.TipProperty, text);
-        else if (TextToolTipOf(oldEl, oldM) is { } oldText && Equals(ToolTip.GetTip(control), oldText)) control.ClearValue(ToolTip.TipProperty);
-    }
+    // The text tooltip, when the element tooltip leaves it the slot: its row in the control's table (#305), written before
+    // the setters, which run last (#304). The last text is cleared if it is still there (an element tooltip that rendered
+    // nothing left it in place).
+    private static void WriteTextToolTip(UIElement control, Element newEl, ElementModifiers? newM)
+        => new SourceTable(control).WriteRef<object?>(ToolTip.TipProperty, TextToolTipOf(newEl, newM), others: OtherWriters.KeepOnClear);
 
     /// <summary>Unmounts the element tooltip this reconciler mounted on <paramref name="control"/>, if any.</summary>
     private void UnmountOwnedToolTip(UIElement control)

@@ -38,32 +38,12 @@ public sealed partial class Reconciler
     // Writes the accessibility modifiers: a set one when it changes, a gone one is cleared. The help text has a second
     // source, a button's command description (CommandBindings), written by the descriptor before this runs when the
     // description changes: the two are one value, the modifier's first, so the modifier is written again then too.
-    private static void ApplyAccessibilityModifiers(UIElement control, Element? oldEl, ElementModifiers? oldM, Element newEl,
-        ElementModifiers? newM)
+    // The help text is written before these, with the command's description, its second source (ApplyModifiers).
+    private static void ApplyAccessibilityModifiers(ref SourceTable table, ElementModifiers? newM)
     {
-        SetRef(control, AutomationProperties.AutomationIdProperty, oldM?.AutomationId, newM?.AutomationId);
-        if (newM?.HelpText is { } help)
-        {
-            var descriptionChanged = CommandBindings.CommandOf(oldEl)?.Description != CommandBindings.CommandOf(newEl)?.Description;
-            if ((oldM?.HelpText != help || descriptionChanged) && AutomationProperties.GetHelpText(control) != help)
-                AutomationProperties.SetHelpText(control, help);
-        }
-        else if (oldM?.HelpText is { } oldHelp)
-        {
-            // The modifier went: the command's description again, or nothing, unless something else wrote it since.
-            if (AutomationProperties.GetHelpText(control) == oldHelp)
-            {
-                if (CommandBindings.CommandOf(newEl)?.Description is { } description) AutomationProperties.SetHelpText(control, description);
-                else control.ClearValue(AutomationProperties.HelpTextProperty);
-            }
-        }
-        if (newM?.LandmarkType is { } landmark)
-        {
-            if (oldM?.LandmarkType != landmark) AutomationProperties.SetLandmarkType(control, landmark);
-        }
-        else if (oldM?.LandmarkType is not null)
-            control.ClearValue(AutomationProperties.LandmarkTypeProperty);
-        Set(control, AutomationProperties.LiveSettingProperty, oldM?.LiveSetting, newM?.LiveSetting);
-        Set(control, AutomationProperties.AccessibilityViewProperty, oldM?.AccessibilityView, newM?.AccessibilityView);
+        table.WriteRef(AutomationProperties.AutomationIdProperty, newM?.AutomationId);
+        table.WriteNullable(AutomationProperties.LandmarkTypeProperty, newM?.LandmarkType);
+        table.Write(AutomationProperties.LiveSettingProperty, newM?.LiveSetting);
+        table.Write(AutomationProperties.AccessibilityViewProperty, newM?.AccessibilityView);
     }
 }

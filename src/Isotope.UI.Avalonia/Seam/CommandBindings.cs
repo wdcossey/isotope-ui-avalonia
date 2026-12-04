@@ -146,7 +146,7 @@ public static class CommandBindings
         if (applyDescription) BoundCommands[typeof(TElement)] = e => e is TElement t ? getCommand(t) : null;
         else BoundCommands.TryRemove(typeof(TElement), out _);
         ResolvedCommands.Clear();
-        return descriptor.OneWayCommand(Button.CommandProperty, getCommand, hasUserCallback: null, applyDescription);
+        return descriptor.OneWayCommand(Button.CommandProperty, getCommand, hasUserCallback: null);
     }
 
     /// <summary>Avalonia's gesture for an accelerator.</summary>
@@ -164,7 +164,7 @@ public static class CommandBindings
         Func<TElement, bool> hasUserCallback)
         where TElement : Element
         where TControl : Button, new()
-        => d.OneWayCommand(Button.CommandProperty, getCommand, hasUserCallback, applyDescription: true);
+        => d.OneWayCommand(Button.CommandProperty, getCommand, hasUserCallback);
 
     /// <summary>
     /// The command entry of a split button's descriptor (#226), as a button's: Avalonia's <see cref="SplitButton"/> isn't a
@@ -177,25 +177,24 @@ public static class CommandBindings
         Func<TElement, bool> hasUserCallback)
         where TElement : Element
         where TControl : SplitButton, new()
-        => d.OneWayCommand(SplitButton.CommandProperty, getCommand, hasUserCallback, applyDescription: true);
+        => d.OneWayCommand(SplitButton.CommandProperty, getCommand, hasUserCallback);
 
     // hasUserCallback null: the control's click handler runs the command, so the adapter only enables the control.
     private static ControlDescriptor<TElement, TControl> OneWayCommand<TElement, TControl>(
         this ControlDescriptor<TElement, TControl> d,
         StyledProperty<ICommand?> commandProperty,
         Func<TElement, Command?> getCommand,
-        Func<TElement, bool>? hasUserCallback,
-        bool applyDescription)
+        Func<TElement, bool>? hasUserCallback)
         where TElement : Element
         where TControl : Control, new()
         => d.ImperativeBridged(
-            mount: (_, c, e) => Apply(c, commandProperty, null, getCommand(e), getCommand, hasUserCallback, applyDescription),
+            mount: (_, c, e) => Apply(c, commandProperty, null, getCommand(e), getCommand, hasUserCallback),
             update: (_, c, o, n) =>
             {
                 var oldCmd = getCommand(o);
                 var newCmd = getCommand(n);
                 if (!CommandsEqual(oldCmd, newCmd))
-                    Apply(c, commandProperty, oldCmd, newCmd, getCommand, hasUserCallback, applyDescription);
+                    Apply(c, commandProperty, oldCmd, newCmd, getCommand, hasUserCallback);
             });
 
     private sealed class CommandOwner;
@@ -205,13 +204,13 @@ public static class CommandBindings
         AvaloniaProperty.RegisterAttached<CommandOwner, Control, ElementCommand?>("IsotopeCommand");
 
     private static void Apply<TElement>(Control c, StyledProperty<ICommand?> commandProperty, Command? oldCmd, Command? newCmd,
-        Func<TElement, Command?> getCommand, Func<TElement, bool>? hasUserCallback, bool applyDescription) where TElement : Element
+        Func<TElement, Command?> getCommand, Func<TElement, bool>? hasUserCallback) where TElement : Element
     {
         if (newCmd is null)
         {
             if (c.GetValue(AdapterProperty) is { } gone && ReferenceEquals(c.GetValue(commandProperty), gone)) c.ClearValue(commandProperty);
             c.ClearValue(AdapterProperty);
-            ClearMetadata(c, oldCmd, applyDescription);
+            ClearAccelerator(c, oldCmd);
             return;
         }
         if (c.GetValue(AdapterProperty) is not { } adapter)
@@ -230,20 +229,14 @@ public static class CommandBindings
             if (Gesture(newCmd.Accelerator) is { } gesture) AcceleratorScope.Set(c, gesture);
             else if (Equals(AcceleratorScope.Get(c), Gesture(oldCmd?.Accelerator))) AcceleratorScope.Set(c, null);
         }
-        if (applyDescription && oldCmd?.Description != newCmd.Description)
-        {
-            if (newCmd.Description is { } description) AutomationProperties.SetHelpText(c, description);
-            else ClearMetadata(c, oldCmd, applyDescription, acceleratorToo: false);
-        }
+        // The description is the tooltip and help text: the reconciler writes them with the modifiers of the same name
+        // (CommandOf, #29, #305), as one value each.
     }
 
-    // Clears only what the old command wrote and nothing else has replaced since.
-    private static void ClearMetadata(Control c, Command? oldCmd, bool applyDescription, bool acceleratorToo = true)
+    // Clears only the shortcut the old command set, if nothing else has replaced it since.
+    private static void ClearAccelerator(Control c, Command? oldCmd)
     {
-        if (oldCmd is null) return;
-        if (applyDescription && oldCmd.Description is { } description && AutomationProperties.GetHelpText(c) == description)
-            c.ClearValue(AutomationProperties.HelpTextProperty);
-        if (acceleratorToo && Gesture(oldCmd.Accelerator) is { } gesture && Equals(AcceleratorScope.Get(c), gesture))
+        if (Gesture(oldCmd?.Accelerator) is { } gesture && Equals(AcceleratorScope.Get(c), gesture))
             AcceleratorScope.Set(c, null);
     }
 
