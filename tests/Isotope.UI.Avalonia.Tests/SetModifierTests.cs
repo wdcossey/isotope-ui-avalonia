@@ -184,4 +184,15 @@ public sealed class SetModifierTests
         host.Render();
         Assert.Equal(["child", "parent"], order);
     }
+
+    [AvaloniaFact]
+    public void An_event_a_setter_raises_on_the_mount_does_not_reach_the_element_s_input_handlers()
+    {
+        // #304: the setters run before the input handlers are subscribed on the mount, as they did before.
+        var log = new List<string>();
+        var host = new TestHost(() => TextBlock("x")
+            .Set(t => t.RaiseEvent(new global::Avalonia.Input.KeyEventArgs { RoutedEvent = global::Avalonia.Input.InputElement.KeyDownEvent }))
+            .OnKeyDown((_, _) => log.Add("key")));
+        Assert.Empty(log);
+    }
 }

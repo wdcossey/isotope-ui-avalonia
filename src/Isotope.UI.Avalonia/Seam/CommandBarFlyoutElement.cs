@@ -91,15 +91,20 @@ internal static class CommandBarFlyoutSync
         if (control.GetValue(InstalledProperty) is not { } installed)
         {
             var bar = new CommandBar();
-            var flyout = new Flyout { Content = bar };
+            var flyout = FlyoutSlots.MarkCreated(new Flyout { Content = bar });
             bar.SetValue(FlyoutOfBarProperty, flyout);
             installed = new Installed(flyout, bar);
             control.SetValue(InstalledProperty, installed);
         }
         installed.Current = newElement;
-        // As the other modifiers, it is written before the target's setters (#304), so a flyout a setter assigns wins; it
-        // doesn't take the place of an open one (Avalonia hides an open flyout when the slot changes).
-        Install(control, installed.Flyout);
+        // As the other modifiers, it is written before the target's setters (#304), so a flyout a setter assigns wins. It
+        // doesn't take the place of a setter's open one (Avalonia hides an open flyout when the slot changes): it goes in
+        // once that one closes, if the slot still holds it.
+        if (SlotOf(control) is { } open && FlyoutSlots.IsOpenAndNotOurs(open))
+            FlyoutSlots.InstallWhenClosed(open,
+                () => ReferenceEquals(SlotOf(control), open) && ReferenceEquals(control.GetValue(InstalledProperty), installed),
+                () => Install(control, installed.Flyout));
+        else Install(control, installed.Flyout);
         if (newElement.Placement is { } placement)
         {
             if (installed.Flyout.Placement != placement) installed.Flyout.Placement = placement;
@@ -155,7 +160,6 @@ internal static class CommandBarFlyoutSync
 
     private static void Install(Control control, Flyout flyout)
     {
-        if (SlotOf(control) is { IsOpen: true } open && !ReferenceEquals(open, flyout)) return;
         switch (control)
         {
             case Button button:
