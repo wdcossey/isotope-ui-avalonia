@@ -33,6 +33,8 @@ public static class CommandBindings
     /// Runs <see cref="Command.Execute"/>, or starts <see cref="Command.ExecuteAsync"/> without awaiting it. A command with
     /// neither does nothing. This is what a click on <c>Button(Command)</c> runs. It doesn't check
     /// <see cref="Command.IsEnabled"/>: a control bound with <see cref="BindCommand"/> is disabled while the command can't run.
+    /// The task <see cref="Command.ExecuteAsync"/> returns isn't awaited, so an exception it ends with isn't observed:
+    /// handle errors inside the command.
     /// </summary>
     /// <param name="cmd">The command to run.</param>
     /// <exception cref="ArgumentNullException"><paramref name="cmd"/> is <see langword="null"/>.</exception>
@@ -85,11 +87,23 @@ public static class CommandBindings
         HyperlinkButtonElement h => h.Command,
         SplitButtonElement s => s.Command,
         ToggleSplitButtonElement ts => ts.Command,
-        _ => BoundCommands.TryGetValue(element.GetType(), out var getCommand) ? getCommand(element) : null,
+        _ when BoundCommands.IsEmpty => null, // no BindCommand yet: the common case costs nothing
+        _ => BoundCommandOf(element.GetType()) is { } getCommand ? getCommand(element) : null,
     };
 
     // For each element type whose descriptor has a BindCommand entry that applies the description, how to read its command.
     private static readonly ConcurrentDictionary<Type, Func<Element, Command?>> BoundCommands = new();
+
+    // For each element type looked up, the entry of the nearest bound type it is or derives from (a record derived from a
+    // bound one mounts through its base's descriptor), or null. Cleared when an entry changes.
+    private static readonly ConcurrentDictionary<Type, Func<Element, Command?>?> ResolvedCommands = new();
+
+    private static Func<Element, Command?>? BoundCommandOf(Type type) => ResolvedCommands.GetOrAdd(type, static t =>
+    {
+        for (var at = t; at is not null && at != typeof(Element); at = at.BaseType)
+            if (BoundCommands.TryGetValue(at, out var getCommand)) return getCommand;
+        return null;
+    });
 
     /// <summary>
     /// Adds a descriptor entry that applies the element's <see cref="Command"/> to the button as <c>Button(Command)</c> does
@@ -106,9 +120,9 @@ public static class CommandBindings
     /// <see cref="ICommand"/> written to that property another way (a <c>.Set(...)</c>, or a member a
     /// <c>[WrapAlias]</c> maps to it) is replaced, or replaces the adapter: use one or the other. With no
     /// <see cref="Command"/>, nothing is written there.</para>
-    /// <para>Whether the description is the tooltip is recorded for <typeparamref name="TElement"/>, so the last
-    /// <see cref="BindCommand"/> for an element type decides it for every descriptor of that type (a generated wrapper
-    /// has one).</para>
+    /// <para>Whether the description is the tooltip is recorded for <typeparamref name="TElement"/> (and records derived
+    /// from it), so the last <see cref="BindCommand"/> for an element type decides it for every descriptor of that type (a
+    /// generated wrapper has one).</para>
     /// </remarks>
     /// <typeparam name="TElement">The element record type.</typeparam>
     /// <typeparam name="TControl">The button type.</typeparam>
@@ -131,6 +145,7 @@ public static class CommandBindings
         // The tooltip and help text are written with the modifiers' (CommandOf), as a button's are.
         if (applyDescription) BoundCommands[typeof(TElement)] = e => e is TElement t ? getCommand(t) : null;
         else BoundCommands.TryRemove(typeof(TElement), out _);
+        ResolvedCommands.Clear();
         return descriptor.OneWayCommand(Button.CommandProperty, getCommand, hasUserCallback: null, applyDescription);
     }
 

@@ -199,9 +199,22 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   - the accelerator clicks the button;
   - `[WrapCommand]` shows the label as content and the description as a caption, not the tooltip, until the element
     sets its own.
-  Two `GeneratorTests`: a button wrapper gets the command and a card doesn't, and `[WrapCommand]` on a card is
-  `ISOTOPEGEN024`. Library 2,291 → 2,298 on each framework. Each fails with its behaviour broken. Without
+  Two `GeneratorTests`: a button wrapper gets the command and a card doesn't (and the member's doc reads right in both
+  forms), and `[WrapCommand]` on a card is `ISOTOPEGEN024`. Then, from review pass 2, a record derived from a generated
+  one shows the description too. Library 2,291 → 2,299 on each framework. Each fails with its behaviour broken. Without
   `gen-command-buttonbase`, the test project doesn't compile at all: `Command` is the button's `ICommand` again.
+- **Reviews:** pass 1 `high` (159,580 tokens by its usage report), 5 findings:
+  - fixed: the generated `Command` doc, where `gen-command-no-access-key` matched both of upstream's lines and garbled
+    them (now two exact rules, pinned by a test); and FINDINGS contradicting itself on access keys;
+  - documented: a native `ICommand` set through `.Set(...)` or a `[WrapAlias]` clashes with the Reactor `Command` on
+    the same property (the guide and `BindCommand`'s remarks), and whether the description is the tooltip is recorded
+    per element type, so the last `BindCommand` for a type decides;
+  - no longer applies: the keyed-list call site lost through a `ModifiedElement`, since the type went too.
+  Pass 2 `medium` (128,699 tokens), 4 findings, all fixed:
+  - `CommandOf` returns at once while nothing is bound, so other elements pay no lookup;
+  - a record derived from a bound one finds its base's entry (cached);
+  - `Invoke`'s doc says an async command's fault isn't observed (older than this PR, public now);
+  - a comment named #299 for the removal instead of #300.
 
 ## A component in an element slot re-renders on its own (issue #295, 2026-12-03)
 

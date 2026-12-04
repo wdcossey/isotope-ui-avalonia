@@ -739,7 +739,7 @@ public sealed partial class Reconciler
     /// <see cref="FlyoutElement"/> or <see cref="MenuFlyoutElement"/>, #225), and the modifiers that apply to its control:
     /// each wrapper's, with inner ones winning, and the flyout. The result carries the outermost key and every wrapper's
     /// provided context values, since the child diff and the context scope see the wrapper, not what it wraps. (Upstream's
-    /// legacy ModifiedElement wrapper went with its #1820, and Isotope's with #299.)
+    /// legacy ModifiedElement wrapper went with its #1820, and Isotope's with #300.)
     /// </summary>
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Element[], Element[]> s_flattened = new();
 

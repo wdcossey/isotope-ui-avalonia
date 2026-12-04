@@ -37,6 +37,9 @@ public partial record GeneratedCommandButtonElement;
 [WrapCommand(Label = "Content", Description = "Caption")]
 public partial record GeneratedLabelledCommandButtonElement;
 
+/// <summary>An app's record derived from a generated one: it mounts through its base's descriptor.</summary>
+public sealed record DerivedCommandButtonElement : GeneratedCommandButtonElement;
+
 /// <summary>
 /// Upstream's Reactor Command on a generated wrapper (its #1805, #299), on Avalonia: a click runs the command unless the
 /// element's own <c>OnClick</c> takes it, the button is disabled while the command can't run, the command's description
@@ -137,6 +140,19 @@ public sealed class GeneratedCommandTests : IDisposable
         Assert.Null(AvToolTip.GetTip(button));
         Assert.Null(AutomationProperties.GetHelpText(button));
         Assert.Null(button.Command);
+    }
+
+    [AvaloniaFact]
+    public void A_record_derived_from_a_generated_one_shows_the_commands_description_too()
+    {
+        var host = new TestHost(() => new DerivedCommandButtonElement
+        {
+            Content = TextBlock("Open"),
+            Command = new Command { Label = "Open", Description = "Open a file", Execute = () => { } },
+        });
+        var button = host.All<TestCommandButton>()[0];
+        Assert.Equal("Open a file", AvToolTip.GetTip(button));
+        Assert.Equal("Open a file", AutomationProperties.GetHelpText(button));
     }
 
     [AvaloniaFact]
