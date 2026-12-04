@@ -204,7 +204,8 @@
       "why": "Generator name table: WinUI's UIElement (content slots, the mounted child's type) is Avalonia's Control.",
       "files": [
         "src/Reactor.Wrappers.Generator/WrapElementSlotAnalyzer.cs",
-        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs",
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.Command.cs"
       ]
     },
     {
@@ -267,7 +268,8 @@
       "replace": "\"global::Avalonia.Controls.TextBlock\"",
       "why": "Generator name table: a polymorphic element's empty placeholder.",
       "files": [
-        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs",
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.Command.cs"
       ]
     },
     {
@@ -566,6 +568,78 @@
       "find": "c\\.ClearValue\\(\\{owned\\}\\);",
       "replace": "global::Isotope.UI.Core.V1Protocol.SlotValues.Disown(c, {owned});",
       "why": "An element slot's control (#295): SlotValues.Disown clears the slot's Owned property and the owner recorded on the child (gen-slot-own)."
+    },
+    {
+      "id": "gen-command-buttonbase",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "GetTypeByMetadataName\\(\"Microsoft\\.UI\\.Xaml\\.Controls\\.Primitives\\.ButtonBase\"\\)",
+      "replace": "GetTypeByMetadataName(\"Avalonia.Controls.Button\")",
+      "why": "#299: a full wrapper gets a Reactor Command when its control derives from WinUI's ButtonBase (upstream PR #1805); Avalonia's clickable base is Button (ToggleButton, RepeatButton, HyperlinkButton and DropDownButton derive from it)."
+    },
+    {
+      "id": "gen-command-no-access-key",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "accelerator and access key are applied\\.</summary>\"",
+      "replace": "and accelerator are applied.</summary>\"",
+      "why": "#299: the Command member's generated doc. Isotope's command binding writes no access key (Avalonia's come from an underscore in the content; Seam/CommandBindings.cs), so the doc says what it writes."
+    },
+    {
+      "id": "gen-command-slot-types",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.Command.cs"
+      ],
+      "find": " or \"global::Microsoft\\.UI\\.Xaml\\.FrameworkElement\"",
+      "replace": "",
+      "why": "#299: a [WrapCommand] slot accepts the mounted fallback when its property takes any control: WinUI's UIElement and FrameworkElement are both Avalonia's Control (gen-uielement maps the first), so the second is dropped rather than repeated."
+    },
+    {
+      "id": "gen-command-no-icon-element",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.Command.cs"
+      ],
+      "find": "typeFqn == \"global::Microsoft\\.UI\\.Xaml\\.Controls\\.IconElement\"",
+      "replace": "typeFqn == \"\" /* Isotope (#294, #299): no icon-typed slot */",
+      "why": "#299: an icon fallback goes in a slot typed WinUI's IconElement upstream. Isotope's icon element mounts a PathIcon, a TextBlock or a bitmap presenter by the data's kind (gen-no-icon-slots), so no narrower Avalonia type holds it: only a slot that takes any control (object or Control) does."
+    },
+    {
+      "id": "gen-command-button-reason",
+      "files": [
+        "src/Reactor.Wrappers.Generator/WrapperGenerator.cs"
+      ],
+      "find": "doesn't derive from ButtonBase\\\"",
+      "replace": "doesn't derive from Button\"",
+      "why": "#299: ISOTOPEGEN024's reason names the type a control must derive from to get a Reactor Command, which is Avalonia's Button (gen-command-buttonbase)."
+    },
+    {
+      "id": "attr-doc-wrap-command-button",
+      "files": [
+        "src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs"
+      ],
+      "find": "a full wrapper of a <c>ButtonBase</c>-derived control",
+      "replace": "a full wrapper of a <c>Button</c>-derived control",
+      "why": "#299: WrapCommandAttribute's doc names the type a control must derive from to get a Reactor Command: Avalonia's Button (gen-command-buttonbase)."
+    },
+    {
+      "id": "attr-doc-wrap-command-example",
+      "files": [
+        "src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs"
+      ],
+      "find": "for\\s+/// example <c>\\[WrapCommand\\(Label = \\\"Header\\\", Description = \\\"Description\\\", Icon = \\\"HeaderIcon\\\"\\)\\]</c>\\s+/// on a Toolkit <c>SettingsCard</c>\\.",
+      "replace": "for\n    /// example <c>[WrapCommand(Label = \"Content\", Description = \"Caption\")]</c> on a button with a\n    /// <c>Caption</c> text property.",
+      "why": "#299: WrapCommandAttribute's doc gives its example on a WinUI Toolkit control; Isotope's names a button's own content and a text property, as the library's tests use it."
+    },
+    {
+      "id": "attr-doc-wrap-command-icon",
+      "files": [
+        "src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs"
+      ],
+      "find": "the icon is mounted as an\\s+/// <c>Icon\\(\\.\\.\\.\\)</c> element\\.",
+      "replace": "the icon is mounted as an\n    /// <c>Icon(...)</c> element, whose control depends on the\n    /// icon's kind, so the slot must take any control.",
+      "why": "#299: upstream's icon fallback can go in a slot typed WinUI's IconElement; Isotope's icon element mounts a PathIcon, a TextBlock or a bitmap presenter by the data's kind, so only a slot that takes any control holds it (gen-command-no-icon-element)."
     },
     {
       "id": "gen-core-modifier-name",

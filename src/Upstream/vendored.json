@@ -1,7 +1,7 @@
 {
   "generatedBy": "tools/sync",
   "repo": "https://github.com/microsoft/microsoft-ui-reactor",
-  "commit": "53b094b8038bcc65b02b86ab3380e405d2ad401c",
+  "commit": "7020f0c880f6f772f17995472b8e44e5caa09063",
   "files": [
     {
       "path": "LICENSE",
@@ -62,8 +62,11 @@
     {
       "path": "src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs",
       "tier": 2,
-      "lastChanged": "53b094b8038bcc65b02b86ab3380e405d2ad401c",
+      "lastChanged": "afc51647aa514db1a7ae0484f9ce35453d240104",
       "transforms": [
+        "attr-doc-wrap-command-button",
+        "attr-doc-wrap-command-example",
+        "attr-doc-wrap-command-icon",
         "gen-core-modifier-name",
         "attr-doc-template-companion",
         "attr-doc-descriptor-register-assembly",
@@ -73,7 +76,7 @@
         "generator-ids-isotope",
         "namespace-isotope"
       ],
-      "sha256": "5d872ceaee9335039cc6f19251d2ab7c9032f78422c9cd3cfb2c1fe75584268a"
+      "sha256": "1e267c1e83b862d693d7ad3b747e6e2f8cce2de3706ba22320af3acd58a0a2b9"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/IsExternalInit.cs",
@@ -180,6 +183,21 @@
       "sha256": "f14f4b7434b2368931b5f038c8269bc5dec4bca190cf6deeade30d5ec1e63027"
     },
     {
+      "path": "src/Reactor.Wrappers.Generator/WrapperGenerator.Command.cs",
+      "tier": 2,
+      "lastChanged": "afc51647aa514db1a7ae0484f9ce35453d240104",
+      "transforms": [
+        "gen-uielement",
+        "gen-polymorphic-textblock",
+        "gen-command-slot-types",
+        "gen-command-no-icon-element",
+        "generator-ids-isotope",
+        "generator-category-isotope",
+        "namespace-isotope"
+      ],
+      "sha256": "1a8bac79d991b8031c161adbd07378545ff1875677cac2fe3201fe2a4d360b71"
+    },
+    {
       "path": "src/Reactor.Wrappers.Generator/WrapperGenerator.Controlled.cs",
       "tier": 2,
       "lastChanged": "df815e2ce69757f342f4d284b2182720b25cbc03",
@@ -207,7 +225,7 @@
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperGenerator.Modifiers.cs",
       "tier": 2,
-      "lastChanged": "53b094b8038bcc65b02b86ab3380e405d2ad401c",
+      "lastChanged": "afc51647aa514db1a7ae0484f9ce35453d240104",
       "transforms": [
         "gen-core-modifier-name",
         "wrapper-attributes-isotope",
@@ -215,7 +233,7 @@
         "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "e6f56ffd4de882b3f1d2977905b2a9837a71f211c296564bb27727b6a4e61585"
+      "sha256": "718ae9f0f1a12b80f68b49eac5fbe1937d06dc50cbc191afa2062cfa4dfcd192"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperGenerator.SourceMap.cs",
@@ -233,7 +251,7 @@
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperGenerator.cs",
       "tier": 2,
-      "lastChanged": "53b094b8038bcc65b02b86ab3380e405d2ad401c",
+      "lastChanged": "afc51647aa514db1a7ae0484f9ce35453d240104",
       "transforms": [
         "gen-target-base",
         "gen-target-message",
@@ -275,6 +293,9 @@
         "gen-slot-holds-test",
         "gen-slot-own",
         "gen-slot-disown",
+        "gen-command-buttonbase",
+        "gen-command-no-access-key",
+        "gen-command-button-reason",
         "gen-no-register-assembly",
         "gen-template-companion",
         "type-names-isotope",
@@ -283,7 +304,7 @@
         "generator-category-isotope",
         "namespace-isotope"
       ],
-      "sha256": "375e52127aaf14a0493ec256bb19096f7718e2e57847c002fe3fe5352bd60519"
+      "sha256": "c47ef3b5d07ec9c4567153d459a0dbf61cc08a522be5164781f658920e72fb69"
     },
     {
       "path": "src/Reactor.Wrappers.Generator/WrapperIncludeExcludeAnalyzer.cs",
@@ -848,13 +869,13 @@
     {
       "path": "src/Reactor/Core/Internal/KeyedListDiff.cs",
       "tier": 2,
-      "lastChanged": "ad0ab15f2795f49a4a6f265ab062deb1a5c28428",
+      "lastChanged": "7020f0c880f6f772f17995472b8e44e5caa09063",
       "transforms": [
         "type-names-isotope",
         "keyed-name-isotope",
         "namespace-isotope"
       ],
-      "sha256": "21e27c2648bdc2dd83ae9f9b9350e3d4b44e7077156f2987a6f5ad36b836a59a"
+      "sha256": "78b0e99e5ec9b38f2ecb07209290bfedf081b0d599c63cdac9072d219f14f835"
     },
     {
       "path": "src/Reactor/Core/Internal/LruCache.cs",

@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Internal/KeyedListDiff.cs, last changed upstream in ad0ab15f2795; transforms: type-names-isotope, keyed-name-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Core/Internal/KeyedListDiff.cs, last changed upstream in 7020f0c880f6; transforms: type-names-isotope, keyed-name-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Buffers;
 using Microsoft.Extensions.Logging;
 
@@ -10,14 +10,8 @@ namespace Isotope.UI.Core.Internal;
 /// </summary>
 internal readonly record struct KeyedListAttribution(string? ComponentName, SourceLocation? CallSite)
 {
-    /// <summary>An element's call site, looking through modifier wrappers.</summary>
-    internal static SourceLocation? CallSiteOf(Element? element)
-    {
-        var site = element?.CallSite;
-        for (var e = element; site is null && e is ModifiedElement modified; e = modified.Inner)
-            site = modified.Inner.CallSite;
-        return site;
-    }
+    /// <summary>An element's call site.</summary>
+    internal static SourceLocation? CallSiteOf(Element? element) => element?.CallSite;
 }
 
 /// <summary>

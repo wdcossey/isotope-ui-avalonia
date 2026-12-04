@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs, last changed upstream in 53b094b8038b; transforms: gen-core-modifier-name, attr-doc-template-companion, attr-doc-descriptor-register-assembly, attr-doc-icon-slots, type-names-isotope, wrapper-attributes-isotope, generator-ids-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor.Wrappers.Abstractions/WrapperAttributes.cs, last changed upstream in afc51647aa51; transforms: attr-doc-wrap-command-button, attr-doc-wrap-command-example, attr-doc-wrap-command-icon, gen-core-modifier-name, attr-doc-template-companion, attr-doc-descriptor-register-assembly, attr-doc-icon-slots, type-names-isotope, wrapper-attributes-isotope, generator-ids-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 // Authoring attributes for Reactor.Wrappers.Generator.
 //
 // These were previously emitted into every consuming compilation by the source
@@ -268,6 +268,38 @@ namespace Isotope.UI.Wrappers
         /// In full-wrapper mode the generator declares the text property (and a factory parameter) unless the
         /// record already declares it.</summary>
         public string? TextProperty { get; set; }
+    }
+
+    /// <summary>Issue #1793 — maps the metadata of the element's Reactor <c>Command</c> onto control
+    /// properties. By default a full wrapper of a <c>Button</c>-derived control surfaces a
+    /// <c>Command? Command</c> property and a <c>command</c> factory parameter (opt out with
+    /// <c>Exclude = new[] { "Command" }</c>; see spec 058 §8.5). A click runs the command (an
+    /// <c>OnClick</c> callback takes precedence), and the control is disabled while
+    /// <c>Command.IsEnabled</c> is false, as with <c>Button(Command)</c>. The command's label is not
+    /// shown anywhere unless this attribute maps it. This attribute fills the named control properties
+    /// from the command when the element doesn't set them, for
+    /// example <c>[WrapCommand(Label = "Content", Description = "Caption")]</c> on a button with a
+    /// <c>Caption</c> text property.
+    /// <para>Each value names a control property surfaced as a one-way <c>string</c> or <c>object</c>
+    /// value property, the content slot, or an element slot, declared with
+    /// <see cref="WrapElementSlotAttribute"/> or inferred (matched by its control property). A text
+    /// value written to a text-or-element slot (such as an inferred <c>Header</c>) is written as the
+    /// control's native string; on any other slot it is shown as a <c>TextBlock</c>, so the slot must
+    /// accept one. <see cref="Icon"/> must name a slot or the content slot; the icon is mounted as an
+    /// <c>Icon(...)</c> element, whose control depends on the
+    /// icon's kind, so the slot must take any control. When <see cref="Description"/> is mapped, the command sets no tooltip.
+    /// A target that can't be mapped reports <c>ISOTOPEGEN024</c>.</para></summary>
+    [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Struct, AllowMultiple = false)]
+    public sealed class WrapCommandAttribute : global::System.Attribute
+    {
+        /// <summary>The control property that shows <c>Command.Label</c>, or <see langword="null"/> for none.</summary>
+        public string? Label { get; set; }
+
+        /// <summary>The control property that shows <c>Command.Description</c>, or <see langword="null"/> for none.</summary>
+        public string? Description { get; set; }
+
+        /// <summary>The control property that shows <c>Command.Icon</c>, or <see langword="null"/> for none.</summary>
+        public string? Icon { get; set; }
     }
 
     /// <summary>Spec 058 §15 — projects an event's args into a <b>typed</b> <c>On{Event}</c> callback.
