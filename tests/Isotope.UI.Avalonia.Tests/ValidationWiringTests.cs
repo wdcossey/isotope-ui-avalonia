@@ -194,22 +194,27 @@ public sealed class ValidationWiringTests : IDisposable
     [AvaloniaFact]
     public void A_memoized_validated_element_keeps_its_verdict_when_its_component_renders_again()
     {
+        // The component returns the memo's element itself, so the reconciler reaches it and skips it as unchanged (a
+        // panel doesn't even reach a child that is the same element).
         Action? rerender = null;
+        int renders = 0;
         ValidationContext? context = null;
         var host = new TestHost(() => Component(ctx =>
         {
             context = ctx.UseValidationContext();
             var (n, bump) = ctx.UseState(0);
             rerender = () => bump(n + 1);
-            var box = ctx.UseMemo(() => TextBox("").Validate("code", "", Validate.Required()), "once");
-            return VStack(TextBlock($"render {n}"), box);
+            renders++;
+            return ctx.UseMemo(() => TextBox("").Validate("code", "", Validate.Required()), "once");
         }));
         host.Flush();
         Assert.False(context!.IsValid());
+        int before = renders;
 
         rerender!();
         host.Flush();
-        Assert.Equal("render 1", TextOf(host, "render"));
+        Assert.True(renders > before);
+        Assert.True(ValidationBindings.HoldsVerdict(host.All<AvTextBox>().Single()));
         Assert.False(context.IsValid());
     }
 
@@ -424,6 +429,7 @@ public sealed class ValidationWiringTests : IDisposable
         Action? rerender = null;
         var host = Visualized(box => ValidationVisualizerDsl.ValidationVisualizer(caught => TextBlock($"{caught.Count} problem(s)"), box),
             () => messages, r => rerender = r);
+        Show(host.Root); // the logical tree's events need a root
         host.Flush();
         var panel = host.All<ValidationVisualizerPanel>().Single();
         var shown = Assert.IsType<TextBlock>(panel.Custom);
