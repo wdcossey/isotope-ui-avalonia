@@ -160,7 +160,8 @@ this page does.
 again when the user returns to the window, if its entry is older than its `StaleTime`. It is off for the whole app until
 `IsotopeFeatureFlags.FocusRevalidation = true` (`using Isotope.UI.Core;`, once at startup), as in Reactor: refetching on
 every Alt+Tab surprises in a desktop app. The window's activation then sweeps at most once every 30 seconds
-(`AppContexts.FocusRevalidation`'s `ThrottleWindow`).
+(`AppContexts.FocusRevalidation`'s `ThrottleWindow`). It sweeps the app's cache only: a subtree given a cache of its own
+(below) isn't refetched on activation.
 
 Class components have the same hooks as members: `UseResource(...)`, `UseMutation(...)` and `UseInfiniteResource(...)`.
 

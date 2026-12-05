@@ -154,9 +154,12 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   named Reactor; it has only this switch, as Reactor's three others have nothing to act on here). A host taken out of
   its window stops listening, and a disposed one too.
 - **`Pending(fallback, child)` is vendored** (tier 2, one rule, `pending-grid-avalonia-names`: its one-cell grid takes
-  Isotope's `columnDefinitions`/`rowDefinitions`). Upstream has no test of the element itself, so `PendingElementTests`
-  and a guide example cover it. Its child shows on the first render, until the hooks under it report `Loading` and it
+  Isotope's `columnDefinitions`/`rowDefinitions`). Upstream tests the element only in its WinUI app self-tests
+  (`PendingFixtures`), which can't be vendored, so `PendingElementTests` (after those fixtures: nested, and a child with
+  a placeholder of its own) and a guide example cover it. Its child shows on the first render, until the hooks under it report `Loading` and it
   renders again with the fallback, as upstream's.
+- **Found:** the sweep covers the app's cache only (`AppContexts.FocusRevalidation` is bound to
+  `QueryCache.DefaultValue`, as upstream's): a subtree with its own `QueryCache` isn't refetched; the guide says so.
 - **Found:** showing a window activates it, so with the switch on before a window is shown, its first activation
   sweeps too (a resource already fetched by then refetches at once). Upstream's host behaves the same; the tests turn
   the switch on after showing.

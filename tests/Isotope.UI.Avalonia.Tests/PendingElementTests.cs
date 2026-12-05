@@ -10,7 +10,10 @@ using static Isotope.UI.Hooks.PendingFactory;
 
 namespace Isotope.UI.Avalonia.Tests;
 
-/// <summary>Reactor's <c>Pending(fallback, child)</c>, vendored (#286): the fallback shows while a resource under it loads.</summary>
+/// <summary>
+/// Reactor's <c>Pending(fallback, child)</c>, vendored (#286): the fallback shows while a resource under it loads. After
+/// upstream's WinUI self-test fixtures (PendingFixtures), which can't be vendored.
+/// </summary>
 public sealed class PendingElementTests
 {
     // A child whose resource completes when the test says.
@@ -81,5 +84,29 @@ public sealed class PendingElementTests
         fetch.SetException(new InvalidOperationException("offline"));
         Until(host, () => !Text(host, "Loading…").IsVisible);
         Assert.True(Text(host, "no data yet").IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    public void A_nested_Pending_holds_only_its_own_fallback()
+    {
+        // The inner Pending provides its own scope, so the outer one doesn't wait on the hooks inside it.
+        var outerFetch = new TaskCompletionSource<string>();
+        var innerFetch = new TaskCompletionSource<string>();
+        var host = Host(() => Pending(TextBlock("Outer loading"),
+            VStack(
+                Component(ctx => Child(ctx, outerFetch, () => { })),
+                Pending(TextBlock("Inner loading"), Component(ctx => Child(ctx, innerFetch, () => { }))))));
+        host.Flush();
+        bool Shown(string text) => host.All<TextBlock>().Any(t => t.Text == text && t.IsEffectivelyVisible);
+        Assert.True(Shown("Outer loading"));
+
+        outerFetch.SetResult("Ada");
+        Until(host, () => Shown("Ada"));
+        Assert.False(Shown("Outer loading")); // the inner resource still loads, under its own fallback
+        Assert.True(Shown("Inner loading"));
+
+        innerFetch.SetResult("Grace");
+        Until(host, () => Shown("Grace"));
+        Assert.False(Shown("Inner loading"));
     }
 }
