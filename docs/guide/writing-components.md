@@ -992,6 +992,22 @@ public static Element SortButton(Action<string> sort) =>
         ToggleMenuItem("Descending"));
 ```
 
+`.AttachedFlyout(...)` gives a control its flyout as a modifier, with no wrapper: on a button it is the button's own
+`Flyout`, which a click opens, and on any other control Avalonia's `FlyoutBase.AttachedFlyout`, which
+`FlyoutBase.ShowAttachedFlyout(control)` opens (from `.OnTapped(...)`, say). `MenuItems(...)` makes it a menu and
+`ContentFlyout(...)` a flyout of elements; any other element is a flyout's content. As with the wrappers, its content is
+reconciled in place on every render, and the flyout is taken off with its modifier or its control. A `Flyout(...)`,
+`MenuFlyout(...)` or `CommandBarFlyout(...)` around the same control writes the same slot and wins, and a setter's flyout
+wins over both:
+
+<!-- snippet: attached-flyout -->
+```csharp
+public static Element Total(decimal total, string breakdown) =>
+    TextBlock($"Total: {total:0.00}")
+        .AttachedFlyout(ContentFlyout(TextBlock(breakdown)))
+        .OnTapped((sender, _) => FlyoutBase.ShowAttachedFlyout((Control)sender));
+```
+
 `ContentFlyout(content, placement)` describes a flyout of elements without a target, for a flyout slot:
 `.ContextFlyout(ContentFlyout(...))` opens it on a right-click or the menu key, as `.ContextFlyout(MenuItems(...))` opens
 a menu (any other element there is a flyout's content too, as in Reactor), and a drop-down or split button's `flyout`
@@ -1012,8 +1028,8 @@ public static Element Row(string name, Action<string> rename) =>
 > **Coming from Reactor?** `Flyout`, `MenuFlyout` and `ContentFlyout` keep their names; `Flyout`'s `FlyoutContent` is
 > `Content`, as Avalonia's `Flyout` has it, and the migration renames it. `ShowMode` takes Avalonia's `FlyoutShowMode`,
 > which has no `Auto` (null). `AreOpenCloseAnimationsEnabled` isn't here, and `OverlayInputPassThroughElement` is set on
-> the Avalonia flyout with `.Set(...)`, as a control (an element ref's). Reactor's `.WithFlyout(...)` modifier isn't here
-> yet: wrap the target in `Flyout(...)` or `MenuFlyout(...)`. As in Reactor, a menu flyout on a target that isn't a
+> the Avalonia flyout with `.Set(...)`, as a control (an element ref's). Reactor's `.WithFlyout(...)` is
+> `.AttachedFlyout(...)`, after the Avalonia property it writes, and the migration renames it. As in Reactor, a menu flyout on a target that isn't a
 > button is its attached flyout, which nothing opens, and `OnClosed` isn't raised when the flyout goes because its
 > element or its target was unmounted. Avalonia's `ToggleButton`, `RepeatButton` and `HyperlinkButton` are buttons, so
 > a click on one opens its flyout too (WinUI's aren't, so Reactor gave them an attached flyout).

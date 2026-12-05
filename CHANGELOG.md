@@ -33,7 +33,7 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
   text box (with its selection, and as a password box), numeric up-down, auto-complete box, combo box, list box (and as a
   grid, `GridView`), a carousel (Reactor's FlipView), lazy
   stacks and a virtual list, slider, progress; date and time pickers, a calendar and a calendar date picker, a pips
-  pager; tabs, menus, context menus, tooltips, flyouts and popups; a dialog (`ContentDialog`); split view, refresh container, expander,
+  pager; tabs, menus, context menus, tooltips, flyouts (as wrappers, or `.AttachedFlyout(...)`, Reactor's `.WithFlyout`, #250) and popups; a dialog (`ContentDialog`); split view, refresh container, expander,
   border, scroll viewer, separator, tree view, viewbox; and stack, grid, uniform grid, wrap, canvas, relative and
   flexbox (`FlexPanel`, over Reactor's port of Yoga) layouts.
 - **The escape hatch** (`.Set(c => ...)`) on every control element, with the last word: it runs after the element's

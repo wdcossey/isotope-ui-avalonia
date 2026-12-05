@@ -521,9 +521,9 @@ public sealed partial class Reconciler
 
     /// <summary>
     /// Writes the flyouts the modifiers describe (#225), after the control's other modifiers: the context flyout, and the
-    /// flyout a <see cref="FlyoutElement"/> or <see cref="MenuFlyoutElement"/> around the element gives it.
-    /// <paramref name="oldDecorator"/> is the last render's flyout element, also when the control is new because its target
-    /// couldn't be updated.
+    /// flyout a <see cref="FlyoutElement"/> or <see cref="MenuFlyoutElement"/> around the element gives it, else the
+    /// <c>.AttachedFlyout(...)</c> modifier's (#250). <paramref name="oldDecorator"/> is the last render's flyout element, also
+    /// when the control is new because its target couldn't be updated.
     /// </summary>
     private void ApplyFlyouts(UIElement control, Element? oldDecorator, ElementModifiers? oldM, ElementModifiers? newM, Action requestRerender)
     {
@@ -531,10 +531,24 @@ public sealed partial class Reconciler
         var newContext = newM?.ContextFlyout;
         if (oldContext is not null || newContext is not null)
             FlyoutSlots.Apply(this, control, FlyoutSlots.Slot.Context, oldContext, newContext, requestRerender);
-        var newDecorator = newM?.DecoratorFlyout;
-        if (oldDecorator is not null || newDecorator is not null)
-            FlyoutSlots.Apply(this, control, FlyoutSlots.Slot.Attached, oldDecorator, newDecorator, requestRerender);
+        var oldAttached = oldDecorator ?? AttachedFlyoutOf(oldM);
+        var newAttached = newM?.DecoratorFlyout ?? AttachedFlyoutOf(newM);
+        if (oldAttached is not null || newAttached is not null)
+            FlyoutSlots.Apply(this, control, FlyoutSlots.Slot.Attached, oldAttached, newAttached, requestRerender);
     }
+
+    /// <summary>
+    /// What <c>.AttachedFlyout(...)</c> puts in the attached slot (#250), or null: nothing when a flyout element around the
+    /// control (a flyout, a menu flyout or a command bar flyout) writes that slot, which wins. In the attached slot a flyout
+    /// element describes the flyout itself, so one given to the modifier is put in a content flyout: it is the content, a
+    /// target with a flyout of its own, as any other element there is (upstream's CreateFlyoutFromElement).
+    /// </summary>
+    private static Element? AttachedFlyoutOf(ElementModifiers? m) => m switch
+    {
+        null or { CommandBarFlyout: not null } or { DecoratorFlyout: not null } => null,
+        { AttachedFlyout: { } flyout } when IsDecorator(flyout) => new ContentFlyoutElement(flyout),
+        _ => m.AttachedFlyout,
+    };
 
     /// <summary>The flyout element (a command bar flyout, a flyout or a menu flyout) a modifier set carries, or null.</summary>
     private static Element? DecoratorOf(ElementModifiers? m) => (Element?)m?.CommandBarFlyout ?? m?.DecoratorFlyout;

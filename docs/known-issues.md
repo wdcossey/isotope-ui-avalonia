@@ -17,7 +17,6 @@ adds is in [`CHANGELOG.md`](../CHANGELOG.md).
 - Reduced motion and the high contrast scheme's name on macOS and Linux: no platform service reads them yet, so
   `UseReducedMotion()` is `false` there and `UseHighContrastScheme()` gives a stand-in name (#231). An app can register
   its own (`IsotopePlatformServices.AccessibilityPreferences`).
-- Reactor's `.WithFlyout(...)` modifier (#250).
 - Async data: Reactor's `Pending` element, and `ResourceOptions.RefetchOnWindowFocus`, which Isotope's host doesn't
   trigger yet (#286).
 - Forms and validation (#201); localization (`UseIntl`, `LocaleProvider`); PropertyGrid; masked text; the tray icon.
