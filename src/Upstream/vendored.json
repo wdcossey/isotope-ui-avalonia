@@ -2339,7 +2339,7 @@
     },
     {
       "path": "tests/Reactor.Tests/UseFocusTests.cs",
-      "tier": 2,
+      "tier": 1,
       "lastChanged": "b824003026c53a2da854f222997fdee76e76f969",
       "transforms": [
         "namespace-isotope"

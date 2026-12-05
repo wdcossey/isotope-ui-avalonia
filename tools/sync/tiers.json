@@ -1063,7 +1063,7 @@
     },
     {
       "path": "tests/Reactor.Tests/UseFocusTests.cs",
-      "tier": 2,
+      "tier": 1,
       "note": "#230: upstream's UseFocus tests (the manager's field order, the hook's stability, the .Focus modifier's shape), run on Avalonia by the library tests; the one that reads ValidationContext runs too since #319"
     },
     {

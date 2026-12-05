@@ -156,20 +156,27 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   the input formatters compile unmodified (tier 1).
 - **Tests:** upstream's 12 validation test files and its mask and formatter tests run, 461 tests in all, through
   four test rules plus five drops (the tests of `MaskedTextBoxElement`, which isn't compiled). The UseFocus test that was
-  dropped for reading `ValidationContext` (#230) runs again. Library tests: 2,330 → 2,792.
+  dropped for reading `ValidationContext` (#230) runs again. Library tests: 2,330 → 2,793 (with the sweep's new test).
 - **Placeholder addresses:** the validation tests feed made-up addresses (`@test.com`, `a@b.com`, `@email.com`) to an
   email validator; the sync's personal-data check flagged 19 lines, each read and allowlisted by hash in
   `tools/sync/personal-data.json` as an example. None names a person.
 - **The off-thread sweep** (`OffThreadElementTests`) now calls only extension methods that return an element: a
-  validation rule's `Evaluate` and `EvaluateAsync` take one but aren't modifiers.
+  validation rule's `Evaluate` and `EvaluateAsync` take one but aren't modifiers. A new test lists the four it skips
+  (with `GetFocus` and `GetValidation`), so another can't slip past unseen.
 - **Upstream's samples:**
   - compile errors after the fixes: 2,571 → 2,519;
   - migration diagnostics: 864 → 818;
   - ISOMIG002: 197 → 189;
   - ISOMIG013: 117 → 110;
   - ISOMIG018: 145 → 114.
-- **Not rendered yet:** nothing calls the render scope or the rules from the reconciler, so `.Validate(...)` and
-  `FormField` make records only (known issues). #320 is the tier 3 wiring.
+- **Not run yet:** nothing calls the render scope or the rules from the reconciler. `FormField`,
+  `ValidationVisualizer` and `ValidationRule` have no handler, so mounting one throws, and the migration no longer
+  reports them (they are Isotope's names now, so the samples' ISOMIG018 count fell). `UseValidationContext()` works
+  without the render scope's frames: it doesn't share its context with child components, and `Changed` isn't deferred
+  to after the render. The known issues say so. #320 is the wiring, and #319 is best merged with it.
+- **Waived** (high review): the `using V1 = …` alias left in the three element files, and three usings in `FormField.cs`
+  that only the dropped overload used. A file-scoped rule can't drop them: the same lines are in other vendored files,
+  which the sync refuses for a rule that doesn't list them. They are harmless.
 
 ## How Isotope renders, and no proxy controls (issue #312, 2026-12-05)
 
