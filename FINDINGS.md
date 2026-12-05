@@ -148,9 +148,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 ## Validation, part 2: the wiring and the controls (issue #320, 2026-12-05)
 
 - **Done:** as upstream's reconciler and hosts, a frame of the validation render scope around each component render
-  (`RenderComponent`), each reconcile pass (`Reconcile`) and a host's root render, with the claims of a pass that
-  failed, or of a host that retires, withdrawn. A `.Validate(...)` verdict is tied to the control it produced (mount,
-  update, the skip path too, and unmount). So `UseValidationContext()` shares its context with the components below,
+  (`RenderComponent`), each reconcile pass (`Reconcile`) and a host's root render, with the claims of a root render
+  that failed, rendered null or was cut short by the host's disposal withdrawn. A `.Validate(...)` verdict is tied to
+  the control it produced (mount, update, the skip path too, and unmount), also through a flyout wrapper (`Unwrap`
+  carries the outermost wrapper's validation attachment to its target). One difference from upstream's update arm: an
+  element reused without being rendered again (a memo's) keeps its control's verdict, which upstream withdraws. So `UseValidationContext()` shares its context with the components below,
   `.Validate(...)` runs while rendering, and a context's `Changed` waits for the end of the render or pass.
 - **The controls** (`Seam/ValidationElements.cs`, our version of upstream's `CompositeLifecycle`): `FormField`'s label,
   editor and description or error, its editor marked touched when the focus leaves it (`LosingFocus`, not a move between
@@ -160,7 +162,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   - the error border is written above the editor's own (`BindingPriority.Animation`, as the focus trap and the control
     header do) and taken off when the error goes, so the editor's own border comes back. Upstream writes the local value
     and clears it, which would also wipe a border Isotope's table of sources (#305) wrote once and won't write again.
-    The border so wins over a setter too (what-wins lists it);
+    The border so wins over a setter too (what-wins lists it). **Awaiting the developer's OK** (high review): setters
+    have the last word in the decided ranking (#304); the other way is a border under the editor's own values, which
+    a `BorderBrush` member or modifier then hides;
   - the visualizer keeps its content's control across renders (upstream's mounts the whole visualizer again on every
     update, which would take the focus from a text box being typed in);
   - the `InfoBar` style is a card in the severity's background: Avalonia has no InfoBar;
@@ -168,7 +172,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
     typing `7` reported 7 with the focus still in the box, with and without `.Immediate()`).
 - **Docs:** `docs/guide/forms-and-validation.md`, its examples tested regions (`ValidationExamples`,
   `ValidationExampleTests`); what-wins rows for the error border and `.WithErrorStyling(...)`.
-- **Tests:** library 2,792 → 2,819 (`ValidationWiringTests`, `ValidationHostTests`, `ValidationExampleTests`, and the
+- **Tests:** library 2,792 → 2,822 (`ValidationWiringTests`, `ValidationHostTests`, `ValidationExampleTests`, and the
   new page's snippet check). The public API listing is unchanged: everything added is internal.
 
 ## Validation, part 1: the engine vendored (issue #319, 2026-12-05)

@@ -38,7 +38,8 @@ public sealed partial class Reconciler
     private static void TrackValidation(UIElement control, Element? oldInner, Element newInner)
     {
         var attached = newInner.GetAttached<ValidationAttached>();
-        if (attached is null && oldInner?.GetAttached<ValidationAttached>() is null) return;
-        ValidationBindings.TrackElementValidation(control, attached);
+        var previous = oldInner?.GetAttached<ValidationAttached>();
+        if (attached is null && previous is null) return;
+        ValidationBindings.TrackElementValidation(control, attached, previous);
     }
 }

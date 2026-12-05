@@ -177,6 +177,42 @@ public sealed class ValidationWiringTests : IDisposable
         Assert.True(context.IsValid());
     }
 
+    [AvaloniaFact]
+    public void A_validated_element_inside_a_flyout_wrapper_keeps_its_verdict()
+    {
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            return Flyout(TextBox(""), TextBlock("Your first name")).Validate("first", "", Validate.Required());
+        }));
+        host.Flush();
+        Assert.True(ValidationBindings.HoldsVerdict(host.All<AvTextBox>().Single()));
+        Assert.False(context!.IsValid());
+    }
+
+    [AvaloniaFact]
+    public void A_memoized_validated_element_keeps_its_verdict_when_its_component_renders_again()
+    {
+        Action? rerender = null;
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            var (n, bump) = ctx.UseState(0);
+            rerender = () => bump(n + 1);
+            var box = ctx.UseMemo(() => TextBox("").Validate("code", "", Validate.Required()), "once");
+            return VStack(TextBlock($"render {n}"), box);
+        }));
+        host.Flush();
+        Assert.False(context!.IsValid());
+
+        rerender!();
+        host.Flush();
+        Assert.Equal("render 1", TextOf(host, "render"));
+        Assert.False(context.IsValid());
+    }
+
     // ── FormField ────────────────────────────────────────────────────
 
     [AvaloniaFact]
@@ -270,6 +306,27 @@ public sealed class ValidationWiringTests : IDisposable
         Assert.Equal(error.Color, ((ISolidColorBrush)boxes[0].BorderBrush!).Color);
         Assert.Equal(Brushes.Green, boxes[1].BorderBrush);
         Assert.Equal(ErrorStyling.ErrorBorderThickness, boxes[1].BorderThickness);
+    }
+
+    [AvaloniaFact]
+    public void A_form_field_runs_its_editor_s_validators_once_a_render()
+    {
+        int runs = 0;
+        Action? rerender = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            var (n, bump) = ctx.UseState(0);
+            rerender = () => bump(n + 1);
+            var counted = Validate.Must<string>(v => { runs++; return v.Length > 0; }, "Enter something");
+            return FormFieldDsl.FormField(TextBox("").Validate("note", "", counted), $"Note {n}");
+        }));
+        Assert.Equal(1, runs);
+
+        rerender!();
+        host.Flush();
+        Assert.Equal("Note 1", host.All<FormFieldPanel>().Single().Label.Text);
+        Assert.Equal(2, runs);
     }
 
     [AvaloniaFact]
@@ -372,11 +429,14 @@ public sealed class ValidationWiringTests : IDisposable
         var shown = Assert.IsType<TextBlock>(panel.Custom);
         Assert.Equal("1 problem(s)", shown.Text);
 
+        int detached = 0;
+        shown.DetachedFromLogicalTree += (_, _) => detached++;
         messages = ["Too big", "Odd"];
         rerender!();
         host.Flush();
         Assert.Same(shown, panel.Custom);
         Assert.Equal("2 problem(s)", shown.Text);
+        Assert.Equal(0, detached); // kept in its place, so it keeps the focus
     }
 
     // ── ValidationRule ───────────────────────────────────────────────

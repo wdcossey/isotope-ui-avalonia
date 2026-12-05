@@ -221,8 +221,13 @@ public sealed partial class IsotopeHostControl : Decorator, IDisposable
                 tree = render(ctx);
                 if (tree is not null) tree = ValidationRenderScope.ApplyProvide(tree);
             }
-            // Disposed by the render (Dispose retired the root): nothing to commit.
-            if (_disposed) return;
+            // Disposed by the render (Dispose retired the root): nothing to commit, and nothing takes what the render
+            // validated (#320), so it is withdrawn now.
+            if (_disposed)
+            {
+                ValidationRenderScope.AbandonPendingClaims();
+                return;
+            }
             // As upstream: a root that renders null keeps its content.
             if (tree is not null)
             {
@@ -238,6 +243,11 @@ public sealed partial class IsotopeHostControl : Decorator, IDisposable
                 _currentTree = tree;
                 _currentControl = control;
                 if (!ReferenceEquals(Child, control)) Child = control;
+            }
+            else
+            {
+                // #320: a root that renders null mounts nothing to take what the render validated.
+                ValidationRenderScope.AbandonPendingClaims();
             }
             // As upstream: the root's effects run once its tree is committed.
             phase = RenderErrorSource.Effects;
@@ -372,7 +382,6 @@ public sealed partial class IsotopeHostControl : Decorator, IDisposable
         var failures = new List<Exception>();
         var ctx = _rootContext;
         var control = _currentControl;
-        ValidationRenderScope.AbandonPendingClaims(); // #320: as upstream's host, when it releases its tree
         _rootRender = null;
         _rootContext = null;
         _currentTree = null;

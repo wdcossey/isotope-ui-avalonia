@@ -79,12 +79,14 @@ internal sealed class FormFieldPanel : StackPanel
 }
 
 /// <summary>
-/// A validation visualizer's control: what it shows above its content, the content, and what it shows below. The content
-/// keeps its control across renders (it isn't taken out of the tree when the messages change, so it keeps the focus).
+/// A validation visualizer's control: what it shows above its content (its style's messages, or a custom visualizer's
+/// control in a slot of its own), the content, and what it shows below. The content and the custom control keep their
+/// controls across renders (they aren't taken out of the tree when the messages change, so they keep the focus).
 /// </summary>
 internal sealed class ValidationVisualizerPanel : StackPanel
 {
     internal readonly StackPanel Above = new() { Orientation = Orientation.Vertical, Spacing = 4, IsVisible = false };
+    internal readonly Decorator CustomSlot = new() { IsVisible = false };
     internal readonly StackPanel Below = new() { Orientation = Orientation.Vertical, Spacing = 4, IsVisible = false };
 
     /// <summary>The content's control, or null when the content renders nothing.</summary>
@@ -99,6 +101,7 @@ internal sealed class ValidationVisualizerPanel : StackPanel
         Orientation = Orientation.Vertical;
         Spacing = 4;
         Children.Add(Above);
+        Children.Add(CustomSlot);
         Children.Add(new Panel { IsVisible = false });
         Children.Add(Below);
     }
@@ -107,7 +110,14 @@ internal sealed class ValidationVisualizerPanel : StackPanel
     {
         if (ReferenceEquals(Content, content) && content is not null) return;
         Content = content;
-        Children[1] = content ?? new Panel { IsVisible = false };
+        Children[2] = content ?? new Panel { IsVisible = false };
+    }
+
+    // The custom visualizer's control stays in its slot while it is the same control, so it keeps the focus.
+    internal void SetCustom(Control? custom)
+    {
+        if (!ReferenceEquals(CustomSlot.Child, custom)) CustomSlot.Child = custom;
+        CustomSlot.IsVisible = custom is not null;
     }
 }
 
@@ -131,13 +141,15 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
     public FormFieldPanel Mount(MountContext ctx, FormFieldElement element)
     {
         var panel = new FormFieldPanel();
-        Apply(ctx.Reconciler, panel, element, ctx.Reconciler.Mount(element.Content, ctx.RequestRerender));
+        var valCtx = ApplyAttachedValidation(ctx.Reconciler, panel, element);
+        Apply(ctx.Reconciler, panel, element, valCtx, ctx.Reconciler.Mount(element.Content, ctx.RequestRerender));
         return panel;
     }
 
     public void Update(UpdateContext ctx, FormFieldElement oldEl, FormFieldElement newEl, FormFieldPanel panel)
     {
         var r = ctx.Reconciler;
+        var valCtx = ApplyAttachedValidation(r, panel, newEl);
         var outgoing = panel.Editor;
         Control? editor;
         if (outgoing is not null && r.CanUpdate(oldEl.Content, newEl.Content))
@@ -152,7 +164,7 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
             if (outgoing is not null) r.UnmountChild(outgoing);
             editor = r.Mount(newEl.Content, ctx.RequestRerender);
         }
-        Apply(r, panel, newEl, editor);
+        Apply(r, panel, newEl, valCtx, editor);
     }
 
     public void Unmount(UnmountContext ctx, FormFieldPanel panel)
@@ -167,13 +179,20 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
         }
     }
 
-    // Upstream's MountFormField and UpdateFormField after the content: the attached validators, the label, the editor's
-    // name, error border and touch binding, and the description or error.
-    private static void Apply(Reconciler r, FormFieldPanel panel, FormFieldElement ff, Control? editor)
+    // As upstream's, before the content is mounted or updated: the render's claim is still there, so the validators run
+    // once (the editor takes the claim when it is reconciled), and only an editor built outside a render is run here.
+    private static ValidationContext? ApplyAttachedValidation(Reconciler r, FormFieldPanel panel, FormFieldElement ff)
     {
-        var fieldName = FormFieldHelpers.ResolveFieldName(ff.FieldName, ff.Content);
         var valCtx = r.ReadContext(ValidationContexts.Current);
         ValidationBindings.ApplyAttachedValidation(panel.Attached, valCtx, ff.Content.GetAttached<ValidationAttached>());
+        return valCtx;
+    }
+
+    // Upstream's MountFormField and UpdateFormField after the content: the label, the editor's name, error border and
+    // touch binding, and the description or error.
+    private static void Apply(Reconciler r, FormFieldPanel panel, FormFieldElement ff, ValidationContext? valCtx, Control? editor)
+    {
+        var fieldName = FormFieldHelpers.ResolveFieldName(ff.FieldName, ff.Content);
 
         var label = FormFieldHelpers.GetDisplayLabel(ff.Label, ff.Required);
         panel.Label.Text = label;
@@ -297,6 +316,7 @@ internal sealed class ValidationVisualizerHandler : IElementHandler<ValidationVi
         panel.Below.Children.Clear();
         panel.Custom = custom;
         panel.CustomElement = custom is null ? null : customElement;
+        panel.SetCustom(custom);
 
         if (display && caught.Count > 0)
         {
@@ -326,7 +346,6 @@ internal sealed class ValidationVisualizerHandler : IElementHandler<ValidationVi
                     break;
             }
         }
-        if (custom is not null) panel.Above.Children.Add(custom);
         panel.Above.IsVisible = panel.Above.Children.Count > 0;
         panel.Below.IsVisible = panel.Below.Children.Count > 0;
     }
@@ -446,12 +465,15 @@ internal static class ValidationBindings
     /// Ties a <c>.Validate(field, value, …)</c> verdict to the control it produced (upstream's
     /// TrackElementValidation): the render installed it, the control takes the claim, and the verdict is withdrawn when the
     /// field moves, the attachment stops producing, or the control unmounts. Called on every mount and update of an
-    /// element whose validation attachment, old or new, isn't null.
+    /// element whose validation attachment, old or new, isn't null. The same attachment as the last render's with no claim
+    /// is an element reused without rendering it again (a memo's, or a skipped one): its verdict stands, unlike
+    /// upstream's update arm, which withdraws it.
     /// </summary>
-    internal static void TrackElementValidation(UIElement control, ValidationAttached? attached)
+    internal static void TrackElementValidation(UIElement control, ValidationAttached? attached, ValidationAttached? previous = null)
     {
         ValidationRenderScope.Ownership owned = default;
         bool claimed = attached is not null && ValidationRenderScope.TryTakeOwnership(attached, out owned);
+        if (!claimed && attached is not null && ReferenceEquals(attached, previous)) return;
         var state = control.GetValue(Reconciler.ReactorAttached.StateProperty);
         var binding = claimed
             ? (Reconciler.GetOrCreateReactorState(control).ValidationAttached ??= new AttachedBinding())

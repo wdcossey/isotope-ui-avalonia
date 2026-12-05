@@ -656,7 +656,8 @@ public sealed partial class Reconciler
             {
                 DebugElementsSkipped++;
                 SetMountedElement(control, newInner);
-                // #320: an attachment equal to the last render's still holds this render's claim, which the control takes.
+                // #320: an element equal to the last render's still has this render's claim to take, if .Validate ran; a
+                // reused element (a memo's) keeps the verdict its control holds.
                 TrackValidation(control, oldInner, newInner);
                 return null;
             }
@@ -870,8 +871,12 @@ public sealed partial class Reconciler
         Dictionary<ContextBase, object?>? provided = null;
         Dictionary<string, ThemeRef>? themeBindings = null;
         Isotope.UI.Elements.ResourceOverrides? resourceOverrides = null;
+        Isotope.UI.Controls.Validation.ValidationAttached? validation = null;
         while (IsDecorator(element))
         {
+            // #320: a .Validate(...) on a wrapper is the target control's, as the wrapper's modifiers are; the outermost
+            // is the one its render ran, so it is the one the control takes the claim of.
+            validation ??= element.GetAttached<Isotope.UI.Controls.Validation.ValidationAttached>();
             // #149, #225: a flyout element wraps its target, which is mounted as itself; the flyout goes on the target's
             // control with the modifiers. Of nested ones, the outermost is the flyout, as upstream's nested flyout
             // decorators share a target and attach the outermost.
@@ -905,6 +910,8 @@ public sealed partial class Reconciler
         }
         if (resourceOverrides is not null)
             element = element with { ResourceOverrides = Isotope.UI.Elements.ResourceOverrides.Merge(resourceOverrides, element.ResourceOverrides) };
+        if (validation is not null && !ReferenceEquals(validation, element.GetAttached<Isotope.UI.Controls.Validation.ValidationAttached>()))
+            element = element.SetAttached(validation);
         return element;
     }
 
