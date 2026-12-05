@@ -960,7 +960,8 @@ A flyout pops content up from a target: `Flyout(target, content)` is an Avalonia
 `MenuFlyout(target, items...)` an Avalonia `MenuFlyout` of menu items (the same `MenuItem(...)`, `ToggleMenuItem`,
 `MenuSeparator()`… as a menu bar's). As with the command bar flyout, the target is mounted as itself, a button target
 opens the flyout when it is clicked (it is the button's `Flyout`), any other target only through `IsOpen` (a menu flyout
-has none: put it on a button, or use `.ContextFlyout(MenuItems(...))` for a right-click), and `IsOpen` is one-shot. The
+has none: put it on a button, open it with `FlyoutBase.ShowAttachedFlyout(control)`, or use `.ContextFlyout(MenuItems(...))`
+for a right-click), and `IsOpen` is one-shot. The
 user closes the flyout with a click outside or Escape; `OnOpened` and `OnClosed` (or `.Opened(...)` and `.Closed(...)`)
 are raised just after (posted, so a render that opened it has finished) through the current render's element, and
 `OnClosed` is the place to set the state that opened it back to false. The content is
@@ -1030,7 +1031,7 @@ public static Element Row(string name, Action<string> rename) =>
 > which has no `Auto` (null). `AreOpenCloseAnimationsEnabled` isn't here, and `OverlayInputPassThroughElement` is set on
 > the Avalonia flyout with `.Set(...)`, as a control (an element ref's). Reactor's `.WithFlyout(...)` is
 > `.AttachedFlyout(...)`, after the Avalonia property it writes, and the migration renames it. As in Reactor, a menu flyout on a target that isn't a
-> button is its attached flyout, which nothing opens, and `OnClosed` isn't raised when the flyout goes because its
+> button is its attached flyout, which only `FlyoutBase.ShowAttachedFlyout(control)` opens, and `OnClosed` isn't raised when the flyout goes because its
 > element or its target was unmounted. Avalonia's `ToggleButton`, `RepeatButton` and `HyperlinkButton` are buttons, so
 > a click on one opens its flyout too (WinUI's aren't, so Reactor gave them an attached flyout).
 

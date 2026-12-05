@@ -156,7 +156,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Differs from Reactor:** upstream lets each layer that set `.WithFlyout` keep and patch the flyout it installed even
   when another writer has taken the slot. Here the slot has one winner, as #304–#306 settled for properties: a flyout
   element around the control (a flyout, a menu flyout or a command bar flyout) wins and the modifier's flyout isn't
-  made while it does; a setter's wins over both. `docs/guide/what-wins.md` lists the rows.
+  made while it does (a handler's remount during an update leaves the flyouts to the update, which sees the wrapper); a
+  setter's wins over both. When the slot passes between a wrapper and the modifier, the last flyout closes and goes with
+  its content, so nothing carries over. `docs/guide/what-wins.md` lists the rows.
 
 ## How Isotope renders, and no proxy controls (issue #312, 2026-12-05)
 

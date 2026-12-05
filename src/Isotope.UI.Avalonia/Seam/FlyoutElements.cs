@@ -75,7 +75,8 @@ public record ContentFlyoutElement(Element Content) : Element
 /// A menu that pops up from <see cref="Target"/> (Reactor's MenuFlyout), as an Avalonia <see cref="Avalonia.Controls.MenuFlyout"/>
 /// of <see cref="Items"/>, updated in place by position as a context menu's are. On a button the flyout is the button's
 /// <c>Flyout</c>, so a click opens it; on any other control it is the control's <c>FlyoutBase.AttachedFlyout</c>, which
-/// nothing opens, as upstream's (use <c>.ContextFlyout(MenuItems(...))</c> for a menu that a right-click opens).
+/// only <c>FlyoutBase.ShowAttachedFlyout(control)</c> opens, as upstream's (it has no <c>IsOpen</c>; use
+/// <c>.ContextFlyout(MenuItems(...))</c> for a menu that a right-click opens).
 /// </summary>
 /// <param name="Target">The element the menu opens from; it is mounted and updated as itself.</param>
 /// <param name="Items">The menu's items.</param>
@@ -202,6 +203,9 @@ internal static class FlyoutSlots
 
     private static MenuFlyoutElement? MenuFlyoutOf(Slot slot, Element? spec) => slot == Slot.Attached ? spec as MenuFlyoutElement : null;
 
+    // Whether the attached slot's element is a flyout element around the control, not the .AttachedFlyout(...) modifier's (#250).
+    private static bool IsWrapper(Slot slot, Element? spec) => FlyoutOf(slot, spec) is not null || MenuFlyoutOf(slot, spec) is not null;
+
     /// <summary>A menu flyout is described by its items; any other element is a flyout's content.</summary>
     private static bool IsMenu(Slot slot, Element spec) => spec is MenuFlyoutContentElement || MenuFlyoutOf(slot, spec) is not null;
 
@@ -246,9 +250,11 @@ internal static class FlyoutSlots
         }
         if (slot == Slot.Own && !control.GetValue(OwnSlotWatchedProperty)) WatchOwn(control);
         var menu = IsMenu(slot, newSpec);
-        if (installed is not null && installed.IsMenu != menu)
+        if (installed is not null && (installed.IsMenu != menu || IsWrapper(slot, installed.Current) != IsWrapper(slot, newSpec)))
         {
-            // Another kind of flyout in the slot: the last one goes, with its content.
+            // Another kind of flyout in the slot, or the attached slot passing between a flyout element around the control
+            // and the .AttachedFlyout(...) modifier (#250): the last one goes, with its content, so neither's state, setters
+            // or callbacks carry over to the other's flyout.
             Release(reconciler, control, slot);
             installed = null;
         }

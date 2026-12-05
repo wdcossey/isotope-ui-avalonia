@@ -64,6 +64,16 @@ public sealed class AttachedFlyoutTests : IDisposable
         return TextBlock(label);
     });
 
+    [Fact]
+    public void Merge_keeps_the_attached_flyout_and_lets_the_other_s_win()
+    {
+        var mine = ContentFlyout(TextBlock("mine"));
+        var theirs = MenuItems(MenuItem("Copy"));
+        Assert.Same(mine, new ElementModifiers { AttachedFlyout = mine }.Merge(new ElementModifiers { Width = 10 }).AttachedFlyout);
+        Assert.Same(theirs, new ElementModifiers { AttachedFlyout = mine }.Merge(new ElementModifiers { AttachedFlyout = theirs }).AttachedFlyout);
+        Assert.Same(mine, TextBlock("row").Width(10).AttachedFlyout(mine).Modifiers!.AttachedFlyout);
+    }
+
     [AvaloniaFact]
     public void On_a_button_it_is_the_button_s_flyout_which_a_click_opens_and_its_content_is_reconciled_in_place()
     {
@@ -226,5 +236,111 @@ public sealed class AttachedFlyoutTests : IDisposable
         var modifiers = Assert.IsType<Flyout>(FlyoutBase.GetAttachedFlyout(text)); // the modifier's goes in once it closes
         Assert.NotSame(mine, modifiers);
         Assert.StartsWith("modifier's", TextOf(modifiers.Content));
+    }
+
+    // A component that records each of its renders.
+    private static Element Rendered(List<string> log, string label) => Component(_ =>
+    {
+        log.Add("render " + label);
+        return TextBlock(label);
+    });
+
+    [AvaloniaFact]
+    public void A_handler_s_remount_inside_a_wrapper_never_makes_the_modifier_s_flyout()
+    {
+        // The handler mounts afresh when the slot holds a control of another type (upstream's #919 guard): that mount sees only
+        // the target's own modifiers, so it leaves the flyouts to the update, which sees the wrapper.
+        var log = new List<string>();
+        var reconciler = new Reconciler();
+        Element Edit() => Button("Edit").AttachedFlyout(ContentFlyout(Rendered(log, "modifier's")));
+        Element InFlyout() => Flyout(Edit(), TextBlock("wrapper's"));
+        Element InCommandBar() => CommandBarFlyout(Edit(), [CommandBarButton("Cut")]);
+
+        var button = Assert.IsType<AvButton>(reconciler.Reconcile(InFlyout(), InFlyout(), new Border(), () => { }));
+        Assert.Equal("wrapper's", TextOf(Assert.IsType<Flyout>(button.Flyout).Content));
+        button = Assert.IsType<AvButton>(reconciler.Reconcile(InCommandBar(), InCommandBar(), new Border(), () => { }));
+        Assert.IsType<CommandBar>(Assert.IsType<Flyout>(button.Flyout).Content);
+        Assert.Empty(log);
+
+        button = Assert.IsType<AvButton>(reconciler.Reconcile(Edit(), Edit(), new Border(), () => { })); // no wrapper: it is made
+        Assert.Equal(["render modifier's"], log);
+        Assert.IsType<Border>(Assert.IsType<Flyout>(button.Flyout).Content);
+    }
+
+    [AvaloniaFact]
+    public void When_the_slot_passes_between_a_wrapper_and_the_modifier_each_gets_a_flyout_of_its_own()
+    {
+        var closed = new List<string>();
+        var wrapped = true;
+        var host = new TestHost(() =>
+        {
+            var button = Button("Options").AttachedFlyout(ContentFlyout(TextBlock("modifier's")));
+            return wrapped ? Flyout(button, TextBlock("wrapper's")) with { IsOpen = true, OnClosed = () => closed.Add("wrapper's") } : button;
+        });
+        Show(host);
+        var button = Assert.IsType<AvButton>(host.Root.Child);
+        var wrappers = Assert.IsType<Flyout>(button.Flyout);
+        Assert.True(wrappers.IsOpen);
+
+        wrapped = false; // the wrapper goes while its flyout is open: it closes, and the modifier's is another flyout
+        host.Render();
+        var modifiers = Assert.IsType<Flyout>(button.Flyout);
+        Assert.NotSame(wrappers, modifiers);
+        Assert.False(wrappers.IsOpen);
+        Assert.Equal("modifier's", TextOf(modifiers.Content));
+
+        Click(host, button); // the user opens the modifier's; a wrapper comes: the open flyout goes, the wrapper's is new
+        Assert.True(modifiers.IsOpen);
+        wrapped = true;
+        host.Render();
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(modifiers.IsOpen);
+        var again = Assert.IsType<Flyout>(button.Flyout);
+        Assert.NotSame(modifiers, again);
+        Assert.Equal("wrapper's", TextOf(again.Content));
+        Assert.Empty(closed); // the modifier's closing isn't the wrapper's
+    }
+
+    [AvaloniaFact]
+    public void A_menu_flyout_wrapper_wins_over_a_content_flyout_modifier_and_the_modifier_s_goes_in_when_it_goes()
+    {
+        var wrapped = true;
+        var host = new TestHost(() =>
+        {
+            var button = Button("Sort").AttachedFlyout(ContentFlyout(TextBlock("modifier's")));
+            return wrapped ? MenuFlyout(button, MenuItem("By name")) : button;
+        });
+        var button = Assert.IsType<AvButton>(host.Root.Child);
+        Assert.IsType<MenuFlyout>(button.Flyout);
+
+        wrapped = false;
+        host.Render();
+        Assert.Equal("modifier's", TextOf(Assert.IsType<Flyout>(button.Flyout).Content));
+
+        wrapped = true;
+        host.Render();
+        Assert.IsType<MenuFlyout>(button.Flyout);
+    }
+
+    [AvaloniaFact]
+    public void When_a_command_bar_flyout_around_the_control_goes_the_modifier_s_flyout_goes_in()
+    {
+        var wrapped = true;
+        var host = new TestHost(() =>
+        {
+            var button = Button("Edit").AttachedFlyout(ContentFlyout(TextBlock("modifier's")));
+            return wrapped ? CommandBarFlyout(button, [CommandBarButton("Cut")]) : button;
+        });
+        var button = Assert.IsType<AvButton>(host.Root.Child);
+        Assert.IsType<CommandBar>(Assert.IsType<Flyout>(button.Flyout).Content);
+
+        wrapped = false;
+        host.Render();
+        Assert.Same(button, host.Root.Child);
+        Assert.Equal("modifier's", TextOf(Assert.IsType<Flyout>(button.Flyout).Content));
+
+        wrapped = true;
+        host.Render();
+        Assert.IsType<CommandBar>(Assert.IsType<Flyout>(button.Flyout).Content);
     }
 }
