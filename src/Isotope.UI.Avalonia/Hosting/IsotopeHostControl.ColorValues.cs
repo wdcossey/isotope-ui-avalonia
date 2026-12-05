@@ -50,12 +50,14 @@ public sealed partial class IsotopeHostControl
     {
         base.OnAttachedToVisualTree(e);
         WatchColorValues();
+        WatchActivation();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
         UnwatchColorValues();
+        UnwatchActivation();
     }
 
     /// <summary>Watches the colour values the host sees now (also when a test's stand-in is set while it is shown).</summary>

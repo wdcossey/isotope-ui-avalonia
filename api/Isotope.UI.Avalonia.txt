@@ -1874,6 +1874,9 @@ public static class IsotopeBinding
     public static void WriteSuppressed(Avalonia.Controls.Control target, System.Action mutate)
     public static void WriteSuppressed<T>(T target, System.Action<T> mutate) where T : Avalonia.Controls.Control
 
+public static class IsotopeFeatureFlags
+    public static bool FocusRevalidation { get; set; }
+
 public record ItalicElement : Isotope.UI.Core.SpanElement, System.IEquatable<Isotope.UI.Core.ItalicElement>
     protected ItalicElement(Isotope.UI.Core.ItalicElement original)
     public ItalicElement(Isotope.UI.Core.InlineElement[] Inlines)
@@ -4010,6 +4013,26 @@ public sealed class Mutation<TInput, TResult>
     public TResult? LastResult { get; }
     public void Reset()
     public System.Threading.Tasks.Task<TResult> RunAsync(TInput input)
+
+public sealed class PendingComponent : Isotope.UI.Core.Component<Isotope.UI.Hooks.PendingProps>
+    public PendingComponent()
+    public override Isotope.UI.Core.Element Render()
+    protected internal override bool ShouldUpdate()
+
+public static class PendingFactory
+    public static Isotope.UI.Core.Element Pending(Isotope.UI.Core.Element fallback, Isotope.UI.Core.Element child)
+
+public sealed record PendingProps : System.IEquatable<Isotope.UI.Hooks.PendingProps>
+    public PendingProps(Isotope.UI.Core.Element Fallback, Isotope.UI.Core.Element Child)
+    public Isotope.UI.Core.Element Child { get; init; }
+    public Isotope.UI.Core.Element Fallback { get; init; }
+    public void Deconstruct(out Isotope.UI.Core.Element Fallback, out Isotope.UI.Core.Element Child)
+    public bool Equals(Isotope.UI.Hooks.PendingProps? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Hooks.PendingProps? left, Isotope.UI.Hooks.PendingProps? right)
+    public static bool operator !=(Isotope.UI.Hooks.PendingProps? left, Isotope.UI.Hooks.PendingProps? right)
 
 public sealed class PendingScope
     public PendingScope()

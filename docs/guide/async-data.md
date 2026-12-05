@@ -125,6 +125,25 @@ isn't loaded yet), `ItemAt(i)`, `HasMore`, `TotalCount` (when the pages give one
 page; `Retry()` fetches a failed page again. `InfiniteResourceOptions` also sets how many pages stay loaded
 (`MaxLoadedPages`).
 
+## One placeholder for several: Pending
+
+<!-- snippet: pending -->
+```csharp
+public static Element TwoUsers(RenderContext ctx, IUsers users) =>
+    // One placeholder until both names have loaded, rather than one per name.
+    Pending(
+        TextBlock("Loading the team…"),
+        VStack(8,
+            Component(c => UserName(c, users, 1)),
+            Component(c => UserName(c, users, 2))));
+```
+
+`Pending(fallback, child)` (`using static Isotope.UI.Hooks.PendingFactory;`) shows the fallback while any
+`UseResource` or `UseInfiniteResource` under it is loading with no value yet (`Loading`, not `Reloading`), and the child
+once none is. The hooks tell it they are loading as they first render, so it switches to the fallback on the render
+right after. Both stay mounted, one of them hidden, so the child's hooks keep running (and its fetches keep going) under
+the fallback. A load that fails counts as done: the child shows, with its error.
+
 ## The cache
 
 Results are kept in a `QueryCache`. Without a key, a hook's entry is its own, for as long as its component is mounted:
@@ -137,8 +156,13 @@ dependencies. The app has one cache
 (`AppContexts.QueryCache`); `.Provide(AppContexts.QueryCache, new QueryCache())` gives a subtree its own, as each test of
 this page does.
 
+**Refetching when the window comes back.** `ResourceOptions(RefetchOnWindowFocus: true)` marks a resource to fetch
+again when the user returns to the window, if its entry is older than its `StaleTime`. It is off for the whole app until
+`IsotopeFeatureFlags.FocusRevalidation = true` (`using Isotope.UI.Core;`, once at startup), as in Reactor: refetching on
+every Alt+Tab surprises in a desktop app. The window's activation then sweeps at most once every 30 seconds
+(`AppContexts.FocusRevalidation`'s `ThrottleWindow`).
+
 Class components have the same hooks as members: `UseResource(...)`, `UseMutation(...)` and `UseInfiniteResource(...)`.
 
-> **Coming from Reactor?** The hooks and their options are Reactor's. Not in the alpha: the `Pending` element (a
-> fallback shown while the resources under it load), and `RefetchOnWindowFocus`, which Isotope's host doesn't trigger
-> yet (#286).
+> **Coming from Reactor?** The hooks, their options and `Pending` are Reactor's. `ReactorFeatureFlags` is
+> `IsotopeFeatureFlags`, with only `FocusRevalidation`: Reactor's other switches have nothing to act on in Isotope.

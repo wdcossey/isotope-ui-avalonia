@@ -18,7 +18,8 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
   mounts afresh with its own state, where Reactor reused the first one's hooks and threw (#282). Modifiers are set on
   the element itself: Reactor's legacy `ModifiedElement` wrapper isn't there, as upstream has since removed it too (#300).
 - **Hooks:** `UseState`, `UseReducer`, `UseEffect`, `UseMemo`, `UseCallback`, `UseRef` and `UseContext`; async data
-  (`UseResource`, `UseMutation`, `UseInfiniteResource`); element refs and mount callbacks (`.Ref`, `UseElementRef`,
+  (`UseResource`, `UseMutation`, `UseInfiniteResource`, the `Pending(fallback, child)` placeholder, and a refetch when
+  the window is activated, `RefetchOnWindowFocus`, behind `IsotopeFeatureFlags.FocusRevalidation`, #286); element refs and mount callbacks (`.Ref`, `UseElementRef`,
   `.OnMount`, `.OnUnmount`, `FocusManager.Focus`); focus by name and focus traps (`UseFocus`, `UseFocusTrap`); and cells
   of a long list built again only for the items that changed (`UseMemoCells`, `UseMemoCellsByKey`,
   `UseMemoCellsByIndex`).
