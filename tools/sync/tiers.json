@@ -209,17 +209,17 @@
     {
       "path": "src/Reactor/Controls/Validation/ErrorStyling.cs",
       "tier": 2,
-      "note": "Spike A: verbatim given seam; mechanical rewrite"
+      "note": "#319: the error border's Thickness is Avalonia's (validation-error-border-thickness)"
     },
     {
       "path": "src/Reactor/Controls/Validation/FormField.cs",
       "tier": 2,
-      "note": "Spike A: needs edits (4 edit lines)"
+      "note": "#319: the FieldDescriptor overload dropped until the PropertyGrid (drop-Validation-FormField-descriptor), and the WinUI handler registration (validation-drop-registration-touch)"
     },
     {
       "path": "src/Reactor/Controls/Validation/ImmediateExtensions.cs",
-      "tier": 2,
-      "note": "Spike A: verbatim given seam"
+      "tier": 1,
+      "note": "#319: compiled unmodified"
     },
     {
       "path": "src/Reactor/Controls/Validation/UseValidationContext.cs",
@@ -228,13 +228,13 @@
     },
     {
       "path": "src/Reactor/Controls/Validation/ValidateExtensions.cs",
-      "tier": 2,
-      "note": "Spike A: verbatim given seam"
+      "tier": 1,
+      "note": "#319: compiled unmodified"
     },
     {
       "path": "src/Reactor/Controls/Validation/ValidationContext.cs",
-      "tier": 2,
-      "note": "Spike A: verbatim given seam"
+      "tier": 1,
+      "note": "#319: compiled with only the repo-wide renames"
     },
     {
       "path": "src/Reactor/Controls/Validation/ValidationMessage.cs",
@@ -248,18 +248,18 @@
     },
     {
       "path": "src/Reactor/Controls/Validation/ValidationRenderScope.cs",
-      "tier": 2,
-      "note": "Spike A: verbatim given seam"
+      "tier": 1,
+      "note": "#319: compiled unmodified"
     },
     {
       "path": "src/Reactor/Controls/Validation/ValidationRule.cs",
       "tier": 2,
-      "note": "Spike A: needs edits (2 edit lines)"
+      "note": "#319: the WinUI handler registrations dropped (validation-drop-registration-touch)"
     },
     {
       "path": "src/Reactor/Controls/Validation/ValidationVisualizer.cs",
       "tier": 2,
-      "note": "Spike A: needs edits (3 edit lines)"
+      "note": "#319: the WinUI handler registrations dropped (validation-drop-registration-touch)"
     },
     {
       "path": "src/Reactor/Controls/Validation/Validators/BuiltInValidators.cs",

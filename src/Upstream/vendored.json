@@ -396,7 +396,7 @@
     },
     {
       "path": "src/Reactor/Controls/Validation/ImmediateExtensions.cs",
-      "tier": 2,
+      "tier": 1,
       "lastChanged": "5d4e81b5d7b234d56e9e9b675fd62220a23b6d06",
       "transforms": [
         "namespace-isotope"
@@ -414,7 +414,7 @@
     },
     {
       "path": "src/Reactor/Controls/Validation/ValidateExtensions.cs",
-      "tier": 2,
+      "tier": 1,
       "lastChanged": "e5a3edc2d3220c5b57117b4977e645f11c06778e",
       "transforms": [
         "namespace-isotope"
@@ -423,7 +423,7 @@
     },
     {
       "path": "src/Reactor/Controls/Validation/ValidationContext.cs",
-      "tier": 2,
+      "tier": 1,
       "lastChanged": "a4dcfdf558aa82db46938fc122a1f40c56c72238",
       "transforms": [
         "type-names-isotope",
@@ -451,7 +451,7 @@
     },
     {
       "path": "src/Reactor/Controls/Validation/ValidationRenderScope.cs",
-      "tier": 2,
+      "tier": 1,
       "lastChanged": "e5a3edc2d3220c5b57117b4977e645f11c06778e",
       "transforms": [
         "namespace-isotope"

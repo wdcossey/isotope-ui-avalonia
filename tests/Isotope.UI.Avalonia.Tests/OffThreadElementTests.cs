@@ -38,29 +38,6 @@ public sealed class OffThreadElementTests
     // The factories and modifiers the sweep can't call, each with the reason; none today.
     private static readonly string[] NotCovered = [];
 
-    [Fact]
-    public void The_sweep_skips_only_the_listed_extensions_that_take_an_element_and_return_none()
-    {
-        // The sweep calls modifiers: extension methods that take an element and return one. These take one and return
-        // something else, so it skips them; a new one is listed here with the reason, so it can't slip past unseen.
-        var skipped = typeof(Factories).Assembly.GetExportedTypes()
-            .Where(t => t is { IsAbstract: true, IsSealed: true })
-            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static))
-            .Where(m => m.IsDefined(typeof(ExtensionAttribute), false) && Fresh.ReceivesAnElement(m) && !Fresh.ReturnsAnElement(m))
-            .Select(m => $"{m.DeclaringType!.Name}.{m.Name}")
-            .Distinct().Order(StringComparer.Ordinal).ToArray();
-        Assert.Equal(NotModifiers.Keys.Order(StringComparer.Ordinal).ToArray(), skipped);
-    }
-
-    // Extensions that take an element but aren't modifiers, each with what it does instead.
-    private static readonly Dictionary<string, string> NotModifiers = new()
-    {
-        ["FocusExtensions.GetFocus"] = "reads the focus name a .Focus(...) modifier set",
-        ["ValidateExtensions.GetValidation"] = "reads the validation a .Validate(...) modifier set (#319)",
-        ["ValidationRuleDsl.Evaluate"] = "evaluates a validation rule against a context (#319)",
-        ["ValidationRuleDsl.EvaluateAsync"] = "evaluates an async validation rule against a context (#319)",
-    };
-
     // Runs one of Fresh's methods on a new thread, in a fresh copy of Avalonia and the library.
     private static T InFreshAvalonia<T>(string method)
     {
@@ -118,7 +95,7 @@ public sealed class OffThreadElementTests
         }
 
         /// <summary>
-        /// Calls every public factory, then every public modifier (an extension method on an element that returns one) on one element of
+        /// Calls every public factory (Factories', and a *Dsl class's, #319), then every public modifier (an extension method on an element) on one element of
         /// each type it takes, with made-up arguments. Returns a line for each call that registered properties, the
         /// methods that threw on every call (so never ran to the end), the elements made, and the properties registered.
         /// </summary>
@@ -147,12 +124,19 @@ public sealed class OffThreadElementTests
                 return ran;
             }
             var library = typeof(Factories).Assembly;
-            foreach (var f in typeof(Factories).GetMethods(BindingFlags.Public | BindingFlags.Static).OrderBy(m => m.Name).ThenBy(m => m.GetParameters().Length))
+            // Factories', and the factories of upstream's *Dsl classes (validation's FormField and ValidationRule, #319), so a
+            // modifier of their elements has one to run on.
+            var dslFactories = library.GetExportedTypes()
+                .Where(t => t is { IsAbstract: true, IsSealed: true } && t.Name.EndsWith("Dsl", StringComparison.Ordinal))
+                .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static))
+                .Where(m => !m.IsDefined(typeof(ExtensionAttribute), false) && typeof(Element).IsAssignableFrom(m.ReturnType));
+            foreach (var f in typeof(Factories).GetMethods(BindingFlags.Public | BindingFlags.Static).Concat(dslFactories)
+                .OrderBy(m => m.DeclaringType!.Name).ThenBy(m => m.Name).ThenBy(m => m.GetParameters().Length))
                 if (!Call(f, null)) threw.Add(Name(f));
             var modifiers = library.GetExportedTypes()
                 .Where(t => t is { IsAbstract: true, IsSealed: true })
                 .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static))
-                .Where(m => m.IsDefined(typeof(ExtensionAttribute), false) && ReceivesAnElement(m) && ReturnsAnElement(m))
+                .Where(m => m.IsDefined(typeof(ExtensionAttribute), false) && ReceivesAnElement(m))
                 .OrderBy(m => m.DeclaringType!.Name).ThenBy(m => m.Name).ThenBy(m => m.GetParameters().Length);
             // One element of each type made, so a modifier that branches on the element's type runs each branch.
             var kinds = made.GroupBy(e => e.GetType()).Select(g => g.First()).ToArray();
@@ -175,13 +159,7 @@ public sealed class OffThreadElementTests
             return receiver.GetGenericParameterConstraints().All(c => c.IsAssignableFrom(e.GetType()));
         }
 
-        // A modifier returns an element; an extension that does something with one (a validation rule's Evaluate, #319) isn't.
-        internal static bool ReturnsAnElement(MethodInfo m) =>
-            m.ReturnType.IsGenericParameter
-                ? m.ReturnType.GetGenericParameterConstraints().Any(typeof(Element).IsAssignableFrom)
-                : typeof(Element).IsAssignableFrom(m.ReturnType);
-
-        internal static bool ReceivesAnElement(MethodInfo m)
+        private static bool ReceivesAnElement(MethodInfo m)
         {
             var receiver = m.GetParameters()[0].ParameterType;
             if (receiver.IsGenericParameter) return receiver.GetGenericParameterConstraints().Any(typeof(Element).IsAssignableFrom);

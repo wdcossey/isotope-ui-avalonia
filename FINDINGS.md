@@ -156,13 +156,13 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   the input formatters compile unmodified (tier 1).
 - **Tests:** upstream's 12 validation test files and its mask and formatter tests run, 461 tests in all, through
   four test rules plus five drops (the tests of `MaskedTextBoxElement`, which isn't compiled). The UseFocus test that was
-  dropped for reading `ValidationContext` (#230) runs again. Library tests: 2,330 → 2,793 (with the sweep's new test).
+  dropped for reading `ValidationContext` (#230) runs again. Library tests: 2,330 → 2,792.
 - **Placeholder addresses:** the validation tests feed made-up addresses (`@test.com`, `a@b.com`, `@email.com`) to an
   email validator; the sync's personal-data check flagged 19 lines, each read and allowlisted by hash in
   `tools/sync/personal-data.json` as an example. None names a person.
-- **The off-thread sweep** (`OffThreadElementTests`) now calls only extension methods that return an element: a
-  validation rule's `Evaluate` and `EvaluateAsync` take one but aren't modifiers. A new test lists the four it skips
-  (with `GetFocus` and `GetValidation`), so another can't slip past unseen.
+- **The off-thread sweep** (`OffThreadElementTests`) also calls the factories of upstream's `*Dsl` classes
+  (`FormField`, `ValidationRule`, `ValidationVisualizer`), so the modifiers of their elements, a rule's `Evaluate`
+  included, have an element to run on; none registers an Avalonia property.
 - **Upstream's samples:**
   - compile errors after the fixes: 2,571 → 2,519;
   - migration diagnostics: 864 → 818;
