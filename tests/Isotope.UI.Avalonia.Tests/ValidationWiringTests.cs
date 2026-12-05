@@ -107,6 +107,30 @@ public sealed class ValidationWiringTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_change_a_rule_makes_while_it_mounts_is_announced_when_the_pass_ends()
+    {
+        // The rule mounts between component renders: the reconcile pass's own frame holds its Changed until the pass has
+        // mounted everything, as upstream's.
+        bool laterSiblingMounted = false;
+        var seen = new List<bool>();
+        ValidationContext? context = null;
+        _ = new TestHost(() => Component(ctx =>
+        {
+            var v = ctx.UseValidationContext();
+            if (context is null)
+            {
+                context = v;
+                v.Changed += () => seen.Add(laterSiblingMounted);
+            }
+            return VStack(
+                ValidationRuleDsl.ValidationRule(() => false, "Never", "total"),
+                TextBlock("after").OnMount(_ => laterSiblingMounted = true));
+        }));
+        Assert.NotEmpty(seen);
+        Assert.All(seen, Assert.True);
+    }
+
+    [AvaloniaFact]
     public void A_validated_control_that_leaves_the_tree_withdraws_its_verdict()
     {
         Action<bool>? setShown = null;
@@ -438,6 +462,36 @@ public sealed class ValidationHostTests
             Dispatcher.UIThread.RunJobs();
             Assert.NotNull(made);
             Assert.Same(made, read);
+        }
+        finally
+        {
+            host.Dispose();
+            window.Close();
+            Dispatcher.UIThread.RunJobs();
+            IsotopeApp.UIDispatcher = previousDispatcher;
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_root_render_that_fails_withdraws_what_it_validated()
+    {
+        // The failed render reaches no control to take its verdict, and the host shows its fallback without rendering
+        // again: as upstream's, the host withdraws the claim at once.
+        var previousDispatcher = IsotopeApp.UIDispatcher;
+        ValidationContext? form = null;
+        var host = new IsotopeHostControl(ctx =>
+        {
+            form = ctx.UseValidationContext();
+            _ = TextBox("").Validate("name", "", Validate.Required());
+            throw new InvalidOperationException("the root failed");
+        });
+        var window = new Window { Content = host };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Assert.NotNull(form);
+            Assert.True(form!.IsValid());
         }
         finally
         {
