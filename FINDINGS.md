@@ -145,6 +145,16 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## How Isotope renders, and no proxy controls (issue #312, 2026-12-05)
+
+- **Done:** `docs/guide/how-isotope-renders.md` follows one element from a component's render to its control: the
+  reconciler's compare and skip, the handler's members and children, the table of sources, flyouts and the enabled
+  state, setters, then input handlers, the ref and `.OnMount` (the order `Reconciler.UpdateChild` writes in). Its
+  example is a tested region (`RenderingExamples`, `RenderingGuideTests`).
+- **Proxy controls dropped** (the developer, 2026-12-05, on the retrospective's proposals): an Isotope control per
+  Avalonia control (`IsoButton` over `Button`) was proposed to settle clashes between sources. The table of sources
+  (#305) and the ranking (#306) settle them on Avalonia's own controls, so no spike; the guide says why.
+
 ## A modifier wins over the record's own member (issue #306, 2026-12-04)
 
 - **Done:** part 3 of "one winner per property". `Ranked`/`RankedRef` (`Seam/Reconciler.Sources.cs`) put the modifier

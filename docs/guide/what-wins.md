@@ -5,7 +5,8 @@ brush and a theme token, a callback and a command, a setter and anything at all.
 knows of, what wins, and the test that pins it. **Tests** are in `tests/Isotope.UI.Avalonia.Tests`; a row with no test
 says so. Where Reactor decides differently, the row says that too.
 
-The safe rule for anything not listed: set a property one way only.
+The safe rule for anything not listed: set a property one way only. [How Isotope renders](how-isotope-renders.md)
+follows one element through the steps that write these values, in order.
 
 **How Isotope writes them** (#305): each property a control's element sets through its members and modifiers has one row
 in a table kept for that control (a button's `IsEnabled`, any source of which disables it, and an inline's properties
