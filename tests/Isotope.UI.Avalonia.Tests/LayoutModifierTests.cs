@@ -204,24 +204,23 @@ public sealed class LayoutModifierTests
     }
 
     [AvaloniaFact]
-    public void On_a_Border_element_its_members_win_over_the_modifiers_and_the_modifiers_return_when_the_members_go()
+    public void On_a_Border_element_the_modifiers_win_over_its_members_and_the_members_return_when_the_modifiers_go()
     {
-        var members = true;
+        // #306: a modifier outranks the record's own member.
+        var modifiers = true;
         var host = new TestHost(() =>
         {
-            var border = members
-                ? Border(TextBlock("a")) with { Padding = new Thickness(9), BorderBrush = Brushes.Green, BorderThickness = 5, CornerRadius = 7 }
-                : Border(TextBlock("a"));
-            return border.Padding(1).WithBorder("Red", 2).CornerRadius(3);
+            var border = Border(TextBlock("a")) with { Padding = new Thickness(9), BorderBrush = Brushes.Green, BorderThickness = 5, CornerRadius = 7 };
+            return modifiers ? border.Padding(1).WithBorder("Red", 2).CornerRadius(3) : border;
         });
         var b = host.All<AvBorder>()[0];
-        Assert.Equal((new Thickness(9), Colors.Green, new Thickness(5), new AvCornerRadius(7)),
+        Assert.Equal((new Thickness(1), Colors.Red, new Thickness(2), new AvCornerRadius(3)),
             (b.Padding, ColorOf(b.BorderBrush), b.BorderThickness, b.CornerRadius));
 
-        members = false;
+        modifiers = false;
         host.Render();
         Assert.Same(b, host.All<AvBorder>()[0]);
-        Assert.Equal((new Thickness(1), Colors.Red, new Thickness(2), new AvCornerRadius(3)),
+        Assert.Equal((new Thickness(9), Colors.Green, new Thickness(5), new AvCornerRadius(7)),
             (b.Padding, ColorOf(b.BorderBrush), b.BorderThickness, b.CornerRadius));
     }
 

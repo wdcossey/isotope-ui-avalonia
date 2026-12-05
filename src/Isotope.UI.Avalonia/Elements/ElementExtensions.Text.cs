@@ -24,8 +24,8 @@ public static partial class ElementExtensions
         el is InlineElement inline ? (T)(Element)(inline with { Foreground = brush }) : el.WithModifiers(m => m with { Foreground = brush });
 
     // On a text block (typed as Element, or a record derived from TextBlockElement), FontSize, FontWeight and FontFamily
-    // set its member, as the TextBlockElement overloads do: the member wins over the modifier, so the last call must
-    // set the member for it to take effect. The same on a selectable text block and an inline (#65).
+    // set its member, as the TextBlockElement overloads do, so the last call wins. A modifier set as such (a wrapper's,
+    // merged onto the text block) wins over the member (#306). The same on a selectable text block and an inline (#65).
 
     /// <summary>The font size of a text block, an inline or a templated control, in DIPs.</summary>
     public static T FontSize<T>(this T el, double size) where T : Element => el switch

@@ -92,8 +92,8 @@ must hold on any machine; machine-specific notes go in a git-ignored `CLAUDE.loc
   difference in the migration guide and `docs/guide/what-wins.md`. Ranking, lowest to highest: the control's default or
   theme, a theme token, the record's member, a modifier, a setter. **Setters have the last word** (#304): the reconciler
   holds them and runs them after members, children, modifiers, flyouts and enabled state, on every render. A modifier
-  beats the record's own member (#306); one table of sources per control writes each property's winner once (#305);
-  library elements join it after the alpha (#307).
+  beats the record's own member (#306; a theme token modifier is a style, so still under it); one table of sources per
+  control writes each property's winner once (#305); library elements join it after the alpha (#307).
 - **Element factories and modifiers** are our own tier 3 version of upstream's `Dsl.cs`/`ElementExtensions.cs` (#17),
   with Avalonia's names where they differ from Reactor's (2026-11-24; recorded `applied` in `tools/naming/renames.json`;
   existing Reactor names are renamed by #46), callbacks keeping the `On` prefix and `VStack`/`HStack` kept as Reactor's

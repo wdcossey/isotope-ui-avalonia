@@ -59,10 +59,12 @@ public static partial class Factories
     /// <paramref name="child"/> in a card: a border with WinUI's card look (upstream's values), an 8 DIP corner radius,
     /// 16 DIP padding, the <see cref="Theme.CardBackground"/> fill and a 1 DIP <see cref="Theme.CardStroke"/> border.
     /// The brushes follow the theme. Chain on it to change any of them:
-    /// <c>Card(child) with { Padding = new Thickness(24) }</c>, <c>.Background(Theme.SubtleFill)</c>.
+    /// <c>Card(child) with { Padding = new Thickness(24), BorderThickness = 2 }</c>, <c>.Background(Theme.SubtleFill)</c>.
+    /// The sizes are the border's members, and the brushes theme tokens, under a member or a modifier, so each can be
+    /// changed either way (a modifier wins over a member, #306).
     /// </summary>
     public static BorderElement Card(Element child) =>
-        (Border(child) with { CornerRadius = 8, Padding = new Thickness(16) })
+        (Border(child) with { CornerRadius = 8, Padding = new Thickness(16), BorderThickness = 1 })
             .Background(Theme.CardBackground)
-            .WithBorder(Theme.CardStroke, thickness: 1);
+            .BorderBrush(Theme.CardStroke);
 }

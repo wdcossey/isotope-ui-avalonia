@@ -18,7 +18,7 @@ namespace Isotope.UI.Core;
 /// <remarks>
 /// <see cref="FontSize"/>, <see cref="FontWeight"/>, <see cref="FontFamily"/>, <see cref="Foreground"/> and
 /// <see cref="Background"/> are also element-wide modifiers (<c>.FontSize(...)</c>, <c>.Foreground(...)</c>, …), which on an
-/// inline set these members.
+/// inline set these members. A modifier set as such (a wrapper's) wins over the member (#306).
 /// </remarks>
 public abstract record InlineElement : Element
 {

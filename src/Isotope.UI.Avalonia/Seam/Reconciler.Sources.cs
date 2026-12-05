@@ -10,8 +10,8 @@ namespace Isotope.UI.Core;
 // control, diffs its element against the last one (Reconciler.Inlines.cs), with its decorations added up
 // (InlineDecorations); and what a handler writes from the record's other members.
 // The ranking, lowest to highest, is the control's default or its theme's, a theme token (a style binding,
-// Reconciler.Theme.cs, so under every local value), a modifier, the record's member, then a setter (which runs last,
-// #304, outside the table). #306 puts the modifier above the member, in Ranked.
+// Reconciler.Theme.cs, so under every local value), the record's member, a modifier (#306, Ranked), then a setter (which
+// runs last, #304, outside the table). An inline ranks its member and modifier the same way (ApplyInlineProperties).
 //
 // A row's value is written when it differs from the one the table wrote last, not when a source's value changed since the
 // last render: one source going and another taking over is a change only if the effective value changes, and a value the
@@ -20,10 +20,10 @@ namespace Isotope.UI.Core;
 // .OnMount action) isn't overwritten until the effective value changes, as before.
 public sealed partial class Reconciler
 {
-    // The rank of a record's own member and a modifier of the same property (#305): the member first, for now.
-    private static T? Ranked<T>(T? member, T? modifier) where T : struct => member ?? modifier;
+    // The rank of a record's own member and a modifier of the same property: the modifier first (#306).
+    private static T? Ranked<T>(T? member, T? modifier) where T : struct => modifier ?? member;
 
-    private static T? RankedRef<T>(T? member, T? modifier) where T : class => member ?? modifier;
+    private static T? RankedRef<T>(T? member, T? modifier) where T : class => modifier ?? member;
 
     /// <summary>What a row does with a value something else wrote on the control since the row last wrote.</summary>
     private enum OtherWriters

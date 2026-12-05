@@ -133,19 +133,29 @@ public class IconTests
     }
 
     [AvaloniaFact]
-    public void A_font_icons_own_font_and_size_win_over_the_modifiers_which_win_over_the_defaults()
+    public void A_font_icons_font_and_size_modifiers_win_over_its_own_which_win_over_the_defaults()
     {
+        // #306: the modifiers outrank the icon's own font and size.
         FontFamily? family = "Consolas";
         double? size = 16;
-        var host = new TestHost(() => Icon(FontIcon("A", family, size)).FontFamily("Arial").FontSize(30));
+        var modifiers = true;
+        var host = new TestHost(() =>
+        {
+            var icon = Icon(FontIcon("A", family, size));
+            return modifiers ? icon.FontFamily("Arial").FontSize(30) : icon;
+        });
         var text = Assert.IsType<GlyphTextBlock>(Mounted(host));
+        Assert.Equal(("Arial", 30.0), (text.FontFamily.Name, text.FontSize));
+
+        modifiers = false;
+        host.Render();
+        Assert.Same(text, Mounted(host));
         Assert.Equal(("Consolas", 16.0), (text.FontFamily.Name, text.FontSize));
 
         family = null;
         size = null;
         host.Render();
-        Assert.Same(text, Mounted(host));
-        Assert.Equal(("Arial", 30.0), (text.FontFamily.Name, text.FontSize));
+        Assert.Equal((Isotope.UI.Core.IconElement.SymbolFontFamily, Isotope.UI.Core.IconElement.FontIconSize), (text.FontFamily, text.FontSize));
     }
 
     [AvaloniaFact]

@@ -159,6 +159,18 @@ public class ChildDiffTests
     }
 
     [AvaloniaFact]
+    public void A_flyout_wrapper_s_modifier_wins_over_its_target_s_member_and_yields_to_its_target_s_modifier()
+    {
+        // #306: the wrapper's modifiers merge under the target's first; the merged modifier then outranks the target's
+        // own member, as any modifier does.
+        var host = new TestHost(() => VStack(
+            Flyout(Border(TextBlock("member")) with { Padding = new Thickness(3) }, TextBlock("more")).Padding(5),
+            Flyout(Border(TextBlock("modifier")).Padding(3), TextBlock("more")).Padding(5)));
+        var borders = host.All<Border>().Where(b => b.Child is TextBlock).ToList();
+        Assert.Equal((new Thickness(5), new Thickness(3)), (borders[0].Padding, borders[1].Padding));
+    }
+
+    [AvaloniaFact]
     public void Nested_flyout_wrappers_merge_every_level_and_provide_their_values()
     {
         var ctx = new Context<string>("default");

@@ -145,6 +145,28 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## A modifier wins over the record's own member (issue #306, 2026-12-04)
+
+- **Done:** part 3 of "one winner per property". `Ranked`/`RankedRef` (`Seam/Reconciler.Sources.cs`) put the modifier
+  first, so a border's `Background`, `BorderBrush`, `BorderThickness`, `CornerRadius` and `Padding`, a font icon's font
+  and size, and a text block's fonts take a modifier over the member; an inline's five text properties that are also
+  element-wide modifiers rank the same way. This closes #296, and goes further than upstream, which does it only for a
+  border's `.Background(brush)` and `.BorderBrush(brush)`. `.WithBorder(...)`'s width (the thickness modifier) now wins
+  over a Border's own `BorderThickness`, which reverses the #302 row above.
+- **A theme token modifier still yields to the member:** it is a style binding, under every local value. Pinned by
+  `ThemeTokenTests.A_border_s_own_brushes_win_over_token_modifiers_which_show_when_the_brushes_go`.
+- **`Card(...)` had to change:** its width was `.WithBorder`'s modifier, which would now beat
+  `Card(child) with { BorderThickness = n }` (review pass 1). Its sizes are now the border's members and its brushes
+  tokens, so both ways change them; a card's `.Padding(...)` and `.CornerRadius(...)` now take effect.
+- **A flyout wrapper's modifier now beats its target's own member** (review pass 2): wrappers still merge modifiers
+  inner over outer, and the merged modifier then outranks the member. Kept, as the decided rule says, with a what-wins
+  row and a test.
+- **Tests:** 7 rewritten to the new order and 3 new; library 2,325 per framework. Breaks: with the member first again
+  the 7 rewritten fail; theme tokens bound as local values fail the token test; Card's width as `.WithBorder` again
+  fails the card test; the wrapper test fails with the member first.
+- **Reviews:** pass 1 high (120,426 tokens), 5 findings, all fixed (the Card regression; 4 wording). Pass 2 medium
+  (111,842 tokens), 6 findings: 5 wording, fixed; 1 (wrapper modifier over target member) documented and pinned.
+
 ## One table of sources per control (issue #305, 2026-12-04)
 
 - **Done:** part 2 of "one winner per property". Each property the reconciler writes on a control from its element's
