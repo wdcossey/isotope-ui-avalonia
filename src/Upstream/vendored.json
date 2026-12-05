@@ -320,6 +320,24 @@
       "sha256": "180abba5c4fd9f967564fccfad0b4a08e484bb8ffa95bdc897af9df907ba995d"
     },
     {
+      "path": "src/Reactor/Controls/Formatting/InputFormatter.cs",
+      "tier": 1,
+      "lastChanged": "b6936660416b5eade13c40d11ede04c08546fff0",
+      "transforms": [
+        "namespace-isotope"
+      ],
+      "sha256": "200f05e0ace6932d1250bb18c9524dbc686433fc391e94355fa09f71e29ee0e6"
+    },
+    {
+      "path": "src/Reactor/Controls/MaskedTextBox/MaskEngine.cs",
+      "tier": 1,
+      "lastChanged": "ca65995135d5d3a32eb2a5ba337687fa41f457bb",
+      "transforms": [
+        "namespace-isotope"
+      ],
+      "sha256": "32afbffe76ab64fae934addb0072549b889e5194d9923403fcf3701a63ea9d11"
+    },
+    {
       "path": "src/Reactor/Controls/PropertyGrid/PropertyGridElement.cs",
       "tier": 1,
       "lastChanged": "ca65995135d5d3a32eb2a5ba337687fa41f457bb",
@@ -360,18 +378,21 @@
       "tier": 2,
       "lastChanged": "ca65995135d5d3a32eb2a5ba337687fa41f457bb",
       "transforms": [
+        "validation-error-border-thickness",
         "namespace-isotope"
       ],
-      "sha256": "0153394eee2070f3700350865cc151c7ccdbd14f4349615ac04ee1fa9f495d89"
+      "sha256": "b8155bd3c725763d353354ffb8e3aa5bf9a556c268cae14b412012e008724856"
     },
     {
       "path": "src/Reactor/Controls/Validation/FormField.cs",
       "tier": 2,
       "lastChanged": "e1fa2b6e380707e974b0a03c639c3a5ad186f662",
       "transforms": [
+        "drop-Validation-FormField-descriptor",
+        "validation-drop-registration-touch",
         "namespace-isotope"
       ],
-      "sha256": "229136b6601239cbd2aa1d2812ae52dc68cf326c301a014a7ecbaa1082684cfd"
+      "sha256": "6db9d0728036e85fefa913fd893b3a21aba25d10eb0990df6afc287586188b3d"
     },
     {
       "path": "src/Reactor/Controls/Validation/ImmediateExtensions.cs",
@@ -442,18 +463,20 @@
       "tier": 2,
       "lastChanged": "e5a3edc2d3220c5b57117b4977e645f11c06778e",
       "transforms": [
+        "validation-drop-registration-touch",
         "namespace-isotope"
       ],
-      "sha256": "4b063367d63e9d855d70e6902353d3246ed9ccef6d6d5d62477754a303a6cbae"
+      "sha256": "0ded76fa89169a00971b07704878fe4282768203d827b1b7f16089dfc0c9b3d3"
     },
     {
       "path": "src/Reactor/Controls/Validation/ValidationVisualizer.cs",
       "tier": 2,
       "lastChanged": "e1fa2b6e380707e974b0a03c639c3a5ad186f662",
       "transforms": [
+        "validation-drop-registration-touch",
         "namespace-isotope"
       ],
-      "sha256": "d0b5adbf2a3f7e50179bd64000ae5c037049541f99d93bc64d88d5a1bb37a593"
+      "sha256": "3ee744dc28534206ec756ae889da186e0d4e880fd76703b6334c081fd607a60c"
     },
     {
       "path": "src/Reactor/Controls/Validation/Validators/BuiltInValidators.cs",
@@ -2075,6 +2098,15 @@
       "sha256": "cfdeaa18b5ae2688cbb30ad56d1d12c70606adbc8da7a66b7e9276122d2e96f5"
     },
     {
+      "path": "tests/Reactor.Tests/DirtyTouchedTrackingTests.cs",
+      "tier": 1,
+      "lastChanged": "5def41181147d5e9f471bc9f0c66446d0d399db3",
+      "transforms": [
+        "namespace-isotope"
+      ],
+      "sha256": "3854b7a768f7cf70efd728644bd90b354406b604c4ec0740a9376ef0287865f3"
+    },
+    {
       "path": "tests/Reactor.Tests/ErrorBoundaryTests.cs",
       "tier": 2,
       "lastChanged": "58c2f12a13d4ec18d6eb4d2f1efb98f2c73db92b",
@@ -2085,6 +2117,25 @@
         "namespace-isotope"
       ],
       "sha256": "548622a34cfca68bf128ab0a5336594b426665754983431bada2cb3647324420"
+    },
+    {
+      "path": "tests/Reactor.Tests/ErrorStylingTests.cs",
+      "tier": 2,
+      "lastChanged": "5d4e81b5d7b234d56e9e9b675fd62220a23b6d06",
+      "transforms": [
+        "test-ErrorStyling-avalonia-thickness",
+        "namespace-isotope"
+      ],
+      "sha256": "a4b35caace4779c23014eae98fba373700ce5a7267c6120dfc0274f22305e36f"
+    },
+    {
+      "path": "tests/Reactor.Tests/FormFieldTests.cs",
+      "tier": 1,
+      "lastChanged": "5d4e81b5d7b234d56e9e9b675fd62220a23b6d06",
+      "transforms": [
+        "namespace-isotope"
+      ],
+      "sha256": "138133c754596e3b15f54153244fa12509e5f3a7e87068e299882b96042a170d"
     },
     {
       "path": "tests/Reactor.Tests/HookArityOverloadTests.cs",
@@ -2112,6 +2163,15 @@
         "namespace-isotope"
       ],
       "sha256": "1e19b30160a076859e1d48d47fa2f8d63bbe8a3d90bd7305eb2f8c7109267e0b"
+    },
+    {
+      "path": "tests/Reactor.Tests/InputFormatterTests.cs",
+      "tier": 1,
+      "lastChanged": "ea0cb9bf62b4f34c41ee67f55da778fa26875f89",
+      "transforms": [
+        "namespace-isotope"
+      ],
+      "sha256": "8744857c7101264a625fd49ca9d05261398d7a2ab5eb3252d83455fcad1318a5"
     },
     {
       "path": "tests/Reactor.Tests/Internal/KeyedListDiffAnimationTests.cs",
@@ -2149,6 +2209,20 @@
         "namespace-isotope"
       ],
       "sha256": "2a438b27dbbae736bc75b77372b50e5dea4fdd11aa5aa17d81aa1c8ef8371d0b"
+    },
+    {
+      "path": "tests/Reactor.Tests/MaskEngineTests.cs",
+      "tier": 2,
+      "lastChanged": "d01ea5b79d3a0b9e480b2610e72120c608bdaa44",
+      "transforms": [
+        "drop-test-MaskEngine-RawValue",
+        "drop-test-MaskEngine-IsComplete_True",
+        "drop-test-MaskEngine-IsComplete_False",
+        "drop-test-MaskEngine-No_Mask_RawValue_Is_Value",
+        "drop-test-MaskEngine-No_Mask_IsComplete_True",
+        "namespace-isotope"
+      ],
+      "sha256": "8fcb09e910f152fd74f5e2f3be472ce9beb5cca75a0439ef40121e75a78becfb"
     },
     {
       "path": "tests/Reactor.Tests/MemoizationPropagationTests.cs",
@@ -2268,10 +2342,9 @@
       "tier": 2,
       "lastChanged": "b824003026c53a2da854f222997fdee76e76f969",
       "transforms": [
-        "drop-test-UseFocus-touched",
         "namespace-isotope"
       ],
-      "sha256": "c5abf8cf3c00b1037bf5321b14c2a158e3ca9b9a595f655b6d2f97b93dcba3cb"
+      "sha256": "e94396d13ebd36343c9513a78b3be8163c0347b31583f5ac4b8b143aadd4d923"
     },
     {
       "path": "tests/Reactor.Tests/UseMemoCellsTests.cs",
@@ -2302,6 +2375,90 @@
         "namespace-isotope"
       ],
       "sha256": "870d5426aa2057cac5f72f77262b1b46a4eb2c6193f9d1580dd3bd80dd55e7fa"
+    },
+    {
+      "path": "tests/Reactor.Tests/UseValidationContextTests.cs",
+      "tier": 1,
+      "lastChanged": "ea0cb9bf62b4f34c41ee67f55da778fa26875f89",
+      "transforms": [
+        "namespace-isotope"
+      ],
+      "sha256": "3aad0645ebb1f54fb88ce71fa097487ef105acbecac8ed635f5aae6f56c9d7b7"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidateExtensionTests.cs",
+      "tier": 2,
+      "lastChanged": "3d6efd1da656989ef9625b2e695eb28359dad904",
+      "transforms": [
+        "test-ValidateExtension-text",
+        "test-ValidateExtension-numeric-up-down",
+        "test-ValidateExtension-check-box-content",
+        "namespace-isotope"
+      ],
+      "sha256": "0e0ff0072058c08c7d9a96d5f84a46cab642b302284c93c67b45315f3fae92b8"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidationContextTests.cs",
+      "tier": 1,
+      "lastChanged": "e5a3edc2d3220c5b57117b4977e645f11c06778e",
+      "transforms": [
+        "namespace-isotope"
+      ],
+      "sha256": "42c989471501f5df5dc59bde784c5e70e90afe16551ebab48b3ef01ecd5cb32c"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidationIntegrationTests.cs",
+      "tier": 1,
+      "lastChanged": "3d6efd1da656989ef9625b2e695eb28359dad904",
+      "transforms": [
+        "namespace-isotope"
+      ],
+      "sha256": "09e5568fa350ab38557628670bc4b1bf0a783acb62c48da04d752cb9b4e38675"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidationMessageTests.cs",
+      "tier": 1,
+      "lastChanged": "ea0cb9bf62b4f34c41ee67f55da778fa26875f89",
+      "transforms": [
+        "namespace-isotope"
+      ],
+      "sha256": "ab1b8aa1d7de02fe74f6bf95970f0afb6ab4f023d394cd2bfe7d9cf3d45ed120"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidationRenderScopeTests.cs",
+      "tier": 1,
+      "lastChanged": "e5a3edc2d3220c5b57117b4977e645f11c06778e",
+      "transforms": [
+        "namespace-isotope"
+      ],
+      "sha256": "4dbff91e0d7b889fb877ea9be832821669dbef33fbb90a77a3c06292d47f12a3"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidationRuleTests.cs",
+      "tier": 1,
+      "lastChanged": "e5a3edc2d3220c5b57117b4977e645f11c06778e",
+      "transforms": [
+        "namespace-isotope"
+      ],
+      "sha256": "78b3a9b0ad785445e6e7a1ffd5a392570d885377ee5d0b87fc7023a43e0b7027"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidationVisualizerTests.cs",
+      "tier": 1,
+      "lastChanged": "5d4e81b5d7b234d56e9e9b675fd62220a23b6d06",
+      "transforms": [
+        "namespace-isotope"
+      ],
+      "sha256": "68e41cebad90ebc9c296f43650ab53f0026901ba8c98ee066bf33ccf5387ae2f"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidatorTests.cs",
+      "tier": 1,
+      "lastChanged": "3d6efd1da656989ef9625b2e695eb28359dad904",
+      "transforms": [
+        "namespace-isotope"
+      ],
+      "sha256": "17359b55a37019b9c277cd830e4c05e476dff2bc6cac17ac1c530a3cb4c17f7f"
     },
     {
       "path": "tests/Reactor.Tests/WindowHookFallbackTests.cs",

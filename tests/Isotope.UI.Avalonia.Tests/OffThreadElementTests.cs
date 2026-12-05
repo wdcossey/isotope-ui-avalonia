@@ -95,7 +95,7 @@ public sealed class OffThreadElementTests
         }
 
         /// <summary>
-        /// Calls every public factory, then every public modifier (an extension method on an element) on one element of
+        /// Calls every public factory, then every public modifier (an extension method on an element that returns one) on one element of
         /// each type it takes, with made-up arguments. Returns a line for each call that registered properties, the
         /// methods that threw on every call (so never ran to the end), the elements made, and the properties registered.
         /// </summary>
@@ -129,7 +129,7 @@ public sealed class OffThreadElementTests
             var modifiers = library.GetExportedTypes()
                 .Where(t => t is { IsAbstract: true, IsSealed: true })
                 .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static))
-                .Where(m => m.IsDefined(typeof(ExtensionAttribute), false) && ReceivesAnElement(m))
+                .Where(m => m.IsDefined(typeof(ExtensionAttribute), false) && ReceivesAnElement(m) && ReturnsAnElement(m))
                 .OrderBy(m => m.DeclaringType!.Name).ThenBy(m => m.Name).ThenBy(m => m.GetParameters().Length);
             // One element of each type made, so a modifier that branches on the element's type runs each branch.
             var kinds = made.GroupBy(e => e.GetType()).Select(g => g.First()).ToArray();
@@ -151,6 +151,12 @@ public sealed class OffThreadElementTests
             if (!receiver.IsGenericParameter) return receiver.IsInstanceOfType(e);
             return receiver.GetGenericParameterConstraints().All(c => c.IsAssignableFrom(e.GetType()));
         }
+
+        // A modifier returns an element; an extension that does something with one (a validation rule's Evaluate, #319) isn't.
+        private static bool ReturnsAnElement(MethodInfo m) =>
+            m.ReturnType.IsGenericParameter
+                ? m.ReturnType.GetGenericParameterConstraints().Any(typeof(Element).IsAssignableFrom)
+                : typeof(Element).IsAssignableFrom(m.ReturnType);
 
         private static bool ReceivesAnElement(MethodInfo m)
         {

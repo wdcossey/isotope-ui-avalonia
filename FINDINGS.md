@@ -145,6 +145,32 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Validation, part 1: the engine vendored (issue #319, 2026-12-05)
+
+- **Decided** (the developer, 2026-12-05, on #315's measurement): bring Reactor's validation over as upstream's model,
+  with upstream's look from theme tokens (#320), and later an Isotope-wide setting that shows it through Avalonia's
+  `DataValidationErrors` instead (#321).
+- **Done:** the 11 engine files compile as #315 measured, through three rules: `validation-error-border-thickness`
+  (Avalonia's `Thickness`), `drop-Validation-FormField-descriptor` (the overload that needs the PropertyGrid's
+  `TypeRegistry`) and `validation-drop-registration-touch` (upstream's WinUI handler registrations). The mask engine and
+  the input formatters compile unmodified (tier 1).
+- **Tests:** upstream's 12 validation test files and its mask and formatter tests run, 461 tests in all, through
+  four test rules plus five drops (the tests of `MaskedTextBoxElement`, which isn't compiled). The UseFocus test that was
+  dropped for reading `ValidationContext` (#230) runs again. Library tests: 2,330 → 2,792.
+- **Placeholder addresses:** the validation tests feed made-up addresses (`@test.com`, `a@b.com`, `@email.com`) to an
+  email validator; the sync's personal-data check flagged 19 lines, each read and allowlisted by hash in
+  `tools/sync/personal-data.json` as an example. None names a person.
+- **The off-thread sweep** (`OffThreadElementTests`) now calls only extension methods that return an element: a
+  validation rule's `Evaluate` and `EvaluateAsync` take one but aren't modifiers.
+- **Upstream's samples:**
+  - compile errors after the fixes: 2,571 → 2,519;
+  - migration diagnostics: 864 → 818;
+  - ISOMIG002: 197 → 189;
+  - ISOMIG013: 117 → 110;
+  - ISOMIG018: 145 → 114.
+- **Not rendered yet:** nothing calls the render scope or the rules from the reconciler, so `.Validate(...)` and
+  `FormField` make records only (known issues). #320 is the tier 3 wiring.
+
 ## How Isotope renders, and no proxy controls (issue #312, 2026-12-05)
 
 - **Done:** `docs/guide/how-isotope-renders.md` follows one element from a component's render to its control: the

@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/UseFocusTests.cs, last changed upstream in b824003026c5; transforms: drop-test-UseFocus-touched, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/UseFocusTests.cs, last changed upstream in b824003026c5; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 using Isotope.UI.Hooks;
 using Isotope.UI.Controls.Validation;
@@ -165,13 +165,13 @@ public class UseFocusTests
     //  Focus + touched integration
     // ════════════════════════════════════════════════════════════════
 
-
-
-
-
-
-
-
+    [Fact]
+    public void Focus_And_Blur_Marks_Field_Touched()
+    {
+        var ctx = new ValidationContext();
+        ctx.MarkTouched("email");
+        Assert.True(ctx.IsTouched("email"));
+    }
 
     [Fact]
     public void Clear_Resets_FocusManager()

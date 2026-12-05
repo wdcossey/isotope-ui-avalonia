@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Controls/Validation/ValidationVisualizer.cs, last changed upstream in e1fa2b6e3807; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Controls/Validation/ValidationVisualizer.cs, last changed upstream in e1fa2b6e3807; transforms: validation-drop-registration-touch, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 using V1 = Isotope.UI.Core.V1Protocol;
 
@@ -65,8 +65,8 @@ public static class ValidationVisualizerDsl
         Severity? severityFilter = null,
         ShowWhen showWhen = ShowWhen.Always)
     {
-        // Spec 048 §3.4 — per-factory registration touch.
-        _ = V1.RegDecorator<ValidationVisualizerElement, V1.Handlers.ValidationVisualizerHandler>.Done;
+
+
         return new(style, content)
         {
             Title = title,
@@ -84,7 +84,7 @@ public static class ValidationVisualizerDsl
         Severity? severityFilter = null,
         ShowWhen showWhen = ShowWhen.Always)
     {
-        _ = V1.RegDecorator<ValidationVisualizerElement, V1.Handlers.ValidationVisualizerHandler>.Done;
+
         return new(VisualizerStyle.Custom, content)
         {
             CustomRender = render,
@@ -105,8 +105,8 @@ public static class ShowErrorsExtension
     public static ValidationVisualizerElement ShowErrors<T>(this T el,
         ShowWhen showWhen = ShowWhen.Always) where T : Element
     {
-        // Spec 048 §3.4 — per-factory registration touch.
-        _ = V1.RegDecorator<ValidationVisualizerElement, V1.Handlers.ValidationVisualizerHandler>.Done;
+
+
         return new(VisualizerStyle.Inline, el) { ShowWhen = showWhen };
     }
 }

@@ -20,7 +20,11 @@ adds is in [`CHANGELOG.md`](../CHANGELOG.md).
 - Reactor's `.WithFlyout(...)` modifier (#250).
 - Async data: Reactor's `Pending` element, and `ResourceOptions.RefetchOnWindowFocus`, which Isotope's host doesn't
   trigger yet (#286).
-- Forms and validation (#201); localization (`UseIntl`, `LocaleProvider`); PropertyGrid; masked text; the tray icon.
+- Forms and validation: Reactor's engine is there (`ValidationContext`, `UseValidationContext`, the rules, validators,
+  masks and input formatters, #319), but nothing renders it yet: `.Validate(...)`, `.Immediate()`, `FormField`,
+  `ValidationVisualizer` and `ValidationRule` make their records and do nothing on screen until #320 wires them.
+  `FormField(FieldDescriptor, …)` waits for the PropertyGrid.
+- Localization (`UseIntl`, `LocaleProvider`); PropertyGrid; masked text; the tray icon.
 - Animation beyond opacity, scale, rotation and translation: layout animation, springs, enter and exit transitions and
   interaction states.
 - Window options as a `WindowSpec`: `UseOpenWindow` takes the title and size as parameters.

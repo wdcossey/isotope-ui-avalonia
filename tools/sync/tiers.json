@@ -272,6 +272,86 @@
       "note": "Spike A: unmodified, compiles"
     },
     {
+      "path": "src/Reactor/Controls/Formatting/InputFormatter.cs",
+      "tier": 1,
+      "note": "#319: Reactor's input formatters (FormatResult, the phone, card, date and currency formatters), plain logic, compiled unmodified"
+    },
+    {
+      "path": "src/Reactor/Controls/MaskedTextBox/MaskEngine.cs",
+      "tier": 1,
+      "note": "#319: Reactor's mask engine and presets, plain logic, compiled unmodified (MaskedTextBoxElement, in the same folder, isn't compiled: upstream has no handler for it)"
+    },
+    {
+      "path": "tests/Reactor.Tests/DirtyTouchedTrackingTests.cs",
+      "tier": 1,
+      "note": "#319: upstream's tests of the context's dirty and touched tracking, run by the library tests (none mounts a control)"
+    },
+    {
+      "path": "tests/Reactor.Tests/ErrorStylingTests.cs",
+      "tier": 2,
+      "note": "#319: upstream's tests of the error styling's tokens and modifiers; WinUI's Thickness is Avalonia's, run by the library tests (none mounts a control)"
+    },
+    {
+      "path": "tests/Reactor.Tests/FormFieldTests.cs",
+      "tier": 1,
+      "note": "#319: upstream's tests of the FormField record and its DSL, run by the library tests (none mounts a control)"
+    },
+    {
+      "path": "tests/Reactor.Tests/InputFormatterTests.cs",
+      "tier": 1,
+      "note": "#319: upstream's tests of the input formatters, run by the library tests (none mounts a control)"
+    },
+    {
+      "path": "tests/Reactor.Tests/MaskEngineTests.cs",
+      "tier": 2,
+      "note": "#319: upstream's tests of the mask engine; drops the five tests of MaskedTextBoxElement, which isn't compiled, run by the library tests (none mounts a control)"
+    },
+    {
+      "path": "tests/Reactor.Tests/UseValidationContextTests.cs",
+      "tier": 1,
+      "note": "#319: upstream's tests of the hook's context, run by the library tests (none mounts a control)"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidateExtensionTests.cs",
+      "tier": 2,
+      "note": "#319: upstream's tests of the .Validate modifier's records; a text box's Value is Text, NumberBox is NumericUpDown, and a check box's label is content, run by the library tests (none mounts a control)"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidationContextTests.cs",
+      "tier": 1,
+      "note": "#319: upstream's tests of the context, its rules and messages, run by the library tests (none mounts a control)"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidationIntegrationTests.cs",
+      "tier": 1,
+      "note": "#319: upstream's tests of the context, rules and validators together, run by the library tests (none mounts a control)"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidationMessageTests.cs",
+      "tier": 1,
+      "note": "#319: upstream's tests of the message record, run by the library tests (none mounts a control)"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidationRenderScopeTests.cs",
+      "tier": 1,
+      "note": "#319: upstream's tests of the render scope, run by the library tests (none mounts a control)"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidationRuleTests.cs",
+      "tier": 1,
+      "note": "#319: upstream's tests of the ValidationRule record and its async rules, run by the library tests (none mounts a control)"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidationVisualizerTests.cs",
+      "tier": 1,
+      "note": "#319: upstream's tests of the ValidationVisualizer record and its DSL, run by the library tests (none mounts a control)"
+    },
+    {
+      "path": "tests/Reactor.Tests/ValidatorTests.cs",
+      "tier": 1,
+      "note": "#319: upstream's tests of the built-in validators, run by the library tests (none mounts a control)"
+    },
+    {
       "glob": "src/Reactor/Controls/Virtualization/*.cs",
       "tier": 3,
       "note": "#121: VirtualList is our lazy stack itself (src/Isotope.UI.Avalonia/Seam/LazyStackElements.cs, Elements/Factories.LazyStack.cs), not a component over a LazyVStack; its VirtualListRef scrolls an Avalonia ItemsControl"
@@ -984,7 +1064,7 @@
     {
       "path": "tests/Reactor.Tests/UseFocusTests.cs",
       "tier": 2,
-      "note": "#230: upstream's UseFocus tests (the manager's field order, the hook's stability, the .Focus modifier's shape), run on Avalonia by the library tests; drops the one that reads ValidationContext"
+      "note": "#230: upstream's UseFocus tests (the manager's field order, the hook's stability, the .Focus modifier's shape), run on Avalonia by the library tests; the one that reads ValidationContext runs too since #319"
     },
     {
       "path": "tests/Reactor.Tests/TypedElementRefTests.cs",
