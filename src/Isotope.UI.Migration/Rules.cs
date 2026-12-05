@@ -91,7 +91,7 @@ internal static class Rules
 
     public static readonly DiagnosticDescriptor StructNullCheck = Rule("ISOMIG019", "Null check on a struct",
         "{0} is a struct in Avalonia ('{1}'), never null: {2}",
-        "WinUI's PointerPoint and PointerPointProperties are classes, so Reactor code checks them for null; Avalonia's are structs, so the check is a compile error (CS0173, CS0019, CS0023 or CS8122) with nothing saying why (#218). The point is always there: drop the check. No fix.");
+        "WinUI's PointerPoint and PointerPointProperties are classes, so Reactor code checks them for null; Avalonia's are structs, so the check is a compile error with nothing saying why (is null: CS0037, a conditional with a null branch: CS0173, ??: CS0019, ?.: CS0023), or, for == and != null, always false (warning CS8073) (#218). The point is always there: drop the check. No fix.");
 
     public static readonly ImmutableArray<DiagnosticDescriptor> All = ImmutableArray.Create(
         ReactorNamespace, NoIsotopeNamespace, WinUIUsing, WinUIType, NoAvaloniaType, MemberRenamed, MemberShape,

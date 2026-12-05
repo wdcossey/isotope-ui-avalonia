@@ -1393,7 +1393,10 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             var model = ctx.SemanticModel;
             switch (ctx.Node)
             {
-                case ConditionalExpressionSyntax c when IsNull(c.WhenTrue) || IsNull(c.WhenFalse):
+                // Only a conditional with no type: one target-typed to the nullable struct (PointerPoint? p = c ? null : q) compiles.
+                case ConditionalExpressionSyntax c when (IsNull(c.WhenTrue) || IsNull(c.WhenFalse))
+                                                        && model.GetTypeInfo(c) is { Type: null or IErrorTypeSymbol } info
+                                                        && info.ConvertedType is not INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T }:
                     if (StructName(model, IsNull(c.WhenTrue) ? c.WhenFalse : c.WhenTrue) is { } inBranch)
                         ReportNullCheck(ctx, c, inBranch, "a conditional with a null branch can't hold it (CS0173), so the branch and the null check after it can go");
                     break;

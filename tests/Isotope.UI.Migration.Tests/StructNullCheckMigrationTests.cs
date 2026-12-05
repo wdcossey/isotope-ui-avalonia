@@ -79,13 +79,15 @@ public class StructNullCheckMigrationTests
         const string reactor = Usings + """
             static class C
             {
-                static void Checks(object o, Control? c, PointerPoint p, int? n)
+                static void Checks(object o, Control? c, PointerPoint p, int? n, PointerPoint? np)
                 {
                     if (o is null || c == null) return;
                     var name = c?.Name ?? "none";
                     var x = n ?? 0;
+                    if (np is null || np == null) return;   // a nullable pointer point can be null
                     var pos = p.Position;          // a pointer point used as one
                     var other = c is null ? null : c.Name;
+                    PointerPoint? maybe = c is null ? null : p; // target-typed to the nullable struct: it compiles
                 }
             }
             """;

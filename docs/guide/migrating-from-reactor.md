@@ -75,7 +75,7 @@ What it reports, with no fix:
 
 - WinUI-only controls (`TitleBar`, `NavigationView`, `InfoBar`…), with an alternative.
 - A null check on a pointer point or its properties (ISOMIG019): classes in WinUI, structs in Avalonia, so the check is
-  a compile error; the point is always there, so the check can go (#218).
+  a compile error (or, for `== null`, always false); the point is always there, so the check can go (#218).
 - Reactor controls Isotope doesn't have yet (`src/Isotope.UI.Migration/Tables/reactor-controls.json`).
 - Reactor's hooks and types Isotope doesn't have (#191, #194): an unbound `ctx.UseSystemBackButton()`, or `UseIntl()`
   in a class component (ISOMIG013), and an unbound `SymbolIconData` or `InfoBarElement` (ISOMIG018), each with what to use
