@@ -29,13 +29,29 @@ internal sealed class TestHost
     public int RootRenders { get; private set; }
     public bool RerenderRequested => _pending;
 
-    public void Render()
+    public void Render() => RenderElement(_render());
+
+    private void RenderElement(Element element)
     {
-        var element = _render();
         var next = Reconciler.Reconcile(_last, element, Root.Child, () => _pending = true);
         if (!ReferenceEquals(next, Root.Child)) Root.Child = next;
         _last = element;
         RootRenders++;
+    }
+
+    /// <summary>
+    /// Renders again, and fails if the reconciler would skip the root element as unchanged (#311). An identical render
+    /// writes nothing, so a test that means to exercise the update path, and a break of it, would pass for the wrong
+    /// reason: change something unrelated (a margin) to force an update.
+    /// </summary>
+    public void RenderUpdate()
+    {
+        var element = _render();
+        if (_last is not null && Reconciler.WouldSkip(_last, element))
+            throw new InvalidOperationException(
+                "RenderUpdate: the root element is unchanged since the last render, so the reconciler skips it and writes "
+                + "nothing. Change something (an unrelated margin) to exercise the update path, or call Render().");
+        RenderElement(element);
     }
 
     /// <summary>Runs the root passes state changes asked for.</summary>

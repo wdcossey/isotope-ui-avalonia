@@ -271,6 +271,25 @@ public sealed partial class Reconciler
     internal void RefreshSkippedChildState(FrameworkElement control, Element oldElement, Element newElement)
         => SetMountedElement(control, Unwrap(newElement, out _));
 
+    // The elements' part of the skip test (UpdateChild): the same element, structurally, and the same modifiers. A skipped
+    // element writes nothing to its control.
+    private static bool SkipsUnchanged(Element oldInner, ElementModifiers? oldModifiers, Element newInner, ElementModifiers? newModifiers)
+        => Element.CanSkipUpdate(oldInner, newInner) && Element.ModifiersEqual(oldModifiers, newModifiers);
+
+    /// <summary>
+    /// Whether an update from <paramref name="oldEl"/> to <paramref name="newEl"/> would be skipped as unchanged, by the
+    /// elements alone (#311: a test that means to exercise the update path checks it). The reconciler may still update a
+    /// skippable element, on a dirty component's path or while resources refresh, never the other way round.
+    /// </summary>
+    internal bool WouldSkip(Element oldEl, Element newEl)
+    {
+        if (!CanUpdate(oldEl, newEl)) return false;
+        var oldInner = Unwrap(oldEl, out var oldModifiers);
+        var newInner = Unwrap(newEl, out var newModifiers);
+        return CanUpdateUnwrapped(oldInner, oldModifiers, newInner, newModifiers)
+            && SkipsUnchanged(oldInner, oldModifiers, newInner, newModifiers);
+    }
+
     internal bool CanUpdate(Element oldEl, Element newEl)
     {
         oldEl = Unwrap(oldEl, out var oldModifiers);
@@ -618,7 +637,7 @@ public sealed partial class Reconciler
         int setters = HoldSetters(); // #304
         try
         {
-            if (Element.CanSkipUpdate(oldInner, newInner) && Element.ModifiersEqual(oldModifiers, newModifiers)
+            if (SkipsUnchanged(oldInner, oldModifiers, newInner, newModifiers)
                 && !IsOnDirtyAncestorPath(control) && !ShouldDeclineSkip(control) && !_resourceRefreshActive)
             {
                 DebugElementsSkipped++;
