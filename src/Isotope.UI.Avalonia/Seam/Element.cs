@@ -19,8 +19,10 @@ public abstract record Element
     public ElementModifiers? Modifiers { get; init; }
 
     // The members below this one that an element rarely has (#160; measured: 6.2% of the elements recorded on the sample
-    // app's mounted controls have any of them, none of a 1,101-element list's), as upstream's ElementExtras: one reference on every element instead of
-    // 64 B inline. Null while they are all null, so an element with none of them equals one that had one set to null.
+    // app's mounted controls have any of them, none of a 1,101-element list's), as upstream's ElementExtras: one reference
+    // on every element instead of 64 B inline. Null while they are all null, so an element with none of them equals one
+    // that had one set to null. A build that stamps call sites (Debug with the devtools, #155) gives every element a
+    // bucket; each member set makes a new one, so an initializer that sets three makes three (FINDINGS).
     private ElementExtras? _extras;
 
     /// <summary>The source location that created this element, or <c>null</c> when nothing stamped it.

@@ -30,10 +30,12 @@ public sealed class ElementMemberMeasurements
     public void Members_set_in_the_sample_app()
     {
         var previousDispatcher = IsotopeApp.UIDispatcher;
-        var host = new DispatcherHost(() => new FuncElement(SampleApp.Root));
-        var window = new Window { Width = SampleApp.WindowWidth, Height = SampleApp.WindowHeight, Content = host.Root };
+        DispatcherHost? host = null;
+        Window? window = null;
         try
         {
+            host = new DispatcherHost(() => new FuncElement(SampleApp.Root));
+            window = new Window { Width = SampleApp.WindowWidth, Height = SampleApp.WindowHeight, Content = host.Root };
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var elements = new HashSet<Element>(ReferenceEqualityComparer.Instance);
@@ -45,8 +47,8 @@ public sealed class ElementMemberMeasurements
         }
         finally
         {
-            host.Unmount();
-            window.Close();
+            host?.Unmount();
+            window?.Close();
             IsotopeApp.UIDispatcher = previousDispatcher;
             Dispatcher.UIThread.RunJobs();
         }

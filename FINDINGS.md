@@ -187,7 +187,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   devtools (#155), now pays for it: a bucket of 80 B per stamped element and about 10 µs more for an equal render of
   1,101 of them (6%). Reading both buckets once in `ShallowEquals`, instead of each member through the element, was
   meant to take some of that back; it gave 0.198–0.200 ms against the first version's 0.205–0.206, within what the
-  two runs' noise allows.
+  two runs' noise allows. Two stamped renders' elements never share a bucket, so that comparison always reads the
+  members. And each member an element sets makes a new bucket (`with` on the bucket), so an initializer that sets three
+  of them makes three, where it wrote three fields before; with 6.2% of elements setting any, left as is.
 - **Tests:** library 2,330 → 2,339 (8 in `ElementExtrasTests`: no bucket when empty, clearing drops it, read-back and
   copies of all six, record equality, `ShallowEquals` as before with each member that takes part declining a skip
   alone, and the measurement's in-place stamp; and the measurement, skipped). `CallSiteMeasurements` stamps in place

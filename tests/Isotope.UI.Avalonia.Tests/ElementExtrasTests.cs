@@ -112,6 +112,8 @@ public sealed class ElementExtrasTests
         var site = new SourceLocation("/_/a.cs", 3, 5);
         // A call site takes no part; the others do, by their contents.
         Assert.True(Element.ShallowEquals(TextBlock("a") with { CallSite = site }, TextBlock("a")));
+        // Two buckets that differ only in the call site: the members are compared one by one, not the buckets.
+        Assert.True(Element.ShallowEquals(TextBlock("a") with { Attached = Row, CallSite = site }, TextBlock("a") with { Attached = Row }));
         Assert.True(Element.ShallowEquals(TextBlock("a") with { Attached = Row }, TextBlock("a") with { Attached = new Dictionary<Type, object>(Row) }));
         Assert.False(Element.ShallowEquals(TextBlock("a") with { Attached = Row }, TextBlock("a")));
         Assert.False(Element.ShallowEquals(TextBlock("a"), TextBlock("a") with { ThemeBindings = new Dictionary<string, ThemeRef> { ["Background"] = Theme.CardBackground } }));
