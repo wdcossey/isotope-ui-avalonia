@@ -57,7 +57,11 @@ public sealed partial class Reconciler
         try
         {
             ctx.BeginRender(componentRerender, _contextScope, Owner);
-            var element = render() ?? EmptyElement.Instance;
+            // #320: the validation render scope's frame, as upstream's: the context the tree provides is inherited, a
+            // UseValidationContext() publishes its own to the element returned, and Changed waits for the frame's end.
+            Element element;
+            using (BeginValidationRender())
+                element = Isotope.UI.Controls.Validation.ValidationRenderScope.ApplyProvide(render() ?? EmptyElement.Instance);
             inEffects = true;
             ctx.FlushEffects();
             return element;

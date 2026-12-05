@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
+using Isotope.UI.Controls.Validation;
 using Isotope.UI.Core;
 
 namespace Isotope.UI.Hosting;
@@ -213,7 +214,13 @@ public sealed partial class IsotopeHostControl : Decorator, IDisposable
         try
         {
             _reconciler.BeginRootRender(ctx, _requestRender);
-            Element? tree = render(ctx);
+            Element? tree;
+            // #320: as upstream's host, the root render in a frame of the validation render scope with no context above it.
+            using (ValidationRenderScope.Begin(null))
+            {
+                tree = render(ctx);
+                if (tree is not null) tree = ValidationRenderScope.ApplyProvide(tree);
+            }
             // Disposed by the render (Dispose retired the root): nothing to commit.
             if (_disposed) return;
             // As upstream: a root that renders null keeps its content.
@@ -260,6 +267,9 @@ public sealed partial class IsotopeHostControl : Decorator, IDisposable
     // Upstream's host-level fallback (RenderErrorDispatch.BuildHostFallback), for one host.
     private void ShowRenderError(Exception ex, RenderErrorSource source)
     {
+        // #320: as upstream's: a pass that failed reaches no control to take what its renders claimed, so it is withdrawn
+        // now rather than at a next render that may never come.
+        ValidationRenderScope.AbandonPendingClaims();
         if (_reconciler.ConsumePropagation(ex))
         {
             // A child component's failure the handler asked to propagate (#28): as for the host's own, nothing is shown,
@@ -362,6 +372,7 @@ public sealed partial class IsotopeHostControl : Decorator, IDisposable
         var failures = new List<Exception>();
         var ctx = _rootContext;
         var control = _currentControl;
+        ValidationRenderScope.AbandonPendingClaims(); // #320: as upstream's host, when it releases its tree
         _rootRender = null;
         _rootContext = null;
         _currentTree = null;

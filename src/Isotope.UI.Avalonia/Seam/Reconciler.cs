@@ -66,6 +66,10 @@ public sealed partial class Reconciler
     /// </summary>
     public UIElement? Reconcile(Element? oldElement, Element newElement, UIElement? existingControl, Action requestRerender)
     {
+        // #320: as upstream's, a frame of the validation render scope around the pass, so what a rule or a form field
+        // changes while it mounts, updates or unmounts is announced once the pass is over, and the root render's claims
+        // are consumed by the controls this pass mounts.
+        using var validationScope = Isotope.UI.Controls.Validation.ValidationRenderScope.BeginReconcile();
         BuildDirtyAncestorPath();
         // A pass that throws tears down what it mounted but never attached (#28).
         var record = BeginRootPass();
@@ -467,6 +471,15 @@ public sealed partial class Reconciler
         /// <summary>The transforms of the element's scale, rotation and translation (#235), while it has one.</summary>
         internal VisualChannels? Transforms;
 
+        /// <summary>
+        /// The verdict a <c>.Validate(field, value, …)</c> on this control's element put in a validation context (#320),
+        /// withdrawn when the field moves or the control unmounts.
+        /// </summary>
+        internal ValidationBindings.AttachedBinding? ValidationAttached;
+
+        /// <summary>The field a form field's editor marks touched when it loses focus (#320).</summary>
+        internal ValidationBindings.TouchBinding? ValidationTouch;
+
         /// <summary>The element's declared opacity transition (#235), merged with the theme's on each attach.</summary>
         internal Avalonia.Animation.DoubleTransition? OpacityTransition;
 
@@ -593,6 +606,7 @@ public sealed partial class Reconciler
                     throw;
                 }
                 GetOrCreateReactorState(control).Element = element;
+                TrackValidation(control, null, element); // #320
             }
             NoteMountCompleted(boundaryRootsStart, control);
             return control;
@@ -642,6 +656,8 @@ public sealed partial class Reconciler
             {
                 DebugElementsSkipped++;
                 SetMountedElement(control, newInner);
+                // #320: an attachment equal to the last render's still holds this render's claim, which the control takes.
+                TrackValidation(control, oldInner, newInner);
                 return null;
             }
             switch (newInner)
@@ -723,6 +739,7 @@ public sealed partial class Reconciler
             ApplyInputEventModifiers(control, newModifiers); // #172
             ApplyLifecycleModifiers(control, oldModifiers, newModifiers, mounting: false); // #157
             GetOrCreateReactorState(control).Element = newInner;
+            TrackValidation(control, oldInner, newInner); // #320
             return null;
         }
         finally
@@ -1257,6 +1274,7 @@ public sealed partial class Reconciler
         // #157: its ref is cleared and its .OnUnmount runs before its component's cleanups and its children, as upstream's.
         ReleaseLifecycleModifiers(control);
         _errorBoundaryNodes.Remove(control);
+        ValidationBindings.Withdraw(control); // #320: a .Validate(...) verdict goes with its control
         if (_componentNodes.Remove(control, out var node))
         {
             if (_unmountCleanupFailures is { } onFailure)

@@ -1,0 +1,390 @@
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Isotope.UI.Controls.Validation;
+using Isotope.UI.Core;
+using Isotope.UI.Hosting;
+using Xunit;
+using static Isotope.UI.Factories;
+using AvTextBox = Avalonia.Controls.TextBox;
+
+namespace Isotope.UI.Avalonia.Tests;
+
+/// <summary>
+/// Validation's wiring (#320): the render scope's frames around component renders, reconcile passes and a host's root
+/// render; a <c>.Validate(...)</c> verdict tied to its control; and the controls of <c>FormField</c>,
+/// <c>ValidationVisualizer</c> and <c>ValidationRule</c>.
+/// </summary>
+public sealed class ValidationWiringTests : IDisposable
+{
+    private readonly List<Window> _windows = [];
+
+    public void Dispose()
+    {
+        foreach (var w in _windows) w.Close();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private Window Show(Control content)
+    {
+        var window = new Window { Width = 600, Height = 400, Content = content };
+        _windows.Add(window);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return window;
+    }
+
+    private static string? TextOf(TestHost host, string prefix) => host.Texts().FirstOrDefault(t => t?.StartsWith(prefix, StringComparison.Ordinal) == true);
+
+    // ── The render scope ─────────────────────────────────────────────
+
+    [AvaloniaFact]
+    public void A_Validate_in_a_render_runs_its_validators_and_the_same_render_reads_the_verdict()
+    {
+        Action<string>? set = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            var v = ctx.UseValidationContext();
+            var (text, setText) = ctx.UseState("");
+            set = setText;
+            var box = TextBox(text, setText).Validate("name", text, Validate.Required("A name"));
+            return VStack(TextBlock(v.IsValid() ? "state: valid" : "state: invalid"), box);
+        }));
+        host.Flush();
+        Assert.Equal("state: invalid", TextOf(host, "state:"));
+
+        set!("Ada");
+        host.Flush();
+        Assert.Equal("state: valid", TextOf(host, "state:"));
+    }
+
+    [AvaloniaFact]
+    public void A_child_component_reads_the_context_its_parent_s_hook_made()
+    {
+        ValidationContext? made = null, read = null;
+        _ = new TestHost(() => Component(ctx =>
+        {
+            made = ctx.UseValidationContext();
+            return Component(child =>
+            {
+                read = child.UseContext(ValidationContexts.Current);
+                return TextBlock("child");
+            });
+        }));
+        Assert.NotNull(made);
+        Assert.Same(made, read);
+    }
+
+    [AvaloniaFact]
+    public void A_change_to_the_context_during_a_render_is_announced_when_the_render_ends()
+    {
+        int changes = 0, changesWhenAdded = -1;
+        bool add = false;
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            var v = ctx.UseValidationContext();
+            if (context is null)
+            {
+                context = v;
+                v.Changed += () => changes++;
+            }
+            if (add)
+            {
+                v.Add("total", "Over the limit");
+                changesWhenAdded = changes;
+            }
+            return TextBlock("form");
+        }));
+        add = true;
+        host.Render();
+        Assert.Equal(0, changesWhenAdded);
+        Assert.Equal(1, changes);
+    }
+
+    [AvaloniaFact]
+    public void A_validated_control_that_leaves_the_tree_withdraws_its_verdict()
+    {
+        Action<bool>? setShown = null;
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            var (shown, set) = ctx.UseState(true);
+            setShown = set;
+            return VStack(shown ? TextBox("").Validate("nickname", "", Validate.Required()) : Empty());
+        }));
+        host.Flush();
+        Assert.False(context!.IsValid());
+
+        setShown!(false);
+        host.Flush();
+        Assert.True(context.IsValid());
+    }
+
+    // ── FormField ────────────────────────────────────────────────────
+
+    [AvaloniaFact]
+    public void A_form_field_shows_its_label_its_editor_and_its_description_and_names_the_editor()
+    {
+        var host = new TestHost(() => FormFieldDsl.FormField(TextBox("a@b.example"), "Email", required: true, description: "Your work address"));
+        var panel = host.All<FormFieldPanel>().Single();
+        Assert.Equal("Email *", panel.Label.Text);
+        Assert.True(panel.Label.IsVisible);
+        var editor = Assert.IsType<AvTextBox>(panel.Children[1]);
+        Assert.Equal("Email", AutomationProperties.GetName(editor));
+        Assert.Equal("Your work address", panel.Description.Text);
+        Assert.True(panel.Description.IsVisible);
+        Assert.Equal(0.6, panel.Description.Opacity);
+    }
+
+    [AvaloniaFact]
+    public void A_form_field_shows_its_error_once_the_focus_has_left_its_editor_and_takes_it_off_when_fixed()
+    {
+        Action<string>? set = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            var (text, setText) = ctx.UseState("");
+            set = setText;
+            return VStack(
+                FormFieldDsl.FormField(TextBox(text, setText).Validate("email", text, Validate.Required("Enter an email")), "Email"),
+                TextBox("elsewhere"));
+        }));
+        Show(host.Root);
+        host.Flush();
+        var panel = host.All<FormFieldPanel>().Single();
+        var editor = (AvTextBox)panel.Children[1];
+        Assert.False(panel.Description.IsVisible); // untouched: no error yet
+        Assert.False(ValidationBindings.HasErrorBorder(editor));
+
+        Assert.True(editor.Focus());
+        Assert.True(host.All<AvTextBox>().Single(b => b.Text == "elsewhere").Focus());
+        Dispatcher.UIThread.RunJobs();
+        host.Flush();
+        Assert.Equal("Enter an email", panel.Description.Text);
+        Assert.True(panel.Description.IsVisible);
+        Assert.Equal(1.0, panel.Description.Opacity);
+        Assert.True(ValidationBindings.HasErrorBorder(editor));
+        Assert.Equal(ErrorStyling.ErrorBorderThickness, editor.BorderThickness);
+
+        set!("ada@work.example");
+        host.Flush();
+        Assert.Same(editor, panel.Children[1]); // patched in place: the editor keeps its caret and focus
+        Assert.False(panel.Description.IsVisible);
+        Assert.False(ValidationBindings.HasErrorBorder(editor));
+        Assert.NotEqual(ErrorStyling.ErrorBorderThickness, editor.BorderThickness);
+    }
+
+    [AvaloniaFact]
+    public void The_error_border_wins_over_the_editor_s_own_border_which_comes_back_when_the_error_goes()
+    {
+        Action<string>? set = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            var (text, setText) = ctx.UseState("");
+            set = setText;
+            return FormFieldDsl.FormField(
+                TextBox(text, setText).BorderBrush(Brushes.Green).Validate("code", text, Validate.Required()),
+                "Code", showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var editor = host.All<AvTextBox>().Single();
+        Assert.NotEqual(Brushes.Green, editor.BorderBrush);
+        Assert.True(ValidationBindings.HasErrorBorder(editor));
+
+        set!("A1");
+        host.Flush();
+        Assert.Equal(Brushes.Green, editor.BorderBrush);
+    }
+
+    [AvaloniaFact]
+    public void A_form_field_validates_an_editor_built_outside_a_render()
+    {
+        var cached = TextBox("").Validate("city", "", Validate.Required());
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            return FormFieldDsl.FormField(cached, "City");
+        }));
+        host.Flush();
+        Assert.False(context!.IsValid());
+        Assert.Contains("city", context.RegisteredFields);
+    }
+
+    [AvaloniaFact]
+    public void An_unmounted_form_field_s_editor_no_longer_marks_its_field()
+    {
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(TextBox("").Validate("street", "", Validate.Required()), "Street");
+        }));
+        var editor = host.All<AvTextBox>().Single();
+        Assert.True(ValidationBindings.HasLiveTouchBinding(editor));
+
+        host.Unmount();
+        Assert.False(ValidationBindings.HasLiveTouchBinding(editor));
+    }
+
+    // ── ValidationVisualizer ─────────────────────────────────────────
+
+    // A component with a context holding `messages` for "amount", and a visualizer built by `visualize` around a box.
+    private static TestHost Visualized(Func<Element, ValidationVisualizerElement> visualize, Func<string[]> messages, Action<Action>? rerender = null)
+        => new(() => Component(ctx =>
+        {
+            var v = ctx.UseValidationContext();
+            var (n, bump) = ctx.UseState(0);
+            rerender?.Invoke(() => bump(n + 1));
+            v.Clear("amount");
+            foreach (var m in messages()) v.Add("amount", m);
+            return visualize(TextBox("12"));
+        }));
+
+    [AvaloniaFact]
+    public void An_inline_visualizer_shows_the_messages_under_its_content_and_keeps_the_content_s_control()
+    {
+        string[] messages = ["Too big"];
+        Action? rerender = null;
+        var host = Visualized(box => box.ShowErrors(), () => messages, r => rerender = r);
+        host.Flush();
+        var panel = host.All<ValidationVisualizerPanel>().Single();
+        var editor = panel.Content;
+        Assert.Equal(["Too big"], panel.Below.Children.OfType<TextBlock>().Select(t => t.Text ?? ""));
+
+        messages = ["Too big", "Not a whole number"];
+        rerender!();
+        host.Flush();
+        Assert.Equal(["Too big • Not a whole number"], panel.Below.Children.OfType<TextBlock>().Select(t => t.Text ?? ""));
+        Assert.Same(editor, panel.Content);
+
+        messages = [];
+        rerender!();
+        host.Flush();
+        Assert.False(panel.Below.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void A_summary_visualizer_lists_the_messages_above_its_content_under_its_title()
+    {
+        var host = Visualized(box => ValidationVisualizerDsl.ValidationVisualizer(VisualizerStyle.Summary, box, title: "Fix these"),
+            () => ["Too big", "Not a whole number"]);
+        host.Flush();
+        var panel = host.All<ValidationVisualizerPanel>().Single();
+        Assert.Equal(["Fix these", "• Too big", "• Not a whole number"], panel.Above.Children.OfType<TextBlock>().Select(t => t.Text ?? ""));
+    }
+
+    [AvaloniaFact]
+    public void An_info_bar_visualizer_shows_a_card_titled_by_the_highest_severity()
+    {
+        var host = Visualized(box => ValidationVisualizerDsl.ValidationVisualizer(VisualizerStyle.InfoBar, box), () => ["Too big"]);
+        host.Flush();
+        var panel = host.All<ValidationVisualizerPanel>().Single();
+        var card = Assert.IsType<Border>(Assert.Single(panel.Above.Children));
+        var texts = ((StackPanel)card.Child!).Children.OfType<TextBlock>().Select(t => t.Text ?? "").ToArray();
+        Assert.Equal(["Errors", "Too big"], texts);
+    }
+
+    [AvaloniaFact]
+    public void A_custom_visualizer_s_element_is_reconciled_in_place()
+    {
+        string[] messages = ["Too big"];
+        Action? rerender = null;
+        var host = Visualized(box => ValidationVisualizerDsl.ValidationVisualizer(caught => TextBlock($"{caught.Count} problem(s)"), box),
+            () => messages, r => rerender = r);
+        host.Flush();
+        var panel = host.All<ValidationVisualizerPanel>().Single();
+        var shown = Assert.IsType<TextBlock>(panel.Custom);
+        Assert.Equal("1 problem(s)", shown.Text);
+
+        messages = ["Too big", "Odd"];
+        rerender!();
+        host.Flush();
+        Assert.Same(shown, panel.Custom);
+        Assert.Equal("2 problem(s)", shown.Text);
+    }
+
+    // ── ValidationRule ───────────────────────────────────────────────
+
+    [AvaloniaFact]
+    public void A_rule_adds_its_message_while_its_predicate_fails_and_withdraws_it_when_it_leaves_the_tree()
+    {
+        int total = 120;
+        bool ruleShown = true;
+        Action? rerender = null;
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            var (n, bump) = ctx.UseState(0);
+            rerender = () => bump(n + 1);
+            return VStack(
+                TextBlock("form"),
+                ruleShown ? ValidationRuleDsl.ValidationRule(() => total <= 100, "The total is over 100", "total") : Empty());
+        }));
+        host.Flush();
+        Assert.Equal(["The total is over 100"], context!.GetMessages("total").Select(m => m.Text));
+
+        total = 80;
+        rerender!();
+        host.Flush();
+        Assert.Empty(context.GetMessages("total"));
+
+        total = 150;
+        rerender!();
+        host.Flush();
+        Assert.Single(context.GetMessages("total"));
+
+        ruleShown = false;
+        rerender!();
+        host.Flush();
+        Assert.Empty(context.GetMessages("total"));
+    }
+
+    [AvaloniaFact]
+    public void An_async_rule_runs_its_async_predicate()
+    {
+        var answer = new TaskCompletionSource<bool>();
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            return ValidationRuleDsl.ValidationRuleAsync(() => answer.Task, "That name is taken", "user");
+        }));
+        host.Flush();
+        Assert.Empty(context!.GetMessages("user"));
+
+        answer.SetResult(false);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(["That name is taken"], context.GetMessages("user").Select(m => m.Text));
+    }
+
+    // ── A host's root render ─────────────────────────────────────────
+
+    [AvaloniaFact]
+    public void A_host_s_root_render_shares_its_context_with_the_components_below()
+    {
+        ValidationContext? made = null, read = null;
+        var host = new IsotopeHostControl(ctx =>
+        {
+            made = ctx.UseValidationContext();
+            return Component(child =>
+            {
+                read = child.UseContext(ValidationContexts.Current);
+                return TextBlock("child");
+            });
+        });
+        try
+        {
+            Show(host);
+            Assert.NotNull(made);
+            Assert.Same(made, read);
+        }
+        finally { host.Dispose(); }
+    }
+}
