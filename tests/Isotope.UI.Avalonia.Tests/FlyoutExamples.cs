@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Media;
 using Isotope.UI;
 using Isotope.UI.Core;
 using static Isotope.UI.Factories;
@@ -34,6 +35,7 @@ internal static class FlyoutExamples
     #region attached-flyout
     public static Element Total(decimal total, string breakdown) =>
         TextBlock($"Total: {total:0.00}")
+            .Background(Brushes.Transparent) // the whole block takes the tap, not only its letters
             .AttachedFlyout(ContentFlyout(TextBlock(breakdown)))
             .OnTapped((sender, _) => FlyoutBase.ShowAttachedFlyout((Control)sender));
     #endregion

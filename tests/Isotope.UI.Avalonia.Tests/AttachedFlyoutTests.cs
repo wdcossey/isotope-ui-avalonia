@@ -37,14 +37,13 @@ public sealed class AttachedFlyoutTests : IDisposable
         Dispatcher.UIThread.RunJobs();
     }
 
-    // A real headless click on a control in the window: at its centre, or at a point of it (a stretched text block is hit
-    // only on its text, at its top left).
-    private void Click(TestHost host, Control control, Point? at = null)
+    // A real headless click on a control in the window, at its centre.
+    private void Click(TestHost host, Control control)
     {
         Show(host);
         Dispatcher.UIThread.RunJobs();
         var top = TopLevel.GetTopLevel(control) ?? throw new InvalidOperationException("the control isn't shown");
-        var centre = control.TranslatePoint(at ?? new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), top)
+        var centre = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), top)
             ?? throw new InvalidOperationException("the control isn't shown");
         top.MouseDown(centre, MouseButton.Left);
         top.MouseUp(centre, MouseButton.Left);
@@ -106,7 +105,7 @@ public sealed class AttachedFlyoutTests : IDisposable
         Assert.Equal("10.00 + 2.50 delivery", TextOf(flyout.Content));
         Assert.False(flyout.IsOpen);
 
-        Click(host, text, at: new Point(5, 5));
+        Click(host, text);
         Assert.True(flyout.IsOpen);
         Assert.Same(text, flyout.Target);
     }

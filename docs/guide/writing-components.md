@@ -1005,6 +1005,7 @@ wins over both:
 ```csharp
 public static Element Total(decimal total, string breakdown) =>
     TextBlock($"Total: {total:0.00}")
+        .Background(Brushes.Transparent) // the whole block takes the tap, not only its letters
         .AttachedFlyout(ContentFlyout(TextBlock(breakdown)))
         .OnTapped((sender, _) => FlyoutBase.ShowAttachedFlyout((Control)sender));
 ```
