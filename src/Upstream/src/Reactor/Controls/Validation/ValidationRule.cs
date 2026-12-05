@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Controls/Validation/ValidationRule.cs, last changed upstream in e5a3edc2d322; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Controls/Validation/ValidationRule.cs, last changed upstream in e5a3edc2d322; transforms: validation-drop-registration-touch, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 using V1 = Isotope.UI.Core.V1Protocol;
 
@@ -42,8 +42,8 @@ public static class ValidationRuleDsl
         string field,
         Severity severity = Severity.Error)
     {
-        // Spec 048 §3.4 — per-factory registration touch.
-        _ = V1.RegDecorator<ValidationRuleElement, V1.Handlers.ValidationRuleHandler>.Done;
+
+
         return new(field, predicate, message, severity);
     }
 
@@ -56,7 +56,7 @@ public static class ValidationRuleDsl
         string field,
         Severity severity = Severity.Error)
     {
-        _ = V1.RegDecorator<ValidationRuleElement, V1.Handlers.ValidationRuleHandler>.Done;
+
         return new(field, () => true, message, severity) { AsyncPredicate = asyncPredicate };
     }
 

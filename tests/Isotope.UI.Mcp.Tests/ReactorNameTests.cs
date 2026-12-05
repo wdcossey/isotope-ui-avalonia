@@ -92,7 +92,7 @@ public class ReactorNameTests
     [InlineData("StandardCommand", "Same name: the rename table has no entry for `StandardCommand`, so Isotope keeps Reactor's name.")]
     [InlineData("StandardCommand.Copy", "member `static Command StandardCommand.Copy(Action execute, bool canExecute = true)`")]
     [InlineData("Microsoft.UI.Reactor.Core.SymbolIconData", "Type: `SymbolIconData` is Reactor's type, and Isotope has none by that name: WinUI's symbols are glyphs")]
-    [InlineData("FormatResult", "Type: `FormatResult` is Reactor's type, and Isotope has none by that name")]
+    [InlineData("MaskedTextBoxElement", "Type: `MaskedTextBoxElement` is Reactor's type, and Isotope has none by that name")]
     [InlineData("InfoBarElement", "Type: `InfoBarElement` is Reactor's type, and Isotope has none by that name. The migration reports each use (ISOMIG018).")]
     // #197: by Reactor's record name or Isotope's.
     [InlineData("TabViewItemData.IsClosable", "Member: `TabViewItemData.IsClosable` has no counterpart in Isotope. Avalonia's TabItem has no close button")]
