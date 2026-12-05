@@ -89,10 +89,14 @@ internal static class Rules
         "'{0}' is a Reactor type Isotope doesn't have{1}",
         "A public type of Reactor's (Tables/reactor-api.json) that Isotope has no type of by that name, and that the rename and WinUI tables don't map (#194). No fix; the message says what to use where there is something.");
 
+    public static readonly DiagnosticDescriptor StructNullCheck = Rule("ISOMIG019", "Null check on a struct",
+        "{0} is a struct in Avalonia ('{1}'), never null: {2}",
+        "WinUI's PointerPoint and PointerPointProperties are classes, so Reactor code checks them for null; Avalonia's are structs, so the check is a compile error (CS0173, CS0019, CS0023 or CS8122) with nothing saying why (#218). The point is always there: drop the check. No fix.");
+
     public static readonly ImmutableArray<DiagnosticDescriptor> All = ImmutableArray.Create(
         ReactorNamespace, NoIsotopeNamespace, WinUIUsing, WinUIType, NoAvaloniaType, MemberRenamed, MemberShape,
         ParameterRenamed, NameRenamed, NameRemoved, WinUIOnlyControl, ControlNotPorted, NoIsotopeMember, WindowIcon, Startup,
-        WinUINotInTable, SymbolIcon, NoIsotopeType);
+        WinUINotInTable, SymbolIcon, NoIsotopeType, StructNullCheck);
 
     /// <summary>The IDs whose diagnostics carry an edit.</summary>
     public static readonly ImmutableArray<string> Fixable = ImmutableArray.Create(
