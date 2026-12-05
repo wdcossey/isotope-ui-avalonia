@@ -575,7 +575,10 @@ public sealed partial class Reconciler
                     ApplyModifiers(control, null, null, element, modifiers);
                     ApplyRichToolTip(control, null, element, null, modifiers, requestRerender);
                     ApplyCommandBarFlyout(control, replacedFlyout as CommandBarFlyoutElement, modifiers?.CommandBarFlyout, requestRerender);
-                    ApplyFlyouts(control, replacedFlyout is CommandBarFlyoutElement ? null : replacedFlyout, null, modifiers, requestRerender);
+                    // #250: a handler's remount during an update leaves the flyouts to the update, which sees the wrappers
+                    // around the element (this mount sees only its own modifiers), so a wrapper's slot never gets the
+                    // .AttachedFlyout(...) modifier's flyout made and taken off again.
+                    if (!joinsUpdate) ApplyFlyouts(control, replacedFlyout is CommandBarFlyoutElement ? null : replacedFlyout, null, modifiers, requestRerender);
                     ApplyEnabled(control, element, modifiers);
                     // #304: the setters have the last word of the writes; the element's input handlers are subscribed after
                     // them, so an event a setter raises on the mount doesn't reach them, as before.
@@ -695,7 +698,9 @@ public sealed partial class Reconciler
                             ApplyModifiers(updated, null, null, newInner, newModifiers);
                             ApplyRichToolTip(updated, null, newInner, null, newModifiers, requestRerender);
                             ApplyCommandBarFlyout(updated, oldModifiers?.CommandBarFlyout, newModifiers?.CommandBarFlyout, requestRerender);
-                            // #225: the flyouts on the new control, diffed against what its mount wrote.
+                            // #225: the flyouts on the new control. The adapter's remount mounts newInner itself, so its Mount
+                            // joined this frame and left them here (#250); a Mount that didn't join wrote them, and they are
+                            // diffed against what it wrote.
                             ApplyFlyouts(updated, oldModifiers?.DecoratorFlyout, null, newModifiers, requestRerender);
                             ApplyEnabled(updated, newInner, newModifiers);
                             RunHeldSetters(ref setters); // #304: the setters have the last word

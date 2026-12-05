@@ -340,6 +340,15 @@ public partial record ElementModifiers
     public Element? ContextFlyout { get; init; }
 
     /// <summary>
+    /// The control's flyout (Reactor's <c>.WithFlyout(...)</c>, #250): a button's own <c>Flyout</c>, which a click opens, else
+    /// Avalonia's <c>FlyoutBase.AttachedFlyout</c>, which <c>FlyoutBase.ShowAttachedFlyout</c> opens. A menu
+    /// (<see cref="MenuFlyoutContentElement"/>) or a flyout of elements (<see cref="ContentFlyoutElement"/>); any other element
+    /// is a flyout's content, as upstream's. A <see cref="FlyoutElement"/>, <see cref="MenuFlyoutElement"/> or command bar
+    /// flyout around the element writes the same slot and wins.
+    /// </summary>
+    public Element? AttachedFlyout { get; init; }
+
+    /// <summary>
     /// The command bar flyout a <see cref="CommandBarFlyoutElement"/> around the element gives its control (#149): not a
     /// modifier of its own, but carried with them, so it is written, compared and taken off as they are.
     /// </summary>
@@ -368,6 +377,7 @@ public partial record ElementModifiers
         RichToolTip = other.RichToolTip ?? RichToolTip,
         ToolTipPlacement = other.ToolTipPlacement ?? ToolTipPlacement,
         ContextFlyout = other.ContextFlyout ?? ContextFlyout,
+        AttachedFlyout = other.AttachedFlyout ?? AttachedFlyout,
         CommandBarFlyout = other.CommandBarFlyout ?? CommandBarFlyout,
         DecoratorFlyout = other.DecoratorFlyout ?? DecoratorFlyout,
         Foreground = other.Foreground ?? Foreground,

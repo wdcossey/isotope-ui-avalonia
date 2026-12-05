@@ -32,6 +32,7 @@ public static class ElementExtensions
     public static T AccessibilityHidden<T>(this T el) where T : Isotope.UI.Core.Element
     public static T AccessibilityView<T>(this T el, Avalonia.Automation.AccessibilityView view) where T : Isotope.UI.Core.Element
     public static Isotope.UI.Core.TextBlockElement ApplyStyle(this Isotope.UI.Core.TextBlockElement el, string styleName)
+    public static T AttachedFlyout<T>(this T el, Isotope.UI.Core.Element flyout) where T : Isotope.UI.Core.Element
     public static T AutomationId<T>(this T el, string id) where T : Isotope.UI.Core.Element
     public static T AutomationName<T>(this T el, string name) where T : Isotope.UI.Core.Element
     public static T Background<T>(this T el, Avalonia.Media.IBrush? brush) where T : Isotope.UI.Core.Element
@@ -1401,6 +1402,7 @@ public record ElementModifiers : System.IEquatable<Isotope.UI.Core.ElementModifi
     protected ElementModifiers(Isotope.UI.Core.ElementModifiers original)
     public ElementModifiers()
     public Avalonia.Automation.AccessibilityView? AccessibilityView { get; init; }
+    public Isotope.UI.Core.Element? AttachedFlyout { get; init; }
     public string? AutomationId { get; init; }
     public string? AutomationName { get; init; }
     public Avalonia.Media.IBrush? Background { get; init; }
