@@ -157,7 +157,7 @@ public class SourceTableTests
         host.Render();
         Assert.Equal("an action's", AutomationProperties.GetHelpText(button));
         margin = 1; // and on the next update, which changes nothing of the help text's
-        host.Render();
+        host.RenderUpdate();
         Assert.Equal("an action's", AutomationProperties.GetHelpText(button));
 
         description = "Save it";

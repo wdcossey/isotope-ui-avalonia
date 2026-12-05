@@ -271,6 +271,10 @@ jobs:
         shell: bash
         run: node --test tools/samples/test/*.test.mjs
 
+      - name: The break runner applies, reports and restores each break (#311)
+        shell: bash
+        run: node --test tools/breaks/test/*.test.mjs
+
       - name: Pack, check the packages, and run the consumer smoke test against them
         shell: bash
         # --warnings-as-errors: a warning in a Release build or pack of the five packages fails this step (#213).
