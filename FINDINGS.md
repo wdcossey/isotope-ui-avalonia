@@ -145,6 +145,15 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Migration: a null check on a pointer point (issue #218, 2026-12-05)
+
+- **Done:** ISOMIG019 reports a null check on Avalonia's `PointerPoint` or `PointerPointProperties`, classes in WinUI
+  and structs in Avalonia: `is null` and `is not null` (CS0037), `?.` (CS0023), `??` (CS0019), a conditional with a
+  null branch (CS0173, as upstream's minesweeper sample has it), and `== null` or `!= null`, which compile but are
+  always false (warning CS8073). A conditional target-typed to `PointerPoint?` compiles and isn't reported. No fix:
+  the point is always there, so the check goes.
+- **Samples baseline:** ISOMIG019 0 → 1 (minesweeper's `CellComponent.cs`), diagnostics left 864 → 865.
+
 ## How Isotope renders, and no proxy controls (issue #312, 2026-12-05)
 
 - **Done:** `docs/guide/how-isotope-renders.md` follows one element from a component's render to its control: the
