@@ -145,6 +145,32 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Validation, part 2: the wiring and the controls (issue #320, 2026-12-05)
+
+- **Done:** as upstream's reconciler and hosts, a frame of the validation render scope around each component render
+  (`RenderComponent`), each reconcile pass (`Reconcile`) and a host's root render, with the claims of a pass that
+  failed, or of a host that retires, withdrawn. A `.Validate(...)` verdict is tied to the control it produced (mount,
+  update, the skip path too, and unmount). So `UseValidationContext()` shares its context with the components below,
+  `.Validate(...)` runs while rendering, and a context's `Changed` waits for the end of the render or pass.
+- **The controls** (`Seam/ValidationElements.cs`, our version of upstream's `CompositeLifecycle`): `FormField`'s label,
+  editor and description or error, its editor marked touched when the focus leaves it (`LosingFocus`, not a move between
+  the editor's own parts); the visualizer's four styles; the rule's message, async rules included. Upstream's records
+  have no static constructor of ours, so `Reconciler.TryGetV1Handler` registers their handlers on first use.
+- **Differences from upstream,** in the guide and the migration guide:
+  - the error border is written above the editor's own (`BindingPriority.Animation`, as the focus trap and the control
+    header do) and taken off when the error goes, so the editor's own border comes back. Upstream writes the local value
+    and clears it, which would also wipe a border Isotope's table of sources (#305) wrote once and won't write again.
+    The border so wins over a setter too (what-wins lists it);
+  - the visualizer keeps its content's control across renders (upstream's mounts the whole visualizer again on every
+    update, which would take the focus from a text box being typed in);
+  - the `InfoBar` style is a card in the severity's background: Avalonia has no InfoBar;
+  - `.Immediate()` changes nothing: Avalonia's `NumericUpDown` reports each keystroke that parses (measured headless:
+    typing `7` reported 7 with the focus still in the box, with and without `.Immediate()`).
+- **Docs:** `docs/guide/forms-and-validation.md`, its examples tested regions (`ValidationExamples`,
+  `ValidationExampleTests`); what-wins rows for the error border and `.WithErrorStyling(...)`.
+- **Tests:** library 2,792 → 2,815 (`ValidationWiringTests`, `ValidationHostTests`, `ValidationExampleTests`, and the
+  new page's snippet check). The public API listing is unchanged: everything added is internal.
+
 ## Validation, part 1: the engine vendored (issue #319, 2026-12-05)
 
 - **Decided** (the developer, 2026-12-05, on #315's measurement): bring Reactor's validation over as upstream's model,
@@ -173,7 +199,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `ValidationVisualizer` and `ValidationRule` have no handler, so mounting one throws, and the migration no longer
   reports them (they are Isotope's names now, so the samples' ISOMIG018 count fell). `UseValidationContext()` works
   without the render scope's frames: it doesn't share its context with child components, and `Changed` isn't deferred
-  to after the render. The known issues say so. #320 is the wiring, and #319 is best merged with it.
+  to after the render. #320 does all of that (below).
 - **Waived** (high review): the `using V1 = …` alias left in the three element files, and three usings in `FormField.cs`
   that only the dropped overload used. A file-scoped rule can't drop them: the same lines are in other vendored files,
   which the sync refuses for a rule that doesn't list them. They are harmless.

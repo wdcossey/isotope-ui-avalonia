@@ -16,6 +16,7 @@ API may change in any release.
 | Theme tokens and resource overrides | [Theme tokens](theme-tokens.md) |
 | Named text styles | [Text styles](text-styles.md) |
 | Errors in a subtree | [Error boundaries](error-boundaries.md) |
+| Forms: fields, validators, rules and how errors show | [Forms and validation](forms-and-validation.md) |
 | Buttons, grids and the common modifiers | [Buttons, grids and modifiers](writing-components.md#buttons-grids-and-modifiers) |
 | Auto-complete box | [Auto-complete box](writing-components.md#auto-complete-box) |
 | Password box, calendars and pips pager | [Password box, calendars and pips pager](writing-components.md#password-box-calendars-and-pips-pager) |

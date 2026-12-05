@@ -1,8 +1,10 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Isotope.UI.Controls.Validation;
 using Isotope.UI.Core;
 using Isotope.UI.Hosting;
@@ -178,8 +180,10 @@ public sealed class ValidationWiringTests : IDisposable
         Assert.NotEqual(ErrorStyling.ErrorBorderThickness, editor.BorderThickness);
     }
 
-    [AvaloniaFact]
-    public void The_error_border_wins_over_the_editor_s_own_border_which_comes_back_when_the_error_goes()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_error_border_wins_over_the_editor_s_own_border_which_comes_back_when_the_error_goes(bool bySetter)
     {
         Action<string>? set = null;
         var host = new TestHost(() => Component(ctx =>
@@ -187,9 +191,8 @@ public sealed class ValidationWiringTests : IDisposable
             ctx.UseValidationContext();
             var (text, setText) = ctx.UseState("");
             set = setText;
-            return FormFieldDsl.FormField(
-                TextBox(text, setText).BorderBrush(Brushes.Green).Validate("code", text, Validate.Required()),
-                "Code", showWhen: ShowWhen.Always);
+            var box = bySetter ? TextBox(text, setText).Set(b => b.BorderBrush = Brushes.Green) : TextBox(text, setText).BorderBrush(Brushes.Green);
+            return FormFieldDsl.FormField(box.Validate("code", text, Validate.Required()), "Code", showWhen: ShowWhen.Always);
         }));
         Show(host.Root);
         host.Flush();
@@ -200,6 +203,22 @@ public sealed class ValidationWiringTests : IDisposable
         set!("A1");
         host.Flush();
         Assert.Equal(Brushes.Green, editor.BorderBrush);
+    }
+
+    [AvaloniaFact]
+    public void WithErrorStyling_s_brush_is_a_theme_token_so_the_element_s_own_brush_wins()
+    {
+        var form = new ValidationContext();
+        form.Add("pin", "Four digits");
+        var host = new TestHost(() => VStack(
+            TextBox("a").WithErrorStyling(form, "pin", ShowWhen.Always),
+            TextBox("b").BorderBrush(Brushes.Green).WithErrorStyling(form, "pin", ShowWhen.Always)));
+        Show(host.Root);
+        var boxes = host.All<AvTextBox>();
+        var error = (ISolidColorBrush)ThemeRef.Resolve(ErrorStyling.ErrorBrushKey, boxes[0])!;
+        Assert.Equal(error.Color, ((ISolidColorBrush)boxes[0].BorderBrush!).Color);
+        Assert.Equal(Brushes.Green, boxes[1].BorderBrush);
+        Assert.Equal(ErrorStyling.ErrorBorderThickness, boxes[1].BorderThickness);
     }
 
     [AvaloniaFact]
@@ -364,11 +383,44 @@ public sealed class ValidationWiringTests : IDisposable
         Assert.Equal(["That name is taken"], context.GetMessages("user").Select(m => m.Text));
     }
 
-    // ── A host's root render ─────────────────────────────────────────
+    // ── Immediate ────────────────────────────────────────────────────
 
+    [AvaloniaFact]
+    public void Immediate_changes_nothing_as_a_numeric_up_down_reports_each_keystroke_that_parses()
+    {
+        // Upstream's .Immediate() makes WinUI's NumberBox report while typing, not only when the focus leaves it.
+        // Avalonia's NumericUpDown already does, with or without it.
+        foreach (bool immediate in new[] { false, true })
+        {
+            var reported = new List<double>();
+            var host = new TestHost(() =>
+            {
+                var box = NumericUpDown(1, reported.Add);
+                return immediate ? box.Immediate() : box;
+            });
+            var window = Show(host.Root);
+            var text = host.Root.GetVisualDescendants().OfType<AvTextBox>().Single();
+            Assert.True(text.Focus());
+            text.SelectAll();
+            window.KeyTextInput("7");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal([7.0], reported);
+            Assert.True(text.IsFocused);
+        }
+    }
+}
+
+/// <summary>
+/// A host's root render in a frame of the validation render scope (#320). A host sets the process's UI dispatcher, so
+/// this runs in the globals collection and puts it back.
+/// </summary>
+[Collection(ReactorAppGlobals.Name)]
+public sealed class ValidationHostTests
+{
     [AvaloniaFact]
     public void A_host_s_root_render_shares_its_context_with_the_components_below()
     {
+        var previousDispatcher = IsotopeApp.UIDispatcher;
         ValidationContext? made = null, read = null;
         var host = new IsotopeHostControl(ctx =>
         {
@@ -379,12 +431,20 @@ public sealed class ValidationWiringTests : IDisposable
                 return TextBlock("child");
             });
         });
+        var window = new Window { Content = host };
         try
         {
-            Show(host);
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
             Assert.NotNull(made);
             Assert.Same(made, read);
         }
-        finally { host.Dispose(); }
+        finally
+        {
+            host.Dispose();
+            window.Close();
+            Dispatcher.UIThread.RunJobs();
+            IsotopeApp.UIDispatcher = previousDispatcher;
+        }
     }
 }
