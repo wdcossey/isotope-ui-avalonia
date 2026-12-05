@@ -40,7 +40,7 @@ flowchart LR
 6. **Setters run last.** `.Set(c => ...)` runs on the control after everything above, on every render that updates the
    element, so what it writes wins.
 7. **Input handlers, the ref, then `.OnMount`.** Event handlers are attached, the element's ref is written, and an
-   `.OnMount` action runs once the control is complete.
+   `.OnMount` action runs once the control is complete: on its first mount only, not on an update.
 
 ## Where a value comes from
 
@@ -57,7 +57,7 @@ public static Element SaveCard(RenderContext ctx)
     return card
         .Padding(16)                       // a modifier: wins over the member's 8
         .Background(Theme.CardBackground)  // a theme token: under any value set here
-        .Set(b => b.ClipToBounds = true);  // a setter: runs last, on every render
+        .Set(b => b.ClipToBounds = true);  // a setter: runs last, whenever the element updates
 }
 ```
 
@@ -84,13 +84,14 @@ it.
 An element equal to last time's writes nothing to its control. So a value something else wrote since (an `.OnMount`
 action, a handler of your own, the user) stays until the element changes in a way that touches it. In the same way, a
 row of the table writes its value only when the value changes: a setter or an action that writes the same property in
-between keeps its value until the row's value changes. When that isn't what you want, write the property one way only,
-or with a setter, which runs on every render that updates the element.
+between keeps its value until the row's value changes. A setter runs only when its element updates, not when it is
+skipped, so it doesn't put a value back on its own either. When that isn't what you want, write the property one way
+only.
 
 ## Why there are no proxy controls
 
 Isotope writes to Avalonia's own controls (a `Button` element mounts an Avalonia `Button`); there's no layer of
 Isotope controls (an `IsoButton`) between the elements and Avalonia. A proxy layer was considered as a way to settle
-clashes between sources, and dropped (2026-12-04): the table of sources and the ranking settle them on Avalonia's
+clashes between sources, and dropped (2026-12-05): the table of sources and the ranking settle them on Avalonia's
 controls, and a proxy layer would put a second tree of controls between the elements and Avalonia, in the way of
 `.Set(...)`, styles and other libraries that expect Avalonia's controls.

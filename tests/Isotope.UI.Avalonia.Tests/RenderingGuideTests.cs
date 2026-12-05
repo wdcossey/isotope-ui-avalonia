@@ -1,6 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Isotope.UI;
 using Isotope.UI.Core;
 using Xunit;
 using static Isotope.UI.Factories;
@@ -20,6 +23,10 @@ public class RenderingGuideTests
         Assert.Equal(new Thickness(16), border.Padding);      // the modifier, over the member's 8
         Assert.Equal(new CornerRadius(4), border.CornerRadius); // a member no modifier shares
         Assert.True(border.ClipToBounds);                       // the setter
+        // The theme token, as nothing else sets a background: the card brush of the app's theme.
+        var dark = Application.Current!.ActualThemeVariant == ThemeVariant.Dark;
+        var card = Assert.IsAssignableFrom<ISolidColorBrush>(ThemeRef.Resolve(Theme.CardBackground.ResourceKey, dark));
+        Assert.Equal(card.Color, Assert.IsAssignableFrom<ISolidColorBrush>(border.Background).Color);
         Assert.Equal("Not saved yet", host.All<TextBlock>()[0].Text);
 
         TestHost.Click(host.All<Button>()[0]);

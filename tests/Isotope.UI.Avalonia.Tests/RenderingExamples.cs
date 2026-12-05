@@ -23,7 +23,7 @@ internal static class RenderingExamples
         return card
             .Padding(16)                       // a modifier: wins over the member's 8
             .Background(Theme.CardBackground)  // a theme token: under any value set here
-            .Set(b => b.ClipToBounds = true);  // a setter: runs last, on every render
+            .Set(b => b.ClipToBounds = true);  // a setter: runs last, whenever the element updates
     }
     #endregion
 }

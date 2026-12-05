@@ -149,7 +149,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 
 - **Done:** `docs/guide/how-isotope-renders.md` follows one element from a component's render to its control: the
   reconciler's compare and skip, the handler's members and children, the table of sources, flyouts and the enabled
-  state, setters, then input handlers, the ref and `.OnMount` (the order `Reconciler.UpdateChild` writes in). Its
+  state, setters, then input handlers, the ref and `.OnMount` (the order `Reconciler.UpdateChildTracked` writes in). Its
   example is a tested region (`RenderingExamples`, `RenderingGuideTests`).
 - **Proxy controls dropped** (the developer, 2026-12-05, on the retrospective's proposals): an Isotope control per
   Avalonia control (`IsoButton` over `Button`) was proposed to settle clashes between sources. The table of sources
