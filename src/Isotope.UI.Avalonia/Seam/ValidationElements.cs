@@ -406,6 +406,9 @@ internal static class ValidationBindings
         private string? _field;
         private long _stamp;
 
+        /// <summary>Whether a verdict is recorded (tests).</summary>
+        internal bool Holds => _context is not null;
+
         internal void Reset()
         {
             if (_context is { } ctx && _field is { } field)
@@ -461,6 +464,10 @@ internal static class ValidationBindings
             ValidationRenderScope.MarkAdopted(owned.Context, attached.FieldName);
         }
     }
+
+    /// <summary>Whether <paramref name="control"/> holds the verdict its element's <c>.Validate(...)</c> gave (tests).</summary>
+    internal static bool HoldsVerdict(UIElement control)
+        => control.GetValue(Reconciler.ReactorAttached.StateProperty)?.ValidationAttached is { Holds: true };
 
     /// <summary>Withdraws the verdict a control's <c>.Validate(...)</c> gave, when the control unmounts.</summary>
     internal static void Withdraw(UIElement control)

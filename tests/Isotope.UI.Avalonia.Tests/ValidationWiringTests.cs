@@ -80,6 +80,21 @@ public sealed class ValidationWiringTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_component_s_context_is_its_subtree_s_only_and_a_sibling_doesn_t_validate_into_it()
+    {
+        ValidationContext? form = null;
+        _ = new TestHost(() => VStack(
+            Component(a =>
+            {
+                form = a.UseValidationContext();
+                return TextBlock("a form");
+            }),
+            Component(_ => TextBox("").Validate("elsewhere", "", Validate.Required()))));
+        Assert.True(form!.IsValid());
+        Assert.DoesNotContain("elsewhere", form.RegisteredFields);
+    }
+
+    [AvaloniaFact]
     public void A_change_to_the_context_during_a_render_is_announced_when_the_render_ends()
     {
         int changes = 0, changesWhenAdded = -1;
@@ -128,6 +143,18 @@ public sealed class ValidationWiringTests : IDisposable
         }));
         Assert.NotEmpty(seen);
         Assert.All(seen, Assert.True);
+    }
+
+    [AvaloniaFact]
+    public void A_mounted_control_takes_the_verdict_its_render_gave()
+    {
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return TextBox("").Validate("nickname", "", Validate.Required());
+        }));
+        // Checked straight after the mount: an update would take the claim too, and hide a mount that didn't.
+        Assert.True(ValidationBindings.HoldsVerdict(host.All<AvTextBox>().Single()));
     }
 
     [AvaloniaFact]

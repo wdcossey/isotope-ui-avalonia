@@ -168,7 +168,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
     typing `7` reported 7 with the focus still in the box, with and without `.Immediate()`).
 - **Docs:** `docs/guide/forms-and-validation.md`, its examples tested regions (`ValidationExamples`,
   `ValidationExampleTests`); what-wins rows for the error border and `.WithErrorStyling(...)`.
-- **Tests:** library 2,792 → 2,817 (`ValidationWiringTests`, `ValidationHostTests`, `ValidationExampleTests`, and the
+- **Tests:** library 2,792 → 2,819 (`ValidationWiringTests`, `ValidationHostTests`, `ValidationExampleTests`, and the
   new page's snippet check). The public API listing is unchanged: everything added is internal.
 
 ## Validation, part 1: the engine vendored (issue #319, 2026-12-05)
