@@ -1632,10 +1632,11 @@
       "tier": 2,
       "lastChanged": "27ed666262354a6ac56c81491f341e7dd6d170ef",
       "transforms": [
+        "pending-grid-avalonia-names",
         "type-names-isotope",
         "namespace-isotope"
       ],
-      "sha256": "2ede668664002a835a7576e174358f513478e7f37ab855d85c8cbf0c24262bad"
+      "sha256": "e98641d51f5b93b23a0dd0ebcfc56a48f00fb2664ef3996b336f3525a62c38ee"
     },
     {
       "path": "src/Reactor/Hooks/PendingScope.cs",

@@ -1951,6 +1951,15 @@
       ]
     },
     {
+      "id": "pending-grid-avalonia-names",
+      "find": "Grid\\(\\n(\\s+)columns: (new\\[\\] \\{ Microsoft\\.UI\\.Reactor\\.GridSize\\.Star\\(\\) \\}),\\n(\\s+)rows: ",
+      "replace": "Grid(\n$1columnDefinitions: $2,\n$3rowDefinitions: ",
+      "why": "Pending's one-cell grid names its parameters as Reactor's Grid factory does (columns, rows); Isotope's Grid takes Avalonia's names, columnDefinitions and rowDefinitions (#46). The rest of Pending compiles as upstream's (#286).",
+      "files": [
+        "src/Reactor/Hooks/Pending.cs"
+      ]
+    },
+    {
       "id": "type-name-isotope-window",
       "find": "(?<=\\b(?:new|class|struct|record|interface|is|as|case)\\s+)ReactorWindow\\b|(?<!(?<!\\bMicrosoft\\.UI\\.Reactor)\\.)\\bReactorWindow\\b(?!\\s*(?:\\{|=(?!=)|:(?!:)))",
       "replace": "IsotopeWindow",
