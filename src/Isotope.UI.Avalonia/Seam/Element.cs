@@ -18,8 +18,8 @@ public abstract record Element
     /// <summary>Layout and visual modifiers applied to this element's control.</summary>
     public ElementModifiers? Modifiers { get; init; }
 
-    // The members below this one that an element rarely has (#160; measured: 6.2% of the sample app's elements have any
-    // of them, none of a 1,101-element list's), as upstream's ElementExtras: one reference on every element instead of
+    // The members below this one that an element rarely has (#160; measured: 6.2% of the elements recorded on the sample
+    // app's mounted controls have any of them, none of a 1,101-element list's), as upstream's ElementExtras: one reference on every element instead of
     // 64 B inline. Null while they are all null, so an element with none of them equals one that had one set to null.
     private ElementExtras? _extras;
 

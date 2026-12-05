@@ -1,4 +1,5 @@
 using Isotope.UI.Core;
+using Isotope.UI.Elements;
 using Xunit;
 using static Isotope.UI.Factories;
 
@@ -48,6 +49,52 @@ public sealed class ElementExtrasTests
         Assert.Null(second.CallSite);
         Assert.Same(themes, second.ThemeBindings);
         Assert.Same(contexts, second.ContextValues);
+    }
+
+    // A placeholder nothing can create yet (tier 3): made through its private constructor.
+    private static Isotope.UI.Animation.ElementTransition Transition()
+        => (Isotope.UI.Animation.ElementTransition)Activator.CreateInstance(typeof(Isotope.UI.Animation.ElementTransition), nonPublic: true)!;
+
+    private static ResourceOverrides Overrides(string value)
+        => new(new Dictionary<string, object> { ["Gap"] = value }, new Dictionary<string, ThemeRef>());
+
+    [Fact]
+    public void The_transition_and_the_resource_overrides_read_back_and_copy_too()
+    {
+        var transition = Transition();
+        var overrides = Overrides("8");
+        var first = TextBlock("a") with { ElementTransition = transition };
+        var second = first with { ResourceOverrides = overrides };
+        var third = second with { ElementTransition = null };
+
+        Assert.Same(transition, first.ElementTransition);
+        Assert.Null(first.ResourceOverrides);
+        Assert.Same(transition, second.ElementTransition);
+        Assert.Same(overrides, second.ResourceOverrides);
+        Assert.Null(third.ElementTransition);
+        Assert.Same(overrides, third.ResourceOverrides);
+    }
+
+    [Fact]
+    public void Each_member_that_takes_part_declines_the_skip_alone()
+    {
+        var a = TextBlock("a");
+        Assert.False(Element.ShallowEquals(a, a with { ElementTransition = Transition() }));
+        Assert.False(Element.ShallowEquals(a with { ResourceOverrides = Overrides("8") }, a with { ResourceOverrides = Overrides("9") }));
+        Assert.True(Element.ShallowEquals(a with { ResourceOverrides = Overrides("8") }, a with { ResourceOverrides = Overrides("8") }));
+        var context = new Context<int>(0);
+        Assert.False(Element.ShallowEquals(a with { ContextValues = new Dictionary<ContextBase, object?> { [context] = 1 } },
+            a with { ContextValues = new Dictionary<ContextBase, object?> { [context] = 2 } }));
+    }
+
+    [Fact]
+    public void The_measurement_s_in_place_stamp_still_finds_the_bucket()
+    {
+        var site = new SourceLocation("/_/a.cs", 3, 5);
+        var element = TextBlock("a") with { Attached = Row };
+        CallSiteMeasurements.SetCallSite(element, site);
+        Assert.Equal(site, element.CallSite);
+        Assert.Same(Row, element.Attached);
     }
 
     [Fact]

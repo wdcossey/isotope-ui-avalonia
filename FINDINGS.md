@@ -149,7 +149,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 
 - **Measured first** (`ElementMemberMeasurements`, a skipped measurement, run as `CallSiteMeasurements` is: Release,
   `DOTNET_TieredCompilation=0`, net10.0, headless on Linux). Over the sample app with every page mounted, 404 elements
-  are recorded on the controls the reconciler mounted (a flyout wrapper's merged into its target's):
+  are recorded on the controls the reconciler mounted (a flyout wrapper's merged into its target's). Elements that mount
+  no control of their own (a component's, a function element's) aren't counted:
 
   | Member | Set on |
   |---|---|
@@ -179,7 +180,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   | Build, every element stamped in place | 343,352 B, 0.028–0.029 ms | 364,176 B, 0.037–0.040 ms |
   | Equal render, stamped in place | 352,280 B, 0.187–0.188 ms | 373,104 B, 0.198–0.200 ms |
   | Build, upstream's copying stamp | 551,480 B, 0.045–0.047 ms | 510,648 B, 0.050–0.054 ms |
-  | Equal render, upstream's copying stamp | 0.205–0.211 ms | 0.214–0.220 ms |
+  | Equal render, upstream's copying stamp | 560,408 B, 0.205–0.211 ms | 519,576 B, 0.214–0.220 ms |
   | Reading 1,101 controls' call sites | 6.2–6.3 µs | 7.0–7.3 µs |
 
   So an app without stamping allocates 56 B less per element and renders as fast; stamping, on only in Debug with the
@@ -187,9 +188,10 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   1,101 of them (6%). Reading both buckets once in `ShallowEquals`, instead of each member through the element, was
   meant to take some of that back; it gave 0.198–0.200 ms against the first version's 0.205–0.206, within what the
   two runs' noise allows.
-- **Tests:** library 2,330 → 2,336 (5 in `ElementExtrasTests`: no bucket when empty, clearing drops it, read-back and
-  copies, record equality, and `ShallowEquals` as before; and the measurement, skipped). `CallSiteMeasurements` stamps
-  in place through the bucket's field now.
+- **Tests:** library 2,330 → 2,339 (8 in `ElementExtrasTests`: no bucket when empty, clearing drops it, read-back and
+  copies of all six, record equality, `ShallowEquals` as before with each member that takes part declining a skip
+  alone, and the measurement's in-place stamp; and the measurement, skipped). `CallSiteMeasurements` stamps in place
+  through the bucket's field now, resolved at run time, so the test that calls it fails if the field is renamed.
 
 ## How Isotope renders, and no proxy controls (issue #312, 2026-12-05)
 

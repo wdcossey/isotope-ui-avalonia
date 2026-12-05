@@ -51,11 +51,12 @@ public sealed class CallSiteMeasurements
     private const string File_ = "/_/tests/Isotope.UI.Avalonia.Tests/CallSiteMeasurements.cs";
 
     // The element's CallSite is init-only, in its bucket of rarely set members (#160): the bucket's field, for the in-place
-    // stamp and the caller-info factories, which write a bucket holding the call site as the init setter does.
+    // stamp and the caller-info factories, which write a bucket holding the call site as the init setter does. Resolved
+    // only at run time: ElementExtrasTests calls SetCallSite, so a rename of the field fails a test that isn't skipped.
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_extras")]
     private static extern ref ElementExtras? ExtrasField(Element element);
 
-    private static void SetCallSite(Element element, SourceLocation site)
+    internal static void SetCallSite(Element element, SourceLocation site)
     {
         ref var extras = ref ExtrasField(element);
         extras = (extras ?? ElementExtras.Empty) with { CallSite = site };

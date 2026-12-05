@@ -15,7 +15,8 @@ namespace Isotope.UI.Avalonia.Tests;
 /// Which of <see cref="Element"/>'s own members are set, and how often (#160, measure first): over the sample app with all
 /// its pages mounted (every page is in the tree, one shown), the elements the reconciler recorded on the controls it
 /// mounted, each counted once. A recorded element is the one a flyout wrapper was unwrapped to, so it carries its
-/// wrappers' modifiers, contexts, theme bindings and resource overrides too.
+/// wrappers' modifiers, contexts, theme bindings and resource overrides too. Elements that mount no control of their own
+/// (a component's, a function element's) aren't counted.
 /// Not a test: it runs only when ISOTOPE_MEASURE names the file to append the lines to (see
 /// <see cref="CallSiteMeasurements"/>).
 /// </summary>
@@ -54,6 +55,7 @@ public sealed class ElementMemberMeasurements
     private static void Count(string what, ICollection<Element> elements)
     {
         int n = elements.Count;
+        Assert.True(n > 0, $"{what}: no element was recorded, so there is nothing to count");
         string Share(Func<Element, bool> set)
         {
             var k = elements.Count(set);
