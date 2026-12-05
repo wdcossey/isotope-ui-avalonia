@@ -21,8 +21,10 @@ adds is in [`CHANGELOG.md`](../CHANGELOG.md).
 - Async data: Reactor's `Pending` element, and `ResourceOptions.RefetchOnWindowFocus`, which Isotope's host doesn't
   trigger yet (#286).
 - Forms and validation ([the guide](guide/forms-and-validation.md)): `FormField(FieldDescriptor, …)` waits for the
-  PropertyGrid; there is no masked text box (the mask engine and the formatters are there); and the setting that shows
-  errors through Avalonia's `DataValidationErrors` instead of Reactor's look is still to come (#321).
+  PropertyGrid; there is no masked text box (the mask engine and the formatters are there); the setting that shows
+  errors through Avalonia's `DataValidationErrors` instead of Reactor's look is still to come (#321); and in a list
+  that realises its rows as they scroll into view (a list box's items, a lazy stack), a row's `.Validate(...)` counts
+  only while the row is shown: validate the data itself for the rows off screen.
 - Localization (`UseIntl`, `LocaleProvider`); PropertyGrid; masked text; the tray icon.
 - Animation beyond opacity, scale, rotation and translation: layout animation, springs, enter and exit transitions and
   interaction states.

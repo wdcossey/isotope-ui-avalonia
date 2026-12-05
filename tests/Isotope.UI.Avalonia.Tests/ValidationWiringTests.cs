@@ -218,6 +218,65 @@ public sealed class ValidationWiringTests : IDisposable
         Assert.False(context.IsValid());
     }
 
+    [AvaloniaFact]
+    public void A_flyout_wrapper_and_its_target_each_keep_their_own_verdict()
+    {
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            return Flyout(TextBox("").Validate("first", "", Validate.Required()), TextBlock("Names"))
+                .Validate("last", "", Validate.Required());
+        }));
+        host.Flush();
+        var box = host.All<AvTextBox>().Single();
+        Assert.True(ValidationBindings.HoldsVerdict(box, ValidationBindings.Slot.Own));
+        Assert.True(ValidationBindings.HoldsVerdict(box, ValidationBindings.Slot.Wrapper));
+        Assert.NotEmpty(context!.GetMessages("first"));
+        Assert.NotEmpty(context.GetMessages("last"));
+    }
+
+    [AvaloniaFact]
+    public void A_memoized_validated_element_mounted_again_without_a_render_is_judged_again()
+    {
+        Action? remount = null;
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            var (k, setK) = ctx.UseState(0);
+            remount = () => setK(k + 1);
+            var box = ctx.UseMemo(() => TextBox("").Validate("zip", "", Validate.Required()), "once");
+            return Border(box) with { Key = $"slot {k}" }; // a new key: the border and the box are mounted afresh
+        }));
+        host.Flush();
+        var first = host.All<AvTextBox>().Single();
+
+        remount!();
+        host.Flush();
+        Assert.NotSame(first, host.All<AvTextBox>().Single());
+        Assert.True(ValidationBindings.HoldsVerdict(host.All<AvTextBox>().Single()));
+        Assert.False(context!.IsValid());
+    }
+
+    [AvaloniaFact]
+    public void A_list_row_s_verdict_counts_once_its_container_is_realised()
+    {
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            return ListBox(
+                TextBox("Ada").Validate("row 0", "Ada", Validate.Required()),
+                TextBox("").Validate("row 1", "", Validate.Required()));
+        }));
+        Show(host.Root);
+        host.Flush();
+        Assert.Equal(2, host.Root.GetVisualDescendants().OfType<AvTextBox>().Count());
+        Assert.Empty(context!.GetMessages("row 0"));
+        Assert.NotEmpty(context.GetMessages("row 1"));
+    }
+
     // ── FormField ────────────────────────────────────────────────────
 
     [AvaloniaFact]
@@ -332,6 +391,44 @@ public sealed class ValidationWiringTests : IDisposable
         host.Flush();
         Assert.Equal("Note 1", host.All<FormFieldPanel>().Single().Label.Text);
         Assert.Equal(2, runs);
+    }
+
+    [AvaloniaFact]
+    public void A_form_field_takes_its_name_off_the_editor_when_its_label_goes()
+    {
+        bool labelled = true;
+        var host = new TestHost(() => FormFieldDsl.FormField(TextBox("x"), labelled ? "Email" : null).Margin(labelled ? 0 : 1));
+        var editor = host.All<AvTextBox>().Single();
+        Assert.Equal("Email", AutomationProperties.GetName(editor));
+
+        labelled = false;
+        host.RenderUpdate();
+        Assert.Same(editor, host.All<AvTextBox>().Single());
+        Assert.True(string.IsNullOrEmpty(AutomationProperties.GetName(editor)));
+    }
+
+    [AvaloniaFact]
+    public void A_form_field_takes_the_error_border_off_a_component_editor_it_replaces()
+    {
+        Action? swap = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            var (first, setFirst) = ctx.UseState(true);
+            swap = () => setFirst(false);
+            Element editor = first
+                ? Component(_ => TextBox("").Validate("code", "", Validate.Required()))
+                : Component(_ => ComboBox(["a", "b"]));
+            return FormFieldDsl.FormField(editor, "Code", fieldName: "code", showWhen: ShowWhen.Always);
+        }));
+        host.Flush();
+        var replaced = host.All<AvTextBox>().Single();
+        Assert.True(ValidationBindings.HasErrorBorder(replaced));
+
+        swap!();
+        host.Flush();
+        Assert.Empty(host.All<AvTextBox>());
+        Assert.False(ValidationBindings.HasErrorBorder(replaced));
     }
 
     [AvaloniaFact]

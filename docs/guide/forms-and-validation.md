@@ -40,7 +40,8 @@ public static Element SignUp(RenderContext ctx, Action<string, string> signUp)
   re-renders when its context changes.
 - **`.Validate(field, value, validators…)`** runs the validators while the component renders, so the same render can
   read `form.IsValid()`. The verdict belongs to the control the element mounts: when that control leaves the tree, the
-  field's messages go with it.
+  field's messages go with it. So in a list that realises its rows as they scroll into view, a row's verdict counts
+  only while the row is shown ([known issues](../known-issues.md)).
 - **`FormField(editor, label, required, description)`** shows the label (with ` *` when it's required), the editor, and
   under it the description, or the field's first message in the error brush. The label names the editor for a screen
   reader.

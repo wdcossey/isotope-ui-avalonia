@@ -33,13 +33,27 @@ public sealed partial class Reconciler
         return control;
     }
 
+    // Depth of realization frames (items mounted outside the traversal, #102 and #121).
+    private int _realizationDepth;
+
     // Upstream: the mount and update arms that call CompositeLifecycle.TrackElementValidation, gated on the validation
-    // attachment of either side, so an element without one costs a dictionary lookup.
-    private static void TrackValidation(UIElement control, Element? oldInner, Element newInner)
+    // attachment of either side, so an element without one costs a dictionary lookup. A flyout wrapper's own attachment,
+    // when its target has one too, has a slot of its own (Unwrap).
+    private void TrackValidation(UIElement control, Element? oldInner, Element newInner)
     {
         var attached = newInner.GetAttached<ValidationAttached>();
         var previous = oldInner?.GetAttached<ValidationAttached>();
-        if (attached is null && previous is null) return;
-        ValidationBindings.TrackElementValidation(control, attached, previous);
+        if (attached is not null || previous is not null)
+            ValidationBindings.TrackElementValidation(control, attached, previous, ValidationBindings.Slot.Own, this, _realizationDepth > 0);
+        var wrapper = newInner.GetAttached<WrapperValidation>()?.Attached;
+        var previousWrapper = oldInner?.GetAttached<WrapperValidation>()?.Attached;
+        if (wrapper is not null || previousWrapper is not null)
+            ValidationBindings.TrackElementValidation(control, wrapper, previousWrapper, ValidationBindings.Slot.Wrapper, this, _realizationDepth > 0);
     }
+
+    /// <summary>
+    /// A flyout wrapper's <c>.Validate(...)</c> carried to a target that has one of its own (Unwrap): the target's control
+    /// holds both verdicts.
+    /// </summary>
+    internal sealed record WrapperValidation(ValidationAttached Attached);
 }

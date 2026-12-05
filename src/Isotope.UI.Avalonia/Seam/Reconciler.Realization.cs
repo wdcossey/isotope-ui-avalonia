@@ -80,10 +80,16 @@ public sealed partial class Reconciler
         private readonly int _previousBoundaryDepth;
         private readonly int _previousProviderChangeDepth;
         private readonly Exception? _previousPropagating;
+        private readonly Isotope.UI.Controls.Validation.ValidationRenderScope.Frame _validation;
 
         internal RealizationFrame(Reconciler owner, ContextCapture? capture)
         {
             _owner = owner;
+            // #320: a frame of the validation render scope, as a reconcile pass has, so a rule mounted with a row announces
+            // its change when the row is mounted; and a row's .Validate(...), whose claim the render's pass retired before
+            // the row existed, is judged when its control mounts (Reconciler.Validation.cs).
+            _validation = Isotope.UI.Controls.Validation.ValidationRenderScope.BeginReconcile();
+            owner._realizationDepth++;
             _previousRoots = owner._boundaryMountRoots;
             _previousAbandoned = owner._boundaryAbandonedNodes;
             _previousBoundaryDepth = owner._errorBoundaryDepth;
@@ -106,6 +112,8 @@ public sealed partial class Reconciler
             owner._errorBoundaryDepth = _previousBoundaryDepth;
             owner._providerChangeDepth = _previousProviderChangeDepth;
             owner._propagating = _previousPropagating;
+            owner._realizationDepth--;
+            _validation.Dispose();
         }
     }
 }

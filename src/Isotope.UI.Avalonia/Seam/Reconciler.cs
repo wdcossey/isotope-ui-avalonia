@@ -477,6 +477,9 @@ public sealed partial class Reconciler
         /// </summary>
         internal ValidationBindings.AttachedBinding? ValidationAttached;
 
+        /// <summary>The verdict of a flyout wrapper's own <c>.Validate(...)</c>, when the control's element has one too (#320).</summary>
+        internal ValidationBindings.AttachedBinding? ValidationWrapperAttached;
+
         /// <summary>The field a form field's editor marks touched when it loses focus (#320).</summary>
         internal ValidationBindings.TouchBinding? ValidationTouch;
 
@@ -910,8 +913,12 @@ public sealed partial class Reconciler
         }
         if (resourceOverrides is not null)
             element = element with { ResourceOverrides = Isotope.UI.Elements.ResourceOverrides.Merge(resourceOverrides, element.ResourceOverrides) };
-        if (validation is not null && !ReferenceEquals(validation, element.GetAttached<Isotope.UI.Controls.Validation.ValidationAttached>()))
-            element = element.SetAttached(validation);
+        if (validation is not null)
+        {
+            var own = element.GetAttached<Isotope.UI.Controls.Validation.ValidationAttached>();
+            if (own is null) element = element.SetAttached(validation);
+            else if (!ReferenceEquals(own, validation)) element = element.SetAttached(new WrapperValidation(validation));
+        }
         return element;
     }
 

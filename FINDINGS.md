@@ -151,8 +151,12 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   (`RenderComponent`), each reconcile pass (`Reconcile`) and a host's root render, with the claims of a root render
   that failed, rendered null or was cut short by the host's disposal withdrawn. A `.Validate(...)` verdict is tied to
   the control it produced (mount, update, the skip path too, and unmount), also through a flyout wrapper (`Unwrap`
-  carries the outermost wrapper's validation attachment to its target). One difference from upstream's update arm: an
-  element reused without being rendered again (a memo's) keeps its control's verdict, which upstream withdraws. So `UseValidationContext()` shares its context with the components below,
+  carries the outermost wrapper's validation attachment to its target, in a slot of its own when the target has one).
+  Differences from upstream, each with a test: an element reused without being rendered again (a memo's) keeps its
+  control's verdict, which upstream's update arm withdraws; an attachment a control held before is judged again when
+  it mounts again without a render (a memo's element moved); and a list row's attachment is judged when its container
+  is realised (the realization frame has a validation frame too), since the render's pass retired its claim before the
+  row existed. A row scrolled out of view has no control, so it holds no verdict (known issues). So `UseValidationContext()` shares its context with the components below,
   `.Validate(...)` runs while rendering, and a context's `Changed` waits for the end of the render or pass.
 - **The controls** (`Seam/ValidationElements.cs`, our version of upstream's `CompositeLifecycle`): `FormField`'s label,
   editor and description or error, its editor marked touched when the focus leaves it (`LosingFocus`, not a move between
@@ -172,8 +176,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
     typing `7` reported 7 with the focus still in the box, with and without `.Immediate()`).
 - **Docs:** `docs/guide/forms-and-validation.md`, its examples tested regions (`ValidationExamples`,
   `ValidationExampleTests`); what-wins rows for the error border and `.WithErrorStyling(...)`.
-- **Tests:** library 2,792 → 2,822 (`ValidationWiringTests`, `ValidationHostTests`, `ValidationExampleTests`, and the
-  new page's snippet check). The public API listing is unchanged: everything added is internal.
+- **Tests:** library 2,792 → 2,827 (`ValidationWiringTests.cs`, which also holds `ValidationHostTests`;
+  `ValidationExampleTests`; and the new page's snippet check). The public API listing is unchanged: everything added is internal.
 
 ## Validation, part 1: the engine vendored (issue #319, 2026-12-05)
 

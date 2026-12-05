@@ -142,7 +142,7 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
     {
         var panel = new FormFieldPanel();
         var valCtx = ApplyAttachedValidation(ctx.Reconciler, panel, element);
-        Apply(ctx.Reconciler, panel, element, valCtx, ctx.Reconciler.Mount(element.Content, ctx.RequestRerender));
+        Apply(ctx.Reconciler, panel, element, valCtx, ctx.Reconciler.Mount(element.Content, ctx.RequestRerender), outgoingNative: null);
         return panel;
     }
 
@@ -151,6 +151,8 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
         var r = ctx.Reconciler;
         var valCtx = ApplyAttachedValidation(r, panel, newEl);
         var outgoing = panel.Editor;
+        // Resolved before the editor can be unmounted: a component's wrapper stops being one once it is.
+        var outgoingNative = outgoing is null ? null : r.NativeControlOf(outgoing);
         Control? editor;
         if (outgoing is not null && r.CanUpdate(oldEl.Content, newEl.Content))
         {
@@ -164,7 +166,7 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
             if (outgoing is not null) r.UnmountChild(outgoing);
             editor = r.Mount(newEl.Content, ctx.RequestRerender);
         }
-        Apply(r, panel, newEl, valCtx, editor);
+        Apply(r, panel, newEl, valCtx, editor, outgoingNative);
     }
 
     public void Unmount(UnmountContext ctx, FormFieldPanel panel)
@@ -190,7 +192,8 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
 
     // Upstream's MountFormField and UpdateFormField after the content: the label, the editor's name, error border and
     // touch binding, and the description or error.
-    private static void Apply(Reconciler r, FormFieldPanel panel, FormFieldElement ff, ValidationContext? valCtx, Control? editor)
+    private static void Apply(Reconciler r, FormFieldPanel panel, FormFieldElement ff, ValidationContext? valCtx, Control? editor,
+        Control? outgoingNative)
     {
         var fieldName = FormFieldHelpers.ResolveFieldName(ff.FieldName, ff.Content);
 
@@ -198,18 +201,19 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
         panel.Label.Text = label;
         panel.Label.IsVisible = label.Length > 0;
 
-        // A displaced editor stops marking the field and loses the error border (it may be kept by a cache or a page).
-        if (panel.Editor is { } previous && !ReferenceEquals(previous, editor))
+        Control? native = editor is null ? null : r.NativeControlOf(editor);
+        // A displaced editor stops marking the field and loses the error border and the name this field gave it (it may
+        // be kept by a cache or a page).
+        if (outgoingNative is not null && !ReferenceEquals(outgoingNative, native))
         {
-            var previousNative = r.NativeControlOf(previous);
-            ValidationBindings.ClearTouch(previousNative);
-            ValidationBindings.ClearErrorBorder(previousNative);
+            ValidationBindings.ClearTouch(outgoingNative);
+            ValidationBindings.ClearErrorBorder(outgoingNative);
+            ClearAutomationName(panel, outgoingNative);
         }
         panel.SetEditor(editor);
 
-        if (editor is not null)
+        if (native is not null)
         {
-            var native = r.NativeControlOf(editor);
             ApplyAutomationName(panel, native, ff.Label);
             ValidationBindings.ApplyErrorBorder(native, valCtx, fieldName, ff.ShowWhen);
             ValidationBindings.WireTouchedOnBlur(panel, native, valCtx, fieldName);
@@ -222,15 +226,27 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
         ApplyDescription(panel.Description, valCtx, fieldName, ff.Description, ff.ShowWhen);
     }
 
-    // As upstream's, the label names the editor for a screen reader; a name the editor has of its own stays.
+    // As upstream's, the label names the editor for a screen reader; a name the editor has of its own stays, and the name
+    // goes when the label does.
     private static void ApplyAutomationName(FormFieldPanel panel, Control native, string? label)
     {
         var name = FormFieldHelpers.GetAutomationName(label);
-        if (name is null) return;
+        if (name is null)
+        {
+            ClearAutomationName(panel, native);
+            return;
+        }
         var current = AutomationProperties.GetName(native);
         if (!string.IsNullOrEmpty(current) && !string.Equals(current, panel.NameWritten, StringComparison.Ordinal)) return;
         AutomationProperties.SetName(native, name);
         panel.NameWritten = name;
+    }
+
+    private static void ClearAutomationName(FormFieldPanel panel, Control native)
+    {
+        if (panel.NameWritten is { } written && string.Equals(AutomationProperties.GetName(native), written, StringComparison.Ordinal))
+            native.ClearValue(AutomationProperties.NameProperty);
+        panel.NameWritten = null;
     }
 
     private static void ApplyDescription(TextBlock description, ValidationContext? valCtx, string? fieldName, string? text, ShowWhen showWhen)
@@ -469,31 +485,70 @@ internal static class ValidationBindings
     /// is an element reused without rendering it again (a memo's, or a skipped one): its verdict stands, unlike
     /// upstream's update arm, which withdraws it.
     /// </summary>
-    internal static void TrackElementValidation(UIElement control, ValidationAttached? attached, ValidationAttached? previous = null)
+    /// <remarks>
+    /// Two cases have no claim to take where a render did judge the attachment, and are judged here against the context
+    /// above: an attachment a control held before, mounted again without a render (a memo's element moved or remounted),
+    /// and a list row mounted when its container is realised, after the render's pass retired its claim. An attachment
+    /// no render judged (an element built outside one) stays declarative, as upstream's.
+    /// </remarks>
+    internal static void TrackElementValidation(UIElement control, ValidationAttached? attached, ValidationAttached? previous,
+        Slot slot, Reconciler reconciler, bool realizing)
     {
         ValidationRenderScope.Ownership owned = default;
         bool claimed = attached is not null && ValidationRenderScope.TryTakeOwnership(attached, out owned);
         if (!claimed && attached is not null && ReferenceEquals(attached, previous)) return;
-        var state = control.GetValue(Reconciler.ReactorAttached.StateProperty);
-        var binding = claimed
-            ? (Reconciler.GetOrCreateReactorState(control).ValidationAttached ??= new AttachedBinding())
-            : state?.ValidationAttached;
+        var held = BindingOf(control, slot);
+        if (!claimed && attached is not null && held is null && Produces(attached)
+            && (realizing || s_adopted.TryGetValue(attached, out _))
+            && reconciler.ReadContext(ValidationContexts.Current) is { } context)
+        {
+            ValidationReconciler.ValidateAttached(context, attached, attached.Value);
+            var fresh = CreateBinding(control, slot);
+            fresh.Record(context, attached.FieldName);
+            s_adopted.AddOrUpdate(attached, s_marker);
+            return;
+        }
+        var binding = claimed ? held ?? CreateBinding(control, slot) : held;
         if (binding is null) return;
         binding.WithdrawIfMoved(claimed ? owned.Context : null, claimed ? attached!.FieldName : null);
         if (claimed)
         {
             binding.Adopt(owned.Context, attached!.FieldName, owned.Stamp);
             ValidationRenderScope.MarkAdopted(owned.Context, attached.FieldName);
+            s_adopted.AddOrUpdate(attached!, s_marker);
         }
     }
 
-    /// <summary>Whether <paramref name="control"/> holds the verdict its element's <c>.Validate(...)</c> gave (tests).</summary>
-    internal static bool HoldsVerdict(UIElement control)
-        => control.GetValue(Reconciler.ReactorAttached.StateProperty)?.ValidationAttached is { Holds: true };
+    /// <summary>Which of a control's two verdicts: its element's own <c>.Validate(...)</c>, or its flyout wrapper's.</summary>
+    internal enum Slot { Own, Wrapper }
 
-    /// <summary>Withdraws the verdict a control's <c>.Validate(...)</c> gave, when the control unmounts.</summary>
+    // The attachments a control has taken a render's verdict for: judged again if mounted again without a render.
+    private static readonly ConditionalWeakTable<ValidationAttached, object> s_adopted = new();
+    private static readonly object s_marker = new();
+
+    private static AttachedBinding? BindingOf(UIElement control, Slot slot)
+        => control.GetValue(Reconciler.ReactorAttached.StateProperty) is { } state
+            ? slot == Slot.Own ? state.ValidationAttached : state.ValidationWrapperAttached
+            : null;
+
+    private static AttachedBinding CreateBinding(UIElement control, Slot slot)
+    {
+        var state = Reconciler.GetOrCreateReactorState(control);
+        return slot == Slot.Own
+            ? state.ValidationAttached ??= new AttachedBinding()
+            : state.ValidationWrapperAttached ??= new AttachedBinding();
+    }
+
+    /// <summary>Whether <paramref name="control"/> holds the verdict its element's <c>.Validate(...)</c> gave (tests).</summary>
+    internal static bool HoldsVerdict(UIElement control, Slot slot = Slot.Own) => BindingOf(control, slot) is { Holds: true };
+
+    /// <summary>Withdraws the verdicts a control's <c>.Validate(...)</c> gave, when the control unmounts.</summary>
     internal static void Withdraw(UIElement control)
-        => control.GetValue(Reconciler.ReactorAttached.StateProperty)?.ValidationAttached?.Reset();
+    {
+        if (control.GetValue(Reconciler.ReactorAttached.StateProperty) is not { } state) return;
+        state.ValidationAttached?.Reset();
+        state.ValidationWrapperAttached?.Reset();
+    }
 
     private static bool Produces(ValidationAttached? attached)
         => attached is not null && !string.IsNullOrEmpty(attached.FieldName) && attached.HasValue && attached.Validators.Length > 0;
@@ -596,7 +651,8 @@ internal static class ValidationBindings
     /// <summary>
     /// Marks the field touched when the focus leaves its editor, as upstream's: <c>FormField</c> shows its errors once the
     /// field is touched by default, and nothing else marks it. The focus moving between parts of one editor (a numeric
-    /// up-down's text and its spinner) isn't leaving it; the focus leaving the window is.
+    /// up-down's text and its spinner) isn't leaving it. Only the focus leaving the editor marks it: switching to another
+    /// window or app marks it only if that takes the editor's focus.
     /// </summary>
     internal static void WireTouchedOnBlur(FormFieldPanel panel, Control native, ValidationContext? valCtx, string? fieldName)
     {
