@@ -81,10 +81,10 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   ([guide](docs/guide/devtools.md)).
 - **Navigation:** `NavigationHost` renders a `UseNavigation` stack's current route, with a page cache, transitions and
   lifecycle callbacks ([guide](docs/guide/navigation.md)).
-- **Tests:** 2,330 headless library tests, 698 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
+- **Tests:** 2,827 headless library tests, 1,160 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
 
-Not there yet: published packages (they build and are checked on every push; [releasing](docs/releasing.md)); forms
-and validation, localization, and the rest of Reactor's animation (layout animation, springs, enter and exit
+Not there yet: published packages (they build and are checked on every push; [releasing](docs/releasing.md)); showing
+form errors through Avalonia's `DataValidationErrors` (#321), localization, and the rest of Reactor's animation (layout animation, springs, enter and exit
 transitions); a few of Reactor's controls (tracked from what the migration tool finds missing in upstream's samples,
 #35); and macOS hasn't been run yet. The [known issues](docs/known-issues.md) list each gap, and where Isotope behaves
 differently from Reactor. Until 1.0, the API may change in any release.

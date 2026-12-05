@@ -20,6 +20,101 @@
       "file": "src/Reactor/Diagnostics/ReactorSourceMap.StaticInfo.cs",
       "sha256": "9e486d1b78224d355170075056095ebfb6380100e8d4c8c131c1ef41a6b5f3f0",
       "why": "Comment on IsAbsolutePath: an example of a path rooted on the current drive, with the placeholder user name 'me'."
+    },
+    {
+      "file": "tests/Reactor.Tests/DirtyTouchedTrackingTests.cs",
+      "sha256": "afad30b593b00d8262d9d85e2c616d6f1a7a5cd64c807ca1be53798cfb9b8644",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/DirtyTouchedTrackingTests.cs",
+      "sha256": "690836363ef04004fba93b210f7fb13a335cbfe5bb444c8f286460b12cbda571",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/DirtyTouchedTrackingTests.cs",
+      "sha256": "11b84ec5c83b3c84618bd101d642187ad3591cec538a8ff4034bf51d82a55184",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/DirtyTouchedTrackingTests.cs",
+      "sha256": "3e64bd26908eb78fb58e587542d8bff7dd0c87872bb2aaaaf68d06b17b13419e",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/ValidateExtensionTests.cs",
+      "sha256": "67af905914c1c3563bad4b659bef19e7b8adab9424473deccf56274ac9bbc8ce",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/ValidateExtensionTests.cs",
+      "sha256": "d109a71ac1e800a0687413e37e7575f1759f6e9bd4468d09e4d881b0f7222838",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/ValidateExtensionTests.cs",
+      "sha256": "e5064ce3e03922adc85fb07bbaa9b5bbce2a2193f6ce232519b518062156e272",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/ValidationContextTests.cs",
+      "sha256": "60ba32035cd225840e28635606d22eaf51bd58ef46efe6dce0ebfb9486a9e383",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/ValidationContextTests.cs",
+      "sha256": "afad30b593b00d8262d9d85e2c616d6f1a7a5cd64c807ca1be53798cfb9b8644",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/ValidationContextTests.cs",
+      "sha256": "1f81049c1096d16a1182ceaa6f0f218dfbfdc15b115d5afbb8a6833713a02f59",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/ValidationContextTests.cs",
+      "sha256": "02ea519e725f8155c0a35825c2552483924851a06d592b3a9a3c1760c35ef782",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/ValidationContextTests.cs",
+      "sha256": "73a9d4db0f60a414aed35330c978fda0159a3078afcbb84f7f5d4b5318c6e2e4",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/ValidationContextTests.cs",
+      "sha256": "3d851100d2dddf5e721fd7230566f08b7046b7e2658233ed8f7a706fd004d3c7",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/ValidationContextTests.cs",
+      "sha256": "c03bc2d67e5e9c4461bcfa57ecde0c543a1287f82a6d2c38097293baff0b902a",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/ValidationContextTests.cs",
+      "sha256": "f7c000c4b32f32e81469492f843d5e1029763d6027499305bb25f10338ba4e6a",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/ValidationContextTests.cs",
+      "sha256": "fb5f410073c6c574e0aebf49de084e3d973cb113d51ecd6aa36ee7217b82df6e",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/ValidationIntegrationTests.cs",
+      "sha256": "444d37f797a1cfce0642735a3cc1476f1405f352f6926b6d3e20c013a4146080",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/ValidationRenderScopeTests.cs",
+      "sha256": "8a996b42e36309fd7b67dd7f098cccf976661e84e6f2bb90b98b20f69b749abd",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
+    },
+    {
+      "file": "tests/Reactor.Tests/ValidatorTests.cs",
+      "sha256": "e7c64d0f1fc1b54264cc467b3422bcb487bd759707dac5b4ec569280766a86b1",
+      "why": "A placeholder address (test.com, b.com, email.com, sub.domain.com) in upstream's validation tests: the input of an email validator or a field's value, not anyone's address (#319)."
     }
   ]
 }
