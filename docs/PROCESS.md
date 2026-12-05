@@ -82,6 +82,11 @@ Never without the developer's go-ahead in the conversation:
 2. **Pass 2:** `code-review medium main...<branch> --max-findings all` on the fixed branch.
    Docs-only and chore branches get one pass at `medium`.
 3. **Prove the tests can fail:** on committed work, break each behaviour a new test covers, see it go red, restore.
+   List the breaks in a JSON file outside the repo and run `node tools/breaks/breaks.mjs <breaks.json>` (#311): it
+   refuses a dirty tree, applies each break, prints the test runner's `Passed!`/`Failed!` lines and failed tests
+   verbatim, restores the files, and exits 1 when a break isn't caught. Quote its lines in the PR, unedited. A test
+   meant to exercise an update renders with `TestHost.RenderUpdate()`, which fails when the render would be skipped as
+   unchanged.
 4. **Clean run:** fresh clone of the branch (`git clone -b <branch> <repo root> <temp>`), with
    `upstream` provided by path (it's ignored, so a clone lacks it): build and full test suite.
 5. Before merging: `git grep -n -I -E '^(<<<<<<<|>>>>>>>)'` prints nothing.
