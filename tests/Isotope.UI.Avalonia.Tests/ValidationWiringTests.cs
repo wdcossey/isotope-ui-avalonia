@@ -271,10 +271,11 @@ public sealed class ValidationWiringTests : IDisposable
                 TextBox("").Validate("row 1", "", Validate.Required()));
         }));
         Show(host.Root);
-        host.Flush();
+        // Checked before any render that follows: a render's .Validate would judge the rows again and hide the miss.
         Assert.Equal(2, host.Root.GetVisualDescendants().OfType<AvTextBox>().Count());
         Assert.Empty(context!.GetMessages("row 0"));
         Assert.NotEmpty(context.GetMessages("row 1"));
+        Assert.True(ValidationBindings.HoldsVerdict(host.Root.GetVisualDescendants().OfType<AvTextBox>().Last()));
     }
 
     // ── FormField ────────────────────────────────────────────────────
