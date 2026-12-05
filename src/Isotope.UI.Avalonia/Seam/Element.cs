@@ -18,31 +18,63 @@ public abstract record Element
     /// <summary>Layout and visual modifiers applied to this element's control.</summary>
     public ElementModifiers? Modifiers { get; init; }
 
+    // The members below this one that an element rarely has (#160; measured: 6.2% of the sample app's elements have any
+    // of them, none of a 1,101-element list's), as upstream's ElementExtras: one reference on every element instead of
+    // 64 B inline. Null while they are all null, so an element with none of them equals one that had one set to null.
+    private ElementExtras? _extras;
+
     /// <summary>The source location that created this element, or <c>null</c> when nothing stamped it.
     /// Diagnostic only: it takes no part in <see cref="ShallowEquals"/>.</summary>
-    public SourceLocation? CallSite { get; init; }
+    public SourceLocation? CallSite
+    {
+        get => _extras?.CallSite;
+        init => _extras = value is null && _extras is null ? null : ElementExtras.Normalize((_extras ?? ElementExtras.Empty) with { CallSite = value });
+    }
 
     /// <summary>Enter and exit transitions (tier 3: not played on Avalonia yet).</summary>
-    public Isotope.UI.Animation.ElementTransition? ElementTransition { get; init; }
+    public Isotope.UI.Animation.ElementTransition? ElementTransition
+    {
+        get => _extras?.ElementTransition;
+        init => _extras = value is null && _extras is null ? null : ElementExtras.Normalize((_extras ?? ElementExtras.Empty) with { ElementTransition = value });
+    }
 
     /// <summary>
     /// Resource overrides for this element's control and the controls inside it (upstream's member, set by
     /// <c>.Resources(r =&gt; r.Set(key, value))</c>): written into the control's <c>Resources</c> on every render (#200).
     /// </summary>
-    public Isotope.UI.Elements.ResourceOverrides? ResourceOverrides { get; init; }
+    public Isotope.UI.Elements.ResourceOverrides? ResourceOverrides
+    {
+        get => _extras?.ResourceOverrides;
+        init => _extras = value is null && _extras is null ? null : ElementExtras.Normalize((_extras ?? ElementExtras.Empty) with { ResourceOverrides = value });
+    }
 
     /// <summary>
     /// Brush properties of this element's control bound to theme tokens, by property name (upstream's member, set by
     /// <c>.Background(Theme.CardBackground)</c> and the other <see cref="ThemeRef"/> modifiers). They follow the
     /// control's theme with no re-render (#41).
     /// </summary>
-    public IReadOnlyDictionary<string, ThemeRef>? ThemeBindings { get; init; }
+    public IReadOnlyDictionary<string, ThemeRef>? ThemeBindings
+    {
+        get => _extras?.ThemeBindings;
+        init => _extras = value is null && _extras is null ? null : ElementExtras.Normalize((_extras ?? ElementExtras.Empty) with { ThemeBindings = value });
+    }
 
     /// <summary>Context values provided to this element's subtree (see <c>ElementExtensions.Provide</c>).</summary>
-    public IReadOnlyDictionary<ContextBase, object?>? ContextValues { get; init; }
+    public IReadOnlyDictionary<ContextBase, object?>? ContextValues
+    {
+        get => _extras?.ContextValues;
+        init => _extras = value is null && _extras is null ? null : ElementExtras.Normalize((_extras ?? ElementExtras.Empty) with { ContextValues = value });
+    }
 
     /// <summary>Attached layout data (grid row, canvas position, …), by type.</summary>
-    public IReadOnlyDictionary<Type, object>? Attached { get; init; }
+    public IReadOnlyDictionary<Type, object>? Attached
+    {
+        get => _extras?.Attached;
+        init => _extras = value is null && _extras is null ? null : ElementExtras.Normalize((_extras ?? ElementExtras.Empty) with { Attached = value });
+    }
+
+    /// <summary>Whether this element has any of the rarely set members (<see cref="CallSite"/> and those after it).</summary>
+    internal bool HasExtras => _extras is not null;
 
     /// <summary>Gets the attached data of type <typeparamref name="T"/>, or <c>null</c>.</summary>
     internal T? GetAttached<T>() where T : class =>
@@ -102,11 +134,18 @@ public abstract record Element
         if (a.GetType() != b.GetType()) return false;
         if (!string.Equals(a.Key, b.Key, StringComparison.Ordinal)) return false;
         if (!ModifiersEqual(a.Modifiers, b.Modifiers)) return false;
-        if (!ReferenceEquals(a.ElementTransition, b.ElementTransition) && !Equals(a.ElementTransition, b.ElementTransition)) return false;
-        if (!Equals(a.ResourceOverrides, b.ResourceOverrides)) return false;
-        if (!DictionariesEqual(a.ThemeBindings, b.ThemeBindings)) return false;
-        if (!ContextValuesEqual(a.ContextValues, b.ContextValues)) return false;
-        if (!DictionariesEqual(a.Attached, b.Attached)) return false;
+        // The rarely set members (#160): none on either side, the common case, is equal with no more reads.
+        if (!ReferenceEquals(a._extras, b._extras))
+        {
+            // Read from the buckets once (a stamped element always has one: CallSite takes no part here).
+            var ax = a._extras ?? ElementExtras.Empty;
+            var bx = b._extras ?? ElementExtras.Empty;
+            if (!ReferenceEquals(ax.ElementTransition, bx.ElementTransition) && !Equals(ax.ElementTransition, bx.ElementTransition)) return false;
+            if (!ReferenceEquals(ax.ResourceOverrides, bx.ResourceOverrides) && !Equals(ax.ResourceOverrides, bx.ResourceOverrides)) return false;
+            if (!DictionariesEqual(ax.ThemeBindings, bx.ThemeBindings)) return false;
+            if (!ContextValuesEqual(ax.ContextValues, bx.ContextValues)) return false;
+            if (!DictionariesEqual(ax.Attached, bx.Attached)) return false;
+        }
         return (a, b) switch
         {
             (EmptyElement, EmptyElement) => true,
@@ -443,4 +482,26 @@ public static class ElementExtensions
     /// <summary>This element with modifiers changed by <paramref name="change"/>.</summary>
     public static TElement WithModifiers<TElement>(this TElement element, Func<ElementModifiers, ElementModifiers> change) where TElement : Element
         => element with { Modifiers = change(element.Modifiers ?? ElementModifiers.Empty) };
+}
+
+/// <summary>
+/// The members of <see cref="Element"/> that an element rarely has (#160), as upstream's <c>ElementExtras</c>: a record,
+/// so two elements' members compare as they did inline (the record's equality compares each member as the element's did).
+/// </summary>
+internal sealed record ElementExtras
+{
+    internal static readonly ElementExtras Empty = new();
+
+    public SourceLocation? CallSite { get; init; }
+    public Isotope.UI.Animation.ElementTransition? ElementTransition { get; init; }
+    public Isotope.UI.Elements.ResourceOverrides? ResourceOverrides { get; init; }
+    public IReadOnlyDictionary<string, ThemeRef>? ThemeBindings { get; init; }
+    public IReadOnlyDictionary<ContextBase, object?>? ContextValues { get; init; }
+    public IReadOnlyDictionary<Type, object>? Attached { get; init; }
+
+    /// <summary>Null when every member is: the element then has no bucket, as one that never had any.</summary>
+    internal static ElementExtras? Normalize(ElementExtras extras)
+        => extras.CallSite is null && extras.ElementTransition is null && extras.ResourceOverrides is null
+            && extras.ThemeBindings is null && extras.ContextValues is null && extras.Attached is null
+            ? null : extras;
 }
