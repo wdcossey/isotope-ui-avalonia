@@ -50,7 +50,7 @@ write the code and point the lesson at it. Never name people, other projects or 
 ## Writing tests
 
 - **A test of an update path renders with `TestHost.RenderUpdate()`** (#311), which fails when the reconciler would skip
-  the root element as unchanged. An identical render writes nothing (`ShallowEquals`, `ModifiersEqual`), so the test
+  the root element as unchanged (only the root is checked: make the element under test the root). An identical render writes nothing (`ShallowEquals`, `ModifiersEqual`), so the test
   passes with the behaviour broken: this was hit while proving tests in 2026-11-23, #225 and #305. Make each render
   differ (an unrelated margin, a counter in a text). (2026-11-23, 2026-12-01, 2026-12-04)
 - **A skip count can come from a child:** an equal child under an updated parent is skipped too, so a test that a parent
@@ -353,7 +353,7 @@ write the code and point the lesson at it. Never name people, other projects or 
 - **A regex scan can be quadratic on one long line, and ASCII in UTF-16 is valid UTF-8.** The first personal-data scan
   took 1.1 s on a 40k-character line (an unanchored email pattern), and read UTF-16 text as UTF-8 with NULs, finding
   nothing. Anchor patterns with a lookbehind, test a long line, and treat NUL bytes as binary. (2026-11-23)
-- **A private-use glyph can be written out as an invisible character:** a file-writing step may turn a ``
+- **A private-use glyph can be written out as an invisible character:** a file-writing step may turn a `\uE710`
   escape into the literal character, which reads as nothing in source and docs. After writing glyphs, check with
   `grep -P '[\x{E000}-\x{F8FF}]'` and put the escapes back (#193, 2026-12-01).
 - **`pgrep -f` matches the shell that runs it.** A `while pgrep -f "dotnet test"; do sleep; done` guard waited forever:

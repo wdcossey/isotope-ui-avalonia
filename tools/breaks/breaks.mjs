@@ -13,19 +13,24 @@
 //
 // "find" must occur exactly once in "file" (any number of times, at least once, with "all": true); "project" and
 // "framework" default to the library tests on net10.0. A break may list several edits as "edits": [{file, find,
-// replace, all}]. For each break it applies the edits, runs `dotnet test` on the filter, prints the test runner's
-// "Passed!"/"Failed!" lines and the failed tests verbatim, and restores the files (git checkout), even when interrupted.
-// A break is caught when the run fails with a "Failed!" line; a build error or a passing run is not.
+// replace, all}]. Paths are from the repo root, the one this script is in. For each break it applies the edits, runs
+// `dotnet test` on the filter, prints the test runner's "Passed!"/"Failed!" lines and the failed tests verbatim, and
+// writes the files back as they were, also when the run is interrupted (Ctrl+C, SIGTERM, SIGHUP).
+// A break is caught when the run fails with a "Failed!" line; a build error, a passing run or a test host that aborted
+// is not, and is reported as such.
 //
-// It refuses to start when a tracked file has changes, so a break never mixes with work in progress, and restoring
-// can't lose any. Exit codes: 0 every break caught, 1 one or more not caught, 2 usage error or a dirty tree.
+// It refuses to start when a tracked file has changes, or when a break edits a file git doesn't track, so a break
+// never mixes with work in progress. The last break's binaries stay in bin/: build before a `--no-build` run.
+// Exit codes: 0 every break caught (or, with --dry-run, every break applies), 1 one or more not caught, 2 usage error or
+// a refused tree, 130 interrupted.
 
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const DEFAULTS = { project: 'tests/Isotope.UI.Avalonia.Tests', framework: 'net10.0' };
+const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 
 /** The breaks in a parsed breaks.json, each with its edits listed and its defaults filled in; throws on a bad one. */
 export function normalize(list) {
@@ -67,78 +72,118 @@ export function classify(output, exitCode) {
   const caught = exitCode !== 0 && results.some((l) => /^\s*Failed!/.test(l));
   let verdict;
   if (caught) verdict = 'caught';
-  else if (errors.length) verdict = 'build error';
+  else if (errors.length) verdict = 'NOT caught: a build error';
   else if (results.length && exitCode === 0) verdict = 'NOT caught: the tests passed';
+  else if (results.length) verdict = `NOT caught: the test host aborted (exit ${exitCode}); rerun filtered to one test`;
   else verdict = `NOT caught: no test result (exit ${exitCode})`;
   return { caught, verdict, lines: [...failed, ...results, ...[...new Set(errors)].slice(0, 5)] };
 }
 
 function git(root, args) {
   const r = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
-  if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr.trim()}`);
+  if (r.status !== 0) throw Object.assign(new Error(`git ${args.join(' ')}: ${(r.stderr ?? '').trim()}`), { code: 2 });
   return r.stdout;
 }
 
-/** The dotnet test run of a break. */
-export function dotnetTest(root, b) {
-  const r = spawnSync('dotnet', ['test', b.project, '-f', b.framework, '--filter', b.filter], {
-    cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+/** The dotnet test run of a break: resolves to {output, exitCode, signal}; `abort` stops it. */
+export function dotnetTest(root, b, abort) {
+  return new Promise((resolve) => {
+    const child = spawn('dotnet', ['test', b.project, '-f', b.framework, '--filter', b.filter], { cwd: root, signal: abort });
+    let output = '';
+    child.stdout.on('data', (d) => { output += d; });
+    child.stderr.on('data', (d) => { output += d; });
+    child.on('error', (e) => resolve({ output: `${output}\n${e.message}`, exitCode: 1, signal: null }));
+    child.on('close', (code, signal) => resolve({ output, exitCode: code ?? 1, signal }));
   });
-  return { output: (r.stdout ?? '') + (r.stderr ?? ''), exitCode: r.status ?? 1 };
+}
+
+class Interrupted extends Error {
+  constructor(signal) {
+    super(`interrupted (${signal}); the files are restored`);
+    this.code = 130;
+  }
 }
 
 /**
- * Runs each break in `root`: applies its edits, runs it (`run(root, break)` gives {output, exitCode}), restores the
- * files. Returns one result per break; `log` gets the lines to print.
+ * Runs each break in `root`: applies its edits, runs it (`run(root, break, abortSignal)` gives {output, exitCode,
+ * signal}, or a promise of it; an interrupt aborts it), writes the files back. Returns one result per break; `log` gets the lines to print. `signals` is
+ * where interrupts are heard (the process; a test passes its own emitter).
  */
-export function runBreaks(root, breaks, { run = dotnetTest, log = console.log, dryRun = false } = {}) {
+export async function runBreaks(root, breaks, { run = dotnetTest, log = console.log, dryRun = false, signals = process } = {}) {
   const dirty = git(root, ['status', '--porcelain', '--untracked-files=no']).trim();
   if (dirty) throw Object.assign(new Error(`tracked files have changes; commit or stash them first:\n${dirty}`), { code: 2 });
+  for (const f of new Set(breaks.flatMap((b) => b.edits.map((e) => e.file)))) {
+    if (spawnSync('git', ['ls-files', '--error-unmatch', '--', f], { cwd: root }).status !== 0)
+      throw Object.assign(new Error(`${f} isn't a file git tracks: commit it before breaking it`), { code: 2 });
+  }
   const results = [];
   for (const b of breaks) {
     const files = [...new Set(b.edits.map((e) => e.file))];
-    const restore = () => git(root, ['checkout', '--', ...files]);
-    const onSignal = () => { restore(); process.exit(130); };
-    process.once('SIGINT', onSignal);
+    const originals = new Map(files.map((f) => [f, fs.readFileSync(path.join(root, f), 'utf8')]));
+    const texts = new Map(originals);
+    for (const e of b.edits) texts.set(e.file, applyEdit(texts.get(e.file), e, b.name));
+    // The files go back as they were read, whatever happens below.
+    let restored = false;
+    const restore = () => {
+      if (restored) return;
+      restored = true;
+      for (const [f, t] of originals) fs.writeFileSync(path.join(root, f), t);
+    };
+    let interrupted = null;
+    const abort = new AbortController();
+    const onSignal = (signal) => { interrupted = signal; restore(); abort.abort(); };
+    for (const s of SIGNALS) signals.on(s, onSignal);
     try {
-      const texts = new Map(files.map((f) => [f, fs.readFileSync(path.join(root, f), 'utf8')]));
-      for (const e of b.edits) texts.set(e.file, applyEdit(texts.get(e.file), e, b.name));
       for (const [f, t] of texts) fs.writeFileSync(path.join(root, f), t);
       log(`== ${b.name}${b.why ? `: ${b.why}` : ''} (${files.join(', ')})`);
       if (dryRun) {
         log('   applies');
-        results.push({ name: b.name, caught: true, verdict: 'applies' });
+        results.push({ name: b.name, caught: false, applies: true, verdict: 'applies' });
         continue;
       }
-      const { output, exitCode } = run(root, b);
-      const c = classify(output, exitCode);
+      const r = await run(root, b, abort.signal);
+      if (interrupted || SIGNALS.includes(r.signal)) throw new Interrupted(interrupted ?? r.signal);
+      const c = classify(r.output, r.exitCode);
       for (const l of c.lines) log(l);
       log(`   ${c.verdict}`);
       results.push({ name: b.name, caught: c.caught, verdict: c.verdict });
     } finally {
+      for (const s of SIGNALS) signals.removeListener(s, onSignal);
       restore();
-      process.removeListener('SIGINT', onSignal);
     }
   }
   return results;
 }
 
-function main(argv) {
-  const args = argv.filter((a) => !a.startsWith('--'));
-  const only = argv.includes('--only') ? argv[argv.indexOf('--only') + 1]?.split(',') : null;
-  const file = args.find((a) => a !== only?.join(','));
-  if (!file) {
-    console.error('usage: node tools/breaks/breaks.mjs <breaks.json> [--only B1,B3] [--dry-run]');
-    return 2;
+/** The command line's options: {file, only, dryRun}; throws on a bad one. */
+export function parseArgs(argv) {
+  const out = { file: null, only: null, dryRun: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--dry-run') out.dryRun = true;
+    else if (a === '--only' || a.startsWith('--only=')) {
+      const value = a === '--only' ? argv[++i] : a.slice('--only='.length);
+      if (!value || value.startsWith('--')) throw new Error('--only takes break names: --only B1,B3');
+      out.only = value.split(',');
+    } else if (a.startsWith('--')) throw new Error(`unknown option: ${a}`);
+    else if (out.file) throw new Error(`one breaks file only: ${out.file}, ${a}`);
+    else out.file = a;
   }
-  const root = git(process.cwd(), ['rev-parse', '--show-toplevel']).trim();
-  let breaks;
+  if (!out.file) throw new Error('usage: node tools/breaks/breaks.mjs <breaks.json> [--only B1,B3] [--dry-run]');
+  return out;
+}
+
+async function main(argv) {
+  let opts, breaks;
+  // The repo this script is in, wherever it is run from (the shell may sit in upstream/).
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   try {
-    breaks = normalize(JSON.parse(fs.readFileSync(file, 'utf8')));
-    if (only) {
-      const unknown = only.filter((n) => !breaks.some((b) => b.name === n));
+    opts = parseArgs(argv);
+    breaks = normalize(JSON.parse(fs.readFileSync(opts.file, 'utf8')));
+    if (opts.only) {
+      const unknown = opts.only.filter((n) => !breaks.some((b) => b.name === n));
       if (unknown.length) throw new Error(`--only names no break: ${unknown.join(', ')}`);
-      breaks = breaks.filter((b) => only.includes(b.name));
+      breaks = breaks.filter((b) => opts.only.includes(b.name));
     }
   } catch (e) {
     console.error(e.message);
@@ -146,15 +191,20 @@ function main(argv) {
   }
   let results;
   try {
-    results = runBreaks(root, breaks, { dryRun: argv.includes('--dry-run') });
+    results = await runBreaks(root, breaks, { dryRun: opts.dryRun });
   } catch (e) {
     console.error(e.message);
     return e.code ?? 2;
   }
+  if (opts.dryRun) {
+    console.log(`all ${results.length} apply; no test ran`);
+    return 0;
+  }
   const missed = results.filter((r) => !r.caught);
   console.log(missed.length ? `${missed.length} of ${results.length} not caught: ${missed.map((r) => r.name).join(', ')}`
     : `all ${results.length} caught`);
+  console.log("The last break's binaries are still in bin/: build before a --no-build run.");
   return missed.length ? 1 : 0;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2));

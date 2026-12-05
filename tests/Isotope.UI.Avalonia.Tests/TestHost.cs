@@ -42,7 +42,8 @@ internal sealed class TestHost
     /// <summary>
     /// Renders again, and fails if the reconciler would skip the root element as unchanged (#311). An identical render
     /// writes nothing, so a test that means to exercise the update path, and a break of it, would pass for the wrong
-    /// reason: change something unrelated (a margin) to force an update.
+    /// reason: change something unrelated on it (a margin) to force an update. Only the root is checked, so make the
+    /// element under test the root: an unchanged child under a changed root is still skipped.
     /// </summary>
     public void RenderUpdate()
     {
@@ -50,7 +51,7 @@ internal sealed class TestHost
         if (_last is not null && Reconciler.WouldSkip(_last, element))
             throw new InvalidOperationException(
                 "RenderUpdate: the root element is unchanged since the last render, so the reconciler skips it and writes "
-                + "nothing. Change something (an unrelated margin) to exercise the update path, or call Render().");
+                + "nothing. Change something on it (an unrelated margin) to exercise the update path, or call Render().");
         RenderElement(element);
     }
 

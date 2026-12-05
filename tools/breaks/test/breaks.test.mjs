@@ -4,7 +4,8 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { applyEdit, classify, normalize, runBreaks } from '../breaks.mjs';
+import { EventEmitter } from 'node:events';
+import { applyEdit, classify, normalize, parseArgs, runBreaks } from '../breaks.mjs';
 
 const PASSED = 'Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 80 ms - Isotope.UI.Avalonia.Tests.dll (net10.0)';
 const FAILED = 'Failed!  - Failed:     1, Passed:     1, Skipped:     0, Total:     2, Duration: 90 ms - Isotope.UI.Avalonia.Tests.dll (net10.0)';
@@ -65,10 +66,25 @@ test('classify keeps the runner lines verbatim and catches only a failed run', (
 
   const build = classify('src/a.cs(3,4): error CS1002: ; expected [x.csproj]\n', 1);
   assert.equal(build.caught, false);
-  assert.equal(build.verdict, 'build error');
+  assert.equal(build.verdict, 'NOT caught: a build error');
+
+  // A crashed test host prints a smaller summary and exits non-zero: not a catch, and not "no result".
+  const aborted = classify(`${PASSED}\nThe active test run was aborted.\n`, 1);
+  assert.equal(aborted.caught, false);
+  assert.match(aborted.verdict, /test host aborted/);
 });
 
-test('runBreaks applies each break, reports it, and restores the file', () => {
+test('parseArgs takes the file, --only in both forms and --dry-run, and refuses the rest', () => {
+  assert.deepEqual(parseArgs(['b.json', '--only', 'B1,B3', '--dry-run']), { file: 'b.json', only: ['B1', 'B3'], dryRun: true });
+  assert.deepEqual(parseArgs(['--only=B2', 'b.json']).only, ['B2']);
+  assert.throws(() => parseArgs(['b.json', '--only']), /takes break names/);
+  assert.throws(() => parseArgs(['b.json', '--only', '--dry-run']), /takes break names/);
+  assert.throws(() => parseArgs(['b.json', '--quick']), /unknown option/);
+  assert.throws(() => parseArgs(['a.json', 'b.json']), /one breaks file/);
+  assert.throws(() => parseArgs([]), /usage/);
+});
+
+test('runBreaks applies each break, reports it, and restores the file', async () => {
   const dir = repo();
   const seen = [];
   const breaks = normalize([
@@ -76,7 +92,7 @@ test('runBreaks applies each break, reports it, and restores the file', () => {
     { name: 'B2', file: 'src/a.cs', find: 'y => ', replace: 'y => !', filter: 'Y' },
   ]);
   const log = [];
-  const results = runBreaks(dir, breaks, {
+  const results = await runBreaks(dir, breaks, {
     log: (l) => log.push(l),
     run: (root, b) => {
       seen.push(read(root));
@@ -91,17 +107,55 @@ test('runBreaks applies each break, reports it, and restores the file', () => {
   assert.equal(read(dir), 'x => modifier ?? member;\ny => modifier ?? member;\n');
 });
 
-test('runBreaks restores the file when the run throws', () => {
+test('runBreaks restores the file when the run throws', async () => {
   const dir = repo();
   const breaks = normalize([{ name: 'B1', file: 'src/a.cs', find: 'x', replace: 'z', filter: 'X' }]);
-  assert.throws(() => runBreaks(dir, breaks, { log: () => {}, run: () => { throw new Error('boom'); } }), /boom/);
+  await assert.rejects(runBreaks(dir, breaks, { log: () => {}, run: () => { throw new Error('boom'); } }), /boom/);
   assert.equal(read(dir), 'x => modifier ?? member;\ny => modifier ?? member;\n');
 });
 
-test('runBreaks refuses a tree with changes to tracked files', () => {
+test('an interrupt restores the file at once, aborts the run and stops the breaks', async () => {
+  const dir = repo();
+  const signals = new EventEmitter();
+  const breaks = normalize([
+    { name: 'B1', file: 'src/a.cs', find: 'x', replace: 'z', filter: 'X' },
+    { name: 'B2', file: 'src/a.cs', find: 'y', replace: 'w', filter: 'Y' },
+  ]);
+  let ran = 0, restoredBeforeTheRunEnded = false, aborted = false;
+  const run = (root, b, abort) => new Promise((resolve) => {
+    ran++;
+    abort.addEventListener('abort', () => { aborted = true; });
+    signals.emit('SIGINT', 'SIGINT');
+    restoredBeforeTheRunEnded = read(root) === 'x => modifier ?? member;\ny => modifier ?? member;\n';
+    resolve({ output: '', exitCode: 1, signal: null });
+  });
+  await assert.rejects(runBreaks(dir, breaks, { log: () => {}, run, signals }), (e) => e.code === 130);
+  assert.equal(ran, 1);
+  assert.ok(aborted && restoredBeforeTheRunEnded);
+  assert.equal(signals.listenerCount('SIGINT'), 0);
+  assert.equal(read(dir), 'x => modifier ?? member;\ny => modifier ?? member;\n');
+});
+
+test('a dry run applies each break and counts none as caught', async () => {
+  const dir = repo();
+  const breaks = normalize([{ name: 'B1', file: 'src/a.cs', find: 'x', replace: 'z', filter: 'X' }]);
+  const [r] = await runBreaks(dir, breaks, { log: () => {}, dryRun: true, run: () => assert.fail('ran') });
+  assert.deepEqual([r.applies, r.caught], [true, false]);
+  assert.equal(read(dir), 'x => modifier ?? member;\ny => modifier ?? member;\n');
+});
+
+test('runBreaks refuses a tree with changes to tracked files', async () => {
   const dir = repo();
   fs.writeFileSync(path.join(dir, 'src', 'a.cs'), 'work in progress\n');
   const breaks = normalize([{ name: 'B1', file: 'src/a.cs', find: 'work', replace: 'play', filter: 'X' }]);
-  assert.throws(() => runBreaks(dir, breaks, { log: () => {}, run: () => assert.fail('ran') }), /commit or stash/);
+  await assert.rejects(runBreaks(dir, breaks, { log: () => {}, run: () => assert.fail('ran') }), /commit or stash/);
   assert.equal(read(dir), 'work in progress\n');
+});
+
+test('runBreaks refuses a break of a file git does not track, and leaves it alone', async () => {
+  const dir = repo();
+  fs.writeFileSync(path.join(dir, 'src', 'new.cs'), 'new work\n');
+  const breaks = normalize([{ name: 'B1', file: 'src/new.cs', find: 'new', replace: 'old', filter: 'X' }]);
+  await assert.rejects(runBreaks(dir, breaks, { log: () => {}, run: () => assert.fail('ran') }), /isn't a file git tracks/);
+  assert.equal(fs.readFileSync(path.join(dir, 'src', 'new.cs'), 'utf8'), 'new work\n');
 });
