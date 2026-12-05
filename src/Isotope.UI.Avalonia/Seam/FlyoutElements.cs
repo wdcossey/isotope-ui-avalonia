@@ -12,7 +12,8 @@ namespace Isotope.UI.Core;
 // Reconciler.Flyouts' flyout slots), on Avalonia's Flyout and MenuFlyout. As the command bar flyout (#149), a flyout that
 // wraps its target is unwrapped (Reconciler.Unwrap): the target is mounted and updated as itself, and
 // the flyout is written on its control with the other modifiers. ContentFlyout and MenuItems describe a flyout for a slot:
-// the context flyout (.ContextFlyout(...)), and the drop-down and split buttons' own flyout (their Flyout, #226, #256).
+// the context flyout (.ContextFlyout(...)), and the drop-down and split buttons' own flyout (their Flyout, #226, #256). The
+// .AttachedFlyout(...) modifier (#250) writes the slot a flyout element around the control writes, which wins.
 //
 // A flyout of elements is an Avalonia Flyout whose Content is a subtree owned off to the side, as an element tooltip's
 // (Reconciler.ToolTip.cs): mounted with its flyout (while it is closed too, as upstream's), reconciled in place on every
@@ -89,7 +90,8 @@ public record MenuFlyoutElement(Element Target, MenuFlyoutItemBase[] Items) : El
 /// Writes the flyouts described by elements on a control and keeps them in step: the flyout a <see cref="FlyoutElement"/>
 /// or <see cref="MenuFlyoutElement"/> around the element gives its control (the button's <c>Flyout</c>, else the attached
 /// flyout), the context flyout (<c>.ContextFlyout(...)</c>), and a drop-down or split button's own flyout (its element's
-/// <c>Flyout</c>, #256).
+/// <c>Flyout</c>, #256). The <c>.AttachedFlyout(...)</c> modifier writes the attached slot when no flyout element around the
+/// control does (#250); when the slot passes between the two, the last flyout is released and a new one made.
 /// </summary>
 internal static class FlyoutSlots
 {

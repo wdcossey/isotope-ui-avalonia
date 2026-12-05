@@ -190,20 +190,26 @@ public sealed class AttachedFlyoutTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void On_a_drop_down_button_the_modifier_wins_over_its_own_flyout_which_comes_back_when_the_modifier_goes()
+    public void On_a_drop_down_or_split_button_the_modifier_wins_over_its_own_flyout_which_comes_back_when_the_modifier_goes()
     {
         var with = true;
         var host = new TestHost(() =>
         {
             var drop = DropDownButton("Sort", ContentFlyout(TextBlock("own")));
-            return with ? drop.AttachedFlyout(ContentFlyout(TextBlock("modifier's"))) : drop;
+            var split = SplitButton("Apply", null, ContentFlyout(TextBlock("split's own")));
+            return with
+                ? VStack(drop.AttachedFlyout(ContentFlyout(TextBlock("modifier's"))), split.AttachedFlyout(ContentFlyout(TextBlock("split modifier's"))))
+                : VStack(drop, split);
         });
-        var button = Assert.IsType<AvDropDownButton>(host.Root.Child);
-        Assert.Equal("modifier's", TextOf(Assert.IsType<Flyout>(button.Flyout).Content));
+        var drop = Assert.Single(host.All<AvDropDownButton>());
+        var split = Assert.Single(host.All<global::Avalonia.Controls.SplitButton>());
+        Assert.Equal("modifier's", TextOf(Assert.IsType<Flyout>(drop.Flyout).Content));
+        Assert.Equal("split modifier's", TextOf(Assert.IsType<Flyout>(split.Flyout).Content));
 
         with = false;
         host.Render();
-        Assert.Equal("own", TextOf(Assert.IsType<Flyout>(button.Flyout).Content));
+        Assert.Equal("own", TextOf(Assert.IsType<Flyout>(drop.Flyout).Content));
+        Assert.Equal("split's own", TextOf(Assert.IsType<Flyout>(split.Flyout).Content));
     }
 
     [AvaloniaFact]

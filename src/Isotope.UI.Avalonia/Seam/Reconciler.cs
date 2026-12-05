@@ -698,8 +698,9 @@ public sealed partial class Reconciler
                             ApplyModifiers(updated, null, null, newInner, newModifiers);
                             ApplyRichToolTip(updated, null, newInner, null, newModifiers, requestRerender);
                             ApplyCommandBarFlyout(updated, oldModifiers?.CommandBarFlyout, newModifiers?.CommandBarFlyout, requestRerender);
-                            // #225: the flyouts on the new control (a mount that joined this frame left them here, #250; any other
-                            // wrote them, and they are diffed against what it wrote).
+                            // #225: the flyouts on the new control. The adapter's remount mounts newInner itself, so its Mount
+                            // joined this frame and left them here (#250); a Mount that didn't join wrote them, and they are
+                            // diffed against what it wrote.
                             ApplyFlyouts(updated, oldModifiers?.DecoratorFlyout, null, newModifiers, requestRerender);
                             ApplyEnabled(updated, newInner, newModifiers);
                             RunHeldSetters(ref setters); // #304: the setters have the last word

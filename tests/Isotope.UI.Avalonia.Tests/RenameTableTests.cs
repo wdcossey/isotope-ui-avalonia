@@ -339,8 +339,8 @@ public class RenameTableTests
     public void Applied_modifier_renames_are_properties_or_events_of_their_controls()
     {
         // A renamed modifier takes the name of the Avalonia property it writes: on its target's control, on every
-        // control (HorizontalAlignment, ContextFlyout), an attached property of AutomationProperties (HelpText, #115) or of
-        // FlyoutBase (AttachedFlyout, #250), or an Avalonia property registered on every control without a CLR property there
+        // control (HorizontalAlignment, ContextFlyout), an attached property of AutomationProperties (HelpText, #115) or, for a
+        // modifier of every control, of FlyoutBase (AttachedFlyout, #250), or an Avalonia property registered on every control without a CLR property there
         // (RequestedThemeVariant, which a ThemeVariantScope exposes, #199); or On plus the Avalonia event it handles (OnHolding
         // for Holding, #172).
         var table = RenameTable.Load();
@@ -355,7 +355,8 @@ public class RenameTableTests
             var control = m.Target is { } t ? Control(table.Records[t]) : typeof(global::Avalonia.Controls.Control);
             if (control.GetProperty(m.Avalonia!, BindingFlags.Public | BindingFlags.Instance) is null
                 && typeof(global::Avalonia.Automation.AutomationProperties).GetField(m.Avalonia + "Property", BindingFlags.Public | BindingFlags.Static) is null
-                && typeof(global::Avalonia.Controls.Primitives.FlyoutBase).GetField(m.Avalonia + "Property", BindingFlags.Public | BindingFlags.Static) is null
+                && !(m.Target is null
+                    && typeof(global::Avalonia.Controls.Primitives.FlyoutBase).GetField(m.Avalonia + "Property", BindingFlags.Public | BindingFlags.Static) is not null)
                 && !(m.Avalonia!.StartsWith("On", StringComparison.Ordinal)
                     && control.GetEvent(m.Avalonia[2..], BindingFlags.Public | BindingFlags.Instance) is not null)
                 && !IsRegisteredOn(control, m.Avalonia!))
