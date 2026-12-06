@@ -153,9 +153,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   the control it produced (mount, update, the skip path too, and unmount), also through flyout wrappers (`Unwrap`
   carries each wrapper's validation attachment to its target, each in a slot of its own). A panel's child that carries
   one is never skipped by the child diff's per-element skip, which doesn't take the claim; it goes to the update, whose
-  own skip does (the container-level fast paths skip only reused elements, which made no claim)
-  (found by the review of the merge with main, 2026-12-06; upstream's child diff skips it, so its pass retires the
-  verdict of a field whose element is equal to the last render's).
+  own skip does; the container-level fast paths skip only reused elements, which made no claim. Found by the review of
+  the merge with main (2026-12-06): upstream's child diff skips it, so its pass retires the verdict of a field whose
+  element is equal to the last render's.
   Differences from upstream, each with a test: an element reused without being rendered again (a memo's) keeps its
   control's verdict, which upstream's update arm withdraws; an attachment a control held before is judged again when
   it mounts again without a render (a memo's element moved); and a list row's attachment is judged when its container
