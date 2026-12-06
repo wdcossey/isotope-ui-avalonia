@@ -9,7 +9,7 @@
     "filesBuildBefore": 51,
     "filesBuildAfter": 141,
     "errorsBefore": 13697,
-    "errorsAfter": 2519,
+    "errorsAfter": 2570,
     "brokenByMigration": 0,
     "brokenFiles": [],
     "formatFailures": 0,
@@ -21,10 +21,11 @@
       "ISOMIG010": 90,
       "ISOMIG011": 120,
       "ISOMIG012": 13,
-      "ISOMIG013": 110,
+      "ISOMIG013": 120,
       "ISOMIG015": 13,
       "ISOMIG016": 38,
-      "ISOMIG018": 114
+      "ISOMIG018": 141,
+      "ISOMIG019": 1
     }
   }
 }
