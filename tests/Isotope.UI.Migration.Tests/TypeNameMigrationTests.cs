@@ -226,4 +226,26 @@ public class TypeNameMigrationTests
             """;
         Assert.Empty(Migrate.Analyze(code));
     }
+
+    [Fact]
+    public void Reactor_s_feature_flags_are_Isotope_s_and_a_switch_Isotope_lacks_is_reported_after_the_rename()
+    {
+        // #286: IsotopeFeatureFlags has only FocusRevalidation; Reactor's other switches have nothing to act on.
+        const string reactor = """
+            using Isotope.UI.Core;
+            static class C
+            {
+                public static void Start()
+                {
+                    ReactorFeatureFlags.FocusRevalidation = true;
+                    ReactorFeatureFlags.WarnLayoutFootguns = true;
+                }
+            }
+            """;
+        Assert.Equal(2, Migrate.Analyze(reactor).Describe().Count(d => d == "ISOMIG009: Type 'ReactorFeatureFlags' is 'IsotopeFeatureFlags' in Isotope"));
+        var fixedText = Migrate.Fix(reactor);
+        Assert.Contains("IsotopeFeatureFlags.FocusRevalidation = true;", fixedText);
+        Assert.Equal(["ISOMIG013: 'IsotopeFeatureFlags' has no member 'WarnLayoutFootguns' in Isotope"],
+            Migrate.Analyze(fixedText).Describe().Select(d => d.Split(" @ ")[0]));
+    }
 }

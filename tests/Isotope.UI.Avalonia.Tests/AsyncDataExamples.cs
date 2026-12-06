@@ -2,6 +2,7 @@ using Isotope.UI;
 using Isotope.UI.Core;
 using Isotope.UI.Hooks;
 using static Isotope.UI.Factories;
+using static Isotope.UI.Hooks.PendingFactory;
 
 namespace Isotope.UI.Avalonia.Tests;
 
@@ -75,5 +76,15 @@ internal static class AsyncDataExamples
             onVisibleRangeChanged: log.EnsureRange) // the pages of all the rows in view at once
             .Height(300);
     }
+    #endregion
+
+    #region pending
+    public static Element TwoUsers(RenderContext ctx, IUsers users) =>
+        // One placeholder until both names have loaded, rather than one per name.
+        Pending(
+            TextBlock("Loading the team…"),
+            VStack(8,
+                Component(c => UserName(c, users, 1)),
+                Component(c => UserName(c, users, 2))));
     #endregion
 }

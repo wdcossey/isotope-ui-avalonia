@@ -145,6 +145,27 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Async data: refetch on window focus, and Pending (issue #286, 2026-12-05)
+
+- **Done:** `ResourceOptions.RefetchOnWindowFocus` now works. Each `IsotopeHostControl` watches the window it is shown
+  in (`IsotopeHostControl.Activation.cs`) and, on its `Activated` event, asks `AppContexts.FocusRevalidation` to
+  revalidate, as upstream's `ReactorHost` does. It is behind the same switch as upstream's, off by default:
+  `IsotopeFeatureFlags.FocusRevalidation` (Isotope's own class, with Isotope's prefix as #161 gave the other types that
+  named Reactor; it has only this switch, as Reactor's three others have nothing to act on here). A host taken out of
+  its window stops listening, and a disposed one too.
+- **`Pending(fallback, child)` is vendored** (tier 2, one rule, `pending-grid-avalonia-names`: its one-cell grid takes
+  Isotope's `columnDefinitions`/`rowDefinitions`). Upstream tests the element only in its WinUI app self-tests
+  (`PendingFixtures`), which can't be vendored, so `PendingElementTests` (after those fixtures: nested, and a child with
+  a placeholder of its own) and a guide example cover it. Its child shows on the first render, until the hooks under it
+  report `Loading` and it renders again with the fallback, as upstream's.
+- **Found:** the sweep covers the app's cache only (`AppContexts.FocusRevalidation` is bound to
+  `QueryCache.DefaultValue`, as upstream's): a subtree with its own `QueryCache` isn't refetched; the guide says so.
+- **Samples baseline:** ISOMIG018 145 → 141 and ISOMIG013 117 → 121: upstream's samples set `ReactorFeatureFlags` 4
+  times, now renamed, and two of them set a switch Isotope lacks (`UseHookBasedPaging`, `HighlightReconcileChanges`).
+- **Found:** showing a window activates it, so with the switch on before a window is shown, its first activation
+  sweeps too (a resource already fetched by then refetches at once). Upstream's host behaves the same; the tests turn
+  the switch on after showing.
+
 ## Forms and validation: what it takes to bring them over (issue #201, 2026-12-05)
 
 Measured on scratch copies outside `src/Upstream/` (no vendored file was edited), against `main` at `29130dd`, upstream
@@ -186,6 +207,7 @@ at `UPSTREAM.lock`'s baseline, built and tested on `net10.0`.
   rules: one retype, one member drop, one line drop), tier 1 for the masks and formatters, the 12 test files vendored as
   tier 2 tests (401 tests), and our own tier 3 wiring in the reconciler and three handlers, with Avalonia's controls for
   the visuals. `FormField(FieldDescriptor, …)` waits for the PropertyGrid (and its 11 tests with it). It isn't in the alpha's milestone.
+
 ## How Isotope renders, and no proxy controls (issue #312, 2026-12-05)
 
 - **Done:** `docs/guide/how-isotope-renders.md` follows one element from a component's render to its control: the
