@@ -6,6 +6,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Isotope.UI.Controls.Validation;
@@ -690,7 +691,9 @@ internal static class ValidationBindings
         ReplaceTouch(panel, binding);
         native.LosingFocus += (_, e) =>
         {
-            if (e.NewFocusedElement is Visual next && native.IsVisualAncestorOf(next)) return;
+            // Still the editor's: its own parts, and the popups of its template (a picker's drop-down), which are
+            // outside its visual tree but under it in the logical tree.
+            if (e.NewFocusedElement is Visual next && (native.IsVisualAncestorOf(next) || native.IsLogicalAncestorOf(next))) return;
             if (binding.Context is { } ctx && binding.FieldName is { Length: > 0 } field)
                 ctx.MarkTouched(field);
         };

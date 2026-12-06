@@ -469,6 +469,38 @@ public sealed class ValidationWiringTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Focus_moving_into_the_editor_s_own_drop_down_doesn_t_mark_the_field_touched()
+    {
+        // A picker's drop-down is a popup, outside the editor's visual tree, but still the editor's.
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            return VStack(
+                FormFieldDsl.FormField(CalendarDatePicker(null).Validate("date", null, Validate.Required()), "Date"),
+                TextBox("elsewhere"));
+        }));
+        Show(host.Root);
+        host.Flush();
+        var picker = host.All<global::Avalonia.Controls.CalendarDatePicker>().Single();
+        Assert.True(picker.GetVisualDescendants().OfType<AvTextBox>().First().Focus());
+        picker.IsDropDownOpen = true;
+        Dispatcher.UIThread.RunJobs();
+        var popup = picker.GetVisualDescendants().OfType<global::Avalonia.Controls.Primitives.Popup>().Single();
+        Assert.True(popup.IsOpen);
+        var calendar = (Control)popup.Child!;
+        Assert.False(picker.IsVisualAncestorOf(calendar));
+        Assert.True(calendar.Focus());
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(context!.IsTouched("date"));
+
+        picker.IsDropDownOpen = false;
+        Assert.True(host.All<AvTextBox>().Single(b => b.Text == "elsewhere").Focus());
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(context.IsTouched("date"));
+    }
+
+    [AvaloniaFact]
     public void A_form_field_runs_its_editor_s_validators_once_a_render()
     {
         int runs = 0;
