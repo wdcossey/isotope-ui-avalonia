@@ -218,6 +218,80 @@ public sealed class ValidationWiringTests : IDisposable
         Assert.False(context.IsValid());
     }
 
+    private static readonly IValidator[] s_required = [Validate.Required()];
+
+    [AvaloniaFact]
+    public void A_panel_s_validated_child_equal_to_the_last_render_s_keeps_its_verdict()
+    {
+        // The review of the merge (2026-12-06): the child diff skips an element equal to the last render's (the same
+        // validators and value), refreshing only its mounted element, so the render's claim must be taken there too.
+        Action<string>? setName = null;
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            var (name, setN) = ctx.UseState("");
+            var (email, setEmail) = ctx.UseState("");
+            setName = setN;
+            return VStack(TextBox(name, setN), TextBox(email, setEmail).Validate("email", email, s_required));
+        }));
+        host.Flush();
+        Assert.NotEmpty(context!.GetMessages("email"));
+
+        var box = host.All<AvTextBox>().Last();
+        setName!("Ada");
+        host.Flush();
+        Assert.Same(box, host.All<AvTextBox>().Last());
+        Assert.True(ValidationBindings.HoldsVerdict(box));
+        Assert.NotEmpty(context.GetMessages("email"));
+        Assert.False(context.IsValid());
+    }
+
+    [AvaloniaFact]
+    public void A_panel_s_validated_child_with_no_callbacks_equal_to_the_last_render_s_keeps_its_verdict()
+    {
+        // With no callbacks, the child diff skips the element without even refreshing it.
+        Action? rerender = null;
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            var (n, bump) = ctx.UseState(0);
+            rerender = () => bump(n + 1);
+            return VStack(TextBlock($"renders: {n}"), TextBox("").Validate("code", "", s_required));
+        }));
+        host.Flush();
+        Assert.NotEmpty(context!.GetMessages("code"));
+
+        rerender!();
+        host.Flush();
+        Assert.Equal("renders: 1", TextOf(host, "renders:"));
+        Assert.True(ValidationBindings.HoldsVerdict(host.All<AvTextBox>().Single()));
+        Assert.NotEmpty(context.GetMessages("code"));
+    }
+
+    [AvaloniaFact]
+    public void A_flyout_wrapper_s_validated_target_in_a_panel_keeps_its_verdict_when_skipped()
+    {
+        // The child diff sees the wrapper; the .Validate(...) is on its target.
+        Action? rerender = null;
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            var (n, bump) = ctx.UseState(0);
+            rerender = () => bump(n + 1);
+            return VStack(TextBlock($"renders: {n}"), Flyout(TextBox("").Validate("zip", "", s_required), TextBlock("Help")));
+        }));
+        host.Flush();
+        Assert.NotEmpty(context!.GetMessages("zip"));
+
+        rerender!();
+        host.Flush();
+        Assert.Equal("renders: 1", TextOf(host, "renders:"));
+        Assert.NotEmpty(context.GetMessages("zip"));
+    }
+
     [AvaloniaFact]
     public void A_flyout_wrapper_and_its_target_each_keep_their_own_verdict()
     {

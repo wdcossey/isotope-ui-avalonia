@@ -51,6 +51,17 @@ public sealed partial class Reconciler
             ValidationBindings.TrackElementValidation(control, wrapper, previousWrapper, ValidationBindings.Slot.Wrapper, this, _realizationDepth > 0);
     }
 
+    /// <summary>Whether <paramref name="el"/> or a flyout wrapper around its target carries a <c>.Validate(...)</c>.</summary>
+    private static bool CarriesValidation(Element el)
+    {
+        while (true)
+        {
+            if (el.GetAttached<ValidationAttached>() is not null) return true;
+            if (!IsDecorator(el)) return false;
+            el = TargetOf(el);
+        }
+    }
+
     /// <summary>
     /// A flyout wrapper's <c>.Validate(...)</c> carried to a target that has one of its own (Unwrap): the target's control
     /// holds both verdicts.

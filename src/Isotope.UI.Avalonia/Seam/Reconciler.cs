@@ -171,8 +171,13 @@ public sealed partial class Reconciler
     /// </summary>
     internal bool ForceFullRenderActive => _resourceRefreshActive;
 
-    /// <summary>Whether a force pass must render through this element: every element, in a resource-refresh pass.</summary>
-    internal bool ForceRenderThroughWrapper(Element el) => _resourceRefreshActive;
+    /// <summary>
+    /// Whether the child diff must take this element to <see cref="UpdateChildTracked"/> rather than skip it as unchanged:
+    /// every element in a resource-refresh pass, and an element that carries a <c>.Validate(...)</c>, its own or a flyout
+    /// wrapper's (#320). An equal element still has the claim its render made, which only the update's own skip takes
+    /// (TrackValidation); left behind, the pass would retire it and the field's verdict with it.
+    /// </summary>
+    internal bool ForceRenderThroughWrapper(Element el) => _resourceRefreshActive || CarriesValidation(el);
 
     // Depth of subtrees being reconciled under an element whose provided values changed since the last
     // pass (a provider added, removed or re-valued). A removed provider leaves the scope empty, so this is
