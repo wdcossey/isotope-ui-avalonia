@@ -92,6 +92,19 @@
     <Compile Include="$(UpstreamSrc)Data\Providers\ObservableListDataSource.cs" Link="Upstream\Data\Providers\ObservableListDataSource.cs" />
     <Compile Include="$(UpstreamSrc)Controls\Validation\Validators\IValidator.cs" Link="Upstream\Controls\Validation\Validators\IValidator.cs" />
     <Compile Include="$(UpstreamSrc)Controls\Validation\ValidationMessage.cs" Link="Upstream\Controls\Validation\ValidationMessage.cs" />
+    <Compile Include="$(UpstreamSrc)Controls\Validation\ErrorStyling.cs" Link="Upstream\Controls\Validation\ErrorStyling.cs" />
+    <Compile Include="$(UpstreamSrc)Controls\Validation\FormField.cs" Link="Upstream\Controls\Validation\FormField.cs" />
+    <Compile Include="$(UpstreamSrc)Controls\Validation\ImmediateExtensions.cs" Link="Upstream\Controls\Validation\ImmediateExtensions.cs" />
+    <Compile Include="$(UpstreamSrc)Controls\Validation\UseValidationContext.cs" Link="Upstream\Controls\Validation\UseValidationContext.cs" />
+    <Compile Include="$(UpstreamSrc)Controls\Validation\ValidateExtensions.cs" Link="Upstream\Controls\Validation\ValidateExtensions.cs" />
+    <Compile Include="$(UpstreamSrc)Controls\Validation\ValidationContext.cs" Link="Upstream\Controls\Validation\ValidationContext.cs" />
+    <Compile Include="$(UpstreamSrc)Controls\Validation\ValidationReconciler.cs" Link="Upstream\Controls\Validation\ValidationReconciler.cs" />
+    <Compile Include="$(UpstreamSrc)Controls\Validation\ValidationRenderScope.cs" Link="Upstream\Controls\Validation\ValidationRenderScope.cs" />
+    <Compile Include="$(UpstreamSrc)Controls\Validation\ValidationRule.cs" Link="Upstream\Controls\Validation\ValidationRule.cs" />
+    <Compile Include="$(UpstreamSrc)Controls\Validation\ValidationVisualizer.cs" Link="Upstream\Controls\Validation\ValidationVisualizer.cs" />
+    <Compile Include="$(UpstreamSrc)Controls\Validation\Validators\BuiltInValidators.cs" Link="Upstream\Controls\Validation\Validators\BuiltInValidators.cs" />
+    <Compile Include="$(UpstreamSrc)Controls\Formatting\InputFormatter.cs" Link="Upstream\Controls\Formatting\InputFormatter.cs" />
+    <Compile Include="$(UpstreamSrc)Controls\MaskedTextBox\MaskEngine.cs" Link="Upstream\Controls\MaskedTextBox\MaskEngine.cs" />
     <Compile Include="$(UpstreamSrc)Core\Diagnostics\LogCategory.cs" Link="Upstream\Core\Diagnostics\LogCategory.cs" />
     <Compile Include="$(UpstreamSrc)Core\Diagnostics\DiagnosticLog.cs" Link="Upstream\Core\Diagnostics\DiagnosticLog.cs" />
     <Compile Include="$(UpstreamSrc)Core\Diagnostics\ComponentNames.cs" Link="Upstream\Core\Diagnostics\ComponentNames.cs" />

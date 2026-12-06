@@ -145,6 +145,39 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Validation, part 1: the engine vendored (issue #319, 2026-12-05)
+
+- **Decided** (the developer, 2026-12-05, on #315's measurement): bring Reactor's validation over as upstream's model,
+  with upstream's look from theme tokens (#320), and later an Isotope-wide setting that shows it through Avalonia's
+  `DataValidationErrors` instead (#321).
+- **Done:** the 11 engine files compile as #315 measured, through three rules: `validation-error-border-thickness`
+  (Avalonia's `Thickness`), `drop-Validation-FormField-descriptor` (the overload that needs the PropertyGrid's
+  `TypeRegistry`) and `validation-drop-registration-touch` (upstream's WinUI handler registrations). The mask engine and
+  the input formatters compile unmodified (tier 1).
+- **Tests:** upstream's 12 validation test files and its mask and formatter tests run, 461 tests in all, through
+  four test rules plus five drops (the tests of `MaskedTextBoxElement`, which isn't compiled). The UseFocus test that was
+  dropped for reading `ValidationContext` (#230) runs again. Library tests: 2,352 → 2,814.
+- **Placeholder addresses:** the validation tests feed made-up addresses (`@test.com`, `a@b.com`, `@email.com`) to an
+  email validator; the sync's personal-data check flagged 19 lines, each read and allowlisted by hash in
+  `tools/sync/personal-data.json` as an example. None names a person.
+- **The off-thread sweep** (`OffThreadElementTests`) also calls the factories of upstream's `*Dsl` classes
+  (`FormField`, `ValidationRule`, `ValidationVisualizer`), so the modifiers of their elements, a rule's `Evaluate`
+  included, have an element to run on; none registers an Avalonia property.
+- **Upstream's samples:**
+  - compile errors after the fixes: 2,570 → 2,518;
+  - migration diagnostics: 864 → 818;
+  - ISOMIG002: 197 → 189;
+  - ISOMIG013: 120 → 113;
+  - ISOMIG018: 141 → 110.
+- **Not run yet:** nothing calls the render scope or the rules from the reconciler. `FormField`,
+  `ValidationVisualizer` and `ValidationRule` have no handler, so mounting one throws, and the migration no longer
+  reports them (they are Isotope's names now, so the samples' ISOMIG018 count fell). `UseValidationContext()` works
+  without the render scope's frames: it doesn't share its context with child components, and `Changed` isn't deferred
+  to after the render. The known issues say so. #320 is the wiring, and #319 is best merged with it.
+- **Waived** (high review): the `using V1 = …` alias left in the three element files, and three usings in `FormField.cs`
+  that only the dropped overload used. A file-scoped rule can't drop them: the same lines are in other vendored files,
+  which the sync refuses for a rule that doesn't list them. They are harmless.
+
 ## Reactor's `.WithFlyout(...)` as `.AttachedFlyout(...)` (issue #250, 2026-12-05)
 
 - **Name** (the developer, 2026-12-05): `.AttachedFlyout(...)`, after Avalonia's `FlyoutBase.AttachedFlyout`, which works

@@ -17,7 +17,16 @@ adds is in [`CHANGELOG.md`](../CHANGELOG.md).
 - Reduced motion and the high contrast scheme's name on macOS and Linux: no platform service reads them yet, so
   `UseReducedMotion()` is `false` there and `UseHighContrastScheme()` gives a stand-in name (#231). An app can register
   its own (`IsotopePlatformServices.AccessibilityPreferences`).
-- Forms and validation (#201); localization (`UseIntl`, `LocaleProvider`); PropertyGrid; masked text; the tray icon.
+- Forms and validation: Reactor's engine is there (`ValidationContext`, the rules, validators, masks and input
+  formatters, #319), but the reconciler doesn't run it yet (#320):
+  - `FormField`, `ValidationVisualizer` (and `.ShowErrors()`) and `ValidationRule` have no control yet: mounting one
+    throws `NotSupportedException`;
+  - `.Validate(...)` and `.Immediate()` only record what they're given;
+  - `UseValidationContext()` doesn't share its context with child components (give it to them with
+    `.Provide(ValidationContexts.Current, ctx)`), and a context's `Changed` is raised at once, during a render, rather
+    than after it.
+  `FormField(FieldDescriptor, …)` waits for the PropertyGrid.
+- Localization (`UseIntl`, `LocaleProvider`); PropertyGrid; masked text; the tray icon.
 - Animation beyond opacity, scale, rotation and translation: layout animation, springs, enter and exit transitions and
   interaction states.
 - Window options as a `WindowSpec`: `UseOpenWindow` takes the title and size as parameters.

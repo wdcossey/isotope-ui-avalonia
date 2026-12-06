@@ -596,7 +596,123 @@ public sealed record ElementTransition : System.IEquatable<Isotope.UI.Animation.
     public static bool operator ==(Isotope.UI.Animation.ElementTransition? left, Isotope.UI.Animation.ElementTransition? right)
     public static bool operator !=(Isotope.UI.Animation.ElementTransition? left, Isotope.UI.Animation.ElementTransition? right)
 
+namespace Isotope.UI.Controls
+
+public readonly record struct FormatResult : System.IEquatable<Isotope.UI.Controls.FormatResult>
+    public FormatResult(string Output, int CursorPos)
+    public int CursorPos { get; init; }
+    public string Output { get; init; }
+    public void Deconstruct(out string Output, out int CursorPos)
+    public bool Equals(Isotope.UI.Controls.FormatResult other)
+    public override bool Equals(object obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Controls.FormatResult left, Isotope.UI.Controls.FormatResult right)
+    public static bool operator !=(Isotope.UI.Controls.FormatResult left, Isotope.UI.Controls.FormatResult right)
+
+public sealed class FormatterPipeline
+    public FormatterPipeline(params Isotope.UI.Controls.InputFormatter[] formatters)
+    public Isotope.UI.Controls.FormatResult Format(string input, int cursorPos)
+    public string Parse(string formatted)
+
+public abstract class InputFormatter
+    protected InputFormatter()
+    public static Isotope.UI.Controls.InputFormatter LowerCase { get; }
+    public static Isotope.UI.Controls.InputFormatter PhoneUS { get; }
+    public static Isotope.UI.Controls.InputFormatter TitleCase { get; }
+    public static Isotope.UI.Controls.InputFormatter TrimWhitespace { get; }
+    public static Isotope.UI.Controls.InputFormatter UpperCase { get; }
+    public static Isotope.UI.Controls.InputFormatter AllowOnly(string regex)
+    public static Isotope.UI.Controls.InputFormatter Currency(string symbol = "$")
+    public static Isotope.UI.Controls.InputFormatter Custom(System.Func<string, string> format, System.Func<string, string> parse)
+    public static Isotope.UI.Controls.InputFormatter DenyOnly(string regex)
+    public abstract Isotope.UI.Controls.FormatResult Format(string input, int cursorPos)
+    public static Isotope.UI.Controls.InputFormatter MaxLength(int n)
+    public virtual string Parse(string formatted)
+    public static Isotope.UI.Controls.InputFormatter PhoneIntl(string countryCode = "+1")
+
+public sealed class MaskEngine
+    public MaskEngine(string mask)
+    public int Length { get; }
+    public string Mask { get; }
+    public string Apply(string input, char placeholder = '_')
+    public string GetRawValue(string formatted, char placeholder = '_')
+    public bool IsComplete(string formatted, char placeholder = '_')
+    public bool IsLiteral(int position)
+    public int NextInputPosition(int position)
+    public int PreviousInputPosition(int position)
+
+public static class MaskPreset
+    public const string CreditCard = "0000 0000 0000 0000"
+    public const string Date = "00/00/0000"
+    public const string IPv4 = "099.099.099.099"
+    public const string PhoneUS = "(000) 000-0000"
+    public const string SSN = "000-00-0000"
+    public const string Time = "00:00"
+    public const string ZipCode = "00000"
+    public const string ZipCodePlus4 = "00000-0000"
+
 namespace Isotope.UI.Controls.Validation
+
+public static class ErrorBubbling
+    public static (System.Collections.Generic.IReadOnlyList<Isotope.UI.Controls.Validation.ValidationMessage> Caught, System.Collections.Generic.IReadOnlyList<Isotope.UI.Controls.Validation.ValidationMessage> Uncaught) FilterMessages(System.Collections.Generic.IReadOnlyList<Isotope.UI.Controls.Validation.ValidationMessage> messages, Isotope.UI.Controls.Validation.Severity? severityFilter)
+    public static Isotope.UI.Controls.Validation.Severity? HighestSeverity(System.Collections.Generic.IReadOnlyList<Isotope.UI.Controls.Validation.ValidationMessage> messages)
+    public static bool ShouldDisplay(System.Collections.Generic.IReadOnlyList<Isotope.UI.Controls.Validation.ValidationMessage> messages, Isotope.UI.Controls.Validation.ShowWhen showWhen, Isotope.UI.Controls.Validation.ValidationContext? ctx = null, bool submitAttempted = false)
+
+public static class ErrorStyling
+    public static readonly Avalonia.Thickness ErrorBorderThickness
+    public const string ErrorBrushKey = "SystemFillColorCriticalBrush"
+    public const string InfoBrushKey = "SystemFillColorSolidNeutralBrush"
+    public const string WarningBrushKey = "SystemFillColorCautionBrush"
+    public static string GetBrushKey(Isotope.UI.Controls.Validation.Severity severity)
+    public static bool ShouldShowErrors(Isotope.UI.Controls.Validation.ValidationContext ctx, string fieldName, Isotope.UI.Controls.Validation.ShowWhen showWhen, bool submitAttempted = false)
+
+public sealed record ErrorStylingAttached : System.IEquatable<Isotope.UI.Controls.Validation.ErrorStylingAttached>
+    public static readonly Isotope.UI.Controls.Validation.ErrorStylingAttached Default
+    public ErrorStylingAttached(System.Func<Isotope.UI.Core.Element, Isotope.UI.Core.Element>? OnErrorTransform = null, System.Func<Isotope.UI.Core.Element, Isotope.UI.Core.Element>? OnWarningTransform = null)
+    public System.Func<Isotope.UI.Core.Element, Isotope.UI.Core.Element>? OnErrorTransform { get; init; }
+    public System.Func<Isotope.UI.Core.Element, Isotope.UI.Core.Element>? OnWarningTransform { get; init; }
+    public void Deconstruct(out System.Func<Isotope.UI.Core.Element, Isotope.UI.Core.Element>? OnErrorTransform, out System.Func<Isotope.UI.Core.Element, Isotope.UI.Core.Element>? OnWarningTransform)
+    public bool Equals(Isotope.UI.Controls.Validation.ErrorStylingAttached? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Controls.Validation.ErrorStylingAttached? left, Isotope.UI.Controls.Validation.ErrorStylingAttached? right)
+    public static bool operator !=(Isotope.UI.Controls.Validation.ErrorStylingAttached? left, Isotope.UI.Controls.Validation.ErrorStylingAttached? right)
+
+public static class ErrorStylingExtensions
+    public static T OnError<T>(this T el, System.Func<T, T> configure) where T : Isotope.UI.Core.Element
+    public static T OnWarning<T>(this T el, System.Func<T, T> configure) where T : Isotope.UI.Core.Element
+    public static T WithErrorStyling<T>(this T el, Isotope.UI.Controls.Validation.ValidationContext ctx, string fieldName, Isotope.UI.Controls.Validation.ShowWhen showWhen = Isotope.UI.Controls.Validation.ShowWhen.WhenTouched, bool submitAttempted = false) where T : Isotope.UI.Core.Element
+
+public static class FormFieldDsl
+    public static Isotope.UI.Controls.Validation.FormFieldElement FormField(Isotope.UI.Core.Element content, string? label = null, bool required = false, string? description = null, string? fieldName = null, Isotope.UI.Controls.Validation.ShowWhen showWhen = Isotope.UI.Controls.Validation.ShowWhen.WhenTouched)
+
+public sealed record FormFieldElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Controls.Validation.FormFieldElement>
+    public FormFieldElement(Isotope.UI.Core.Element Content, string? Label = null, bool Required = false, string? Description = null)
+    public Isotope.UI.Core.Element Content { get; init; }
+    public string? Description { get; init; }
+    protected override System.Type EqualityContract { get; }
+    public string? FieldName { get; init; }
+    public string? Label { get; init; }
+    public bool Required { get; init; }
+    public Isotope.UI.Controls.Validation.ShowWhen ShowWhen { get; init; }
+    public void Deconstruct(out Isotope.UI.Core.Element Content, out string? Label, out bool Required, out string? Description)
+    public bool Equals(Isotope.UI.Controls.Validation.FormFieldElement? other)
+    public override bool Equals(object? obj)
+    public sealed override bool Equals(Isotope.UI.Core.Element? other)
+    public override int GetHashCode()
+    protected override bool PrintMembers(System.Text.StringBuilder builder)
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Controls.Validation.FormFieldElement? left, Isotope.UI.Controls.Validation.FormFieldElement? right)
+    public static bool operator !=(Isotope.UI.Controls.Validation.FormFieldElement? left, Isotope.UI.Controls.Validation.FormFieldElement? right)
+
+public static class FormFieldHelpers
+    public static string? DetectFieldName(Isotope.UI.Core.Element content)
+    public static string? GetAutomationName(string? label)
+    public static (string? Text, bool IsError) GetDescriptionOrError(Isotope.UI.Controls.Validation.ValidationContext? ctx, string? fieldName, string? description, Isotope.UI.Controls.Validation.ShowWhen showWhen, bool submitAttempted = false)
+    public static string GetDisplayLabel(string? label, bool required)
+    public static string? ResolveFieldName(string? explicitFieldName, Isotope.UI.Core.Element content)
 
 public interface IAsyncValidator
     public System.Threading.Tasks.Task<Isotope.UI.Controls.Validation.ValidationMessage?> ValidateAsync(object? value, string field, System.Threading.CancellationToken cancellationToken = default)
@@ -604,10 +720,103 @@ public interface IAsyncValidator
 public interface IValidator
     public Isotope.UI.Controls.Validation.ValidationMessage? Validate(object? value, string field)
 
+public static class ImmediateExtensions
+    public static T Immediate<T>(this T el) where T : Isotope.UI.Core.Element
+
 public enum Severity
     Info = 0
     Warning = 1
     Error = 2
+
+public static class ShowErrorsExtension
+    public static Isotope.UI.Controls.Validation.ValidationVisualizerElement ShowErrors<T>(this T el, Isotope.UI.Controls.Validation.ShowWhen showWhen = Isotope.UI.Controls.Validation.ShowWhen.Always) where T : Isotope.UI.Core.Element
+
+public enum ShowWhen
+    Always = 0
+    WhenTouched = 1
+    WhenDirty = 2
+    AfterFirstSubmit = 3
+    Never = 4
+
+public static class Validate
+    public static Isotope.UI.Controls.Validation.IValidator Email(string? message = null)
+    public static Isotope.UI.Controls.Validation.IValidator EqualTo<T>(T otherValue, string? message = null)
+    public static Isotope.UI.Controls.Validation.IValidator Match(string regex, string? message = null)
+    public static Isotope.UI.Controls.Validation.IValidator MaxLength(int n, string? message = null)
+    public static Isotope.UI.Controls.Validation.IValidator MinLength(int n, string? message = null)
+    public static Isotope.UI.Controls.Validation.IValidator Must<T>(System.Func<T, bool> predicate, string message)
+    public static Isotope.UI.Controls.Validation.IAsyncValidator MustAsync<T>(System.Func<T, System.Threading.Tasks.Task<bool>> predicate, string message)
+    public static Isotope.UI.Controls.Validation.IValidator MustBeTrue(string? message = null)
+    public static Isotope.UI.Controls.Validation.IValidator Range(double min, double max, string? message = null)
+    public static Isotope.UI.Controls.Validation.IValidator Required(string? message = null)
+    public static Isotope.UI.Controls.Validation.IValidator Url(string? message = null)
+
+public static class ValidateExtensions
+    public static Isotope.UI.Controls.Validation.ValidationAttached? GetValidation<T>(this T el) where T : Isotope.UI.Core.Element
+    public static System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Isotope.UI.Controls.Validation.ValidationMessage>> RunAsyncValidators(this Isotope.UI.Controls.Validation.ValidationAttached attached, object? value, System.Threading.CancellationToken cancellationToken = default)
+    public static System.Collections.Generic.IReadOnlyList<Isotope.UI.Controls.Validation.ValidationMessage> RunValidators(this Isotope.UI.Controls.Validation.ValidationAttached attached, object? value)
+    public static T Validate<T>(this T el, string fieldName, object? value, params Isotope.UI.Controls.Validation.IValidator[] validators) where T : Isotope.UI.Core.Element
+    public static T Validate<T>(this T el, string fieldName, params Isotope.UI.Controls.Validation.IValidator[] validators) where T : Isotope.UI.Core.Element
+    public static T ValidateAsync<T>(this T el, string fieldName, object? value, params Isotope.UI.Controls.Validation.IAsyncValidator[] asyncValidators) where T : Isotope.UI.Core.Element
+    public static T ValidateAsync<T>(this T el, string fieldName, params Isotope.UI.Controls.Validation.IAsyncValidator[] asyncValidators) where T : Isotope.UI.Core.Element
+
+public sealed record ValidationAttached : System.IEquatable<Isotope.UI.Controls.Validation.ValidationAttached>
+    public static readonly Isotope.UI.Controls.Validation.ValidationAttached Empty
+    public ValidationAttached(string FieldName, Isotope.UI.Controls.Validation.IValidator[] Validators, Isotope.UI.Controls.Validation.IAsyncValidator[] AsyncValidators)
+    public Isotope.UI.Controls.Validation.IAsyncValidator[] AsyncValidators { get; init; }
+    public string FieldName { get; init; }
+    public bool HasValue { get; init; }
+    public Isotope.UI.Controls.Validation.IValidator[] Validators { get; init; }
+    public object? Value { get; init; }
+    public void Deconstruct(out string FieldName, out Isotope.UI.Controls.Validation.IValidator[] Validators, out Isotope.UI.Controls.Validation.IAsyncValidator[] AsyncValidators)
+    public bool Equals(Isotope.UI.Controls.Validation.ValidationAttached? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Controls.Validation.ValidationAttached? left, Isotope.UI.Controls.Validation.ValidationAttached? right)
+    public static bool operator !=(Isotope.UI.Controls.Validation.ValidationAttached? left, Isotope.UI.Controls.Validation.ValidationAttached? right)
+
+public sealed class ValidationContext
+    public ValidationContext()
+    public System.Collections.Generic.IReadOnlyList<string> InvalidFields { get; }
+    public System.Collections.Generic.IReadOnlySet<string> RegisteredFields { get; }
+    public bool SubmitAttempted { get; }
+    public int Version { get; }
+    public event System.Action? Changed
+    public void Add(Isotope.UI.Controls.Validation.ValidationMessage message)
+    public void Add(string field, string text, Isotope.UI.Controls.Validation.Severity severity = Isotope.UI.Controls.Validation.Severity.Error)
+    public void AddExternal(Isotope.UI.Controls.Validation.ValidationMessage message)
+    public void AddExternal(string field, string text, Isotope.UI.Controls.Validation.Severity severity = Isotope.UI.Controls.Validation.Severity.Error)
+    public void Clear(string field)
+    public void ClearAll()
+    public void ClearExternal(string field)
+    public System.Collections.Generic.IReadOnlyList<Isotope.UI.Controls.Validation.ValidationMessage> GetAllMessages()
+    public System.Collections.Generic.IReadOnlyList<Isotope.UI.Controls.Validation.ValidationMessage> GetMessages(string field)
+    public bool HasError(string field)
+    public bool HasMessages(string field)
+    public Isotope.UI.Controls.Validation.Severity? HighestSeverity(string field)
+    public bool IsDirty()
+    public bool IsDirty(string field)
+    public bool IsTouched(string field)
+    public bool IsValid()
+    public void MarkAllTouched()
+    public void MarkTouched(string field)
+    public void NotifyValueChanged(string field, object? value)
+    public void RegisterField(string field)
+    public object? Reset(string field)
+    public System.Collections.Generic.IReadOnlyDictionary<string, object?> ResetAll()
+    public void SetInitialValue(string field, object? value)
+
+public static class ValidationContextComponentExtensions
+    public static (Isotope.UI.Controls.Validation.ValidationContext Child, Isotope.UI.Controls.Validation.ValidationContext? Parent) UseChildValidationContext(this Isotope.UI.Core.Component component)
+    public static Isotope.UI.Controls.Validation.ValidationContext UseValidationContext(this Isotope.UI.Core.Component component)
+
+public static class ValidationContextHookExtensions
+    public static (Isotope.UI.Controls.Validation.ValidationContext Child, Isotope.UI.Controls.Validation.ValidationContext? Parent) UseChildValidationContext(this Isotope.UI.Core.RenderContext ctx)
+    public static Isotope.UI.Controls.Validation.ValidationContext UseValidationContext(this Isotope.UI.Core.RenderContext ctx)
+
+public static class ValidationContexts
+    public static readonly Isotope.UI.Core.Context<Isotope.UI.Controls.Validation.ValidationContext?> Current
 
 public sealed record ValidationMessage : System.IEquatable<Isotope.UI.Controls.Validation.ValidationMessage>
     public ValidationMessage(string Field, string Text, Isotope.UI.Controls.Validation.Severity Severity = Isotope.UI.Controls.Validation.Severity.Error, string? Code = null)
@@ -622,6 +831,70 @@ public sealed record ValidationMessage : System.IEquatable<Isotope.UI.Controls.V
     public override string ToString()
     public static bool operator ==(Isotope.UI.Controls.Validation.ValidationMessage? left, Isotope.UI.Controls.Validation.ValidationMessage? right)
     public static bool operator !=(Isotope.UI.Controls.Validation.ValidationMessage? left, Isotope.UI.Controls.Validation.ValidationMessage? right)
+
+public static class ValidationReconciler
+    public static void EvaluateRules(Isotope.UI.Controls.Validation.ValidationContext ctx, params Isotope.UI.Controls.Validation.ValidationRuleElement[] rules)
+    public static void EvaluateRules(Isotope.UI.Controls.Validation.ValidationContext ctx, string setId, params Isotope.UI.Controls.Validation.ValidationRuleElement[] rules)
+    public static System.Threading.Tasks.Task EvaluateRulesAsync(Isotope.UI.Controls.Validation.ValidationContext ctx, System.Threading.CancellationToken cancellationToken, params Isotope.UI.Controls.Validation.ValidationRuleElement[] rules)
+    public static System.Threading.Tasks.Task EvaluateRulesAsync(Isotope.UI.Controls.Validation.ValidationContext ctx, params Isotope.UI.Controls.Validation.ValidationRuleElement[] rules)
+    public static System.Threading.Tasks.Task EvaluateRulesAsync(Isotope.UI.Controls.Validation.ValidationContext ctx, string setId, System.Threading.CancellationToken cancellationToken, params Isotope.UI.Controls.Validation.ValidationRuleElement[] rules)
+    public static System.Threading.Tasks.Task EvaluateRulesAsync(Isotope.UI.Controls.Validation.ValidationContext ctx, string setId, params Isotope.UI.Controls.Validation.ValidationRuleElement[] rules)
+    public static void ValidateAttached(Isotope.UI.Controls.Validation.ValidationContext ctx, Isotope.UI.Controls.Validation.ValidationAttached attached, object? value)
+    public static void ValidateField(Isotope.UI.Controls.Validation.ValidationContext ctx, string fieldName, object? value, params Isotope.UI.Controls.Validation.IValidator[] validators)
+    public static System.Threading.Tasks.Task ValidateFieldAsync(Isotope.UI.Controls.Validation.ValidationContext ctx, string fieldName, object? value, Isotope.UI.Controls.Validation.IAsyncValidator[] asyncValidators, System.Threading.CancellationToken cancellationToken = default)
+
+public static class ValidationRuleDsl
+    public static void Evaluate(this Isotope.UI.Controls.Validation.ValidationRuleElement rule, Isotope.UI.Controls.Validation.ValidationContext ctx)
+    public static System.Threading.Tasks.Task EvaluateAsync(this Isotope.UI.Controls.Validation.ValidationRuleElement rule, Isotope.UI.Controls.Validation.ValidationContext ctx, System.Threading.CancellationToken cancellationToken = default)
+    public static Isotope.UI.Controls.Validation.ValidationRuleElement ValidationRule(System.Func<bool> predicate, string message, string field, Isotope.UI.Controls.Validation.Severity severity = Isotope.UI.Controls.Validation.Severity.Error)
+    public static Isotope.UI.Controls.Validation.ValidationRuleElement ValidationRuleAsync(System.Func<System.Threading.Tasks.Task<bool>> asyncPredicate, string message, string field, Isotope.UI.Controls.Validation.Severity severity = Isotope.UI.Controls.Validation.Severity.Error)
+
+public sealed record ValidationRuleElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Controls.Validation.ValidationRuleElement>
+    public ValidationRuleElement(string Field, System.Func<bool> Predicate, string Message, Isotope.UI.Controls.Validation.Severity Severity = Isotope.UI.Controls.Validation.Severity.Error)
+    public System.Func<System.Threading.Tasks.Task<bool>>? AsyncPredicate { get; init; }
+    protected override System.Type EqualityContract { get; }
+    public string Field { get; init; }
+    public string Message { get; init; }
+    public System.Func<bool> Predicate { get; init; }
+    public Isotope.UI.Controls.Validation.Severity Severity { get; init; }
+    public void Deconstruct(out string Field, out System.Func<bool> Predicate, out string Message, out Isotope.UI.Controls.Validation.Severity Severity)
+    public bool Equals(Isotope.UI.Controls.Validation.ValidationRuleElement? other)
+    public override bool Equals(object? obj)
+    public sealed override bool Equals(Isotope.UI.Core.Element? other)
+    public override int GetHashCode()
+    protected override bool PrintMembers(System.Text.StringBuilder builder)
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Controls.Validation.ValidationRuleElement? left, Isotope.UI.Controls.Validation.ValidationRuleElement? right)
+    public static bool operator !=(Isotope.UI.Controls.Validation.ValidationRuleElement? left, Isotope.UI.Controls.Validation.ValidationRuleElement? right)
+
+public static class ValidationVisualizerDsl
+    public static Isotope.UI.Controls.Validation.ValidationVisualizerElement ValidationVisualizer(Isotope.UI.Controls.Validation.VisualizerStyle style, Isotope.UI.Core.Element content, string? title = null, Isotope.UI.Controls.Validation.Severity? severityFilter = null, Isotope.UI.Controls.Validation.ShowWhen showWhen = Isotope.UI.Controls.Validation.ShowWhen.Always)
+    public static Isotope.UI.Controls.Validation.ValidationVisualizerElement ValidationVisualizer(System.Func<System.Collections.Generic.IReadOnlyList<Isotope.UI.Controls.Validation.ValidationMessage>, Isotope.UI.Core.Element> render, Isotope.UI.Core.Element content, Isotope.UI.Controls.Validation.Severity? severityFilter = null, Isotope.UI.Controls.Validation.ShowWhen showWhen = Isotope.UI.Controls.Validation.ShowWhen.Always)
+
+public sealed record ValidationVisualizerElement : Isotope.UI.Core.Element, System.IEquatable<Isotope.UI.Controls.Validation.ValidationVisualizerElement>
+    public ValidationVisualizerElement(Isotope.UI.Controls.Validation.VisualizerStyle Style, Isotope.UI.Core.Element Content)
+    public Isotope.UI.Core.Element Content { get; init; }
+    public System.Func<System.Collections.Generic.IReadOnlyList<Isotope.UI.Controls.Validation.ValidationMessage>, Isotope.UI.Core.Element>? CustomRender { get; init; }
+    protected override System.Type EqualityContract { get; }
+    public Isotope.UI.Controls.Validation.Severity? SeverityFilter { get; init; }
+    public Isotope.UI.Controls.Validation.ShowWhen ShowWhen { get; init; }
+    public Isotope.UI.Controls.Validation.VisualizerStyle Style { get; init; }
+    public string? Title { get; init; }
+    public void Deconstruct(out Isotope.UI.Controls.Validation.VisualizerStyle Style, out Isotope.UI.Core.Element Content)
+    public bool Equals(Isotope.UI.Controls.Validation.ValidationVisualizerElement? other)
+    public override bool Equals(object? obj)
+    public sealed override bool Equals(Isotope.UI.Core.Element? other)
+    public override int GetHashCode()
+    protected override bool PrintMembers(System.Text.StringBuilder builder)
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Controls.Validation.ValidationVisualizerElement? left, Isotope.UI.Controls.Validation.ValidationVisualizerElement? right)
+    public static bool operator !=(Isotope.UI.Controls.Validation.ValidationVisualizerElement? left, Isotope.UI.Controls.Validation.ValidationVisualizerElement? right)
+
+public enum VisualizerStyle
+    Inline = 0
+    Summary = 1
+    InfoBar = 2
+    Custom = 3
 
 namespace Isotope.UI.Core
 

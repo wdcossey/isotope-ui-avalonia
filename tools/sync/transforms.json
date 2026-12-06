@@ -9,6 +9,79 @@
   ],
   "rules": [
     {
+      "id": "drop-Validation-FormField-descriptor",
+      "roslyn": {
+        "op": "drop-member",
+        "type": "FormFieldDsl",
+        "member": "FormField",
+        "parameters": "(FieldDescriptor, object, Action<object>, Microsoft.UI.Reactor.Controls.TypeRegistry?)"
+      },
+      "why": "Builds a field's editor through upstream's TypeRegistry, which comes with the PropertyGrid and isn't compiled yet. The other FormField overload is the one forms use (#319).",
+      "files": [
+        "src/Reactor/Controls/Validation/FormField.cs"
+      ]
+    },
+    {
+      "id": "drop-test-MaskEngine-RawValue",
+      "roslyn": {
+        "op": "drop-member",
+        "type": "MaskEngineTests",
+        "member": "MaskedTextBox_RawValue"
+      },
+      "why": "Builds Reactor's MaskedTextBoxElement, which isn't compiled: upstream has no handler for it, and its mask syntax isn't Avalonia's MaskedTextBox's. The mask engine's own tests run (#319).",
+      "files": [
+        "tests/Reactor.Tests/MaskEngineTests.cs"
+      ]
+    },
+    {
+      "id": "drop-test-MaskEngine-IsComplete_True",
+      "roslyn": {
+        "op": "drop-member",
+        "type": "MaskEngineTests",
+        "member": "MaskedTextBox_IsComplete_True"
+      },
+      "why": "Builds Reactor's MaskedTextBoxElement, which isn't compiled: upstream has no handler for it, and its mask syntax isn't Avalonia's MaskedTextBox's. The mask engine's own tests run (#319).",
+      "files": [
+        "tests/Reactor.Tests/MaskEngineTests.cs"
+      ]
+    },
+    {
+      "id": "drop-test-MaskEngine-IsComplete_False",
+      "roslyn": {
+        "op": "drop-member",
+        "type": "MaskEngineTests",
+        "member": "MaskedTextBox_IsComplete_False"
+      },
+      "why": "Builds Reactor's MaskedTextBoxElement, which isn't compiled: upstream has no handler for it, and its mask syntax isn't Avalonia's MaskedTextBox's. The mask engine's own tests run (#319).",
+      "files": [
+        "tests/Reactor.Tests/MaskEngineTests.cs"
+      ]
+    },
+    {
+      "id": "drop-test-MaskEngine-No_Mask_RawValue_Is_Value",
+      "roslyn": {
+        "op": "drop-member",
+        "type": "MaskEngineTests",
+        "member": "MaskedTextBox_No_Mask_RawValue_Is_Value"
+      },
+      "why": "Builds Reactor's MaskedTextBoxElement, which isn't compiled: upstream has no handler for it, and its mask syntax isn't Avalonia's MaskedTextBox's. The mask engine's own tests run (#319).",
+      "files": [
+        "tests/Reactor.Tests/MaskEngineTests.cs"
+      ]
+    },
+    {
+      "id": "drop-test-MaskEngine-No_Mask_IsComplete_True",
+      "roslyn": {
+        "op": "drop-member",
+        "type": "MaskEngineTests",
+        "member": "MaskedTextBox_No_Mask_IsComplete_True"
+      },
+      "why": "Builds Reactor's MaskedTextBoxElement, which isn't compiled: upstream has no handler for it, and its mask syntax isn't Avalonia's MaskedTextBox's. The mask engine's own tests run (#319).",
+      "files": [
+        "tests/Reactor.Tests/MaskEngineTests.cs"
+      ]
+    },
+    {
       "id": "drop-ColorScheme-ColorSchemeContext",
       "roslyn": {
         "op": "drop-member",
@@ -41,18 +114,6 @@
       "why": "Pins upstream's window hooks' slot shape (UseState(T) + UseEffect). Ours take UseRef + UseEffect, the same slots with or without a window, which is what the theory guards; PlatformHooksTests.A_value_hook_takes_the_same_slots_with_or_without_a_window checks ours.",
       "files": [
         "tests/Reactor.Tests/WindowHookFallbackTests.cs"
-      ]
-    },
-    {
-      "id": "drop-test-UseFocus-touched",
-      "roslyn": {
-        "op": "drop-member",
-        "type": "UseFocusTests",
-        "member": "Focus_And_Blur_Marks_Field_Touched"
-      },
-      "why": "Reads Reactor's ValidationContext, which isn't in Isotope yet, and never touches UseFocus. The rest of upstream's UseFocus tests run on Avalonia (#230).",
-      "files": [
-        "tests/Reactor.Tests/UseFocusTests.cs"
       ]
     },
     {
@@ -1948,6 +2009,62 @@
       "why": "Isotope has no SymbolIconData: WinUI's symbols are glyphs of Windows' Segoe icon fonts (#91), so each preset's icon is the glyph WinUI draws for its symbol, in FontIconData's default font (Segoe Fluent Icons, then Segoe MDL2 Assets), as the migration writes a symbol (#150). The glyphs are StandardCommandGlyphs's (Seam/StandardCommand.Avalonia.cs): a symbol upstream adds fails the library's build until its glyph is added there (#193).",
       "files": [
         "src/Reactor/Core/StandardCommand.cs"
+      ]
+    },
+    {
+      "id": "validation-error-border-thickness",
+      "find": "Microsoft\\.UI\\.Xaml\\.Thickness ErrorBorderThickness",
+      "replace": "Avalonia.Thickness ErrorBorderThickness",
+      "why": "The error border's thickness is Avalonia's Thickness (#319).",
+      "files": [
+        "src/Reactor/Controls/Validation/ErrorStyling.cs"
+      ]
+    },
+    {
+      "id": "validation-drop-registration-touch",
+      "find": "[ \\t]*(?:// Spec 048 §3\\.4 — per-factory registration touch\\.|_ = V1\\.RegDecorator<[^;]+>\\.Done;)",
+      "replace": "",
+      "why": "Registers upstream's WinUI handlers for FormField, ValidationRule and ValidationVisualizer; Isotope's handlers register themselves (#319, #320).",
+      "files": [
+        "src/Reactor/Controls/Validation/FormField.cs",
+        "src/Reactor/Controls/Validation/ValidationRule.cs",
+        "src/Reactor/Controls/Validation/ValidationVisualizer.cs"
+      ]
+    },
+    {
+      "id": "test-ErrorStyling-avalonia-thickness",
+      "find": "new Microsoft\\.UI\\.Xaml\\.Thickness\\(",
+      "replace": "new global::Avalonia.Thickness(",
+      "why": "A margin is Avalonia's Thickness (#319).",
+      "files": [
+        "tests/Reactor.Tests/ErrorStylingTests.cs"
+      ]
+    },
+    {
+      "id": "test-ValidateExtension-text",
+      "find": "Assert\\.Equal\\(\"test\", el\\.Value\\)",
+      "replace": "Assert.Equal(\"test\", el.Text)",
+      "why": "A text box's value is Text, Avalonia's name (#319).",
+      "files": [
+        "tests/Reactor.Tests/ValidateExtensionTests.cs"
+      ]
+    },
+    {
+      "id": "test-ValidateExtension-numeric-up-down",
+      "find": "NumberBox\\(42\\.0\\)",
+      "replace": "NumericUpDown(42.0)",
+      "why": "Reactor's NumberBox is Avalonia's NumericUpDown (#319).",
+      "files": [
+        "tests/Reactor.Tests/ValidateExtensionTests.cs"
+      ]
+    },
+    {
+      "id": "test-ValidateExtension-check-box-content",
+      "find": "label: \"Accept Terms\"",
+      "replace": "content: \"Accept Terms\"",
+      "why": "A check box's label is its content, Avalonia's name (#319).",
+      "files": [
+        "tests/Reactor.Tests/ValidateExtensionTests.cs"
       ]
     },
     {
