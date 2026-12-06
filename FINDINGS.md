@@ -166,6 +166,48 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   sweeps too (a resource already fetched by then refetches at once). Upstream's host behaves the same; the tests turn
   the switch on after showing.
 
+## Forms and validation: what it takes to bring them over (issue #201, 2026-12-05)
+
+Measured on scratch copies outside `src/Upstream/` (no vendored file was edited), against `main` at `29130dd`, upstream
+at `UPSTREAM.lock`'s baseline, built and tested on `net10.0`.
+
+- **The engine compiles with three small changes.** Upstream's `Controls/Validation/` is 13 files, 3,596 lines (3,333 of them in the 11 outside `Validators/`), all
+  vendored already (tiers.json) but only `IValidator` and `ValidationMessage` compiled. Adding the other 11 to the
+  library gave 2 errors, and 12 more hidden behind them (a declaration error stops method bodies binding):
+  - `ErrorStyling.ErrorBorderThickness` is WinUI's `Thickness` (1 line: Avalonia's);
+  - `FormField(FieldDescriptor, …, TypeRegistry?)` needs upstream's `TypeRegistry`, which is vendored with the
+    PropertyGrid but not compiled (one 41-line overload to drop until the PropertyGrid comes over);
+  - 6 lines `_ = V1.RegDecorator<…, V1.Handlers.…Handler>.Done` register WinUI handlers (FormField 1, ValidationRule 2,
+    ValidationVisualizer 3; to drop, as our handlers register themselves).
+  With those, the library built with no errors or warnings. `BuiltInValidators.cs` compiled unmodified.
+- **Upstream's tests for it pass.** 12 of upstream's 13 validation test files compiled with 5 edit lines (a text box's
+  `Value` is `Text`, `NumberBox(42.0)` is `NumericUpDown(42.0)`, `CheckBox`'s `label:` is `content:`, and two WinUI
+  `Thickness`es) and ran: **401 tests, all passed.** None mounts a control: they cover the context, rules, render
+  scope, validators, dirty and touched tracking, and the `FormField`, `ValidationVisualizer` and `ValidationRule`
+  records. The 13th, `FormFieldDescriptorTests` (11 tests), needs the dropped `TypeRegistry` overload.
+- **Masks and formatters are plain logic.** `Formatting/InputFormatter.cs` (273 lines) and
+  `MaskedTextBox/MaskEngine.cs` (228) compiled unmodified; `MaskEngineTests` and `InputFormatterTests` passed 60 of 65,
+  the other 5 using `MaskedTextBoxElement`. Upstream's `MaskedTextBoxElement` has no handler, so nothing mounts it;
+  upstream's validation sample applies a `MaskEngine` to a `TextBox` itself. Its mask syntax isn't Avalonia
+  `MaskedTextBox`'s (`A` is a required letter in Reactor's, a required letter or digit in Avalonia's), so the two
+  shouldn't be joined under one name.
+- **Already there:** `UseFocus` and the focus order (#230), which the sample uses for enter-to-advance; the three error
+  brushes' keys (`SystemFillColorCritical`, `…Caution`, `…SolidNeutral`, with `Brush` stripped) are in
+  `ThemeTokens`, so `ErrorStyling`'s theme references resolve (not yet tried in a render).
+- **What's left is tier 3, the wiring:**
+  - the validation half of upstream's `CompositeLifecycle.cs` (its lines 58 to 950: 540 lines of code, 48 of them
+    naming WinUI types): mounting and updating `FormField` and `ValidationVisualizer` as panels, a
+    `ValidationRule`'s placeholder and its async rules, marking a field touched when its control loses focus, and the
+    bindings that withdraw a field's messages when its element moves or goes;
+  - about 40 call sites in upstream's reconciler and host: a render scope around each component render (and one per
+    reconcile), tracking each element's `.Validate(...)` at mount and update, withdrawing it at unmount, and
+    `.Immediate()` on a number box's text changes (upstream applies it to `NumberBox` only: a text box already
+    reports every keystroke).
+- **Proposed** (a decision for the developer): bring it over as upstream's model. Tier 2 for the 11 engine files (three
+  rules: one retype, one member drop, one line drop), tier 1 for the masks and formatters, the 12 test files vendored as
+  tier 2 tests (401 tests), and our own tier 3 wiring in the reconciler and three handlers, with Avalonia's controls for
+  the visuals. `FormField(FieldDescriptor, …)` waits for the PropertyGrid (and its 11 tests with it). It isn't in the alpha's milestone.
+
 ## How Isotope renders, and no proxy controls (issue #312, 2026-12-05)
 
 - **Done:** `docs/guide/how-isotope-renders.md` follows one element from a component's render to its control: the
