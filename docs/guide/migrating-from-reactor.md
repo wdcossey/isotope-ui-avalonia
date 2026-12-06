@@ -246,10 +246,10 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | ISOMIG010 | 90 |
 | ISOMIG011 | 120 |
 | ISOMIG012 | 13 |
-| ISOMIG013 | 116 |
+| ISOMIG013 | 120 |
 | ISOMIG015 | 13 |
 | ISOMIG016 | 38 |
-| ISOMIG018 | 145 |
+| ISOMIG018 | 141 |
 | All | 863 |
 <!-- end samples-baseline -->
 
