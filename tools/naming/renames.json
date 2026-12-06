@@ -339,6 +339,7 @@
     {"reactor": "HAlign", "avalonia": "HorizontalAlignment", "status": "applied", "note": "Avalonia's Layoutable.HorizontalAlignment, which upstream also has as an alias of HAlign (#46)."},
     {"reactor": "VAlign", "avalonia": "VerticalAlignment", "status": "applied", "note": "Avalonia's Layoutable.VerticalAlignment, which upstream also has as an alias of VAlign (#46)."},
     {"reactor": "WithContextFlyout", "avalonia": "ContextFlyout", "status": "applied", "note": "Avalonia's Control.ContextFlyout (#46)."},
+    {"reactor": "WithFlyout", "avalonia": "AttachedFlyout", "status": "applied", "note": "Avalonia's FlyoutBase.AttachedFlyout; on a button, its own Flyout, which a click opens, as Reactor's (#250)."},
     {"reactor": "Range", "avalonia": null, "target": "NumberBoxElement", "status": "applied", "note": "No modifier: set the record's Minimum and Maximum, NumericUpDown(value, onValueChanged) with { Minimum = min, Maximum = max } (#68)."},
     {"reactor": "SpinButtons", "avalonia": null, "target": "NumberBoxElement", "status": "applied", "note": "No modifier: Avalonia's NumericUpDown shows its spinner by default (ShowButtonSpinner, null keeps it); with { ShowButtonSpinner = false } hides it, and Reactor's placement has no counterpart (#68)."},
     {"reactor": "SelectionHighlightColor", "avalonia": "SelectionBrush", "target": "RichTextBlockElement", "status": "applied", "note": "Avalonia's SelectableTextBlock.SelectionBrush (#65)."},

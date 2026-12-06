@@ -145,6 +145,21 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Reactor's `.WithFlyout(...)` as `.AttachedFlyout(...)` (issue #250, 2026-12-05)
+
+- **Name** (the developer, 2026-12-05): `.AttachedFlyout(...)`, after Avalonia's `FlyoutBase.AttachedFlyout`, which works
+  on any control (`Button.Flyout` is a button's only). The rename table maps it, and its test now accepts an attached
+  property of `FlyoutBase`, as it does one of `AutomationProperties`.
+- **Done:** the modifier fills the slot a `Flyout(...)` wrapper fills (`FlyoutSlots.Slot.Attached`): a button's own
+  `Flyout`, which a click opens, else the attached flyout, as upstream's `ResolveFlyoutSlot`. It takes a menu, a content
+  flyout or any element, as `.ContextFlyout(...)` does.
+- **Differs from Reactor:** upstream lets each layer that set `.WithFlyout` keep and patch the flyout it installed even
+  when another writer has taken the slot. Here the slot has one winner, as #304–#306 settled for properties: a flyout
+  element around the control (a flyout, a menu flyout or a command bar flyout) wins and the modifier's flyout isn't
+  made while it does (a handler's remount during an update leaves the flyouts to the update, which sees the wrapper); a
+  setter's wins over both. When the slot passes between a wrapper and the modifier, the last flyout closes and goes with
+  its content, so nothing carries over. `docs/guide/what-wins.md` lists the rows.
+
 ## Migration: a null check on a pointer point (issue #218, 2026-12-05)
 
 - **Done:** ISOMIG019 reports a null check on Avalonia's `PointerPoint` or `PointerPointProperties`, classes in WinUI
