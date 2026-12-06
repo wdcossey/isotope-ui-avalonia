@@ -207,4 +207,24 @@ public sealed class AsyncDataExampleTests : IDisposable
         commits.Calls[1].Page.SetResult(new Page<string, string>(["commit 50"], null));
         Until(host, () => { window.UpdateLayout(); return list.ItemCount == 51 && Rows(list).Contains("commit 50"); });
     }
+
+    [AvaloniaFact]
+    public void Pending_shows_one_placeholder_until_both_users_have_loaded()
+    {
+        var users = new Users();
+        var host = Host(ctx => TwoUsers(ctx, users));
+        bool Shown(string text) => host.All<TextBlock>().Any(t => t.Text == text && t.IsEffectivelyVisible);
+        host.Flush(); // the users' hooks tell Pending they are loading as they render, and it renders again
+        Assert.True(Shown("Loading the team…"));
+        Assert.Equal(2, users.Calls.Count); // both fetch under the placeholder
+
+        users.Calls[0].Fetch.SetResult(new User(1, "Ada"));
+        Until(host, () => host.Texts().Contains("Ada"));
+        Assert.True(Shown("Loading the team…")); // one still loading
+        Assert.False(Shown("Ada"));
+
+        users.Calls[1].Fetch.SetResult(new User(2, "Grace"));
+        Until(host, () => Shown("Ada") && Shown("Grace"));
+        Assert.False(Shown("Loading the team…"));
+    }
 }
