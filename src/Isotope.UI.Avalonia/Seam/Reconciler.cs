@@ -176,7 +176,9 @@ public sealed partial class Reconciler
     /// every element in a resource-refresh pass, and an element that carries a <c>.Validate(...)</c> (#320). An equal
     /// element still has the claim its render made, which only the update's own skip takes (TrackValidation); left behind,
     /// the pass would retire it and the field's verdict with it. A flyout wrapper needs no check: it is never equal to
-    /// the last render's unless it is the same instance, which no render judged again.
+    /// the last render's unless it is the same instance, which no render judged again. The container-level fast paths
+    /// (a memo grid's unchanged cells, a list's unchanged source) skip only reused elements, whose claims weren't made
+    /// again either.
     /// </summary>
     internal bool ForceRenderThroughWrapper(Element el)
         => _resourceRefreshActive || el.GetAttached<Isotope.UI.Controls.Validation.ValidationAttached>() is not null;

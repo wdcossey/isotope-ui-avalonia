@@ -152,7 +152,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   that failed, rendered null or was cut short by the host's disposal withdrawn. A `.Validate(...)` verdict is tied to
   the control it produced (mount, update, the skip path too, and unmount), also through flyout wrappers (`Unwrap`
   carries each wrapper's validation attachment to its target, each in a slot of its own). A panel's child that carries
-  one is never skipped by the child diff, whose skip doesn't take the claim; it goes to the update, whose own skip does
+  one is never skipped by the child diff's per-element skip, which doesn't take the claim; it goes to the update, whose
+  own skip does (the container-level fast paths skip only reused elements, which made no claim)
   (found by the review of the merge with main, 2026-12-06; upstream's child diff skips it, so its pass retires the
   verdict of a field whose element is equal to the last render's).
   Differences from upstream, each with a test: an element reused without being rendered again (a memo's) keeps its
@@ -180,14 +181,18 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
     typing `7` reported 7 with the focus still in the box, with and without `.Immediate()`).
 - **Docs:** `docs/guide/forms-and-validation.md`, its examples tested regions (`ValidationExamples`,
   `ValidationExampleTests`); what-wins rows for the error border and `.WithErrorStyling(...)`.
-- **Tests:** library 2,814 → 2,854 (`ValidationWiringTests.cs`, which also holds `ValidationHostTests`;
+- **Tests:** library 2,814 → 2,857 (`ValidationWiringTests.cs`, which also holds `ValidationHostTests`;
   `ValidationExampleTests`; and the new page's snippet check). The public API listing is unchanged: everything added is internal.
 - **The review of the merge with main** (2026-12-06, medium) found four bugs, each fixed with a test that fails without
   the fix: a panel's validated child equal to the last render's lost its verdict (above); nested flyout wrappers kept
   only the outermost one's `.Validate(...)`; the error brushes were resolved once, often before the field's window
   showed it, so a dark app got the light brush and a theme change didn't reach them (they are theme tokens now, the
   error border's bound above the editor's own values); and focus moving into a picker's own drop-down marked the field
-  touched. A row a list realises is judged whether or not a render built it; the docs say so now.
+  touched. A row a list realises is judged whether or not a render built it; the docs say so now. A second medium
+  review, of those fixes, found three more, fixed with tests: the parts a form field and a visualizer make bind their
+  tokens as local values (as their brushes were), so an app's text style doesn't restyle an error; the error border's
+  token is applied on each render, so a resource refresh resolves it again; and focus coming back to the editor itself
+  (a combo box closing its drop-down) doesn't mark the field touched.
 
 ## Validation, part 1: the engine vendored (issue #319, 2026-12-05)
 
