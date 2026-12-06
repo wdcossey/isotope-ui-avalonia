@@ -166,9 +166,10 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   - the error border is written above the editor's own (`BindingPriority.Animation`, as the focus trap and the control
     header do) and taken off when the error goes, so the editor's own border comes back. Upstream writes the local value
     and clears it, which would also wipe a border Isotope's table of sources (#305) wrote once and won't write again.
-    The border so wins over a setter too (what-wins lists it). **Awaiting the developer's OK** (high review): setters
-    have the last word in the decided ranking (#304); the other way is a border under the editor's own values, which
-    a `BorderBrush` member or modifier then hides;
+    The border so wins over a setter too (what-wins lists it), an exception to the ranking where setters have the last
+    word (#304). **Decided** (the developer, 2026-12-06): kept at `Animation` priority, so the error always shows over a
+    setter's `BorderBrush`; to revisit if it gets in the way. The other way is a border under the editor's own values,
+    which a `BorderBrush` member or modifier then hides;
   - the visualizer keeps its content's control across renders (upstream's mounts the whole visualizer again on every
     update, which would take the focus from a text box being typed in);
   - the `InfoBar` style is a card in the severity's background: Avalonia has no InfoBar;
@@ -190,7 +191,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   the input formatters compile unmodified (tier 1).
 - **Tests:** upstream's 12 validation test files and its mask and formatter tests run, 461 tests in all, through
   four test rules plus five drops (the tests of `MaskedTextBoxElement`, which isn't compiled). The UseFocus test that was
-  dropped for reading `ValidationContext` (#230) runs again. Library tests: 2,330 → 2,792.
+  dropped for reading `ValidationContext` (#230) runs again. Library tests: 2,352 → 2,814.
 - **Placeholder addresses:** the validation tests feed made-up addresses (`@test.com`, `a@b.com`, `@email.com`) to an
   email validator; the sync's personal-data check flagged 19 lines, each read and allowlisted by hash in
   `tools/sync/personal-data.json` as an example. None names a person.
@@ -198,11 +199,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   (`FormField`, `ValidationRule`, `ValidationVisualizer`), so the modifiers of their elements, a rule's `Evaluate`
   included, have an element to run on; none registers an Avalonia property.
 - **Upstream's samples:**
-  - compile errors after the fixes: 2,571 → 2,519;
+  - compile errors after the fixes: 2,570 → 2,518;
   - migration diagnostics: 864 → 818;
   - ISOMIG002: 197 → 189;
-  - ISOMIG013: 117 → 110;
-  - ISOMIG018: 145 → 114.
+  - ISOMIG013: 120 → 113;
+  - ISOMIG018: 141 → 110.
 - **Not run yet:** nothing calls the render scope or the rules from the reconciler. `FormField`,
   `ValidationVisualizer` and `ValidationRule` have no handler, so mounting one throws, and the migration no longer
   reports them (they are Isotope's names now, so the samples' ISOMIG018 count fell). `UseValidationContext()` works
@@ -211,6 +212,93 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Waived** (high review): the `using V1 = …` alias left in the three element files, and three usings in `FormField.cs`
   that only the dropped overload used. A file-scoped rule can't drop them: the same lines are in other vendored files,
   which the sync refuses for a rule that doesn't list them. They are harmless.
+
+## Reactor's `.WithFlyout(...)` as `.AttachedFlyout(...)` (issue #250, 2026-12-05)
+
+- **Name** (the developer, 2026-12-05): `.AttachedFlyout(...)`, after Avalonia's `FlyoutBase.AttachedFlyout`, which works
+  on any control (`Button.Flyout` is a button's only). The rename table maps it, and its test now accepts an attached
+  property of `FlyoutBase`, as it does one of `AutomationProperties`.
+- **Done:** the modifier fills the slot a `Flyout(...)` wrapper fills (`FlyoutSlots.Slot.Attached`): a button's own
+  `Flyout`, which a click opens, else the attached flyout, as upstream's `ResolveFlyoutSlot`. It takes a menu, a content
+  flyout or any element, as `.ContextFlyout(...)` does.
+- **Differs from Reactor:** upstream lets each layer that set `.WithFlyout` keep and patch the flyout it installed even
+  when another writer has taken the slot. Here the slot has one winner, as #304–#306 settled for properties: a flyout
+  element around the control (a flyout, a menu flyout or a command bar flyout) wins and the modifier's flyout isn't
+  made while it does (a handler's remount during an update leaves the flyouts to the update, which sees the wrapper); a
+  setter's wins over both. When the slot passes between a wrapper and the modifier, the last flyout closes and goes with
+  its content, so nothing carries over. `docs/guide/what-wins.md` lists the rows.
+
+## Migration: a null check on a pointer point (issue #218, 2026-12-05)
+
+- **Done:** ISOMIG019 reports a null check on Avalonia's `PointerPoint` or `PointerPointProperties`, classes in WinUI
+  and structs in Avalonia: `is null` and `is not null` (CS0037), `?.` (CS0023), `??` (CS0019), a conditional with a
+  null branch (CS0173, as upstream's minesweeper sample has it), and `== null` or `!= null`, which compile but are
+  always false (warning CS8073). A conditional target-typed to `PointerPoint?` compiles and isn't reported. No fix:
+  the point is always there, so the check goes.
+- **Samples baseline:** ISOMIG019 0 → 1 (minesweeper's `CellComponent.cs`), diagnostics left 864 → 865.
+
+## Async data: refetch on window focus, and Pending (issue #286, 2026-12-05)
+
+- **Done:** `ResourceOptions.RefetchOnWindowFocus` now works. Each `IsotopeHostControl` watches the window it is shown
+  in (`IsotopeHostControl.Activation.cs`) and, on its `Activated` event, asks `AppContexts.FocusRevalidation` to
+  revalidate, as upstream's `ReactorHost` does. It is behind the same switch as upstream's, off by default:
+  `IsotopeFeatureFlags.FocusRevalidation` (Isotope's own class, with Isotope's prefix as #161 gave the other types that
+  named Reactor; it has only this switch, as Reactor's three others have nothing to act on here). A host taken out of
+  its window stops listening, and a disposed one too.
+- **`Pending(fallback, child)` is vendored** (tier 2, one rule, `pending-grid-avalonia-names`: its one-cell grid takes
+  Isotope's `columnDefinitions`/`rowDefinitions`). Upstream tests the element only in its WinUI app self-tests
+  (`PendingFixtures`), which can't be vendored, so `PendingElementTests` (after those fixtures: nested, and a child with
+  a placeholder of its own) and a guide example cover it. Its child shows on the first render, until the hooks under it
+  report `Loading` and it renders again with the fallback, as upstream's.
+- **Found:** the sweep covers the app's cache only (`AppContexts.FocusRevalidation` is bound to
+  `QueryCache.DefaultValue`, as upstream's): a subtree with its own `QueryCache` isn't refetched; the guide says so.
+- **Samples baseline:** ISOMIG018 145 → 141 and ISOMIG013 117 → 121: upstream's samples set `ReactorFeatureFlags` 4
+  times, now renamed, and two of them set a switch Isotope lacks (`UseHookBasedPaging`, `HighlightReconcileChanges`).
+- **Found:** showing a window activates it, so with the switch on before a window is shown, its first activation
+  sweeps too (a resource already fetched by then refetches at once). Upstream's host behaves the same; the tests turn
+  the switch on after showing.
+
+## Forms and validation: what it takes to bring them over (issue #201, 2026-12-05)
+
+Measured on scratch copies outside `src/Upstream/` (no vendored file was edited), against `main` at `29130dd`, upstream
+at `UPSTREAM.lock`'s baseline, built and tested on `net10.0`.
+
+- **The engine compiles with three small changes.** Upstream's `Controls/Validation/` is 13 files, 3,596 lines (3,333 of them in the 11 outside `Validators/`), all
+  vendored already (tiers.json) but only `IValidator` and `ValidationMessage` compiled. Adding the other 11 to the
+  library gave 2 errors, and 12 more hidden behind them (a declaration error stops method bodies binding):
+  - `ErrorStyling.ErrorBorderThickness` is WinUI's `Thickness` (1 line: Avalonia's);
+  - `FormField(FieldDescriptor, …, TypeRegistry?)` needs upstream's `TypeRegistry`, which is vendored with the
+    PropertyGrid but not compiled (one 41-line overload to drop until the PropertyGrid comes over);
+  - 6 lines `_ = V1.RegDecorator<…, V1.Handlers.…Handler>.Done` register WinUI handlers (FormField 1, ValidationRule 2,
+    ValidationVisualizer 3; to drop, as our handlers register themselves).
+  With those, the library built with no errors or warnings. `BuiltInValidators.cs` compiled unmodified.
+- **Upstream's tests for it pass.** 12 of upstream's 13 validation test files compiled with 5 edit lines (a text box's
+  `Value` is `Text`, `NumberBox(42.0)` is `NumericUpDown(42.0)`, `CheckBox`'s `label:` is `content:`, and two WinUI
+  `Thickness`es) and ran: **401 tests, all passed.** None mounts a control: they cover the context, rules, render
+  scope, validators, dirty and touched tracking, and the `FormField`, `ValidationVisualizer` and `ValidationRule`
+  records. The 13th, `FormFieldDescriptorTests` (11 tests), needs the dropped `TypeRegistry` overload.
+- **Masks and formatters are plain logic.** `Formatting/InputFormatter.cs` (273 lines) and
+  `MaskedTextBox/MaskEngine.cs` (228) compiled unmodified; `MaskEngineTests` and `InputFormatterTests` passed 60 of 65,
+  the other 5 using `MaskedTextBoxElement`. Upstream's `MaskedTextBoxElement` has no handler, so nothing mounts it;
+  upstream's validation sample applies a `MaskEngine` to a `TextBox` itself. Its mask syntax isn't Avalonia
+  `MaskedTextBox`'s (`A` is a required letter in Reactor's, a required letter or digit in Avalonia's), so the two
+  shouldn't be joined under one name.
+- **Already there:** `UseFocus` and the focus order (#230), which the sample uses for enter-to-advance; the three error
+  brushes' keys (`SystemFillColorCritical`, `…Caution`, `…SolidNeutral`, with `Brush` stripped) are in
+  `ThemeTokens`, so `ErrorStyling`'s theme references resolve (not yet tried in a render).
+- **What's left is tier 3, the wiring:**
+  - the validation half of upstream's `CompositeLifecycle.cs` (its lines 58 to 950: 540 lines of code, 48 of them
+    naming WinUI types): mounting and updating `FormField` and `ValidationVisualizer` as panels, a
+    `ValidationRule`'s placeholder and its async rules, marking a field touched when its control loses focus, and the
+    bindings that withdraw a field's messages when its element moves or goes;
+  - about 40 call sites in upstream's reconciler and host: a render scope around each component render (and one per
+    reconcile), tracking each element's `.Validate(...)` at mount and update, withdrawing it at unmount, and
+    `.Immediate()` on a number box's text changes (upstream applies it to `NumberBox` only: a text box already
+    reports every keystroke).
+- **Proposed** (a decision for the developer): bring it over as upstream's model. Tier 2 for the 11 engine files (three
+  rules: one retype, one member drop, one line drop), tier 1 for the masks and formatters, the 12 test files vendored as
+  tier 2 tests (401 tests), and our own tier 3 wiring in the reconciler and three handlers, with Avalonia's controls for
+  the visuals. `FormField(FieldDescriptor, …)` waits for the PropertyGrid (and its 11 tests with it). It isn't in the alpha's milestone.
 
 ## How Isotope renders, and no proxy controls (issue #312, 2026-12-05)
 

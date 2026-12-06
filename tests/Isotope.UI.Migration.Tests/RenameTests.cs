@@ -395,6 +395,7 @@ public class RenameTests
                     TextBlock("a").HAlign(Avalonia.Layout.HorizontalAlignment.Left),
                     TextBlock("b").VAlign(Avalonia.Layout.VerticalAlignment.Top),
                     TextBlock("c").WithContextFlyout(MenuItems(MenuItem("Copy"))),
+                    Button("d", null).WithFlyout(ContentFlyout(TextBlock("details"))),
                 ];
             }
             """;
@@ -402,11 +403,13 @@ public class RenameTests
             "ISOMIG009: Modifier 'HAlign' is 'HorizontalAlignment' in Isotope",
             "ISOMIG009: Modifier 'VAlign' is 'VerticalAlignment' in Isotope",
             "ISOMIG009: Modifier 'WithContextFlyout' is 'ContextFlyout' in Isotope",
+            "ISOMIG009: Modifier 'WithFlyout' is 'AttachedFlyout' in Isotope",
         ], Migrate.Analyze(reactor).Describe());
         var fixedText = Migrate.Fix(reactor);
         Assert.Contains(".HorizontalAlignment(Avalonia.Layout.HorizontalAlignment.Left)", fixedText);
         Assert.Contains(".VerticalAlignment(Avalonia.Layout.VerticalAlignment.Top)", fixedText);
         Assert.Contains(".ContextFlyout(MenuItems(MenuItem(\"Copy\")))", fixedText);
+        Assert.Contains(".AttachedFlyout(ContentFlyout(TextBlock(\"details\")))", fixedText);
         Assert.Empty(Migrate.Errors(fixedText));
     }
 

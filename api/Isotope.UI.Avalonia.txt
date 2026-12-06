@@ -32,6 +32,7 @@ public static class ElementExtensions
     public static T AccessibilityHidden<T>(this T el) where T : Isotope.UI.Core.Element
     public static T AccessibilityView<T>(this T el, Avalonia.Automation.AccessibilityView view) where T : Isotope.UI.Core.Element
     public static Isotope.UI.Core.TextBlockElement ApplyStyle(this Isotope.UI.Core.TextBlockElement el, string styleName)
+    public static T AttachedFlyout<T>(this T el, Isotope.UI.Core.Element flyout) where T : Isotope.UI.Core.Element
     public static T AutomationId<T>(this T el, string id) where T : Isotope.UI.Core.Element
     public static T AutomationName<T>(this T el, string name) where T : Isotope.UI.Core.Element
     public static T Background<T>(this T el, Avalonia.Media.IBrush? brush) where T : Isotope.UI.Core.Element
@@ -1674,6 +1675,7 @@ public record ElementModifiers : System.IEquatable<Isotope.UI.Core.ElementModifi
     protected ElementModifiers(Isotope.UI.Core.ElementModifiers original)
     public ElementModifiers()
     public Avalonia.Automation.AccessibilityView? AccessibilityView { get; init; }
+    public Isotope.UI.Core.Element? AttachedFlyout { get; init; }
     public string? AutomationId { get; init; }
     public string? AutomationName { get; init; }
     public Avalonia.Media.IBrush? Background { get; init; }
@@ -2146,6 +2148,9 @@ public static class IsotopeBinding
     public static bool ShouldSuppressEcho(Avalonia.Controls.Control target)
     public static void WriteSuppressed(Avalonia.Controls.Control target, System.Action mutate)
     public static void WriteSuppressed<T>(T target, System.Action<T> mutate) where T : Avalonia.Controls.Control
+
+public static class IsotopeFeatureFlags
+    public static bool FocusRevalidation { get; set; }
 
 public record ItalicElement : Isotope.UI.Core.SpanElement, System.IEquatable<Isotope.UI.Core.ItalicElement>
     protected ItalicElement(Isotope.UI.Core.ItalicElement original)
@@ -4283,6 +4288,26 @@ public sealed class Mutation<TInput, TResult>
     public TResult? LastResult { get; }
     public void Reset()
     public System.Threading.Tasks.Task<TResult> RunAsync(TInput input)
+
+public sealed class PendingComponent : Isotope.UI.Core.Component<Isotope.UI.Hooks.PendingProps>
+    public PendingComponent()
+    public override Isotope.UI.Core.Element Render()
+    protected internal override bool ShouldUpdate()
+
+public static class PendingFactory
+    public static Isotope.UI.Core.Element Pending(Isotope.UI.Core.Element fallback, Isotope.UI.Core.Element child)
+
+public sealed record PendingProps : System.IEquatable<Isotope.UI.Hooks.PendingProps>
+    public PendingProps(Isotope.UI.Core.Element Fallback, Isotope.UI.Core.Element Child)
+    public Isotope.UI.Core.Element Child { get; init; }
+    public Isotope.UI.Core.Element Fallback { get; init; }
+    public void Deconstruct(out Isotope.UI.Core.Element Fallback, out Isotope.UI.Core.Element Child)
+    public bool Equals(Isotope.UI.Hooks.PendingProps? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public override string ToString()
+    public static bool operator ==(Isotope.UI.Hooks.PendingProps? left, Isotope.UI.Hooks.PendingProps? right)
+    public static bool operator !=(Isotope.UI.Hooks.PendingProps? left, Isotope.UI.Hooks.PendingProps? right)
 
 public sealed class PendingScope
     public PendingScope()

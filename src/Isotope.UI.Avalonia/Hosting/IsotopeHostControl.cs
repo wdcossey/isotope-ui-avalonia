@@ -153,6 +153,7 @@ public sealed partial class IsotopeHostControl : Decorator, IDisposable
         _disposed = true;
         ThemeResourceListeners.Unregister(this);
         UnwatchColorValues();
+        UnwatchActivation();
         // During a pass (an effect or handler closed the window), the pass sees _disposed and drops what it mounts.
         var failures = RetireRoot();
         ReportCleanupFailures(failures)?.Throw();

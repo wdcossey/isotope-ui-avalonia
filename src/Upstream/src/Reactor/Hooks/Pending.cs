@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/Pending.cs, last changed upstream in 27ed66626235; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Hooks/Pending.cs, last changed upstream in 27ed66626235; transforms: pending-grid-avalonia-names, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 using Isotope.UI.Diagnostics;
 
@@ -77,8 +77,8 @@ public sealed class PendingComponent : Component<PendingProps>
         // Always mount both. Visibility toggles between fallback and child so the child
         // subtree's hooks keep running, even while the fallback is visible.
         return Isotope.UI.Factories.Grid(
-            columns: new[] { Isotope.UI.GridSize.Star() },
-            rows: new[] { Isotope.UI.GridSize.Star() },
+            columnDefinitions: new[] { Isotope.UI.GridSize.Star() },
+            rowDefinitions: new[] { Isotope.UI.GridSize.Star() },
             Props.Child.IsVisible(!showFallback),
             Props.Fallback.IsVisible(showFallback))
             .Provide(AppContexts.PendingScope, (PendingScope?)scope);

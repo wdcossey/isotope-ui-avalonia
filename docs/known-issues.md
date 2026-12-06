@@ -17,9 +17,6 @@ adds is in [`CHANGELOG.md`](../CHANGELOG.md).
 - Reduced motion and the high contrast scheme's name on macOS and Linux: no platform service reads them yet, so
   `UseReducedMotion()` is `false` there and `UseHighContrastScheme()` gives a stand-in name (#231). An app can register
   its own (`IsotopePlatformServices.AccessibilityPreferences`).
-- Reactor's `.WithFlyout(...)` modifier (#250).
-- Async data: Reactor's `Pending` element, and `ResourceOptions.RefetchOnWindowFocus`, which Isotope's host doesn't
-  trigger yet (#286).
 - Forms and validation ([the guide](guide/forms-and-validation.md)): `FormField(FieldDescriptor, …)` waits for the
   PropertyGrid; there is no masked text box (the mask engine and the formatters are there); the setting that shows
   errors through Avalonia's `DataValidationErrors` instead of Reactor's look is still to come (#321); and in a list

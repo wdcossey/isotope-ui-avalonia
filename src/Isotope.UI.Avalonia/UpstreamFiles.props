@@ -45,6 +45,7 @@
     <Compile Include="$(UpstreamSrc)Core\Diagnostics\ReactorDiagnostics.cs" Link="Upstream\Core\Diagnostics\ReactorDiagnostics.cs" />
     <Compile Include="$(UpstreamSrc)Core\Internal\LruCache.cs" Link="Upstream\Core\Internal\LruCache.cs" />
     <Compile Include="$(UpstreamSrc)Hooks\PendingScope.cs" Link="Upstream\Hooks\PendingScope.cs" />
+    <Compile Include="$(UpstreamSrc)Hooks\Pending.cs" Link="Upstream\Hooks\Pending.cs" />
     <Compile Include="$(UpstreamSrc)Core\Navigation\ConnectedNavigationCompletion.cs" Link="Upstream\Core\Navigation\ConnectedNavigationCompletion.cs" />
     <Compile Include="$(UpstreamSrc)Core\Navigation\DeepLinkMap.cs" Link="Upstream\Core\Navigation\DeepLinkMap.cs" />
     <Compile Include="$(UpstreamSrc)Core\Navigation\NavigationContext.cs" Link="Upstream\Core\Navigation\NavigationContext.cs" />

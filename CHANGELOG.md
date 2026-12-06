@@ -18,8 +18,9 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
   mounts afresh with its own state, where Reactor reused the first one's hooks and threw (#282). Modifiers are set on
   the element itself: Reactor's legacy `ModifiedElement` wrapper isn't there, as upstream has since removed it too (#300).
 - **Hooks:** `UseState`, `UseReducer`, `UseEffect`, `UseMemo`, `UseCallback`, `UseRef` and `UseContext`; async data
-  (`UseResource`, `UseMutation`, `UseInfiniteResource`); element refs and mount callbacks (`.Ref`, `UseElementRef`,
-  `.OnMount`, `.OnUnmount`, `FocusManager.Focus`); focus by name and focus traps (`UseFocus`, `UseFocusTrap`); and cells
+  (`UseResource`, `UseMutation`, `UseInfiniteResource`, the `Pending(fallback, child)` placeholder, and a refetch when
+  the window is activated, `RefetchOnWindowFocus`, behind `IsotopeFeatureFlags.FocusRevalidation`, #286); element refs
+  and mount callbacks (`.Ref`, `UseElementRef`, `.OnMount`, `.OnUnmount`, `FocusManager.Focus`); focus by name and focus traps (`UseFocus`, `UseFocusTrap`); and cells
   of a long list built again only for the items that changed (`UseMemoCells`, `UseMemoCellsByKey`,
   `UseMemoCellsByIndex`).
 - **Platform hooks**, with Reactor's names: theme and colour scheme, high contrast, displays and DPI, and windows
@@ -33,7 +34,7 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
   text box (with its selection, and as a password box), numeric up-down, auto-complete box, combo box, list box (and as a
   grid, `GridView`), a carousel (Reactor's FlipView), lazy
   stacks and a virtual list, slider, progress; date and time pickers, a calendar and a calendar date picker, a pips
-  pager; tabs, menus, context menus, tooltips, flyouts and popups; a dialog (`ContentDialog`); split view, refresh container, expander,
+  pager; tabs, menus, context menus, tooltips, flyouts (as wrappers, or `.AttachedFlyout(...)`, Reactor's `.WithFlyout`, #250) and popups; a dialog (`ContentDialog`); split view, refresh container, expander,
   border, scroll viewer, separator, tree view, viewbox; and stack, grid, uniform grid, wrap, canvas, relative and
   flexbox (`FlexPanel`, over Reactor's port of Yoga) layouts.
 - **The escape hatch** (`.Set(c => ...)`) on every control element, with the last word: it runs after the element's

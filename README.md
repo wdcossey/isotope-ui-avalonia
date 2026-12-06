@@ -81,7 +81,7 @@ Avalonia, so the same model reaches Windows, macOS, Linux, the browser and mobil
   ([guide](docs/guide/devtools.md)).
 - **Navigation:** `NavigationHost` renders a `UseNavigation` stack's current route, with a page cache, transitions and
   lifecycle callbacks ([guide](docs/guide/navigation.md)).
-- **Tests:** 2,827 headless library tests, 1,160 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
+- **Tests:** 2,849 headless library tests, 1,160 of them upstream's own engine tests, plus upstream's 780 Yoga tests.
 
 Not there yet: published packages (they build and are checked on every push; [releasing](docs/releasing.md)); showing
 form errors through Avalonia's `DataValidationErrors` (#321), localization, and the rest of Reactor's animation (layout animation, springs, enter and exit
@@ -166,7 +166,7 @@ git clone https://github.com/microsoft/microsoft-ui-reactor upstream
 git -C upstream checkout "$(sed -n 's/^baseline=\([0-9a-f]*\).*/\1/p' UPSTREAM.lock)"
 
 dotnet test tests/Isotope.UI.Avalonia.Tests              # the library (2168 tests on each of net9.0, net10.0, net11.0; no upstream/)
-dotnet test tests/Isotope.UI.Migration.Tests             # the migration analyzer (132 tests)
+dotnet test tests/Isotope.UI.Migration.Tests             # the migration analyzer (136 tests)
 dotnet test tests/Isotope.UI.Mcp.Tests                   # the MCP server (112 tests)
 dotnet test tests/Isotope.UI.Devtools.Tests              # the devtools (36 tests on each of net9.0, net10.0, net11.0)
 node tools/sync/sync.mjs --check --no-fetch              # vendored files match upstream + transforms
