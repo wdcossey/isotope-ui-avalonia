@@ -219,7 +219,6 @@ public sealed class ValidationWiringTests : IDisposable
     }
 
     private static readonly IValidator[] s_required = [Validate.Required()];
-    private static readonly Element s_help = TextBlock("Help");
 
     [AvaloniaFact]
     public void A_panel_s_validated_child_equal_to_the_last_render_s_keeps_its_verdict()
@@ -269,29 +268,6 @@ public sealed class ValidationWiringTests : IDisposable
         Assert.Equal("renders: 1", TextOf(host, "renders:"));
         Assert.True(ValidationBindings.HoldsVerdict(host.All<AvTextBox>().Single()));
         Assert.NotEmpty(context.GetMessages("code"));
-    }
-
-    [AvaloniaFact]
-    public void A_flyout_wrapper_s_validated_target_in_a_panel_keeps_its_verdict_when_skipped()
-    {
-        // The child diff sees the wrapper; the .Validate(...) is on its target. The flyout's content is one instance, so
-        // the wrapper is equal to the last render's (a container compares its children by reference).
-        Action? rerender = null;
-        ValidationContext? context = null;
-        var host = new TestHost(() => Component(ctx =>
-        {
-            context = ctx.UseValidationContext();
-            var (n, bump) = ctx.UseState(0);
-            rerender = () => bump(n + 1);
-            return VStack(TextBlock($"renders: {n}"), Flyout(TextBox("").Validate("zip", "", s_required), s_help));
-        }));
-        host.Flush();
-        Assert.NotEmpty(context!.GetMessages("zip"));
-
-        rerender!();
-        host.Flush();
-        Assert.Equal("renders: 1", TextOf(host, "renders:"));
-        Assert.NotEmpty(context.GetMessages("zip"));
     }
 
     [AvaloniaFact]

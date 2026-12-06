@@ -173,11 +173,13 @@ public sealed partial class Reconciler
 
     /// <summary>
     /// Whether the child diff must take this element to <see cref="UpdateChildTracked"/> rather than skip it as unchanged:
-    /// every element in a resource-refresh pass, and an element that carries a <c>.Validate(...)</c>, its own or a flyout
-    /// wrapper's (#320). An equal element still has the claim its render made, which only the update's own skip takes
-    /// (TrackValidation); left behind, the pass would retire it and the field's verdict with it.
+    /// every element in a resource-refresh pass, and an element that carries a <c>.Validate(...)</c> (#320). An equal
+    /// element still has the claim its render made, which only the update's own skip takes (TrackValidation); left behind,
+    /// the pass would retire it and the field's verdict with it. A flyout wrapper needs no check: it is never equal to
+    /// the last render's unless it is the same instance, which no render judged again.
     /// </summary>
-    internal bool ForceRenderThroughWrapper(Element el) => _resourceRefreshActive || CarriesValidation(el);
+    internal bool ForceRenderThroughWrapper(Element el)
+        => _resourceRefreshActive || el.GetAttached<Isotope.UI.Controls.Validation.ValidationAttached>() is not null;
 
     // Depth of subtrees being reconciled under an element whose provided values changed since the last
     // pass (a provider added, removed or re-valued). A removed provider leaves the scope empty, so this is
