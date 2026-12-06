@@ -427,6 +427,32 @@ public sealed class ValidationWiringTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void The_error_border_and_message_take_the_window_s_theme_and_follow_it()
+    {
+        // The field is mounted before its window shows it (the theme isn't known yet), then the window's theme changes.
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(TextBox("").Validate("code", "", Validate.Required("Required")), "Code", showWhen: ShowWhen.Always);
+        }));
+        var window = Show(host.Root);
+        window.RequestedThemeVariant = global::Avalonia.Styling.ThemeVariant.Dark;
+        Dispatcher.UIThread.RunJobs();
+        var editor = host.All<AvTextBox>().Single();
+        var message = host.All<TextBlock>().Single(t => t.Text == "Required");
+        var dark = ThemeRef.Resolve(ErrorStyling.ErrorBrushKey, editor);
+        Assert.Equal(dark, editor.BorderBrush);
+        Assert.Equal(dark, message.Foreground);
+
+        window.RequestedThemeVariant = global::Avalonia.Styling.ThemeVariant.Light;
+        Dispatcher.UIThread.RunJobs();
+        var light = ThemeRef.Resolve(ErrorStyling.ErrorBrushKey, editor);
+        Assert.NotEqual(dark, light);
+        Assert.Equal(light, editor.BorderBrush);
+        Assert.Equal(light, message.Foreground);
+    }
+
+    [AvaloniaFact]
     public void WithErrorStyling_s_brush_is_a_theme_token_so_the_element_s_own_brush_wins()
     {
         var form = new ValidationContext();

@@ -260,16 +260,9 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
         }
         description.Text = shown;
         description.IsVisible = true;
-        if (isError)
-        {
-            description.Opacity = 1.0;
-            description.Foreground = ValidationBindings.ErrorBrush(description);
-        }
-        else
-        {
-            description.ClearValue(TextBlock.ForegroundProperty);
-            description.Opacity = 0.6;
-        }
+        // The error's brush is a theme token, so it follows the theme the field is shown in (#320).
+        Reconciler.ApplyThemeBindings(description, isError ? ValidationBindings.ErrorForeground : null);
+        description.Opacity = isError ? 1.0 : 0.6;
     }
 }
 
@@ -339,7 +332,7 @@ internal sealed class ValidationVisualizerHandler : IElementHandler<ValidationVi
             switch (vv.Style)
             {
                 case VisualizerStyle.InfoBar:
-                    panel.Above.Children.Add(InfoBar(caught, vv.Title, panel));
+                    panel.Above.Children.Add(InfoBar(caught, vv.Title));
                     break;
                 case VisualizerStyle.Summary:
                     if (vv.Title is not null)
@@ -347,18 +340,19 @@ internal sealed class ValidationVisualizerHandler : IElementHandler<ValidationVi
                     foreach (var message in caught)
                     {
                         var bullet = new TextBlock { Text = $"• {message.Text}", FontSize = 12, TextWrapping = TextWrapping.Wrap };
-                        if (ThemeRef.Resolve(ErrorStyling.GetBrushKey(message.Severity), panel) is { } brush) bullet.Foreground = brush;
+                        Reconciler.ApplyThemeBindings(bullet, ValidationBindings.Tokens(("Foreground", ErrorStyling.GetBrushKey(message.Severity))));
                         panel.Above.Children.Add(bullet);
                     }
                     break;
                 case VisualizerStyle.Inline:
-                    panel.Below.Children.Add(new TextBlock
+                    var inline = new TextBlock
                     {
                         Text = string.Join(" • ", caught.Select(m => m.Text)),
                         FontSize = 12,
                         TextWrapping = TextWrapping.Wrap,
-                        Foreground = ValidationBindings.ErrorBrush(panel),
-                    });
+                    };
+                    Reconciler.ApplyThemeBindings(inline, ValidationBindings.ErrorForeground);
+                    panel.Below.Children.Add(inline);
                     break;
             }
         }
@@ -368,7 +362,7 @@ internal sealed class ValidationVisualizerHandler : IElementHandler<ValidationVi
 
     // Upstream shows a WinUI InfoBar, open and not closable. Avalonia has none: a card in the severity's background, with
     // the title and the messages, one a line, as the InfoBar's.
-    private static Border InfoBar(IReadOnlyList<ValidationMessage> caught, string? title, Control anchor)
+    private static Border InfoBar(IReadOnlyList<ValidationMessage> caught, string? title)
     {
         var severity = ErrorBubbling.HighestSeverity(caught);
         var (background, foreground) = severity switch
@@ -382,11 +376,9 @@ internal sealed class ValidationVisualizerHandler : IElementHandler<ValidationVi
             Text = title ?? (severity == Severity.Error ? "Errors" : "Warnings"),
             FontWeight = FontWeight.SemiBold,
         };
-        if (ThemeRef.Resolve(foreground, anchor) is { } brush) heading.Foreground = brush;
-        return new Border
+        Reconciler.ApplyThemeBindings(heading, ValidationBindings.Tokens(("Foreground", foreground)));
+        var card = new Border
         {
-            Background = ThemeRef.Resolve(background, anchor),
-            BorderBrush = ThemeRef.Resolve("CardStrokeColorDefaultBrush", anchor),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),
             Padding = new Thickness(12, 8),
@@ -401,6 +393,8 @@ internal sealed class ValidationVisualizerHandler : IElementHandler<ValidationVi
                 },
             },
         };
+        Reconciler.ApplyThemeBindings(card, ValidationBindings.Tokens(("Background", background), ("BorderBrush", "CardStrokeColorDefaultBrush")));
+        return card;
     }
 }
 
@@ -427,7 +421,16 @@ internal sealed class ValidationRuleHandler : IElementHandler<ValidationRuleElem
 internal static class ValidationBindings
 {
     /// <summary>The error brush for <paramref name="anchor"/>'s theme, red where no theme has one (as upstream's).</summary>
-    internal static IBrush ErrorBrush(Control anchor) => ThemeRef.Resolve(ErrorStyling.ErrorBrushKey, anchor) ?? Brushes.Red;
+    /// <summary>The error's text brush, as a theme token, so it follows the theme the text is shown in.</summary>
+    internal static readonly IReadOnlyDictionary<string, ThemeRef> ErrorForeground = Tokens(("Foreground", ErrorStyling.ErrorBrushKey));
+
+    /// <summary>Theme tokens by property name, for <c>Reconciler.ApplyThemeBindings</c>.</summary>
+    internal static IReadOnlyDictionary<string, ThemeRef> Tokens(params (string Property, string Key)[] tokens)
+    {
+        var bindings = new Dictionary<string, ThemeRef>(StringComparer.Ordinal);
+        foreach (var (property, key) in tokens) bindings[property] = new ThemeRef(key);
+        return bindings;
+    }
 
     // ── A .Validate(...) verdict and its control ─────────────────────
 
@@ -587,19 +590,20 @@ internal static class ValidationBindings
 
     // ── A form field's error border ──────────────────────────────────
 
-    // The values a form field wrote above its editor's own (BindingPriority.Animation), taken off to clear them.
+    // The thickness a form field wrote above its editor's own (BindingPriority.Animation), and the brush's token, bound at
+    // that priority (Reconciler.ApplyThemeBindingsAbove), so it follows the theme the editor is shown in; taken off to
+    // clear them.
     private sealed class ErrorBorder
     {
-        public IBrush? Brush;
-        public IDisposable? BrushValue;
+        public string? BrushKey;
         public IDisposable? ThicknessValue;
 
-        public void Clear()
+        public void Clear(Control editor)
         {
-            BrushValue?.Dispose();
+            if (BrushKey is not null) Reconciler.ApplyThemeBindingsAbove(editor, null);
             ThicknessValue?.Dispose();
-            BrushValue = ThicknessValue = null;
-            Brush = null;
+            ThicknessValue = null;
+            BrushKey = null;
         }
     }
 
@@ -608,38 +612,38 @@ internal static class ValidationBindings
     /// <summary>
     /// Shows the field's highest severity as the editor's border (2 px, the severity's brush) while its messages should
     /// show, as upstream's. Written above the editor's own border, so it wins over its member, modifier and setter, and
-    /// taken off when the messages go, so the editor's own border comes back. Only a templated control has a border.
+    /// taken off when the messages go, so the editor's own border comes back. The brush is the severity's theme token, so
+    /// it follows the theme the editor is shown in. Only a templated control has a border.
     /// </summary>
     internal static void ApplyErrorBorder(Control native, ValidationContext? valCtx, string? fieldName, ShowWhen showWhen)
     {
         if (native is not TemplatedControl editor) return;
-        IBrush? brush = null;
+        string? key = null;
         if (valCtx is not null && fieldName is not null
             && valCtx.HighestSeverity(fieldName) is { } severity
             && ErrorStyling.ShouldShowErrors(valCtx, fieldName, showWhen, valCtx.SubmitAttempted))
-            brush = ThemeRef.Resolve(ErrorStyling.GetBrushKey(severity), editor);
-        if (brush is null)
+            key = ErrorStyling.GetBrushKey(severity);
+        if (key is null)
         {
             ClearErrorBorder(editor);
             return;
         }
         var held = s_errorBorders.GetValue(editor, static _ => new ErrorBorder());
-        if (!ReferenceEquals(held.Brush, brush))
+        if (held.BrushKey != key)
         {
-            held.BrushValue?.Dispose();
-            held.BrushValue = editor.SetValue(TemplatedControl.BorderBrushProperty, brush, BindingPriority.Animation);
-            held.Brush = brush;
+            Reconciler.ApplyThemeBindingsAbove(editor, Tokens(("BorderBrush", key)));
+            held.BrushKey = key;
         }
         held.ThicknessValue ??= editor.SetValue(TemplatedControl.BorderThicknessProperty, ErrorStyling.ErrorBorderThickness, BindingPriority.Animation);
     }
 
     internal static void ClearErrorBorder(Control native)
     {
-        if (s_errorBorders.TryGetValue(native, out var held)) held.Clear();
+        if (s_errorBorders.TryGetValue(native, out var held)) held.Clear(native);
     }
 
     /// <summary>Whether a form field's error border is on <paramref name="native"/> (tests).</summary>
-    internal static bool HasErrorBorder(Control native) => s_errorBorders.TryGetValue(native, out var held) && held.BrushValue is not null;
+    internal static bool HasErrorBorder(Control native) => s_errorBorders.TryGetValue(native, out var held) && held.BrushKey is not null;
 
     // ── Touched on blur ──────────────────────────────────────────────
 
