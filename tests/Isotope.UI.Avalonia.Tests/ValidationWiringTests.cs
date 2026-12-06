@@ -306,6 +306,35 @@ public sealed class ValidationWiringTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_wrapper_s_verdict_stays_while_its_target_s_own_comes_and_goes()
+    {
+        // The verdicts' slots shift (the wrapper's takes the target's slot while the target has none of its own).
+        Action? toggle = null;
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            var (own, setOwn) = ctx.UseState(true);
+            toggle = () => setOwn(!own);
+            Element box = own ? TextBox("").Validate("first", "", Validate.Required()) : TextBox("");
+            return Flyout(box, TextBlock("Names")).Validate("last", "", Validate.Required());
+        }));
+        host.Flush();
+        Assert.NotEmpty(context!.GetMessages("first"));
+        Assert.NotEmpty(context.GetMessages("last"));
+
+        toggle!();
+        host.Flush();
+        Assert.Empty(context.GetMessages("first"));
+        Assert.NotEmpty(context.GetMessages("last"));
+
+        toggle!();
+        host.Flush();
+        Assert.NotEmpty(context.GetMessages("first"));
+        Assert.NotEmpty(context.GetMessages("last"));
+    }
+
+    [AvaloniaFact]
     public void A_memoized_validated_element_mounted_again_without_a_render_is_judged_again()
     {
         Action? remount = null;
