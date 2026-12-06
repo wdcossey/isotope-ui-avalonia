@@ -45,6 +45,9 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             start.RegisterSyntaxNodeAction(session.Initializer, SyntaxKind.WithInitializerExpression, SyntaxKind.ObjectInitializerExpression);
             start.RegisterSyntaxNodeAction(session.Invocation, SyntaxKind.InvocationExpression);
             start.RegisterSyntaxNodeAction(session.ClassDeclaration, SyntaxKind.ClassDeclaration);
+            start.RegisterSyntaxNodeAction(session.NullCheck, SyntaxKind.ConditionalExpression, SyntaxKind.IsPatternExpression,
+                SyntaxKind.EqualsExpression, SyntaxKind.NotEqualsExpression, SyntaxKind.ConditionalAccessExpression,
+                SyntaxKind.CoalesceExpression);
         });
     }
 
@@ -1375,6 +1378,68 @@ public sealed class MigrationAnalyzer : DiagnosticAnalyzer
             if (c.BaseList is null || !c.BaseList.Types.Any(t => ReceiverName(t.Type) == "Application")) return;
             if (!c.Members.OfType<MethodDeclarationSyntax>().Any(m => m.Identifier.ValueText == "OnLaunched" && m.Modifiers.Any(SyntaxKind.OverrideKeyword))) return;
             Report(ctx, Rules.Startup, c.Identifier.GetLocation(), args: ["WinUI Application '" + c.Identifier.ValueText + "' with OnLaunched", ""]);
+        }
+
+        // WinUI classes that are structs in Avalonia: Reactor code checks them for null (#218).
+        static readonly string[] StructsInAvalonia = ["Avalonia.Input.PointerPoint", "Avalonia.Input.PointerPointProperties"];
+
+        /// <summary>
+        /// A null check on a value of one of <see cref="StructsInAvalonia"/>: <c>c ? null : e.GetCurrentPoint(x)</c>,
+        /// <c>p is null</c>, <c>p == null</c>, <c>p?.Properties</c> or <c>p ?? q</c>. Each is a compile error in Avalonia,
+        /// which doesn't say why (#218).
+        /// </summary>
+        public void NullCheck(SyntaxNodeAnalysisContext ctx)
+        {
+            var model = ctx.SemanticModel;
+            switch (ctx.Node)
+            {
+                // Only a conditional with no type: one target-typed to the nullable struct (PointerPoint? p = c ? null : q) compiles.
+                case ConditionalExpressionSyntax c when (IsNull(c.WhenTrue) || IsNull(c.WhenFalse))
+                                                        && model.GetTypeInfo(c) is { Type: null or IErrorTypeSymbol } info
+                                                        && info.ConvertedType is not INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T }:
+                    if (StructName(model, IsNull(c.WhenTrue) ? c.WhenFalse : c.WhenTrue) is { } inBranch)
+                        ReportNullCheck(ctx, c, inBranch, "a conditional with a null branch can't hold it (CS0173), so the branch and the null check after it can go");
+                    break;
+                case IsPatternExpressionSyntax p when NullPattern(p.Pattern):
+                    if (StructName(model, p.Expression) is { } tested) ReportNullCheck(ctx, p, tested, "the check can go");
+                    break;
+                case BinaryExpressionSyntax b when b.IsKind(SyntaxKind.CoalesceExpression):
+                    if (StructName(model, b.Left) is { } coalesced) ReportNullCheck(ctx, b, coalesced, "'??' never takes its right side, so it can go");
+                    break;
+                case BinaryExpressionSyntax b when IsNull(b.Left) || IsNull(b.Right):
+                    if (StructName(model, IsNull(b.Left) ? b.Right : b.Left) is { } compared) ReportNullCheck(ctx, b, compared, "the check can go");
+                    break;
+                case ConditionalAccessExpressionSyntax a:
+                    if (StructName(model, a.Expression) is { } accessed) ReportNullCheck(ctx, a, accessed, "'?.' is '.'");
+                    break;
+            }
+        }
+
+        static bool IsNull(ExpressionSyntax e)
+        {
+            while (e is ParenthesizedExpressionSyntax p) e = p.Expression;
+            return e.IsKind(SyntaxKind.NullLiteralExpression);
+        }
+
+        // "is null" or "is not null".
+        static bool NullPattern(PatternSyntax pattern) => pattern switch
+        {
+            ConstantPatternSyntax c => IsNull(c.Expression),
+            UnaryPatternSyntax u when u.IsKind(SyntaxKind.NotPattern) => NullPattern(u.Pattern),
+            _ => false,
+        };
+
+        static string? StructName(SemanticModel model, ExpressionSyntax e) =>
+            model.GetTypeInfo(e).Type is INamedTypeSymbol { IsValueType: true } t
+            && Array.IndexOf(StructsInAvalonia, t.ToDisplayString()) >= 0 ? t.ToDisplayString() : null;
+
+        static void ReportNullCheck(SyntaxNodeAnalysisContext ctx, ExpressionSyntax check, string type, string what) =>
+            Report(ctx, Rules.StructNullCheck, check.GetLocation(), args: ["'" + Shorten(check) + "' checks for null, but its value", type, what]);
+
+        static string Shorten(SyntaxNode n)
+        {
+            var text = string.Join(" ", n.ToString().Split((char[])['\r', '\n', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries));
+            return text.Length <= 60 ? text : text.Substring(0, 57) + "...";
         }
 
         // ── helpers ──────────────────────────────────────────────────────────────────────────────────────
