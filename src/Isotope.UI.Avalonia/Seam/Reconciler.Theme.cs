@@ -16,7 +16,9 @@ public sealed partial class Reconciler
     // By the object bound: a control, or an inline (#65).
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<AvaloniaObject, ThemeBindingSet> s_themeBindings = new();
 
-    // The tokens Isotope writes above a control's own values (#320: a form field's error border), by control.
+    // The tokens Isotope writes on a control at another priority than an element's (#320: a form field's error border,
+    // above the editor's own values; the parts a form field or a visualizer makes, as local values), by priority.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<AvaloniaObject, ThemeBindingSet> s_themeBindingsLocal = new();
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<AvaloniaObject, ThemeBindingSet> s_themeBindingsAbove = new();
 
     // Theme.NotifyResourcesChanged() (upstream's resource refresh): the host's next root pass renders the whole tree,
@@ -70,15 +72,23 @@ public sealed partial class Reconciler
     }
 
     /// <summary>
-    /// Binds <paramref name="control"/>'s brush properties to tokens above its own values (<c>BindingPriority.Animation</c>),
-    /// resolved again as <see cref="ApplyThemeBindings(UIElement, IReadOnlyDictionary{string, ThemeRef}?)"/>'s are: what
-    /// Isotope shows over the element's own brushes for a while (#320: a form field's error border). Null or empty takes
-    /// them off, so the control's own values show again. Apart from the element's own theme bindings.
+    /// Binds <paramref name="control"/>'s brush properties to tokens at <paramref name="priority"/>, resolved again as
+    /// <see cref="ApplyThemeBindings(UIElement, IReadOnlyDictionary{string, ThemeRef}?)"/>'s are, apart from the element's
+    /// own theme bindings (#320): <c>LocalValue</c> for a part Isotope makes itself (a form field's error text), so no
+    /// app style restyles it; <c>Animation</c> for what Isotope shows over the element's own brushes for a while (a form
+    /// field's error border). Null or empty takes them off. Call it on each render: as the element's own, the bindings
+    /// equal to the last ones are kept, and resolved again after <c>Theme.NotifyResourcesChanged()</c>.
     /// </summary>
-    internal static void ApplyThemeBindingsAbove(Control control, IReadOnlyDictionary<string, ThemeRef>? bindings)
+    internal static void ApplyThemeBindings(Control control, IReadOnlyDictionary<string, ThemeRef>? bindings, BindingPriority priority)
     {
-        if (bindings is not { Count: > 0 } && !s_themeBindingsAbove.TryGetValue(control, out _)) return;
-        s_themeBindingsAbove.GetValue(control, t => new ThemeBindingSet(t, control, BindingPriority.Animation)).Apply(bindings);
+        var table = priority switch
+        {
+            BindingPriority.LocalValue => s_themeBindingsLocal,
+            BindingPriority.Animation => s_themeBindingsAbove,
+            _ => throw new ArgumentOutOfRangeException(nameof(priority), priority, "LocalValue or Animation; an element's own are Style."),
+        };
+        if (bindings is not { Count: > 0 } && !table.TryGetValue(control, out _)) return;
+        table.GetValue(control, t => new ThemeBindingSet(t, control, priority)).Apply(bindings);
     }
 
     /// <summary>Ends <paramref name="target"/>'s theme bindings: an inline the reconciler removed from a text block that stays (#65).</summary>

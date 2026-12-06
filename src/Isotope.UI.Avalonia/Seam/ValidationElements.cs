@@ -262,7 +262,7 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
         description.Text = shown;
         description.IsVisible = true;
         // The error's brush is a theme token, so it follows the theme the field is shown in (#320).
-        Reconciler.ApplyThemeBindings(description, isError ? ValidationBindings.ErrorForeground : null);
+        Reconciler.ApplyThemeBindings(description, isError ? ValidationBindings.ErrorForeground : null, BindingPriority.LocalValue);
         description.Opacity = isError ? 1.0 : 0.6;
     }
 }
@@ -341,7 +341,7 @@ internal sealed class ValidationVisualizerHandler : IElementHandler<ValidationVi
                     foreach (var message in caught)
                     {
                         var bullet = new TextBlock { Text = $"• {message.Text}", FontSize = 12, TextWrapping = TextWrapping.Wrap };
-                        Reconciler.ApplyThemeBindings(bullet, ValidationBindings.Tokens(("Foreground", ErrorStyling.GetBrushKey(message.Severity))));
+                        Reconciler.ApplyThemeBindings(bullet, ValidationBindings.Tokens(("Foreground", ErrorStyling.GetBrushKey(message.Severity))), BindingPriority.LocalValue);
                         panel.Above.Children.Add(bullet);
                     }
                     break;
@@ -352,7 +352,7 @@ internal sealed class ValidationVisualizerHandler : IElementHandler<ValidationVi
                         FontSize = 12,
                         TextWrapping = TextWrapping.Wrap,
                     };
-                    Reconciler.ApplyThemeBindings(inline, ValidationBindings.ErrorForeground);
+                    Reconciler.ApplyThemeBindings(inline, ValidationBindings.ErrorForeground, BindingPriority.LocalValue);
                     panel.Below.Children.Add(inline);
                     break;
             }
@@ -377,7 +377,7 @@ internal sealed class ValidationVisualizerHandler : IElementHandler<ValidationVi
             Text = title ?? (severity == Severity.Error ? "Errors" : "Warnings"),
             FontWeight = FontWeight.SemiBold,
         };
-        Reconciler.ApplyThemeBindings(heading, ValidationBindings.Tokens(("Foreground", foreground)));
+        Reconciler.ApplyThemeBindings(heading, ValidationBindings.Tokens(("Foreground", foreground)), BindingPriority.LocalValue);
         var card = new Border
         {
             BorderThickness = new Thickness(1),
@@ -394,7 +394,7 @@ internal sealed class ValidationVisualizerHandler : IElementHandler<ValidationVi
                 },
             },
         };
-        Reconciler.ApplyThemeBindings(card, ValidationBindings.Tokens(("Background", background), ("BorderBrush", "CardStrokeColorDefaultBrush")));
+        Reconciler.ApplyThemeBindings(card, ValidationBindings.Tokens(("Background", background), ("BorderBrush", "CardStrokeColorDefaultBrush")), BindingPriority.LocalValue);
         return card;
     }
 }
@@ -594,7 +594,7 @@ internal static class ValidationBindings
     // ── A form field's error border ──────────────────────────────────
 
     // The thickness a form field wrote above its editor's own (BindingPriority.Animation), and the brush's token, bound at
-    // that priority (Reconciler.ApplyThemeBindingsAbove), so it follows the theme the editor is shown in; taken off to
+    // that priority (Reconciler.ApplyThemeBindings), so it follows the theme the editor is shown in; taken off to
     // clear them.
     private sealed class ErrorBorder
     {
@@ -603,7 +603,7 @@ internal static class ValidationBindings
 
         public void Clear(Control editor)
         {
-            if (BrushKey is not null) Reconciler.ApplyThemeBindingsAbove(editor, null);
+            if (BrushKey is not null) Reconciler.ApplyThemeBindings(editor, null, BindingPriority.Animation);
             ThicknessValue?.Dispose();
             ThicknessValue = null;
             BrushKey = null;
@@ -632,11 +632,9 @@ internal static class ValidationBindings
             return;
         }
         var held = s_errorBorders.GetValue(editor, static _ => new ErrorBorder());
-        if (held.BrushKey != key)
-        {
-            Reconciler.ApplyThemeBindingsAbove(editor, Tokens(("BorderBrush", key)));
-            held.BrushKey = key;
-        }
+        // On each render, so a resource refresh (Theme.NotifyResourcesChanged) resolves it again; an equal one is kept.
+        Reconciler.ApplyThemeBindings(editor, Tokens(("BorderBrush", key)), BindingPriority.Animation);
+        held.BrushKey = key;
         held.ThicknessValue ??= editor.SetValue(TemplatedControl.BorderThicknessProperty, ErrorStyling.ErrorBorderThickness, BindingPriority.Animation);
     }
 
@@ -693,9 +691,11 @@ internal static class ValidationBindings
         ReplaceTouch(panel, binding);
         native.LosingFocus += (_, e) =>
         {
-            // Still the editor's: its own parts, and the popups of its template (a picker's drop-down), which are
-            // outside its visual tree but under it in the logical tree.
-            if (e.NewFocusedElement is Visual next && (native.IsVisualAncestorOf(next) || native.IsLogicalAncestorOf(next))) return;
+            // Still the editor's: the editor itself (a combo box takes the focus back from its closing drop-down), its
+            // own parts, and the popups of its template (a picker's drop-down), which are outside its visual tree but
+            // under it in the logical tree.
+            if (e.NewFocusedElement is Visual next
+                && (ReferenceEquals(next, native) || native.IsVisualAncestorOf(next) || native.IsLogicalAncestorOf(next))) return;
             if (binding.Context is { } ctx && binding.FieldName is { Length: > 0 } field)
                 ctx.MarkTouched(field);
         };

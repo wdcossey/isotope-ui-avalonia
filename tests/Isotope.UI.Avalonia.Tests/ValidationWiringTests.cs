@@ -436,6 +436,11 @@ public sealed class ValidationWiringTests : IDisposable
             return FormFieldDsl.FormField(TextBox("").Validate("code", "", Validate.Required("Required")), "Code", showWhen: ShowWhen.Always);
         }));
         var window = Show(host.Root);
+        // An app's text style doesn't restyle the error: the parts a form field makes hold their brushes as local values.
+        window.Styles.Add(new global::Avalonia.Styling.Style(x => global::Avalonia.Styling.Selectors.OfType<global::Avalonia.Controls.TextBlock>(x))
+        {
+            Setters = { new global::Avalonia.Styling.Setter(global::Avalonia.Controls.TextBlock.ForegroundProperty, Brushes.Green) },
+        });
         window.RequestedThemeVariant = global::Avalonia.Styling.ThemeVariant.Dark;
         Dispatcher.UIThread.RunJobs();
         var editor = host.All<AvTextBox>().Single();
@@ -450,6 +455,43 @@ public sealed class ValidationWiringTests : IDisposable
         Assert.NotEqual(dark, light);
         Assert.Equal(light, editor.BorderBrush);
         Assert.Equal(light, message.Foreground);
+    }
+
+    [AvaloniaFact]
+    public void The_error_border_resolves_again_on_a_resource_refresh()
+    {
+        // A change no control hears of (the platform's contrast, read through a stand-in), then Theme.NotifyResourcesChanged().
+        var previousDispatcher = IsotopeApp.UIDispatcher; // a host captures it; later tests expect it back
+        try
+        {
+            var fake = new FakeColorValues();
+            var host = new IsotopeHostControl(ctx =>
+            {
+                ctx.UseValidationContext();
+                return FormFieldDsl.FormField(TextBox("").Validate("code", "", Validate.Required()), "Code", showWhen: ShowWhen.Always);
+            }) { ColorValuesOverride = fake };
+            var window = Show(host);
+            var editor = host.GetVisualDescendants().OfType<AvTextBox>().Single();
+            var before = editor.BorderBrush;
+            Assert.Equal(ThemeRef.Resolve(ErrorStyling.ErrorBrushKey, editor), before);
+
+            fake.Values = fake.Values with { ContrastPreference = global::Avalonia.Platform.ColorContrastPreference.High };
+            Theme.NotifyResourcesChanged();
+            Dispatcher.UIThread.RunJobs();
+            Assert.NotEqual(before, editor.BorderBrush);
+            Assert.Equal(ThemeRef.Resolve(ErrorStyling.ErrorBrushKey, editor), editor.BorderBrush);
+            host.Dispose();
+        }
+        finally { IsotopeApp.UIDispatcher = previousDispatcher; }
+    }
+
+    private sealed class FakeColorValues : IColorValuesSource
+    {
+        public global::Avalonia.Platform.PlatformColorValues Values = new() { ThemeVariant = global::Avalonia.Platform.PlatformThemeVariant.Light };
+
+        public global::Avalonia.Platform.PlatformColorValues GetColorValues() => Values;
+
+        public event EventHandler<global::Avalonia.Platform.PlatformColorValues>? ColorValuesChanged { add { } remove { } }
     }
 
     [AvaloniaFact]
@@ -498,6 +540,36 @@ public sealed class ValidationWiringTests : IDisposable
         Assert.True(host.All<AvTextBox>().Single(b => b.Text == "elsewhere").Focus());
         Dispatcher.UIThread.RunJobs();
         Assert.True(context.IsTouched("date"));
+    }
+
+    [AvaloniaFact]
+    public void Focus_coming_back_to_the_editor_from_its_drop_down_doesn_t_mark_the_field_touched()
+    {
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            return VStack(
+                FormFieldDsl.FormField(ComboBox(["Red", "Green"]).Validate("colour", null, Validate.Required()), "Colour"),
+                TextBox("elsewhere"));
+        }));
+        Show(host.Root);
+        host.Flush();
+        var combo = host.All<global::Avalonia.Controls.ComboBox>().Single();
+        Assert.True(combo.Focus());
+        combo.IsDropDownOpen = true;
+        Dispatcher.UIThread.RunJobs();
+        var item = combo.ContainerFromIndex(0)!;
+        Assert.True(item.Focus());
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(combo.Focus());
+        combo.IsDropDownOpen = false;
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(context!.IsTouched("colour"));
+
+        Assert.True(host.All<AvTextBox>().Single(b => b.Text == "elsewhere").Focus());
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(context.IsTouched("colour"));
     }
 
     [AvaloniaFact]
