@@ -150,8 +150,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Done:** as upstream's reconciler and hosts, a frame of the validation render scope around each component render
   (`RenderComponent`), each reconcile pass (`Reconcile`) and a host's root render, with the claims of a root render
   that failed, rendered null or was cut short by the host's disposal withdrawn. A `.Validate(...)` verdict is tied to
-  the control it produced (mount, update, the skip path too, and unmount), also through a flyout wrapper (`Unwrap`
-  carries the outermost wrapper's validation attachment to its target, in a slot of its own when the target has one).
+  the control it produced (mount, update, the skip path too, and unmount), also through flyout wrappers (`Unwrap`
+  carries each wrapper's validation attachment to its target, each in a slot of its own). A panel's child that carries
+  one is never skipped by the child diff, whose skip doesn't take the claim; it goes to the update, whose own skip does
+  (found by the review of the merge with main, 2026-12-06; upstream's child diff skips it, so its pass retires the
+  verdict of a field whose element is equal to the last render's).
   Differences from upstream, each with a test: an element reused without being rendered again (a memo's) keeps its
   control's verdict, which upstream's update arm withdraws; an attachment a control held before is judged again when
   it mounts again without a render (a memo's element moved); and a list row's attachment is judged when its container

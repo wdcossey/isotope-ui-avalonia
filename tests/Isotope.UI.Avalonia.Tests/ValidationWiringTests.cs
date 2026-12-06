@@ -282,9 +282,26 @@ public sealed class ValidationWiringTests : IDisposable
         }));
         host.Flush();
         var box = host.All<AvTextBox>().Single();
-        Assert.True(ValidationBindings.HoldsVerdict(box, ValidationBindings.Slot.Own));
-        Assert.True(ValidationBindings.HoldsVerdict(box, ValidationBindings.Slot.Wrapper));
+        Assert.True(ValidationBindings.HoldsVerdict(box, ValidationBindings.OwnSlot));
+        Assert.True(ValidationBindings.HoldsVerdict(box, ValidationBindings.WrapperSlot(0)));
         Assert.NotEmpty(context!.GetMessages("first"));
+        Assert.NotEmpty(context.GetMessages("last"));
+    }
+
+    [AvaloniaFact]
+    public void Nested_flyout_wrappers_each_keep_their_own_verdict()
+    {
+        ValidationContext? context = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            context = ctx.UseValidationContext();
+            var inner = Flyout(TextBox("").Validate("first", "", Validate.Required()), TextBlock("First"))
+                .Validate("middle", "", Validate.Required());
+            return Flyout(inner, TextBlock("Names")).Validate("last", "", Validate.Required());
+        }));
+        host.Flush();
+        Assert.NotEmpty(context!.GetMessages("first"));
+        Assert.NotEmpty(context.GetMessages("middle"));
         Assert.NotEmpty(context.GetMessages("last"));
     }
 

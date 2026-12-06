@@ -492,7 +492,7 @@ internal static class ValidationBindings
     /// no render judged (an element built outside one) stays declarative, as upstream's.
     /// </remarks>
     internal static void TrackElementValidation(UIElement control, ValidationAttached? attached, ValidationAttached? previous,
-        Slot slot, Reconciler reconciler, bool realizing)
+        int slot, Reconciler reconciler, bool realizing)
     {
         ValidationRenderScope.Ownership owned = default;
         bool claimed = attached is not null && ValidationRenderScope.TryTakeOwnership(attached, out owned);
@@ -519,35 +519,46 @@ internal static class ValidationBindings
         }
     }
 
-    /// <summary>Which of a control's two verdicts: its element's own <c>.Validate(...)</c>, or its flyout wrapper's.</summary>
-    internal enum Slot { Own, Wrapper }
+    /// <summary>
+    /// Which of a control's verdicts: 0 for its element's own <c>.Validate(...)</c> (<see cref="OwnSlot"/>), then one
+    /// for each flyout wrapper's beyond it (<see cref="WrapperSlot"/>).
+    /// </summary>
+    internal const int OwnSlot = 0;
+
+    /// <summary>The slot of the <paramref name="index"/>th wrapper verdict beyond the element's own, outermost first.</summary>
+    internal static int WrapperSlot(int index) => index + 1;
 
     // The attachments a control has taken a render's verdict for: judged again if mounted again without a render.
     private static readonly ConditionalWeakTable<ValidationAttached, object> s_adopted = new();
     private static readonly object s_marker = new();
 
-    private static AttachedBinding? BindingOf(UIElement control, Slot slot)
-        => control.GetValue(Reconciler.ReactorAttached.StateProperty) is { } state
-            ? slot == Slot.Own ? state.ValidationAttached : state.ValidationWrapperAttached
-            : null;
+    private static AttachedBinding? BindingOf(UIElement control, int slot)
+    {
+        if (control.GetValue(Reconciler.ReactorAttached.StateProperty) is not { } state) return null;
+        if (slot == OwnSlot) return state.ValidationAttached;
+        return state.ValidationWrapperAttached is { } wrappers && slot - 1 < wrappers.Length ? wrappers[slot - 1] : null;
+    }
 
-    private static AttachedBinding CreateBinding(UIElement control, Slot slot)
+    private static AttachedBinding CreateBinding(UIElement control, int slot)
     {
         var state = Reconciler.GetOrCreateReactorState(control);
-        return slot == Slot.Own
-            ? state.ValidationAttached ??= new AttachedBinding()
-            : state.ValidationWrapperAttached ??= new AttachedBinding();
+        if (slot == OwnSlot) return state.ValidationAttached ??= new AttachedBinding();
+        var wrappers = state.ValidationWrapperAttached;
+        if (wrappers is null || wrappers.Length < slot) Array.Resize(ref wrappers, slot);
+        state.ValidationWrapperAttached = wrappers;
+        return wrappers[slot - 1] ??= new AttachedBinding();
     }
 
     /// <summary>Whether <paramref name="control"/> holds the verdict its element's <c>.Validate(...)</c> gave (tests).</summary>
-    internal static bool HoldsVerdict(UIElement control, Slot slot = Slot.Own) => BindingOf(control, slot) is { Holds: true };
+    internal static bool HoldsVerdict(UIElement control, int slot = OwnSlot) => BindingOf(control, slot) is { Holds: true };
 
     /// <summary>Withdraws the verdicts a control's <c>.Validate(...)</c> gave, when the control unmounts.</summary>
     internal static void Withdraw(UIElement control)
     {
         if (control.GetValue(Reconciler.ReactorAttached.StateProperty) is not { } state) return;
         state.ValidationAttached?.Reset();
-        state.ValidationWrapperAttached?.Reset();
+        if (state.ValidationWrapperAttached is { } wrappers)
+            foreach (var binding in wrappers) binding?.Reset();
     }
 
     private static bool Produces(ValidationAttached? attached)

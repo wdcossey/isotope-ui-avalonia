@@ -37,23 +37,43 @@ public sealed partial class Reconciler
     private int _realizationDepth;
 
     // Upstream: the mount and update arms that call CompositeLifecycle.TrackElementValidation, gated on the validation
-    // attachment of either side, so an element without one costs a dictionary lookup. A flyout wrapper's own attachment,
-    // when its target has one too, has a slot of its own (Unwrap).
+    // attachment of either side, so an element without one costs a dictionary lookup. The flyout wrappers' own
+    // attachments that the target's slot doesn't hold have a slot each (Unwrap).
     private void TrackValidation(UIElement control, Element? oldInner, Element newInner)
     {
         var attached = newInner.GetAttached<ValidationAttached>();
         var previous = oldInner?.GetAttached<ValidationAttached>();
         if (attached is not null || previous is not null)
-            ValidationBindings.TrackElementValidation(control, attached, previous, ValidationBindings.Slot.Own, this, _realizationDepth > 0);
-        var wrapper = newInner.GetAttached<WrapperValidation>()?.Attached;
-        var previousWrapper = oldInner?.GetAttached<WrapperValidation>()?.Attached;
-        if (wrapper is not null || previousWrapper is not null)
-            ValidationBindings.TrackElementValidation(control, wrapper, previousWrapper, ValidationBindings.Slot.Wrapper, this, _realizationDepth > 0);
+            ValidationBindings.TrackElementValidation(control, attached, previous, ValidationBindings.OwnSlot, this, _realizationDepth > 0);
+        var wrappers = newInner.GetAttached<WrapperValidation>()?.Attached;
+        var previousWrappers = oldInner?.GetAttached<WrapperValidation>()?.Attached;
+        int count = Math.Max(wrappers?.Length ?? 0, previousWrappers?.Length ?? 0);
+        for (int i = 0; i < count; i++)
+        {
+            var wrapper = wrappers is not null && i < wrappers.Length ? wrappers[i] : null;
+            var previousWrapper = previousWrappers is not null && i < previousWrappers.Length ? previousWrappers[i] : null;
+            ValidationBindings.TrackElementValidation(control, wrapper, previousWrapper, ValidationBindings.WrapperSlot(i), this, _realizationDepth > 0);
+        }
     }
 
     /// <summary>
-    /// A flyout wrapper's <c>.Validate(...)</c> carried to a target that has one of its own (Unwrap): the target's control
-    /// holds both verdicts.
+    /// The flyout wrappers' <c>.Validate(...)</c> calls carried to their target beyond the one its own slot holds (Unwrap),
+    /// outermost first: the target's control holds every verdict. Equal when the attachments are, in order, so an equal
+    /// element is still skipped.
     /// </summary>
-    internal sealed record WrapperValidation(ValidationAttached Attached);
+    internal sealed class WrapperValidation(ValidationAttached[] attached) : IEquatable<WrapperValidation>
+    {
+        public ValidationAttached[] Attached { get; } = attached;
+
+        public bool Equals(WrapperValidation? other) => other is not null && Attached.AsSpan().SequenceEqual(other.Attached);
+
+        public override bool Equals(object? obj) => Equals(obj as WrapperValidation);
+
+        public override int GetHashCode()
+        {
+            var hash = new HashCode();
+            foreach (var a in Attached) hash.Add(a);
+            return hash.ToHashCode();
+        }
+    }
 }

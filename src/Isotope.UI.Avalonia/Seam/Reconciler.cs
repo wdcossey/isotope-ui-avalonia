@@ -484,8 +484,11 @@ public sealed partial class Reconciler
         /// </summary>
         internal ValidationBindings.AttachedBinding? ValidationAttached;
 
-        /// <summary>The verdict of a flyout wrapper's own <c>.Validate(...)</c>, when the control's element has one too (#320).</summary>
-        internal ValidationBindings.AttachedBinding? ValidationWrapperAttached;
+        /// <summary>
+        /// The verdicts of the flyout wrappers' own <c>.Validate(...)</c> calls that the control's element doesn't hold in
+        /// <see cref="ValidationAttached"/>, outermost first (#320).
+        /// </summary>
+        internal ValidationBindings.AttachedBinding?[]? ValidationWrapperAttached;
 
         /// <summary>The field a form field's editor marks touched when it loses focus (#320).</summary>
         internal ValidationBindings.TouchBinding? ValidationTouch;
@@ -886,12 +889,13 @@ public sealed partial class Reconciler
         Dictionary<ContextBase, object?>? provided = null;
         Dictionary<string, ThemeRef>? themeBindings = null;
         Isotope.UI.Elements.ResourceOverrides? resourceOverrides = null;
-        Isotope.UI.Controls.Validation.ValidationAttached? validation = null;
+        List<Isotope.UI.Controls.Validation.ValidationAttached>? validations = null;
         while (IsDecorator(element))
         {
-            // #320: a .Validate(...) on a wrapper is the target control's, as the wrapper's modifiers are; the outermost
-            // is the one its render ran, so it is the one the control takes the claim of.
-            validation ??= element.GetAttached<Isotope.UI.Controls.Validation.ValidationAttached>();
+            // #320: a .Validate(...) on a wrapper is the target control's, as the wrapper's modifiers are: the control takes
+            // the claim of each, outermost first.
+            if (element.GetAttached<Isotope.UI.Controls.Validation.ValidationAttached>() is { } wrapperValidation)
+                (validations ??= []).Add(wrapperValidation);
             // #149, #225: a flyout element wraps its target, which is mounted as itself; the flyout goes on the target's
             // control with the modifiers. Of nested ones, the outermost is the flyout, as upstream's nested flyout
             // decorators share a target and attach the outermost.
@@ -925,11 +929,16 @@ public sealed partial class Reconciler
         }
         if (resourceOverrides is not null)
             element = element with { ResourceOverrides = Isotope.UI.Elements.ResourceOverrides.Merge(resourceOverrides, element.ResourceOverrides) };
-        if (validation is not null)
+        if (validations is not null)
         {
-            var own = element.GetAttached<Isotope.UI.Controls.Validation.ValidationAttached>();
-            if (own is null) element = element.SetAttached(validation);
-            else if (!ReferenceEquals(own, validation)) element = element.SetAttached(new WrapperValidation(validation));
+            // The target's own .Validate(...) keeps its slot; with none, the outermost wrapper's takes it. The rest have the
+            // wrapper slots, in order.
+            if (element.GetAttached<Isotope.UI.Controls.Validation.ValidationAttached>() is null)
+            {
+                element = element.SetAttached(validations[0]);
+                validations.RemoveAt(0);
+            }
+            if (validations.Count > 0) element = element.SetAttached(new WrapperValidation([.. validations]));
         }
         return element;
     }
