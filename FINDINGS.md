@@ -180,8 +180,14 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
     typing `7` reported 7 with the focus still in the box, with and without `.Immediate()`).
 - **Docs:** `docs/guide/forms-and-validation.md`, its examples tested regions (`ValidationExamples`,
   `ValidationExampleTests`); what-wins rows for the error border and `.WithErrorStyling(...)`.
-- **Tests:** library 2,792 → 2,827 (`ValidationWiringTests.cs`, which also holds `ValidationHostTests`;
+- **Tests:** library 2,814 → 2,854 (`ValidationWiringTests.cs`, which also holds `ValidationHostTests`;
   `ValidationExampleTests`; and the new page's snippet check). The public API listing is unchanged: everything added is internal.
+- **The review of the merge with main** (2026-12-06, medium) found four bugs, each fixed with a test that fails without
+  the fix: a panel's validated child equal to the last render's lost its verdict (above); nested flyout wrappers kept
+  only the outermost one's `.Validate(...)`; the error brushes were resolved once, often before the field's window
+  showed it, so a dark app got the light brush and a theme change didn't reach them (they are theme tokens now, the
+  error border's bound above the editor's own values); and focus moving into a picker's own drop-down marked the field
+  touched. A row a list realises is judged whether or not a render built it; the docs say so now.
 
 ## Validation, part 1: the engine vendored (issue #319, 2026-12-05)
 
@@ -211,7 +217,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `ValidationVisualizer` and `ValidationRule` have no handler, so mounting one throws, and the migration no longer
   reports them (they are Isotope's names now, so the samples' ISOMIG018 count fell). `UseValidationContext()` works
   without the render scope's frames: it doesn't share its context with child components, and `Changed` isn't deferred
-  to after the render. #320 does all of that (below).
+  to after the render. #320 does all of that (above).
 - **Waived** (high review): the `using V1 = …` alias left in the three element files, and three usings in `FormField.cs`
   that only the dropped overload used. A file-scoped rule can't drop them: the same lines are in other vendored files,
   which the sync refuses for a rule that doesn't list them. They are harmless.

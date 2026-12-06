@@ -45,9 +45,10 @@ public static Element SignUp(RenderContext ctx, Action<string, string> signUp)
 - **`FormField(editor, label, required, description)`** shows the label (with ` *` when it's required), the editor, and
   under it the description, or the field's first message in the error brush. The label names the editor for a screen
   reader.
-- **When an error shows** is the field's `showWhen`: `WhenTouched` (the default) once the focus has left its editor, or
-  once `form.MarkAllTouched()` has been called, which also counts as a submit; `Always`; `WhenDirty` once the context
-  counts the field as changed (`SetInitialValue` and `NotifyValueChanged`); `AfterFirstSubmit`; or `Never`.
+- **When an error shows** is the field's `showWhen`: `WhenTouched` (the default) once the focus has left its editor (a
+  picker's own drop-down counts as the editor), or once `form.MarkAllTouched()` has been called, which also counts as a
+  submit; `Always`; `WhenDirty` once the context counts the field as changed (`SetInitialValue` and
+  `NotifyValueChanged`); `AfterFirstSubmit`; or `Never`.
 
 While an error shows, the editor's border is 2 px wide in the severity's brush (the `SystemFillColorCritical`,
 `Caution` and `SolidNeutral` tokens). The border is written above the editor's own, so it wins over the editor's

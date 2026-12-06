@@ -492,8 +492,10 @@ internal static class ValidationBindings
     /// <remarks>
     /// Two cases have no claim to take where a render did judge the attachment, and are judged here against the context
     /// above: an attachment a control held before, mounted again without a render (a memo's element moved or remounted),
-    /// and a list row mounted when its container is realised, after the render's pass retired its claim. An attachment
-    /// no render judged (an element built outside one) stays declarative, as upstream's.
+    /// and a list row mounted when its container is realised, after the render's pass retired its claim. A realised row
+    /// is judged whether or not a render built it (a row built outside one, in a handler or a cache, is judged too, as
+    /// nothing tells the two apart there). Any other attachment no render judged (an element built outside one) stays
+    /// declarative, as upstream's.
     /// </remarks>
     internal static void TrackElementValidation(UIElement control, ValidationAttached? attached, ValidationAttached? previous,
         int slot, Reconciler reconciler, bool realizing)
