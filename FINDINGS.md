@@ -156,7 +156,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   the input formatters compile unmodified (tier 1).
 - **Tests:** upstream's 12 validation test files and its mask and formatter tests run, 461 tests in all, through
   four test rules plus five drops (the tests of `MaskedTextBoxElement`, which isn't compiled). The UseFocus test that was
-  dropped for reading `ValidationContext` (#230) runs again. Library tests: 2,330 → 2,792.
+  dropped for reading `ValidationContext` (#230) runs again. Library tests: 2,352 → 2,814.
 - **Placeholder addresses:** the validation tests feed made-up addresses (`@test.com`, `a@b.com`, `@email.com`) to an
   email validator; the sync's personal-data check flagged 19 lines, each read and allowlisted by hash in
   `tools/sync/personal-data.json` as an example. None names a person.
@@ -164,11 +164,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   (`FormField`, `ValidationRule`, `ValidationVisualizer`), so the modifiers of their elements, a rule's `Evaluate`
   included, have an element to run on; none registers an Avalonia property.
 - **Upstream's samples:**
-  - compile errors after the fixes: 2,571 → 2,519;
+  - compile errors after the fixes: 2,570 → 2,518;
   - migration diagnostics: 864 → 818;
   - ISOMIG002: 197 → 189;
-  - ISOMIG013: 117 → 110;
-  - ISOMIG018: 145 → 114.
+  - ISOMIG013: 120 → 113;
+  - ISOMIG018: 141 → 110.
 - **Not run yet:** nothing calls the render scope or the rules from the reconciler. `FormField`,
   `ValidationVisualizer` and `ValidationRule` have no handler, so mounting one throws, and the migration no longer
   reports them (they are Isotope's names now, so the samples' ISOMIG018 count fell). `UseValidationContext()` works
