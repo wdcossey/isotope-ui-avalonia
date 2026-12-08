@@ -548,7 +548,7 @@ public sealed class ValidationWiringTests : IDisposable
         {
             context = ctx.UseValidationContext();
             return VStack(
-                FormFieldDsl.FormField(CalendarDatePicker(null).Validate("date", null, Validate.Required()), "Date"),
+                FormFieldDsl.FormField(CalendarDatePicker(null).Validate("date", "", Validate.Required()), "Date"),
                 TextBox("elsewhere"));
         }));
         Show(host.Root);
@@ -579,7 +579,7 @@ public sealed class ValidationWiringTests : IDisposable
         {
             context = ctx.UseValidationContext();
             return VStack(
-                FormFieldDsl.FormField(ComboBox(["Red", "Green"]).Validate("colour", null, Validate.Required()), "Colour"),
+                FormFieldDsl.FormField(ComboBox(["Red", "Green"]).Validate("colour", "", Validate.Required()), "Colour"),
                 TextBox("elsewhere"));
         }));
         Show(host.Root);
