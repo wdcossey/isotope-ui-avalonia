@@ -376,6 +376,55 @@ public sealed class ValidationDisplayTests : IDisposable
         Assert.False(DataValidationErrors.GetHasErrors(warnedEditor));
         Assert.Equal("Weak • Try a phrase", warned.Description.Text);
         Assert.True(warned.Description.IsVisible);
+
+        // With no border to tell them, warnings under the field take the warning brush, not the error's.
+        var warning = ThemeRef.Resolve(ErrorStyling.GetBrushKey(Severity.Warning), warned.Description);
+        Assert.NotEqual(ThemeRef.Resolve(ErrorStyling.ErrorBrushKey, warned.Description), warning);
+        Assert.Equal(warning, warned.Description.Foreground);
+        Assert.Equal(warning, both.Description.Foreground);
+    }
+
+    [AvaloniaFact]
+    public void A_part_s_DataValidationErrors_counts_only_when_the_template_gives_it_the_editor_s_errors()
+    {
+        // This slider's template is a text box the template gives no errors: it would show the text box's own.
+        var template = new FuncControlTemplate<AvSlider>((_, _) => new AvTextBox { Name = "Part" });
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(Slider(30, 0, 100).Set(s => s.Template = template).Validate("volume", 30, new Gives(Severity.Error, "Too low")),
+                "Volume", showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var panel = host.All<FormFieldPanel>().Single();
+        Assert.NotEmpty(host.All<AvSlider>().Single().GetVisualDescendants().OfType<DataValidationErrors>());
+        Assert.Equal("Too low", panel.Description.Text);
+        Assert.True(panel.Description.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void An_editor_whose_template_was_applied_before_the_field_looked_is_checked_again_after_layout()
+    {
+        ValidationDisplay.UseDataValidationErrors = false;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(AutoCompleteBox("").Validate("city", "", Validate.Required("Required")), "City",
+                showWhen: ShowWhen.Always);
+        }));
+        host.Flush();
+        var panel = host.All<FormFieldPanel>().Single();
+        var box = host.All<AvAutoCompleteBox>().Single();
+        box.ApplyTemplate(); // its own template, not yet its text box's: no DataValidationErrors yet
+
+        ValidationDisplay.UseDataValidationErrors = true;
+        host.RenderUpdate(); // the field looks now, and finds none
+        Assert.True(panel.Description.IsVisible);
+
+        Show(host.Root); // the text box's template is applied while it is measured; the box's isn't again
+        Assert.True(ShowsInTemplate(box, "Required"));
+        Assert.False(panel.Description.IsVisible);
     }
 
     [AvaloniaFact]

@@ -284,8 +284,9 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
     private static void ApplyDescription(TextBlock description, ValidationContext? valCtx, string? fieldName, string? text, ShowWhen showWhen,
         bool exceptErrors)
     {
+        Severity? severity = null;
         var (shown, isError) = exceptErrors
-            ? DescriptionOrOtherMessages(valCtx, fieldName, text, showWhen)
+            ? DescriptionOrOtherMessages(valCtx, fieldName, text, showWhen, out severity)
             : FormFieldHelpers.GetDescriptionOrError(valCtx, fieldName, text, showWhen, valCtx?.SubmitAttempted ?? false);
         if (shown is null)
         {
@@ -295,18 +296,25 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
         }
         description.Text = shown;
         description.IsVisible = true;
-        // The error's brush is a theme token, so it follows the theme the field is shown in (#320).
-        Reconciler.ApplyThemeBindings(description, isError ? ValidationBindings.ErrorForeground : null, BindingPriority.LocalValue);
+        // The error's brush is a theme token, so it follows the theme the field is shown in (#320); warnings and info left
+        // under the field while the editor shows the errors take their severity's, with no border to tell them (#331).
+        var brush = !isError ? null
+            : severity is { } other ? ValidationBindings.Tokens(("Foreground", ErrorStyling.GetBrushKey(other)))
+            : ValidationBindings.ErrorForeground;
+        Reconciler.ApplyThemeBindings(description, brush, BindingPriority.LocalValue);
         description.Opacity = isError ? 1.0 : 0.6;
     }
 
-    // As FormFieldHelpers.GetDescriptionOrError, with the errors left out: the editor shows those (#331).
+    // As FormFieldHelpers.GetDescriptionOrError, with the errors left out (the editor shows those, #331), and the highest
+    // severity of the rest.
     private static (string? Text, bool IsError) DescriptionOrOtherMessages(ValidationContext? valCtx, string? fieldName, string? text,
-        ShowWhen showWhen)
+        ShowWhen showWhen, out Severity? severity)
     {
+        severity = null;
         if (valCtx is null || fieldName is null || !ErrorStyling.ShouldShowErrors(valCtx, fieldName, showWhen, valCtx.SubmitAttempted))
             return (text, false);
         var others = valCtx.GetMessages(fieldName).Where(m => m.Severity != Severity.Error).ToList();
+        if (others.Count > 0) severity = others.Any(m => m.Severity == Severity.Warning) ? Severity.Warning : Severity.Info;
         return others.Count switch
         {
             0 => (text, false),
@@ -776,16 +784,35 @@ internal static class ValidationBindings
             var weak = new WeakReference<TemplatedControl>(templated);
             templated.TemplateApplied += (_, _) =>
             {
-                if (weak.TryGetTarget(out var applied)) Recheck(applied, watch);
-                Dispatcher.UIThread.Post(() =>
-                {
-                    if (weak.TryGetTarget(out var control)) Recheck(control, watch);
-                }, DispatcherPriority.Loaded);
+                if (watch.Field is not null && weak.TryGetTarget(out var applied)) Check(applied, watch);
             };
-            if (templated.GetVisualChildren().Any()) watch.Shows = HasDataErrorsPart(templated);
         }
-        watch.Field = field;
+        if (!ReferenceEquals(watch.Field, field))
+        {
+            // A field that takes the editor (again) checks it now: its template may have been applied while no field
+            // watched it, or before.
+            watch.Field = field;
+            watch.Shows = templated.GetVisualChildren().Any() ? HasDataErrorsPart(templated) : null;
+            CheckAfterLayout(templated, watch);
+        }
         return watch.Shows == true;
+    }
+
+    // Now (the template's own part is there) and again after layout (a part's own template is applied while it is
+    // measured).
+    private static void Check(TemplatedControl editor, TemplateWatch watch)
+    {
+        Recheck(editor, watch);
+        CheckAfterLayout(editor, watch);
+    }
+
+    private static void CheckAfterLayout(TemplatedControl editor, TemplateWatch watch)
+    {
+        var weak = new WeakReference<TemplatedControl>(editor);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (watch.Field is not null && weak.TryGetTarget(out var control)) Recheck(control, watch);
+        }, DispatcherPriority.Loaded);
     }
 
     /// <summary>
@@ -805,12 +832,13 @@ internal static class ValidationBindings
         if (watch.Field is { } field && ReferenceEquals(field.EditorNative, editor)) FormFieldHandler.ShowDescription(field);
     }
 
-    // A DataValidationErrors of the editor's template, or of a part of it (an auto-complete box's shows its errors through
-    // its text box's); not one inside content the editor presents (a text box in an expander), which shows that
-    // control's errors.
+    // A DataValidationErrors of the editor's template, or of a part of it that the template gives the editor's errors
+    // (an auto-complete box's text box: measured, its errors are set, by the template); not one of a part the template
+    // gives none (it shows the part's own), nor one inside content the editor presents (a text box in an expander).
     private static bool HasDataErrorsPart(TemplatedControl editor) => editor.GetVisualDescendants().OfType<DataValidationErrors>()
         .Any(d => d.TemplatedParent is StyledElement owner
-            && (ReferenceEquals(owner, editor) || ReferenceEquals(owner.TemplatedParent, editor)));
+            && (ReferenceEquals(owner, editor)
+                || (ReferenceEquals(owner.TemplatedParent, editor) && owner.IsSet(DataValidationErrors.ErrorsProperty))));
 
     // ── Touched on blur ──────────────────────────────────────────────
 
