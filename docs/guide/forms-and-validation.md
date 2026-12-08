@@ -60,16 +60,23 @@ border to show it.
 
 To show a form field's messages the way Avalonia shows a binding's errors, set
 `ValidationDisplay.UseDataValidationErrors = true` once at startup (`using Isotope.UI.Controls.Validation;`). A field
-then gives its messages to its editor through Avalonia's `DataValidationErrors` while they should show (the same
+then gives its errors to its editor through Avalonia's `DataValidationErrors` while they should show (the same
 `showWhen`), all of them in order, and takes them off when they go. The editor's theme shows them: in the Fluent theme,
 a text box, combo box, numeric up-down, the date and time pickers, an auto-complete box and a slider show the message
-under the editor. The field writes no border of its own then, and shows only its description under the editor, so a
-message isn't shown twice. Every severity shows as an error, as Avalonia's errors have none: a warning gets the
-error look too.
+under the editor. The field writes no border of its own then, and under the editor it shows its description, or its
+warnings and info when it has some, so an error isn't shown twice.
 
-A check box, toggle switch, radio button, list box or button has no `DataValidationErrors` in its theme, and nor has a
-panel or other layout a component wraps its editor in: they only take the `:error` pseudo-class, which an app style can
-use. Show such a field's messages with a visualizer ([below](#showing-errors-elsewhere)).
+Only errors go to the editor: Avalonia's errors have no severity, so a field's warnings and info stay as text under it,
+in place of the description and in their severity's brush, as in Reactor's look. A field with both shows the error in
+the editor and the warning under it.
+
+An editor whose template has no `DataValidationErrors` keeps all its messages as text under the field, as in Reactor's
+look (without the border): in the Fluent theme a check box, toggle switch, radio button, list box or button, a control
+with a template of its own that has none, a control whose content holds the input (a text box in an expander: that text
+box's `DataValidationErrors` shows its own errors, not the expander's), or a panel a component wraps its editor in. The
+field looks at the editor's template once it is applied, so until then (an editor mounted before its window shows it)
+the message is under the field, and it moves into the editor once the template turns out to show it. Such an editor
+still gets the errors, so its `:error` pseudo-class is there for an app style.
 
 While the field's errors show, they replace any errors the editor has, on each render. When they go, the field takes off
 only its own: errors the app set on the editor since stay. If something clears the field's errors while they should
