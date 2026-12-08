@@ -2308,7 +2308,7 @@
         "type-names-isotope",
         "namespace-isotope"
       ],
-      "sha256": "5444c6fb20f3e686837478db8abd23d83a5141be0751cb3301561467019f4d84"
+      "sha256": "0db37ca55ed24e73ca53483414e056b09644547dd2187edcc0fe246166fa94e1"
     },
     {
       "path": "tests/Reactor.Tests/ThreadSafeNavigationTests.cs",

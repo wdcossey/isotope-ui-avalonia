@@ -234,8 +234,8 @@
     {
       "id": "test-ThreadSafeHook-stress-first-write",
       "find": "cts\\.Cancel\\(\\);(?=\\r?\\n {8}Task\\.WaitAll\\(writers, TestContext\\.Current\\.CancellationToken\\);\\r?\\n\\r?\\n {8}// Final render)",
-      "replace": "SpinWait.SpinUntil(() => Volatile.Read(ref writeCount) > 1, TimeSpan.FromSeconds(5)); cts.Cancel();",
-      "why": "Stress_Rapid_Render_Cycles_With_Background_Writers asserts the counter writer wrote, but each writer signals that it started before its first write, and the test cancels the writers right after its 200 render cycles: on a busy runner the cycles can end before the counter writer's first setCount runs, so the final count is 0 (failed once on CI, net9.0 on ubuntu, #328). Wait up to 5 s before cancelling until writeCount is past 1 (the writer increments before each setCount, so a second increment means the first setCount returned). On the same line, so the file's line numbers stay upstream's; a run that isn't stalled waits no longer.",
+      "replace": "Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref writeCount) > 1, TimeSpan.FromSeconds(5)), \"the counter writer did not write within 5 s\"); cts.Cancel();",
+      "why": "Stress_Rapid_Render_Cycles_With_Background_Writers asserts the counter writer wrote, but each writer signals that it started before its first write, and the test cancels the writers right after its 200 render cycles: on a busy runner the cycles can end before the counter writer's first setCount runs, so the final count is 0 (failed once on CI, net9.0 on ubuntu, #328). Wait up to 5 s before cancelling until writeCount is past 1 (the writer increments before each setCount, so a second increment means the first setCount returned). A wait that runs out fails with its own message, not the flake's. On the same line, so the file's line numbers stay upstream's; a run that isn't stalled waits no longer.",
       "files": [
         "tests/Reactor.Tests/ThreadSafeHookTests.cs"
       ]

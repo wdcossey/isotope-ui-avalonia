@@ -398,7 +398,7 @@ public class ThreadSafeHookTests
             Assert.NotNull(list);
         }
 
-        SpinWait.SpinUntil(() => Volatile.Read(ref writeCount) > 1, TimeSpan.FromSeconds(5)); cts.Cancel();
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref writeCount) > 1, TimeSpan.FromSeconds(5)), "the counter writer did not write within 5 s"); cts.Cancel();
         Task.WaitAll(writers, TestContext.Current.CancellationToken);
 
         // Final render — all state must be valid

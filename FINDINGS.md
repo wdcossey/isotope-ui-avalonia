@@ -155,7 +155,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Done:** transform rule `test-ThreadSafeHook-stress-first-write` waits up to 5 s before cancelling until `writeCount`
   is past 1 (the writer increments before each `setCount`, so a second increment means the first `setCount` returned),
   on the same line, so the file keeps upstream's line numbers; the file moves to tier 2. A run that isn't stalled waits
-  no longer.
+  no longer, and a wait that runs out fails with its own message, not the flake's (the review's one nit).
 - **Proved by forcing the race** (net9.0): with the counter writer's first write delayed 500 ms, the test fails with the
   rule's wait taken out (break R1) and passes with it in (R2). The class's 19
   tests pass; `tools/sync --check` passes.
