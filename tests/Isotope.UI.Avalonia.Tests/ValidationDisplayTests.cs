@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -6,7 +7,9 @@ using Isotope.UI.Controls.Validation;
 using Isotope.UI.Core;
 using Xunit;
 using static Isotope.UI.Factories;
+using AvCheckBox = Avalonia.Controls.CheckBox;
 using AvComboBox = Avalonia.Controls.ComboBox;
+using AvSlider = Avalonia.Controls.Slider;
 using AvTextBox = Avalonia.Controls.TextBox;
 
 namespace Isotope.UI.Avalonia.Tests;
@@ -231,6 +234,95 @@ public sealed class ValidationDisplayTests : IDisposable
         set!("A1");
         host.Flush();
         Assert.Empty(ErrorsOf(editor));
+    }
+
+    // A message of a given severity, which the built-in validators don't give.
+    private sealed class Gives(Severity severity, string text) : IValidator
+    {
+        public ValidationMessage? Validate(object? value, string field) => new(field, text, severity);
+    }
+
+    [AvaloniaFact]
+    public void An_editor_whose_template_can_t_show_the_errors_keeps_them_under_the_field()
+    {
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(CheckBox(false).Validate("terms", false, Validate.MustBeTrue("Accept the terms")), "Terms",
+                showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var panel = host.All<FormFieldPanel>().Single();
+        var box = host.All<AvCheckBox>().Single();
+        Assert.Empty(box.GetVisualDescendants().OfType<DataValidationErrors>()); // the Fluent check box has none
+        Assert.Equal("Accept the terms", panel.Description.Text);
+        Assert.True(panel.Description.IsVisible);
+        Assert.Equal(["Accept the terms"], ErrorsOf(box)); // still given, for the :error pseudo-class
+    }
+
+    [AvaloniaFact]
+    public void The_template_decides_not_the_type_a_slider_with_a_template_of_its_own_keeps_them_under_the_field()
+    {
+        // The Fluent slider shows DataValidationErrors; this one's own template has none.
+        var template = new FuncControlTemplate<AvSlider>((_, _) => new Border { Name = "OwnRoot" });
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(Slider(30, 0, 100).Set(s => s.Template = template).Validate("volume", 30, new Gives(Severity.Error, "Too low")),
+                "Volume", showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var panel = host.All<FormFieldPanel>().Single();
+        Assert.Equal("Too low", panel.Description.Text);
+        Assert.True(panel.Description.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void Until_the_editor_s_template_is_applied_the_message_stays_under_the_field_then_moves_into_it()
+    {
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(TextBox("").Validate("code", "", Validate.Required("Required")), "Code", showWhen: ShowWhen.Always);
+        }));
+        host.Flush(); // mounted, not shown: no template yet
+        var panel = host.All<FormFieldPanel>().Single();
+        var editor = host.All<AvTextBox>().Single();
+        Assert.Equal("Required", panel.Description.Text);
+        Assert.True(panel.Description.IsVisible);
+
+        Show(host.Root); // the template is applied, and checked after layout
+        Assert.False(panel.Description.IsVisible);
+        Assert.True(ShowsInTemplate(editor, "Required"));
+    }
+
+    [AvaloniaFact]
+    public void Only_errors_go_to_the_editor_warnings_and_info_stay_under_the_field()
+    {
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return VStack(
+                FormFieldDsl.FormField(TextBox("").Validate("both", "", Validate.Required("Required"), new Gives(Severity.Warning, "Looks short")),
+                    "Both", showWhen: ShowWhen.Always),
+                FormFieldDsl.FormField(TextBox("").Validate("warned", "", new Gives(Severity.Warning, "Weak"), new Gives(Severity.Info, "Try a phrase")),
+                    "Warned", showWhen: ShowWhen.Always));
+        }));
+        Show(host.Root);
+        host.Flush();
+        var (both, warned) = (host.All<FormFieldPanel>().First(), host.All<FormFieldPanel>().Last());
+        var (bothEditor, warnedEditor) = ((Control)both.Children[1], (Control)warned.Children[1]);
+
+        Assert.Equal(["Required"], ErrorsOf(bothEditor));
+        Assert.Equal("Looks short", both.Description.Text);
+        Assert.True(both.Description.IsVisible);
+
+        Assert.Empty(ErrorsOf(warnedEditor));
+        Assert.False(DataValidationErrors.GetHasErrors(warnedEditor));
+        Assert.Equal("Weak • Try a phrase", warned.Description.Text);
+        Assert.True(warned.Description.IsVisible);
     }
 
     [AvaloniaFact]

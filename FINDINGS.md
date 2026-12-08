@@ -145,6 +145,26 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Validation: the editors that can't show `DataValidationErrors`, and warnings (issue #331, 2026-12-08)
+
+- **Decided** (the developer, 2026-12-08, on the decision hub, both the recommended options): with
+  `ValidationDisplay.UseDataValidationErrors`, (1) an editor whose template has no `DataValidationErrors` keeps its
+  messages as text under the field, decided by its template, not by a list of types; (2) only Error-severity messages go
+  to `DataValidationErrors`, and warnings and info stay as text under the field.
+- **Done:** the field gives the editor only its errors, so a field with only warnings gives none (no `:error`). Its
+  description shows the description, or its warnings and info when they show (in Reactor's look, joined with " • " as
+  upstream's), when the editor shows the errors; otherwise all its messages, as before. Whether the editor shows them is
+  its template's: false for a control with no template or none applied yet, and checked when the template is applied,
+  after layout (a `Loaded`-priority post, as a nested control's template is applied while it is measured), so a text box
+  mounted before its window shows it has its message under the field until then, and the message moves into the editor
+  once the check finds `DataValidationErrors`. The answer is kept per editor and checked again each time its template is
+  applied; the field is shown again (no render) when it changes, while that editor is still its own. A field stops being
+  told when its editor is replaced or the field unmounts.
+- **Tests:** library 2,876 → 2,880 (`ValidationDisplayTests`: a check box keeps its message under the field and still
+  gets the error; a slider with a template of its own keeps it there while the Fluent slider wouldn't; a text box
+  mounted before it's shown has its message under the field, then in its template once shown; only errors go to the
+  editor, a warning beside an error and warnings and info alone staying under the field).
+
 ## A flaky upstream stress test (issue #328, 2026-12-08)
 
 - **What failed:** upstream's `ThreadSafeHookTests.Stress_Rapid_Render_Cycles_With_Background_Writers` ("Counter should
@@ -182,11 +202,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   text box (Isotope has no factory for it yet) do; check box, toggle switch, radio button, list box and button don't
   (they take the `:error` pseudo-class only), and nor does a panel a component wraps its editor in. The guide sends
   those to a visualizer.
-- **Left for the developer** (the issue's wording followed, both in the guide): an editor whose theme has no
-  `DataValidationErrors` shows no message, where it could keep the message under the field (whether it has one is known
-  only once its template is applied, after the field's first render); and every severity goes to `DataValidationErrors`,
-  so a warning or an info message shows as an error, where the border mode gives each its own brush (Avalonia's errors
-  have no severity; the warnings could stay under the field instead).
+- **Decided** (the developer, 2026-12-08, on the decision hub) and done in #331 (below): an editor whose template has no
+  `DataValidationErrors` keeps its messages as text under the field; only Error-severity messages go to
+  `DataValidationErrors`, warnings and info stay as text.
 - **Tests:** library 2,866 → 2,876 (10 on top of main's, which #326 had taken to 2,866; `ValidationDisplayTests`: the
   error given and shown in the template and no border or text, the description kept, every message in order and a picker
   showing it, an equal render keeping the errors, the app's own errors left alone, the app's errors set while the
