@@ -1,0 +1,297 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Isotope.UI.Controls.Validation;
+using Isotope.UI.Core;
+using Xunit;
+using static Isotope.UI.Factories;
+using AvComboBox = Avalonia.Controls.ComboBox;
+using AvTextBox = Avalonia.Controls.TextBox;
+
+namespace Isotope.UI.Avalonia.Tests;
+
+/// <summary>
+/// <see cref="ValidationDisplay.UseDataValidationErrors"/> (#321): a form field's messages through Avalonia's
+/// <see cref="DataValidationErrors"/> instead of Reactor's border and text. The setting is the process's, so these run in
+/// the globals collection and put it back.
+/// </summary>
+[Collection(ReactorAppGlobals.Name)]
+public sealed class ValidationDisplayTests : IDisposable
+{
+    private readonly bool _settingWas = ValidationDisplay.UseDataValidationErrors;
+    private readonly List<Window> _windows = [];
+
+    public ValidationDisplayTests() => ValidationDisplay.UseDataValidationErrors = true;
+
+    public void Dispose()
+    {
+        foreach (var window in _windows) window.Close();
+        ValidationDisplay.UseDataValidationErrors = _settingWas;
+    }
+
+    private void Show(Control content)
+    {
+        var window = new Window { Width = 600, Height = 400, Content = content };
+        _windows.Add(window);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static string[] ErrorsOf(Control editor) => DataValidationErrors.GetErrors(editor)?.Select(e => e?.ToString() ?? "").ToArray() ?? [];
+
+    // What the editor's theme shows: the DataValidationErrors in its template, and the text in it.
+    private static bool ShowsInTemplate(Control editor, string text)
+    {
+        Dispatcher.UIThread.RunJobs();
+        return editor.GetVisualDescendants().OfType<DataValidationErrors>().Any(d =>
+            d.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text));
+    }
+
+    [AvaloniaFact]
+    public void A_form_field_gives_its_error_to_the_editor_s_DataValidationErrors_and_no_border_or_text_of_its_own()
+    {
+        Action<string>? set = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            var (text, setText) = ctx.UseState("");
+            set = setText;
+            return VStack(
+                FormFieldDsl.FormField(TextBox(text, setText).Validate("email", text, Validate.Required("Enter an email")), "Email"),
+                TextBox("elsewhere"));
+        }));
+        Show(host.Root);
+        host.Flush();
+        var panel = host.All<FormFieldPanel>().Single();
+        var editor = (AvTextBox)panel.Children[1];
+        Assert.Empty(ErrorsOf(editor)); // untouched: no error yet
+
+        Assert.True(editor.Focus());
+        Assert.True(host.All<AvTextBox>().Single(b => b.Text == "elsewhere").Focus());
+        Dispatcher.UIThread.RunJobs();
+        host.Flush();
+        Assert.Equal(["Enter an email"], ErrorsOf(editor));
+        Assert.True(DataValidationErrors.GetHasErrors(editor));
+        Assert.True(ShowsInTemplate(editor, "Enter an email"));
+        Assert.False(ValidationBindings.HasErrorBorder(editor));
+        Assert.NotEqual(ErrorStyling.ErrorBorderThickness, editor.BorderThickness);
+        Assert.False(panel.Description.IsVisible); // no description, and the message isn't shown twice
+
+        set!("ada@work.example");
+        host.Flush();
+        Assert.Same(editor, panel.Children[1]);
+        Assert.Empty(ErrorsOf(editor));
+        Assert.False(DataValidationErrors.GetHasErrors(editor));
+    }
+
+    [AvaloniaFact]
+    public void The_description_stays_under_the_field_while_the_editor_shows_the_error()
+    {
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(TextBox("").Validate("name", "", Validate.Required("A name")), "Name",
+                description: "As on your card", showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var panel = host.All<FormFieldPanel>().Single();
+        Assert.Equal(["A name"], ErrorsOf((Control)panel.Children[1]));
+        Assert.Equal("As on your card", panel.Description.Text);
+        Assert.True(panel.Description.IsVisible);
+        Assert.Equal(0.6, panel.Description.Opacity);
+    }
+
+    [AvaloniaFact]
+    public void Every_message_of_the_field_is_given_in_order_and_a_picker_shows_it()
+    {
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(
+                ComboBox(["Red", "Green"]).Validate("colour", "x", Validate.MinLength(3, "Too short"), Validate.Email("Not an email")),
+                "Colour", showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var editor = host.All<AvComboBox>().Single();
+        Assert.Equal(["Too short", "Not an email"], ErrorsOf(editor));
+        Assert.True(ShowsInTemplate(editor, "Too short"));
+    }
+
+    [AvaloniaFact]
+    public void An_equal_render_leaves_the_errors_it_gave()
+    {
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(TextBox("").Validate("code", "", Validate.Required()), "Code", showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var editor = host.All<AvTextBox>().Single();
+        var given = DataValidationErrors.GetErrors(editor);
+        Assert.NotNull(given);
+
+        host.RenderUpdate();
+        Assert.Same(given, DataValidationErrors.GetErrors(editor));
+    }
+
+    [AvaloniaFact]
+    public void Errors_the_field_didn_t_give_are_left_alone()
+    {
+        Action<string>? set = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            var (text, setText) = ctx.UseState("");
+            set = setText;
+            return FormFieldDsl.FormField(TextBox(text, setText).Validate("code", text, Validate.Required("Required")), "Code",
+                showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var editor = host.All<AvTextBox>().Single();
+        Assert.Equal(["Required"], ErrorsOf(editor));
+        set!("A1"); // the field's own errors given and taken off first
+        host.Flush();
+        Assert.Empty(ErrorsOf(editor));
+
+        DataValidationErrors.SetErrors(editor, ["the app's own"]);
+        host.RenderUpdate();
+        Assert.Equal(["the app's own"], ErrorsOf(editor));
+    }
+
+    [AvaloniaFact]
+    public void Errors_the_app_gave_while_the_field_s_showed_stay_when_the_field_s_go()
+    {
+        Action<string>? set = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            var (text, setText) = ctx.UseState("");
+            set = setText;
+            return FormFieldDsl.FormField(TextBox(text, setText).Validate("name", text, Validate.Required("Required")), "Name",
+                showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var editor = host.All<AvTextBox>().Single();
+        Assert.Equal(["Required"], ErrorsOf(editor));
+
+        DataValidationErrors.SetErrors(editor, ["Name already taken"]); // say, from a server check
+        set!("ada");
+        host.Flush();
+        Assert.Equal(["Name already taken"], ErrorsOf(editor));
+    }
+
+    [AvaloniaFact]
+    public void The_field_s_errors_come_back_on_the_next_render_when_something_else_cleared_them()
+    {
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(TextBox("").Validate("code", "", Validate.Required("Required")), "Code", showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var editor = host.All<AvTextBox>().Single();
+        Assert.Equal(["Required"], ErrorsOf(editor));
+
+        DataValidationErrors.ClearErrors(editor);
+        host.RenderUpdate();
+        Assert.Equal(["Required"], ErrorsOf(editor));
+    }
+
+    [AvaloniaFact]
+    public void An_error_converter_set_on_the_editor_later_still_lets_the_field_take_its_errors_off()
+    {
+        Action<string>? set = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            var (text, setText) = ctx.UseState("");
+            set = setText;
+            return FormFieldDsl.FormField(TextBox(text, setText).Validate("code", text, Validate.Required("Required")), "Code",
+                showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var editor = host.All<AvTextBox>().Single();
+        // Avalonia stores the errors again, converted, when the converter changes: still the field's, so not given again.
+        DataValidationErrors.SetErrorConverter(editor, e => "! " + e);
+        var held = DataValidationErrors.GetErrors(editor);
+        Assert.Equal(["! Required"], ErrorsOf(editor));
+        host.RenderUpdate();
+        Assert.Same(held, DataValidationErrors.GetErrors(editor));
+
+        // And taken off by the very next render once they go.
+        DataValidationErrors.SetErrorConverter(editor, e => "? " + e);
+        set!("A1");
+        host.Flush();
+        Assert.Empty(ErrorsOf(editor));
+    }
+
+    [AvaloniaFact]
+    public void Turning_the_setting_off_swaps_the_errors_for_the_border_and_text_and_back()
+    {
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(TextBox("").Validate("code", "", Validate.Required("Required")), "Code", showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var panel = host.All<FormFieldPanel>().Single();
+        var editor = host.All<AvTextBox>().Single();
+        Assert.Equal(["Required"], ErrorsOf(editor));
+
+        ValidationDisplay.UseDataValidationErrors = false;
+        host.RenderUpdate();
+        Assert.Empty(ErrorsOf(editor));
+        Assert.True(ValidationBindings.HasErrorBorder(editor));
+        Assert.Equal("Required", panel.Description.Text);
+        Assert.True(panel.Description.IsVisible);
+
+        ValidationDisplay.UseDataValidationErrors = true;
+        host.RenderUpdate();
+        Assert.Equal(["Required"], ErrorsOf(editor));
+        Assert.False(ValidationBindings.HasErrorBorder(editor));
+        Assert.NotEqual(ErrorStyling.ErrorBorderThickness, editor.BorderThickness);
+        Assert.False(panel.Description.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void A_form_field_takes_its_errors_off_an_editor_it_replaces_and_off_its_editor_when_it_goes()
+    {
+        Action? swap = null;
+        Action? remove = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            var (first, setFirst) = ctx.UseState(true);
+            var (shown, setShown) = ctx.UseState(true);
+            swap = () => setFirst(false);
+            remove = () => setShown(false);
+            Element editor = first
+                ? Component(_ => TextBox("").Validate("code", "", Validate.Required()))
+                : Component(_ => ComboBox(["a", "b"]).Validate("code", "", Validate.Required()));
+            return VStack(shown ? FormFieldDsl.FormField(editor, "Code", fieldName: "code", showWhen: ShowWhen.Always) : Empty());
+        }));
+        host.Flush();
+        var replaced = host.All<AvTextBox>().Single();
+        Assert.NotEmpty(ErrorsOf(replaced));
+
+        swap!();
+        host.Flush();
+        Assert.Empty(ErrorsOf(replaced));
+        var combo = host.All<AvComboBox>().Single();
+        Assert.NotEmpty(ErrorsOf(combo));
+
+        remove!();
+        host.Flush();
+        Assert.Empty(host.All<AvComboBox>());
+        Assert.Empty(ErrorsOf(combo));
+    }
+}

@@ -145,6 +145,40 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Validation, part 3: Avalonia's look through `DataValidationErrors` (issue #321, 2026-12-08)
+
+- **Done:** `ValidationDisplay.UseDataValidationErrors` (Isotope's own, off by default; set once at startup, read on
+  each render). With it on, a form field gives its field's messages, all of them in order, to its editor with Avalonia's
+  `DataValidationErrors.SetErrors` while they should show (the same `showWhen`), and `ClearErrors` when they go, when
+  its editor is replaced or when the field unmounts. It writes no border then, and its description stays under the
+  editor without the message. Turned off between renders, a field swaps back to the border and the text.
+- **Whose errors the editor holds:** the field remembers the collection the editor holds for its errors. It gives them
+  again when their text changes or the editor no longer holds them (something cleared or replaced them), so an equal
+  render doesn't rebuild the editor's error template and errors something else cleared come back; it clears them only
+  while the editor still holds them, so errors the app set since stay once the field's go. While the field's show, they
+  replace any the editor has on each render, the app's included. An error converter set on the editor makes Avalonia
+  store the errors again, converted (measured: `GetErrors` returns a new array); the field then compares the editor's
+  errors with its texts through the converter, so a converter whose results don't compare equal (a new object each call,
+  with no value equality) makes the field give its errors on every render and leave them when they go. Avalonia's errors
+  as given (`OriginalErrors`) would avoid that, but that property isn't public.
+- **Which editors show it** (measured headless with Avalonia 12.1.6's Fluent theme, the version the library pins:
+  `SetErrors` on each control, then whether its template has a `DataValidationErrors` showing the text): text box, combo
+  box, numeric up-down, calendar date picker, date picker, time picker, auto-complete box, slider and Avalonia's masked
+  text box (Isotope has no factory for it yet) do; check box, toggle switch, radio button, list box and button don't
+  (they take the `:error` pseudo-class only), and nor does a panel a component wraps its editor in. The guide sends
+  those to a visualizer.
+- **Left for the developer** (the issue's wording followed, both in the guide): an editor whose theme has no
+  `DataValidationErrors` shows no message, where it could keep the message under the field (whether it has one is known
+  only once its template is applied, after the field's first render); and every severity goes to `DataValidationErrors`,
+  so a warning or an info message shows as an error, where the border mode gives each its own brush (Avalonia's errors
+  have no severity; the warnings could stay under the field instead).
+- **Tests:** library 2,866 → 2,876 (10 on top of main's, which #326 had taken to 2,866; `ValidationDisplayTests`: the
+  error given and shown in the template and no border or text, the description kept, every message in order and a picker
+  showing it, an equal render keeping the errors, the app's own errors left alone, the app's errors set while the
+  field's showed kept when the field's go, the field's errors given again after something cleared them, an error
+  converter set later, the setting turned off and on again, and the errors taken off a replaced editor and when the
+  field goes).
+
 ## Elements' rarely set members in a side bucket (issue #160, 2026-12-05)
 
 - **Measured first** (`ElementMemberMeasurements`, a skipped measurement, run as `CallSiteMeasurements` is: Release,

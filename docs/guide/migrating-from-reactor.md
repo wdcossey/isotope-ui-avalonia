@@ -132,7 +132,8 @@ The migration rewrites names; these are differences in what an app does, which i
 - **Forms** (#320). A form field's error border comes off when the error goes and the editor's own border comes back
   (Reactor clears both); a visualizer keeps its content's control across renders (Reactor's builds it again); the
   `InfoBar` visualizer is a card, as Avalonia has no InfoBar; and `.Immediate()` changes nothing, as Avalonia's
-  `NumericUpDown` already reports each keystroke. [Forms and validation](forms-and-validation.md#what-differs-from-reactor).
+  `NumericUpDown` already reports each keystroke. `ValidationDisplay.UseDataValidationErrors` (Isotope's, #321) shows
+  the messages through Avalonia's `DataValidationErrors` instead. [Forms and validation](forms-and-validation.md#what-differs-from-reactor).
 
 ## Steps
 

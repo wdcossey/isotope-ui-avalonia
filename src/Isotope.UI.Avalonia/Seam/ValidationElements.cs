@@ -177,7 +177,7 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
         panel.Attached.Reset();
         if (panel.Editor is { } editor)
         {
-            ValidationBindings.ClearErrorBorder(ctx.Reconciler.NativeControlOf(editor));
+            ValidationBindings.ClearEditorErrors(ctx.Reconciler.NativeControlOf(editor));
             ctx.Reconciler.UnmountChild(editor);
         }
     }
@@ -208,7 +208,7 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
         if (outgoingNative is not null && !ReferenceEquals(outgoingNative, native))
         {
             ValidationBindings.ClearTouch(outgoingNative);
-            ValidationBindings.ClearErrorBorder(outgoingNative);
+            ValidationBindings.ClearEditorErrors(outgoingNative);
             ClearAutomationName(panel, outgoingNative);
         }
         panel.SetEditor(editor);
@@ -216,7 +216,7 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
         if (native is not null)
         {
             ApplyAutomationName(panel, native, ff.Label);
-            ValidationBindings.ApplyErrorBorder(native, valCtx, fieldName, ff.ShowWhen);
+            ValidationBindings.ApplyEditorErrors(native, valCtx, fieldName, ff.ShowWhen);
             ValidationBindings.WireTouchedOnBlur(panel, native, valCtx, fieldName);
         }
         else
@@ -224,7 +224,10 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
             ValidationBindings.ReleaseTouch(panel);
         }
 
-        ApplyDescription(panel.Description, valCtx, fieldName, ff.Description, ff.ShowWhen);
+        // Through DataValidationErrors (#321), the editor shows the messages, so only the description stays under it; with
+        // no editor control, the messages stay here.
+        var messagesUnder = native is null || !ValidationDisplay.UseDataValidationErrors;
+        ApplyDescription(panel.Description, messagesUnder ? valCtx : null, fieldName, ff.Description, ff.ShowWhen);
     }
 
     // As upstream's, the label names the editor for a screen reader; a name the editor has of its own stays, and the name
@@ -421,7 +424,6 @@ internal sealed class ValidationRuleHandler : IElementHandler<ValidationRuleElem
 
 internal static class ValidationBindings
 {
-    /// <summary>The error brush for <paramref name="anchor"/>'s theme, red where no theme has one (as upstream's).</summary>
     /// <summary>The error's text brush, as a theme token, so it follows the theme the text is shown in.</summary>
     internal static readonly IReadOnlyDictionary<string, ThemeRef> ErrorForeground = Tokens(("Foreground", ErrorStyling.ErrorBrushKey));
 
@@ -593,58 +595,112 @@ internal static class ValidationBindings
 
     // ── A form field's error border ──────────────────────────────────
 
-    // The thickness a form field wrote above its editor's own (BindingPriority.Animation), and the brush's token, bound at
-    // that priority (Reconciler.ApplyThemeBindings), so it follows the theme the editor is shown in; taken off to
-    // clear them.
-    private sealed class ErrorBorder
+    // What a form field shows on its editor: the thickness it wrote above the editor's own (BindingPriority.Animation)
+    // and the brush's token, bound at that priority (Reconciler.ApplyThemeBindings), so it follows the theme the editor is
+    // shown in; or, with ValidationDisplay.UseDataValidationErrors (#321), the messages it gave DataValidationErrors.
+    // Taken off to clear them.
+    private sealed class EditorErrors
     {
         public string? BrushKey;
         public IDisposable? ThicknessValue;
+        // The texts this field gave DataValidationErrors, and the collection the editor holds for them, so the field
+        // knows whether the editor still shows them.
+        public string[]? DataErrors;
+        public IEnumerable<object?>? DataErrorsHeld;
 
-        public void Clear(Control editor)
+        public bool HoldsDataErrors(Control editor)
+        {
+            if (DataErrors is null) return false;
+            var holds = DataValidationErrors.GetErrors(editor);
+            if (ReferenceEquals(holds, DataErrorsHeld)) return true;
+            // An error converter set on the editor since stores them again, converted: still the field's if they are the
+            // field's texts through it.
+            if (holds is null) return false;
+            var converter = DataValidationErrors.GetErrorConverter(editor);
+            if (!holds.SequenceEqual(DataErrors.Select(t => converter is null ? t : converter(t)))) return false;
+            DataErrorsHeld = holds;
+            return true;
+        }
+
+        public void ClearBorder(Control editor)
         {
             if (BrushKey is not null) Reconciler.ApplyThemeBindings(editor, null, BindingPriority.Animation);
             ThicknessValue?.Dispose();
             ThicknessValue = null;
             BrushKey = null;
         }
+
+        // Only while the editor still holds the errors this field gave: any it holds since are someone else's.
+        public void ClearDataErrors(Control editor)
+        {
+            if (HoldsDataErrors(editor)) DataValidationErrors.ClearErrors(editor);
+            DataErrors = null;
+            DataErrorsHeld = null;
+        }
     }
 
-    private static readonly ConditionalWeakTable<Control, ErrorBorder> s_errorBorders = new();
+    private static readonly ConditionalWeakTable<Control, EditorErrors> s_editorErrors = new();
 
     /// <summary>
-    /// Shows the field's highest severity as the editor's border (2 px, the severity's brush) while its messages should
-    /// show, as upstream's. Written above the editor's own border, so it wins over its member, modifier and setter, and
-    /// taken off when the messages go, so the editor's own border comes back. The brush is the severity's theme token, so
-    /// it follows the theme the editor is shown in. Only a templated control has a border.
+    /// Shows the field's messages on its editor while they should show. As upstream's, the highest severity as the
+    /// editor's border (2 px, the severity's brush): written above the editor's own border, so it wins over its member,
+    /// modifier and setter, and taken off when the messages go, so the editor's own border comes back; the brush is the
+    /// severity's theme token, so it follows the theme the editor is shown in; only a templated control has a border.
+    /// With <see cref="ValidationDisplay.UseDataValidationErrors"/> (#321), the messages' text through Avalonia's
+    /// <see cref="DataValidationErrors"/> instead, and no border: they replace any errors the editor has on each
+    /// render, are given again when their text changes or the editor no longer holds them, and are cleared only while
+    /// the editor still holds them.
     /// </summary>
-    internal static void ApplyErrorBorder(Control native, ValidationContext? valCtx, string? fieldName, ShowWhen showWhen)
+    internal static void ApplyEditorErrors(Control native, ValidationContext? valCtx, string? fieldName, ShowWhen showWhen)
     {
-        if (native is not TemplatedControl editor) return;
-        string? key = null;
+        Severity? shown = null;
         if (valCtx is not null && fieldName is not null
             && valCtx.HighestSeverity(fieldName) is { } severity
             && ErrorStyling.ShouldShowErrors(valCtx, fieldName, showWhen, valCtx.SubmitAttempted))
-            key = ErrorStyling.GetBrushKey(severity);
-        if (key is null)
+            shown = severity;
+
+        if (ValidationDisplay.UseDataValidationErrors)
         {
-            ClearErrorBorder(editor);
+            if (shown is null)
+            {
+                ClearEditorErrors(native);
+                return;
+            }
+            var held = s_editorErrors.GetValue(native, static _ => new EditorErrors());
+            held.ClearBorder(native);
+            var texts = valCtx!.GetMessages(fieldName!).Select(m => m.Text).ToArray();
+            // Kept while the editor still holds them; given again if something else cleared or replaced them.
+            if (held.HoldsDataErrors(native) && held.DataErrors.AsSpan().SequenceEqual(texts)) return;
+            DataValidationErrors.SetErrors(native, texts);
+            held.DataErrors = texts;
+            held.DataErrorsHeld = DataValidationErrors.GetErrors(native);
             return;
         }
-        var held = s_errorBorders.GetValue(editor, static _ => new ErrorBorder());
+
+        if (native is not TemplatedControl editor || shown is not { } highest)
+        {
+            ClearEditorErrors(native);
+            return;
+        }
+        var errors = s_editorErrors.GetValue(editor, static _ => new EditorErrors());
+        errors.ClearDataErrors(editor);
+        var key = ErrorStyling.GetBrushKey(highest);
         // On each render, so a resource refresh (Theme.NotifyResourcesChanged) resolves it again; an equal one is kept.
         Reconciler.ApplyThemeBindings(editor, Tokens(("BorderBrush", key)), BindingPriority.Animation);
-        held.BrushKey = key;
-        held.ThicknessValue ??= editor.SetValue(TemplatedControl.BorderThicknessProperty, ErrorStyling.ErrorBorderThickness, BindingPriority.Animation);
+        errors.BrushKey = key;
+        errors.ThicknessValue ??= editor.SetValue(TemplatedControl.BorderThicknessProperty, ErrorStyling.ErrorBorderThickness, BindingPriority.Animation);
     }
 
-    internal static void ClearErrorBorder(Control native)
+    /// <summary>Takes off what a form field showed on <paramref name="native"/>: its border, or its errors.</summary>
+    internal static void ClearEditorErrors(Control native)
     {
-        if (s_errorBorders.TryGetValue(native, out var held)) held.Clear(native);
+        if (!s_editorErrors.TryGetValue(native, out var held)) return;
+        held.ClearBorder(native);
+        held.ClearDataErrors(native);
     }
 
     /// <summary>Whether a form field's error border is on <paramref name="native"/> (tests).</summary>
-    internal static bool HasErrorBorder(Control native) => s_errorBorders.TryGetValue(native, out var held) && held.BrushKey is not null;
+    internal static bool HasErrorBorder(Control native) => s_editorErrors.TryGetValue(native, out var held) && held.BrushKey is not null;
 
     // ── Touched on blur ──────────────────────────────────────────────
 

@@ -818,6 +818,9 @@ public static class ValidationContextHookExtensions
 public static class ValidationContexts
     public static readonly Isotope.UI.Core.Context<Isotope.UI.Controls.Validation.ValidationContext?> Current
 
+public static class ValidationDisplay
+    public static bool UseDataValidationErrors { get; set; }
+
 public sealed record ValidationMessage : System.IEquatable<Isotope.UI.Controls.Validation.ValidationMessage>
     public ValidationMessage(string Field, string Text, Isotope.UI.Controls.Validation.Severity Severity = Isotope.UI.Controls.Validation.Severity.Error, string? Code = null)
     public string? Code { get; init; }

@@ -18,8 +18,10 @@ adds is in [`CHANGELOG.md`](../CHANGELOG.md).
   `UseReducedMotion()` is `false` there and `UseHighContrastScheme()` gives a stand-in name (#231). An app can register
   its own (`IsotopePlatformServices.AccessibilityPreferences`).
 - Forms and validation ([the guide](guide/forms-and-validation.md)): `FormField(FieldDescriptor, …)` waits for the
-  PropertyGrid; there is no masked text box (the mask engine and the formatters are there); the setting that shows
-  errors through Avalonia's `DataValidationErrors` instead of Reactor's look is still to come (#321); and in a list
+  PropertyGrid; there is no masked text box (the mask engine and the formatters are there); with
+  `ValidationDisplay.UseDataValidationErrors`, an editor whose theme has no `DataValidationErrors` (a check box, toggle
+  switch, radio button, list box or button, or a panel around the editor) doesn't show the messages, so show them with
+  a visualizer (#321); and in a list
   that realises its rows as they scroll into view (a list box's items, a lazy stack), a row's `.Validate(...)` counts
   only while the row is shown: validate the data itself for the rows off screen.
 - Localization (`UseIntl`, `LocaleProvider`); PropertyGrid; masked text; the tray icon.

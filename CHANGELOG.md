@@ -81,7 +81,8 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
 - **Forms and validation,** Reactor's ([the guide](docs/guide/forms-and-validation.md)): `UseValidationContext()`,
   `.Validate(...)`, `FormField`, the visualizers (`.ShowErrors()`), `ValidationRule` and the built-in validators. The
   engine is upstream's, with its 461 tests, the mask engine and the input formatters (#319); the controls are
-  Avalonia's, in Reactor's look from the theme tokens (#320).
+  Avalonia's, in Reactor's look from the theme tokens (#320), or Avalonia's own through `DataValidationErrors` with
+  `ValidationDisplay.UseDataValidationErrors` (#321).
 
 The Reactor → Isotope migration analyzer (`Isotope.UI.Migration`) and the MCP server for coding agents
 (`Isotope.UI.Mcp`) are in the repository and build from it, but aren't published with this alpha.

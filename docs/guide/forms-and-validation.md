@@ -56,6 +56,26 @@ member, modifier or setter, and when the error goes, the editor's own border com
 ([What wins](what-wins.md#smaller-ones)). Only a templated control (a text box, a combo box, a numeric up-down…) has a
 border to show it.
 
+### Avalonia's look instead
+
+To show a form field's messages the way Avalonia shows a binding's errors, set
+`ValidationDisplay.UseDataValidationErrors = true` once at startup (`using Isotope.UI.Controls.Validation;`). A field
+then gives its messages to its editor through Avalonia's `DataValidationErrors` while they should show (the same
+`showWhen`), all of them in order, and takes them off when they go. The editor's theme shows them: in the Fluent theme,
+a text box, combo box, numeric up-down, the date and time pickers, an auto-complete box and a slider show the message
+under the editor. The field writes no border of its own then, and shows only its description under the editor, so a
+message isn't shown twice. Every severity shows as an error, as Avalonia's errors have none: a warning gets the
+error look too.
+
+A check box, toggle switch, radio button, list box or button has no `DataValidationErrors` in its theme, and nor has a
+panel or other layout a component wraps its editor in: they only take the `:error` pseudo-class, which an app style can
+use. Show such a field's messages with a visualizer ([below](#showing-errors-elsewhere)).
+
+While the field's errors show, they replace any errors the editor has, on each render. When they go, the field takes off
+only its own: errors the app set on the editor since stay. If something clears the field's errors while they should
+show, the next render gives them again. An error converter on the editor (`DataValidationErrors.ErrorConverter`) should
+return values that compare equal for equal errors, such as strings, so the field still knows its errors once converted.
+
 ## A rule across fields
 
 <!-- snippet: validation-rule -->
@@ -118,5 +138,6 @@ replaced.
 - The `InfoBar` style is a card: Avalonia has no InfoBar.
 - `.Immediate()` changes nothing: Avalonia's `NumericUpDown` already reports each keystroke that parses, where WinUI's
   NumberBox waits for the focus to leave it.
+- `ValidationDisplay.UseDataValidationErrors` is Isotope's: it shows the messages Avalonia's way (above).
 - `FormField(FieldDescriptor, …)` waits for the PropertyGrid, and there is no masked text box yet
   ([known issues](../known-issues.md)).
