@@ -414,15 +414,18 @@ public sealed class ValidationDisplayTests : IDisposable
                 showWhen: ShowWhen.Always);
         }));
         host.Flush();
+        var holder = new Border { Child = host.Root, IsVisible = false }; // styled, but not measured
+        Show(holder);
         var panel = host.All<FormFieldPanel>().Single();
         var box = host.All<AvAutoCompleteBox>().Single();
-        box.ApplyTemplate(); // its own template, not yet its text box's: no DataValidationErrors yet
+        box.ApplyTemplate(); // its own template, not its text box's: no DataValidationErrors yet
+        Assert.Empty(box.GetVisualDescendants().OfType<DataValidationErrors>());
 
         ValidationDisplay.UseDataValidationErrors = true;
         host.RenderUpdate(); // the field looks now, and finds none
         Assert.True(panel.Description.IsVisible);
 
-        Show(host.Root); // the text box's template is applied while it is measured; the box's isn't again
+        holder.IsVisible = true; // the text box's template is applied while it is measured; the box's isn't again
         Assert.True(ShowsInTemplate(box, "Required"));
         Assert.False(panel.Description.IsVisible);
     }
