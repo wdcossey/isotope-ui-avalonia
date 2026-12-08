@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Controls/Validation/FormField.cs, last changed upstream in e1fa2b6e3807; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Controls/Validation/FormField.cs, last changed upstream in e1fa2b6e3807; transforms: drop-Validation-FormField-descriptor, validation-drop-registration-touch, namespace-isotope. Do not edit: change the tools/sync rules.
 using System.Diagnostics.CodeAnalysis;
 using Isotope.UI.Core;
 using Isotope.UI.Data;
@@ -47,8 +47,8 @@ public static class FormFieldDsl
         string? fieldName = null,
         ShowWhen showWhen = ShowWhen.WhenTouched)
     {
-        // Spec 048 §3.4 — per-factory registration touch.
-        _ = V1.RegDecorator<FormFieldElement, V1.Handlers.FormFieldHandler>.Done;
+
+
         return new(content, label, required, description)
         {
             FieldName = fieldName,
@@ -56,47 +56,47 @@ public static class FormFieldDsl
         };
     }
 
-    /// <summary>
-    /// Creates an auto-wired FormField from a FieldDescriptor.
-    /// Resolves the editor from TypeRegistry, sets label/description from the descriptor,
-    /// detects required from validators, and wires validation.
-    /// </summary>
-    public static FormFieldElement FormField(
-        FieldDescriptor field,
-        object value,
-        Action<object> onChange,
-        Isotope.UI.Controls.TypeRegistry? registry = null)
-    {
-        // Spec 048 §3.4 — per-factory registration touch.
-        _ = V1.RegDecorator<FormFieldElement, V1.Handlers.FormFieldHandler>.Done;
 
-        // Resolve editor
-        Element content;
-        if (field.Editor is not null)
-        {
-            content = field.Editor(value, onChange);
-        }
-        else if (registry is not null)
-        {
-            var meta = registry.Resolve(field.FieldType);
-            content = meta.Editor is not null
-                ? meta.Editor(value, onChange)
-                : TextBlock(value?.ToString() ?? "(null)");
-        }
-        else
-        {
-            content = TextBlock(value?.ToString() ?? "(null)");
-        }
 
-        var label = field.DisplayName ?? field.Name;
-        var description = field.Description;
-        var required = field.Validators?.Any(v => v is RequiredValidator) == true;
 
-        return new FormFieldElement(content, label, required, description)
-        {
-            FieldName = field.Name,
-        };
-    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 }
 
 /// <summary>

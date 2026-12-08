@@ -76,7 +76,8 @@ any source that disables it wins.
 Isotope writes to it: the record's members, its children, its modifiers, flyouts and enabled state. Reactor runs setters
 before the children and modifiers; Isotope differs here ([Migrating from Reactor](migrating-from-reactor.md#behaviour-that-differs-from-reactor)).
 An element that is skipped (equal to the last render's, with the same setter actions, as a memoized one is) runs no
-setters, so the rows below hold for elements that render again.
+setters, so the rows below hold for elements that render again. One exception: a form field's error border wins over a
+setter's border while the error shows (its row below).
 
 | Two things | What wins | Tests |
 |---|---|---|
@@ -93,6 +94,10 @@ setters, so the rows below hold for elements that render again.
 | Two things | What wins | Tests |
 |---|---|---|
 | A button's own flyout, a setter's flyout, and a `Flyout(...)` or command bar flyout around the button | The setter's, then the wrapper's: the button's own is written first, and comes back as soon as the slot is empty. A setter's open flyout keeps the slot across renders, and the wrapper's goes in once it closes, if the slot still holds it. | `SplitButtonTests.A_setter_s_flyout_wins_over_a_flyout_element_around_the_button`, `SplitButtonTests.An_open_flyout_a_setter_put_in_the_slot_stays_open_when_a_wrapper_or_context_flyout_renders_again`, `SplitButtonTests.A_flyout_element_around_the_button_wins_and_when_it_goes_while_open_the_button_s_own_is_back_at_once`, `SplitButtonTests.An_open_flyout_a_setter_or_a_command_bar_flyout_put_in_the_slot_stays_open_across_renders` |
+| `.AttachedFlyout(...)` and a `Flyout(...)`, `MenuFlyout(...)` or command bar flyout around the same control | The wrapper's: the modifier's flyout isn't made while a wrapper writes the slot, and goes in when the wrapper goes. | `AttachedFlyoutTests.A_flyout_element_around_the_control_wins_and_the_modifier_s_flyout_goes_back_in_when_it_goes`, `AttachedFlyoutTests.A_menu_flyout_wrapper_wins_over_a_content_flyout_modifier_and_the_modifier_s_goes_in_when_it_goes`, `AttachedFlyoutTests.A_command_bar_flyout_around_the_control_wins_over_the_modifier`, `AttachedFlyoutTests.When_a_command_bar_flyout_around_the_control_goes_the_modifier_s_flyout_goes_in`, `AttachedFlyoutTests.A_handler_s_remount_inside_a_wrapper_never_makes_the_modifier_s_flyout` |
+| The slot passing between a wrapper's flyout and the modifier's | Each has a flyout of its own: the last one closes and goes with its content, so no state, setter or callback carries over. | `AttachedFlyoutTests.When_the_slot_passes_between_a_wrapper_and_the_modifier_each_gets_a_flyout_of_its_own` |
+| `.AttachedFlyout(...)` and a drop-down or split button's own flyout | The modifier's, as a wrapper's does; the button's own comes back when the modifier goes. | `AttachedFlyoutTests.On_a_drop_down_or_split_button_the_modifier_wins_over_its_own_flyout_which_comes_back_when_the_modifier_goes` |
+| `.AttachedFlyout(...)` and a setter's flyout | The setter's. A setter's open flyout keeps the slot, and the modifier's goes in once it closes. | `AttachedFlyoutTests.A_setter_s_flyout_wins_over_the_modifier_and_an_open_one_keeps_the_slot_until_it_closes` |
 | `.ContextFlyout(...)` and a setter's context flyout | The setter's; the modifier leaves a flyout it didn't create alone and doesn't fill it. A setter's open flyout keeps the slot, and the modifier's goes in once it closes. | `SplitButtonTests.A_context_flyout_left_out_for_a_setter_s_open_one_goes_in_when_that_one_closes`, `MenuAndToolTipTests.A_setter_s_context_flyout_wins_over_the_modifier_which_leaves_it_alone` |
 
 ## Wrappers: flyouts around an element
@@ -127,6 +132,8 @@ the wrapper's modifiers go on the target's control.
 
 | Two things | What wins | Tests |
 |---|---|---|
+| A form field's error border and its editor's own `BorderBrush` and `BorderThickness` (a member, a modifier or a setter) | The error border while the error shows: it is written above the editor's own values, and taken off when the error goes, so the editor's own border comes back. A setter doesn't have the last word here: the error always shows (decided 2026-12-06, to revisit if it gets in the way). Reactor writes it as the editor's local value and clears it, the editor's own with it. ([Forms and validation](forms-and-validation.md)) | `ValidationWiringTests.The_error_border_wins_over_the_editor_s_own_border_which_comes_back_when_the_error_goes` |
+| `.WithErrorStyling(ctx, field)` and the element's own `BorderBrush` | The element's: `WithErrorStyling`'s brush is a theme token (its width is the `BorderThickness` modifier). Use `FormField` for an error border that wins. | `ValidationWiringTests.WithErrorStyling_s_brush_is_a_theme_token_so_the_element_s_own_brush_wins` |
 | `.OnDrop<T>(...)` and `.OnDrop(...)` on one target | `OnDrop<T>` for a drag that carries its type; `OnDrop` for anything else. | `DragDropTests.A_typed_drop_wins_over_a_raw_one_on_the_same_target_and_other_data_reaches_the_raw_one` |
 | A slider's `TickFrequency` and `.StepFrequency(...)` | The ticks. | `CommonMemberTests.A_slider_s_step_is_its_snapping_and_small_change_and_its_own_tick_frequency_wins` |
 | `.Header(...)` and a label the app set with `LabeledBy` | The app's label is kept. | `CommonMemberTests.A_header_keeps_a_label_the_app_gave_and_follows_a_class_that_switches_the_template` |

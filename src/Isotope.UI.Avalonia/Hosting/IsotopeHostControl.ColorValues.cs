@@ -46,16 +46,20 @@ public sealed partial class IsotopeHostControl
         if (ThemeRef.ColorValuesSource(this) is { } source) _renderedColors = RenderedColors.Of(source.GetColorValues());
     }
 
+    // The host's attach and detach: they start and stop the colour-value watch here, and the window activation watch
+    // (IsotopeHostControl.Activation.cs, #286).
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
         WatchColorValues();
+        WatchActivation();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
         UnwatchColorValues();
+        UnwatchActivation();
     }
 
     /// <summary>Watches the colour values the host sees now (also when a test's stand-in is set while it is shown).</summary>

@@ -22,6 +22,18 @@ public static partial class ElementExtensions
     public static T ContextFlyout<T>(this T el, Element contextFlyout) where T : Element =>
         el.WithModifiers(m => m with { ContextFlyout = contextFlyout });
 
+    /// <summary>
+    /// The control's flyout (Reactor's <c>.WithFlyout(...)</c>, #250), as Avalonia's <c>FlyoutBase.AttachedFlyout</c>: on a
+    /// button it is the button's own <c>Flyout</c>, which a click opens,
+    /// <c>Button("Filter").AttachedFlyout(ContentFlyout(VStack(...)))</c>; on any other control
+    /// <c>FlyoutBase.ShowAttachedFlyout(control)</c> opens it. <c>MenuItems(...)</c> makes it a menu and
+    /// <c>ContentFlyout(...)</c> a flyout of elements; any other element is a flyout's content. Its content is reconciled in
+    /// place on every render. A <c>Flyout(...)</c>, <c>MenuFlyout(...)</c> or <c>CommandBarFlyout(...)</c> around the element
+    /// writes the same slot and wins.
+    /// </summary>
+    public static T AttachedFlyout<T>(this T el, Element flyout) where T : Element =>
+        el.WithModifiers(m => m with { AttachedFlyout = flyout });
+
     /// <summary>Wires the opened handler, raised when the flyout has opened. Passing <c>null</c> clears.</summary>
     public static FlyoutElement Opened(this FlyoutElement el, Action? handler) =>
         el with { OnOpened = handler };

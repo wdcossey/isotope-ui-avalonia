@@ -17,10 +17,12 @@ adds is in [`CHANGELOG.md`](../CHANGELOG.md).
 - Reduced motion and the high contrast scheme's name on macOS and Linux: no platform service reads them yet, so
   `UseReducedMotion()` is `false` there and `UseHighContrastScheme()` gives a stand-in name (#231). An app can register
   its own (`IsotopePlatformServices.AccessibilityPreferences`).
-- Reactor's `.WithFlyout(...)` modifier (#250).
-- Async data: Reactor's `Pending` element, and `ResourceOptions.RefetchOnWindowFocus`, which Isotope's host doesn't
-  trigger yet (#286).
-- Forms and validation (#201); localization (`UseIntl`, `LocaleProvider`); PropertyGrid; masked text; the tray icon.
+- Forms and validation ([the guide](guide/forms-and-validation.md)): `FormField(FieldDescriptor, …)` waits for the
+  PropertyGrid; there is no masked text box (the mask engine and the formatters are there); the setting that shows
+  errors through Avalonia's `DataValidationErrors` instead of Reactor's look is still to come (#321); and in a list
+  that realises its rows as they scroll into view (a list box's items, a lazy stack), a row's `.Validate(...)` counts
+  only while the row is shown: validate the data itself for the rows off screen.
+- Localization (`UseIntl`, `LocaleProvider`); PropertyGrid; masked text; the tray icon.
 - Animation beyond opacity, scale, rotation and translation: layout animation, springs, enter and exit transitions and
   interaction states.
 - Window options as a `WindowSpec`: `UseOpenWindow` takes the title and size as parameters.
