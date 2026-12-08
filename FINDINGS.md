@@ -145,6 +145,28 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Validation, part 3: Avalonia's look through `DataValidationErrors` (issue #321, 2026-12-08)
+
+- **Done:** `ValidationDisplay.UseDataValidationErrors` (Isotope's own, off by default; set once at startup, read on each
+  render). With it on, a form field gives its field's messages, all of them in order, to its editor with Avalonia's
+  `DataValidationErrors.SetErrors` while they should show (the same `showWhen`), and `ClearErrors` when they go, when
+  its editor is replaced or when the field unmounts. It gives them again only when their text changes, so an equal
+  render doesn't rebuild the editor's error template, and it clears only errors it gave. It writes no border then, and
+  its description stays under the editor without the message. Turned off between renders, a field swaps back to the
+  border and the text.
+- **Which editors show it** (measured headless with Avalonia 12.2's Fluent theme: `SetErrors` on each control, then
+  whether its template has a `DataValidationErrors` showing the text): text box, combo box, numeric up-down, calendar
+  date picker, date picker, time picker, auto-complete box, slider and masked text box do; check box, toggle switch,
+  radio button, list box and button don't (they take the `:error` pseudo-class only). The guide sends those to a
+  visualizer. Severities show alike: Avalonia's errors have none.
+- **Not done:** an editor whose theme has no `DataValidationErrors` could keep the message under the field instead, but
+  whether it has one is known only once its template is applied, after the field's first render; left for the
+  developer to decide (the issue asks for the messages under the field to be left out).
+- **Tests:** library 2,857 → 2,864 (`ValidationDisplayTests`: the error given and shown in the template and no border
+  or text, the description kept, every message in order and a picker showing it, an equal render keeping the errors,
+  the app's own errors left alone, the setting turned off and on again, and the errors taken off a replaced editor and
+  when the field goes).
+
 ## Validation, part 2: the wiring and the controls (issue #320, 2026-12-05)
 
 - **Done:** as upstream's reconciler and hosts, a frame of the validation render scope around each component render
