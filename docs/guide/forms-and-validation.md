@@ -61,16 +61,17 @@ border to show it.
 To show a form field's messages the way Avalonia shows a binding's errors, set
 `ValidationDisplay.UseDataValidationErrors = true` once at startup (`using Isotope.UI.Controls.Validation;`). A field
 then gives its messages to its editor through Avalonia's `DataValidationErrors` while they should show (the same
-`showWhen`), all of them in order, and takes them off when they go. The editor's theme shows them: in the Fluent
-theme, a text box, combo box, numeric up-down, the date and time pickers, an auto-complete box and a slider show the
-message under the editor. The field writes no border of its own then, and shows only its
-description under the editor, so a message isn't shown twice. Every severity shows alike, as Avalonia's errors have
-none.
+`showWhen`), all of them in order, and takes them off when they go. The editor's theme shows them: in the Fluent theme,
+a text box, combo box, numeric up-down, the date and time pickers, an auto-complete box and a slider show the message
+under the editor. The field writes no border of its own then, and shows only its description under the editor, so a
+message isn't shown twice. Every severity shows alike, as Avalonia's errors have none.
 
-A check box, toggle switch or radio button has no `DataValidationErrors` in its theme: it only takes the `:error`
-pseudo-class, which an app style can use. Show such a field's messages with a visualizer
-([below](#showing-errors-elsewhere)). Errors the field didn't give, set on the editor by the app, are left alone until
-the field has errors of its own to show.
+A check box, toggle switch, radio button, list box or button has no `DataValidationErrors` in its theme, and nor has a
+panel or other layout a component wraps its editor in: they only take the `:error` pseudo-class, which an app style can
+use. Show such a field's messages with a visualizer ([below](#showing-errors-elsewhere)). The field's errors replace any
+the editor has while they show, and it clears them only while the editor still holds them: errors the app sets on the
+editor in the meantime stay. If something clears the field's errors while they should show, the next render gives them
+again.
 
 ## A rule across fields
 

@@ -603,7 +603,13 @@ internal static class ValidationBindings
     {
         public string? BrushKey;
         public IDisposable? ThicknessValue;
+        // The texts this field gave DataValidationErrors, and the collection the editor holds for them, so the field
+        // knows whether the editor still shows them.
         public string[]? DataErrors;
+        public IEnumerable<object?>? DataErrorsHeld;
+
+        public bool HoldsDataErrors(Control editor)
+            => DataErrors is not null && ReferenceEquals(DataValidationErrors.GetErrors(editor), DataErrorsHeld);
 
         public void ClearBorder(Control editor)
         {
@@ -613,12 +619,12 @@ internal static class ValidationBindings
             BrushKey = null;
         }
 
-        // Only the errors this field gave: any others the editor has are someone else's.
+        // Only while the editor still holds the errors this field gave: any it holds since are someone else's.
         public void ClearDataErrors(Control editor)
         {
-            if (DataErrors is null) return;
-            DataValidationErrors.ClearErrors(editor);
+            if (HoldsDataErrors(editor)) DataValidationErrors.ClearErrors(editor);
             DataErrors = null;
+            DataErrorsHeld = null;
         }
     }
 
@@ -630,7 +636,8 @@ internal static class ValidationBindings
     /// modifier and setter, and taken off when the messages go, so the editor's own border comes back; the brush is the
     /// severity's theme token, so it follows the theme the editor is shown in; only a templated control has a border.
     /// With <see cref="ValidationDisplay.UseDataValidationErrors"/> (#321), the messages' text through Avalonia's
-    /// <see cref="DataValidationErrors"/> instead, given again only when it changes, and no border.
+    /// <see cref="DataValidationErrors"/> instead, and no border: they replace any errors the editor has, are given again
+    /// when their text changes or the editor no longer holds them, and are cleared only while the editor still does.
     /// </summary>
     internal static void ApplyEditorErrors(Control native, ValidationContext? valCtx, string? fieldName, ShowWhen showWhen)
     {
@@ -650,9 +657,11 @@ internal static class ValidationBindings
             var held = s_editorErrors.GetValue(native, static _ => new EditorErrors());
             held.ClearBorder(native);
             var texts = valCtx!.GetMessages(fieldName!).Select(m => m.Text).ToArray();
-            if (held.DataErrors is { } given && given.AsSpan().SequenceEqual(texts)) return;
-            held.DataErrors = texts;
+            // Kept while the editor still holds them; given again if something else cleared or replaced them.
+            if (held.HoldsDataErrors(native) && held.DataErrors.AsSpan().SequenceEqual(texts)) return;
             DataValidationErrors.SetErrors(native, texts);
+            held.DataErrors = texts;
+            held.DataErrorsHeld = DataValidationErrors.GetErrors(native);
             return;
         }
 

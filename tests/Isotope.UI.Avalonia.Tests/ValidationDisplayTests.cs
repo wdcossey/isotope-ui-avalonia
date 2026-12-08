@@ -164,6 +164,47 @@ public sealed class ValidationDisplayTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Errors_the_app_gave_while_the_field_s_showed_stay_when_the_field_s_go()
+    {
+        Action<string>? set = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            var (text, setText) = ctx.UseState("");
+            set = setText;
+            return FormFieldDsl.FormField(TextBox(text, setText).Validate("name", text, Validate.Required("Required")), "Name",
+                showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var editor = host.All<AvTextBox>().Single();
+        Assert.Equal(["Required"], ErrorsOf(editor));
+
+        DataValidationErrors.SetErrors(editor, ["Name already taken"]); // say, from a server check
+        set!("ada");
+        host.Flush();
+        Assert.Equal(["Name already taken"], ErrorsOf(editor));
+    }
+
+    [AvaloniaFact]
+    public void The_field_s_errors_come_back_on_the_next_render_when_something_else_cleared_them()
+    {
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(TextBox("").Validate("code", "", Validate.Required("Required")), "Code", showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var editor = host.All<AvTextBox>().Single();
+        Assert.Equal(["Required"], ErrorsOf(editor));
+
+        DataValidationErrors.ClearErrors(editor);
+        host.RenderUpdate();
+        Assert.Equal(["Required"], ErrorsOf(editor));
+    }
+
+    [AvaloniaFact]
     public void Turning_the_setting_off_swaps_the_errors_for_the_border_and_text_and_back()
     {
         var host = new TestHost(() => Component(ctx =>

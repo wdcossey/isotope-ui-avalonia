@@ -19,8 +19,9 @@ adds is in [`CHANGELOG.md`](../CHANGELOG.md).
   its own (`IsotopePlatformServices.AccessibilityPreferences`).
 - Forms and validation ([the guide](guide/forms-and-validation.md)): `FormField(FieldDescriptor, …)` waits for the
   PropertyGrid; there is no masked text box (the mask engine and the formatters are there); with
-  `ValidationDisplay.UseDataValidationErrors`, an editor whose theme has no `DataValidationErrors` (a check box, a
-  toggle switch, a radio button) doesn't show the messages, so show them with a visualizer (#321); and in a list
+  `ValidationDisplay.UseDataValidationErrors`, an editor whose theme has no `DataValidationErrors` (a check box, toggle
+  switch, radio button, list box or button, or a panel around the editor) doesn't show the messages, so show them with
+  a visualizer (#321); and in a list
   that realises its rows as they scroll into view (a list box's items, a lazy stack), a row's `.Validate(...)` counts
   only while the row is shown: validate the data itself for the rows off screen.
 - Localization (`UseIntl`, `LocaleProvider`); PropertyGrid; masked text; the tray icon.

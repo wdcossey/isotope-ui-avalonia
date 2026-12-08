@@ -150,14 +150,17 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Done:** `ValidationDisplay.UseDataValidationErrors` (Isotope's own, off by default; set once at startup, read on each
   render). With it on, a form field gives its field's messages, all of them in order, to its editor with Avalonia's
   `DataValidationErrors.SetErrors` while they should show (the same `showWhen`), and `ClearErrors` when they go, when
-  its editor is replaced or when the field unmounts. It gives them again only when their text changes, so an equal
-  render doesn't rebuild the editor's error template, and it clears only errors it gave. It writes no border then, and
+  its editor is replaced or when the field unmounts. It remembers the collection the editor holds for them: it gives
+  them again only when their text changes or the editor no longer holds them (something cleared or replaced them), so
+  an equal render doesn't rebuild the editor's error template, and it clears them only while the editor still holds
+  them, so errors the app set in the meantime stay. While they show, they replace any errors the editor had. It writes no border then, and
   its description stays under the editor without the message. Turned off between renders, a field swaps back to the
   border and the text.
-- **Which editors show it** (measured headless with Avalonia 12.2's Fluent theme: `SetErrors` on each control, then
-  whether its template has a `DataValidationErrors` showing the text): text box, combo box, numeric up-down, calendar
-  date picker, date picker, time picker, auto-complete box, slider and masked text box do; check box, toggle switch,
-  radio button, list box and button don't (they take the `:error` pseudo-class only). The guide sends those to a
+- **Which editors show it** (measured headless with Avalonia 12.1.6's Fluent theme, the version the library pins: `SetErrors`
+  on each control, then whether its template has a `DataValidationErrors` showing the text): text box, combo box,
+  numeric up-down, calendar date picker, date picker, time picker, auto-complete box, slider and Avalonia's masked text
+  box (Isotope has no factory for it yet) do; check box, toggle switch, radio button, list box and button don't (they
+  take the `:error` pseudo-class only), and nor does a panel a component wraps its editor in. The guide sends those to a
   visualizer. Severities show alike: Avalonia's errors have none.
 - **Not done:** an editor whose theme has no `DataValidationErrors` could keep the message under the field instead, but
   whether it has one is known only once its template is applied, after the field's first render; left for the
