@@ -960,7 +960,8 @@ A flyout pops content up from a target: `Flyout(target, content)` is an Avalonia
 `MenuFlyout(target, items...)` an Avalonia `MenuFlyout` of menu items (the same `MenuItem(...)`, `ToggleMenuItem`,
 `MenuSeparator()`… as a menu bar's). As with the command bar flyout, the target is mounted as itself, a button target
 opens the flyout when it is clicked (it is the button's `Flyout`), any other target only through `IsOpen` (a menu flyout
-has none: put it on a button, or use `.ContextFlyout(MenuItems(...))` for a right-click), and `IsOpen` is one-shot. The
+has none: put it on a button, open it with `FlyoutBase.ShowAttachedFlyout(control)`, or use `.ContextFlyout(MenuItems(...))`
+for a right-click), and `IsOpen` is one-shot. The
 user closes the flyout with a click outside or Escape; `OnOpened` and `OnClosed` (or `.Opened(...)` and `.Closed(...)`)
 are raised just after (posted, so a render that opened it has finished) through the current render's element, and
 `OnClosed` is the place to set the state that opened it back to false. The content is
@@ -992,6 +993,23 @@ public static Element SortButton(Action<string> sort) =>
         ToggleMenuItem("Descending"));
 ```
 
+`.AttachedFlyout(...)` gives a control its flyout as a modifier, with no wrapper: on a button it is the button's own
+`Flyout`, which a click opens, and on any other control Avalonia's `FlyoutBase.AttachedFlyout`, which
+`FlyoutBase.ShowAttachedFlyout(control)` opens (from `.OnTapped(...)`, say). `MenuItems(...)` makes it a menu and
+`ContentFlyout(...)` a flyout of elements; any other element is a flyout's content. As with the wrappers, its content is
+reconciled in place on every render, and the flyout is taken off with its modifier or its control. A `Flyout(...)`,
+`MenuFlyout(...)` or `CommandBarFlyout(...)` around the same control writes the same slot and wins, and a setter's flyout
+wins over both:
+
+<!-- snippet: attached-flyout -->
+```csharp
+public static Element Total(decimal total, string breakdown) =>
+    TextBlock($"Total: {total:0.00}")
+        .Background(Brushes.Transparent) // the whole block takes the tap, not only its letters
+        .AttachedFlyout(ContentFlyout(TextBlock(breakdown)))
+        .OnTapped((sender, _) => FlyoutBase.ShowAttachedFlyout((Control)sender));
+```
+
 `ContentFlyout(content, placement)` describes a flyout of elements without a target, for a flyout slot:
 `.ContextFlyout(ContentFlyout(...))` opens it on a right-click or the menu key, as `.ContextFlyout(MenuItems(...))` opens
 a menu (any other element there is a flyout's content too, as in Reactor), and a drop-down or split button's `flyout`
@@ -1012,9 +1030,9 @@ public static Element Row(string name, Action<string> rename) =>
 > **Coming from Reactor?** `Flyout`, `MenuFlyout` and `ContentFlyout` keep their names; `Flyout`'s `FlyoutContent` is
 > `Content`, as Avalonia's `Flyout` has it, and the migration renames it. `ShowMode` takes Avalonia's `FlyoutShowMode`,
 > which has no `Auto` (null). `AreOpenCloseAnimationsEnabled` isn't here, and `OverlayInputPassThroughElement` is set on
-> the Avalonia flyout with `.Set(...)`, as a control (an element ref's). Reactor's `.WithFlyout(...)` modifier isn't here
-> yet: wrap the target in `Flyout(...)` or `MenuFlyout(...)`. As in Reactor, a menu flyout on a target that isn't a
-> button is its attached flyout, which nothing opens, and `OnClosed` isn't raised when the flyout goes because its
+> the Avalonia flyout with `.Set(...)`, as a control (an element ref's). Reactor's `.WithFlyout(...)` is
+> `.AttachedFlyout(...)`, after the Avalonia property it writes, and the migration renames it. As in Reactor, a menu flyout on a target that isn't a
+> button is its attached flyout, which only `FlyoutBase.ShowAttachedFlyout(control)` opens, and `OnClosed` isn't raised when the flyout goes because its
 > element or its target was unmounted. Avalonia's `ToggleButton`, `RepeatButton` and `HyperlinkButton` are buttons, so
 > a click on one opens its flyout too (WinUI's aren't, so Reactor gave them an attached flyout).
 

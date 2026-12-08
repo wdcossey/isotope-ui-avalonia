@@ -3,12 +3,10 @@
   "version": 1,
   "notes": {
     "hooks": {
-      "UseChildValidationContext": "Reactor's validation (Validate, the validation contexts) isn't in Isotope yet.",
       "UseDevtools": "Isotope's devtools are turned on at startup, with AppBuilder.UseDevtools() (Isotope.UI.Devtools) and the --isotope-devtools flag; a component can't ask whether they are on.",
       "UseIntl": "upstream's IntlAccessor isn't in Isotope: format with .NET's CultureInfo and the app's own resources (docs/guide/platform-hooks.md).",
       "UseSystemBackButton": "not in Isotope yet: Avalonia has TopLevel.BackRequested, on the window UseWindow() gives (docs/guide/platform-hooks.md).",
-      "UseTrayIcon": "not in Isotope yet: Avalonia has TrayIcon, set on the application (docs/guide/platform-hooks.md).",
-      "UseValidationContext": "Reactor's validation (Validate, the validation contexts) isn't in Isotope yet."
+      "UseTrayIcon": "not in Isotope yet: Avalonia has TrayIcon, set on the application (docs/guide/platform-hooks.md)."
     },
     "types": {
       "SymbolIconData": "WinUI's symbols are glyphs of Windows' Segoe icon fonts: use FontIcon(glyph) (a symbol named in a string literal, where it is given as IconData, is rewritten so: ISOMIG017), or the app's own PathIcon(...)."

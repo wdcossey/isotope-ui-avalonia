@@ -74,6 +74,8 @@ What it changes:
 What it reports, with no fix:
 
 - WinUI-only controls (`TitleBar`, `NavigationView`, `InfoBar`…), with an alternative.
+- A null check on a pointer point or its properties (ISOMIG019): classes in WinUI, structs in Avalonia, so the check is
+  a compile error (or, for `== null`, always false); the point is always there, so the check can go (#218).
 - Reactor controls Isotope doesn't have yet (`src/Isotope.UI.Migration/Tables/reactor-controls.json`).
 - Reactor's hooks and types Isotope doesn't have (#191, #194): an unbound `ctx.UseSystemBackButton()`, or `UseIntl()`
   in a class component (ISOMIG013), and an unbound `SymbolIconData` or `InfoBarElement` (ISOMIG018), each with what to use
@@ -127,6 +129,10 @@ The migration rewrites names; these are differences in what an app does, which i
   selectable text block or an inline (and an inline's brushes) where a modifier is set as such. A theme token modifier
   (`.Background(Theme.X)`) still yields to the record's member, as in Reactor.
   [What wins](what-wins.md#brushes-borders-and-themes) lists every case.
+- **Forms** (#320). A form field's error border comes off when the error goes and the editor's own border comes back
+  (Reactor clears both); a visualizer keeps its content's control across renders (Reactor's builds it again); the
+  `InfoBar` visualizer is a card, as Avalonia has no InfoBar; and `.Immediate()` changes nothing, as Avalonia's
+  `NumericUpDown` already reports each keystroke. [Forms and validation](forms-and-validation.md#what-differs-from-reactor).
 
 ## Steps
 
@@ -185,6 +191,7 @@ The migration rewrites names; these are differences in what an app does, which i
 | ISOMIG016 | no | A WinUI name the migration's table doesn't list: Avalonia may still have it |
 | ISOMIG017 | yes | A WinUI symbol is the glyph WinUI draws: a command bar item's icon given as a symbol name, `icon: "Add"`, is `icon: FontIcon("\uE710")`, and one that is a glyph already, `icon: "\uE710"`, is `FontIcon("\uE710")`; so is Reactor's `SymbolIcon("Add")` or `SymbolIcon("\uE710")`, and `SymbolIcon(Symbol.Add)`, which Reactor's factory doesn't take, and the record form `new SymbolIconData("Add")`, where the code gives them as `IconData` (a member, an argument, a typed variable or return) |
 | ISOMIG018 | no | A Reactor type Isotope doesn't have (`SymbolIconData`, `InfoBarElement`), with what to use instead where there is something |
+| ISOMIG019 | no | A null check on a value that is a class in WinUI and a struct in Avalonia (`PointerPoint`, `PointerPointProperties`): `p is null`, `p == null`, `p?.`, `p ?? q`, or a conditional with a null branch (`fe is null ? null : e.GetCurrentPoint(fe)`). It never holds null, so the check can go |
 
 ## On upstream's samples
 
@@ -233,24 +240,25 @@ node tools/migration/measure-samples.mjs --out <empty folder> --write-baseline
 | | Before the fixes | After |
 |---|---|---|
 | Files that build | 51 of 358 | 141 of 358 |
-| Compile errors | 13,697 | 2,571 |
+| Compile errors | 13,697 | 2,518 |
 | Projects that build | 1 of 36 | 3 of 36 |
 | Files that built before the fixes and not after | | 0 |
 | Failed `dotnet format` runs | | 0 |
 
 | Migration diagnostics left | Count |
 |---|---|
-| ISOMIG002 | 197 |
+| ISOMIG002 | 189 |
 | ISOMIG005 | 107 |
 | ISOMIG007 | 24 |
 | ISOMIG010 | 90 |
 | ISOMIG011 | 120 |
 | ISOMIG012 | 13 |
-| ISOMIG013 | 117 |
+| ISOMIG013 | 113 |
 | ISOMIG015 | 13 |
 | ISOMIG016 | 38 |
-| ISOMIG018 | 145 |
-| All | 864 |
+| ISOMIG018 | 110 |
+| ISOMIG019 | 1 |
+| All | 818 |
 <!-- end samples-baseline -->
 
 - The files that build before the fixes use no Reactor or WinUI names (the chat sample's model, for one).

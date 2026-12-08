@@ -95,7 +95,7 @@ public sealed class OffThreadElementTests
         }
 
         /// <summary>
-        /// Calls every public factory, then every public modifier (an extension method on an element) on one element of
+        /// Calls every public factory (Factories', and a *Dsl class's, #319), then every public modifier (an extension method on an element) on one element of
         /// each type it takes, with made-up arguments. Returns a line for each call that registered properties, the
         /// methods that threw on every call (so never ran to the end), the elements made, and the properties registered.
         /// </summary>
@@ -124,7 +124,14 @@ public sealed class OffThreadElementTests
                 return ran;
             }
             var library = typeof(Factories).Assembly;
-            foreach (var f in typeof(Factories).GetMethods(BindingFlags.Public | BindingFlags.Static).OrderBy(m => m.Name).ThenBy(m => m.GetParameters().Length))
+            // Factories', and the factories of upstream's *Dsl classes (validation's FormField and ValidationRule, #319), so a
+            // modifier of their elements has one to run on.
+            var dslFactories = library.GetExportedTypes()
+                .Where(t => t is { IsAbstract: true, IsSealed: true } && t.Name.EndsWith("Dsl", StringComparison.Ordinal))
+                .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static))
+                .Where(m => !m.IsDefined(typeof(ExtensionAttribute), false) && typeof(Element).IsAssignableFrom(m.ReturnType));
+            foreach (var f in typeof(Factories).GetMethods(BindingFlags.Public | BindingFlags.Static).Concat(dslFactories)
+                .OrderBy(m => m.DeclaringType!.Name).ThenBy(m => m.Name).ThenBy(m => m.GetParameters().Length))
                 if (!Call(f, null)) threw.Add(Name(f));
             var modifiers = library.GetExportedTypes()
                 .Where(t => t is { IsAbstract: true, IsSealed: true })

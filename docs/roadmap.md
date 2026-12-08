@@ -76,6 +76,7 @@ samples", 2026-12-01).
 
 ## After the alpha
 
-Forms and validation (#201), localization (`UseIntl`, `LocaleProvider`), PropertyGrid, masked text, the tray icon,
+Forms and validation's setting to show errors through Avalonia's `DataValidationErrors` (#321; the rest is in, #319 and
+#320), localization (`UseIntl`, `LocaleProvider`), PropertyGrid, masked text, the tray icon,
 the rest of Reactor's animation, macOS's run (#62), the migration tooling again (#221/#222), and what the alpha's users
 report.

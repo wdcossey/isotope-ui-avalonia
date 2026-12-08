@@ -26,6 +26,9 @@ public sealed partial class Reconciler
     {
         if (!_v1Handlers.TryGetValue(elementType, out entry))
         {
+            // Upstream's records that Isotope gives a handler (validation's, #320) register here: they have no static
+            // constructor of ours to do it.
+            ValidationHandlers.EnsureRegistered();
             // A record derived from a control's record (record MyText(string S) : TextBlockElement(S)) mounts as its
             // base, as the seam's type patterns did; upstream's registry matches the exact type only.
             for (var t = elementType; t is not null && t != typeof(Element); t = t.BaseType)

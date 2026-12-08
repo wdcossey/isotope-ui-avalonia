@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Controls/Validation/ErrorStyling.cs, last changed upstream in ca65995135d5; transforms: namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): src/Reactor/Controls/Validation/ErrorStyling.cs, last changed upstream in ca65995135d5; transforms: validation-error-border-thickness, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 
 namespace Isotope.UI.Controls.Validation;
@@ -46,7 +46,7 @@ public static class ErrorStyling
     /// <summary>
     /// Default border thickness applied when an error is present.
     /// </summary>
-    public static readonly Microsoft.UI.Xaml.Thickness ErrorBorderThickness = new(2);
+    public static readonly Avalonia.Thickness ErrorBorderThickness = new(2);
 
     /// <summary>
     /// Gets the theme resource key for the specified severity.
