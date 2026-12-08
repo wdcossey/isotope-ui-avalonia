@@ -1,4 +1,4 @@
-// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/ThreadSafeHookTests.cs, last changed upstream in 1cf3840e3ddc; transforms: type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
+// Vendored by tools/sync from microsoft/microsoft-ui-reactor (MIT): tests/Reactor.Tests/ThreadSafeHookTests.cs, last changed upstream in 1cf3840e3ddc; transforms: test-ThreadSafeHook-stress-first-write, type-names-isotope, namespace-isotope. Do not edit: change the tools/sync rules.
 using Isotope.UI.Core;
 using Xunit;
 
@@ -398,7 +398,7 @@ public class ThreadSafeHookTests
             Assert.NotNull(list);
         }
 
-        cts.Cancel();
+        SpinWait.SpinUntil(() => Volatile.Read(ref writeCount) > 1, TimeSpan.FromSeconds(5)); cts.Cancel();
         Task.WaitAll(writers, TestContext.Current.CancellationToken);
 
         // Final render — all state must be valid

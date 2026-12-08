@@ -2301,13 +2301,14 @@
     },
     {
       "path": "tests/Reactor.Tests/ThreadSafeHookTests.cs",
-      "tier": 1,
+      "tier": 2,
       "lastChanged": "1cf3840e3ddcdd8bd15c28bef3ff6b6515014cf6",
       "transforms": [
+        "test-ThreadSafeHook-stress-first-write",
         "type-names-isotope",
         "namespace-isotope"
       ],
-      "sha256": "9b03035ffabab0b5a9c35522ccc09d593dfd5c302ed0bff5720ead0b6ecca9ca"
+      "sha256": "5444c6fb20f3e686837478db8abd23d83a5141be0751cb3301561467019f4d84"
     },
     {
       "path": "tests/Reactor.Tests/ThreadSafeNavigationTests.cs",
