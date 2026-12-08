@@ -150,7 +150,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Measured first** (`ElementMemberMeasurements`, a skipped measurement, run as `CallSiteMeasurements` is: Release,
   `DOTNET_TieredCompilation=0`, net10.0, headless on Linux). Over the sample app with every page mounted, 404 elements
   are recorded on the controls the reconciler mounted (a flyout wrapper's merged into its target's). Elements that mount
-  no control of their own (a component's, a function element's) aren't counted:
+  no control of their own (a component's, a function element's) aren't counted, so a member those carry, as
+  `ContextValues` can be, may be set more often than the table shows:
 
   | Member | Set on |
   |---|---|
@@ -174,14 +175,19 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   | | Before | After |
   |---|---|---|
   | `TextBlockElement` / `ButtonElement` / `ProgressBarElement` | 224 / 144 / 136 B | 168 / 88 / 80 B |
-  | Build of 1,101 elements, nothing stamped | 343,352 B, 0.021–0.024 ms | 276,096 B (−19.6%), 0.021–0.022 ms |
-  | Equal render (900 skips), nothing stamped | 352,280 B, 0.181–0.186 ms | 285,024 B, 0.176–0.179 ms |
-  | One text per row changed, nothing stamped | 362,680 B, 0.251–0.256 ms | 295,424 B, 0.251–0.255 ms |
-  | Build, every element stamped in place | 343,352 B, 0.028–0.029 ms | 364,176 B, 0.037–0.040 ms |
-  | Equal render, stamped in place | 352,280 B, 0.187–0.188 ms | 373,104 B, 0.198–0.200 ms |
-  | Build, upstream's copying stamp | 551,480 B, 0.045–0.047 ms | 510,648 B, 0.050–0.054 ms |
-  | Equal render, upstream's copying stamp | 560,408 B, 0.205–0.211 ms | 519,576 B, 0.214–0.220 ms |
+  | Build of 1,101 elements, nothing stamped | 344,152 B, 0.021–0.024 ms | 276,896 B (−19.5%), 0.021–0.022 ms |
+  | Equal render (900 skips), nothing stamped | 353,080 B, 0.181–0.186 ms | 285,824 B, 0.176–0.179 ms |
+  | One text per row changed, nothing stamped | 363,480 B, 0.251–0.256 ms | 296,224 B, 0.251–0.255 ms |
+  | Build, every element stamped in place | 344,152 B, 0.028–0.029 ms | 364,976 B, 0.037–0.040 ms |
+  | Equal render, stamped in place | 353,080 B, 0.187–0.188 ms | 373,904 B, 0.198–0.200 ms |
+  | Build, upstream's copying stamp | 552,280 B, 0.045–0.047 ms | 511,448 B, 0.050–0.054 ms |
+  | Equal render, upstream's copying stamp | 561,208 B, 0.205–0.211 ms | 520,376 B, 0.214–0.220 ms |
   | Reading 1,101 controls' call sites | 6.2–6.3 µs | 7.0–7.3 µs |
+
+  The bytes were measured again after merging #317, #318, #323 and #324 (main at `0511afa` against the merged branch,
+  one run of three rounds each): 800 B more for the 1,101 elements on both sides, from those merges, and the same
+  67,256 B saved; the element sizes and the sample app's counts above are unchanged. The times are the idle runs'
+  (the machine was shared for the second runs, so their times aren't comparable).
 
   So an app without stamping allocates 56 B less per element and renders as fast; stamping, on only in Debug with the
   devtools (#155), now pays for it: a bucket of 80 B per stamped element and about 10 µs more for an equal render of
@@ -189,7 +195,8 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   meant to take some of that back; it gave 0.198–0.200 ms against the first version's 0.205–0.206, within what the
   two runs' noise allows. Two stamped renders' elements never share a bucket, so that comparison always reads the
   members. And each member an element sets makes a new bucket (`with` on the bucket), so an initializer that sets three
-  of them makes three, where it wrote three fields before; with 6.2% of elements setting any, left as is.
+  of them makes three, where it wrote three fields before (a flyout wrapper's unwrap can set three, one `with` each,
+  on each render of a wrapped element); with 6.2% of elements setting any, left as is.
 - **Tests:** library 2,857 → 2,866 (2,330 → 2,339 before merging #317, #318, #323 and #324; 8 in `ElementExtrasTests`:
   no bucket when empty, clearing drops it, read-back and copies of all six, record equality, `ShallowEquals` as before
   with each member that takes part declining a skip alone, and the measurement's in-place stamp; and the measurement,
