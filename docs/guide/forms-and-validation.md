@@ -67,8 +67,8 @@ under the editor. The field writes no border of its own then, and under the edit
 warnings and info when it has some, so an error isn't shown twice.
 
 Only errors go to the editor: Avalonia's errors have no severity, so a field's warnings and info stay as text under it,
-in place of the description, as in Reactor's look. A field with both shows the error in the editor and the warning under
-it.
+in place of the description and in their severity's brush, as in Reactor's look. A field with both shows the error in
+the editor and the warning under it.
 
 An editor whose template has no `DataValidationErrors` keeps all its messages as text under the field, as in Reactor's
 look (without the border): in the Fluent theme a check box, toggle switch, radio button, list box or button, a control
