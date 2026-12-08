@@ -141,16 +141,24 @@ public sealed class ValidationDisplayTests : IDisposable
     [AvaloniaFact]
     public void Errors_the_field_didn_t_give_are_left_alone()
     {
+        Action<string>? set = null;
         var host = new TestHost(() => Component(ctx =>
         {
             ctx.UseValidationContext();
-            return FormFieldDsl.FormField(TextBox("ok").Validate("code", "ok", Validate.Required()), "Code", showWhen: ShowWhen.Always);
+            var (text, setText) = ctx.UseState("");
+            set = setText;
+            return FormFieldDsl.FormField(TextBox(text, setText).Validate("code", text, Validate.Required("Required")), "Code",
+                showWhen: ShowWhen.Always);
         }));
         Show(host.Root);
         host.Flush();
         var editor = host.All<AvTextBox>().Single();
-        DataValidationErrors.SetErrors(editor, ["the app's own"]);
+        Assert.Equal(["Required"], ErrorsOf(editor));
+        set!("A1"); // the field's own errors given and taken off first
+        host.Flush();
+        Assert.Empty(ErrorsOf(editor));
 
+        DataValidationErrors.SetErrors(editor, ["the app's own"]);
         host.RenderUpdate();
         Assert.Equal(["the app's own"], ErrorsOf(editor));
     }
