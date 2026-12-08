@@ -157,7 +157,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   on the same line, so the file keeps upstream's line numbers; the file moves to tier 2. A run that isn't stalled waits
   no longer.
 - **Proved by forcing the race** (net9.0): with the counter writer's first write delayed 500 ms, the test fails with the
-  rule's wait taken out (break R1, "Counter should have been incremented") and passes with it in (R2). The class's 19
+  rule's wait taken out (break R1) and passes with it in (R2). The class's 19
   tests pass; `tools/sync --check` passes.
 
 ## Validation, part 3: Avalonia's look through `DataValidationErrors` (issue #321, 2026-12-08)
