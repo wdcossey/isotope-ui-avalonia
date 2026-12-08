@@ -165,10 +165,69 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - **Not done:** an editor whose theme has no `DataValidationErrors` could keep the message under the field instead, but
   whether it has one is known only once its template is applied, after the field's first render; left for the
   developer to decide (the issue asks for the messages under the field to be left out).
-- **Tests:** library 2,857 → 2,864 (`ValidationDisplayTests`: the error given and shown in the template and no border
-  or text, the description kept, every message in order and a picker showing it, an equal render keeping the errors,
-  the app's own errors left alone, the setting turned off and on again, and the errors taken off a replaced editor and
-  when the field goes).
+- **Tests:** library 2,866 → 2,875 (9 on top of main's, which #326 had taken to 2,866; `ValidationDisplayTests`: the
+  error given and shown in the template and no border or text, the description kept, every message in order and a picker
+  showing it, an equal render keeping the errors, the app's own errors left alone, the app's errors set while the
+  field's showed kept when the field's go, the field's errors given again after something cleared them, the setting
+  turned off and on again, and the errors taken off a replaced editor and when the field goes).
+
+## Elements' rarely set members in a side bucket (issue #160, 2026-12-05)
+
+- **Measured first** (`ElementMemberMeasurements`, a skipped measurement, run as `CallSiteMeasurements` is: Release,
+  `DOTNET_TieredCompilation=0`, net10.0, headless on Linux). Over the sample app with every page mounted, 404 elements
+  are recorded on the controls the reconciler mounted (a flyout wrapper's merged into its target's). Elements that mount
+  no control of their own (a component's, a function element's) aren't counted, so a member those carry, as
+  `ContextValues` can be, may be set more often than the table shows:
+
+  | Member | Set on |
+  |---|---|
+  | `Modifiers` | 133 (32.9%) |
+  | `Attached` | 15 (3.7%) |
+  | `ThemeBindings` | 8 (2.0%) |
+  | `Key` | 6 (1.5%) |
+  | `ContextValues` | 4 (1.0%) |
+  | `CallSite`, `ElementTransition`, `ResourceOverrides` | 0 |
+  | any of `CallSite`, `ElementTransition`, `ResourceOverrides`, `ThemeBindings`, `ContextValues`, `Attached` | 25 (6.2%) |
+
+  The 1,101-element list of `CallSiteMeasurements` sets none of those six.
+- **Done:** those six members moved into an internal `ElementExtras` record behind one reference, as upstream's
+  `ElementExtras` (spec 047). The public properties keep their names and `init`, so `with { … }` and the source map's
+  `with { CallSite = … }` work as before. A bucket whose members are all null is dropped, so an element that had one set
+  and cleared equals one that never had it, and `ShallowEquals` reads none of them when neither element has a bucket.
+  `Key` stays inline (the keyed match reads it on every child) and `Modifiers` too (a third of elements set it).
+- **What it saves** (`CallSiteMeasurements`, three interleaved rounds, medians of 101 after 20 warm-ups, before on
+  `main` and after on the final version, each one run on an idle machine):
+
+  | | Before | After |
+  |---|---|---|
+  | `TextBlockElement` / `ButtonElement` / `ProgressBarElement` | 224 / 144 / 136 B | 168 / 88 / 80 B |
+  | Build of 1,101 elements, nothing stamped | 344,152 B, 0.021–0.024 ms | 276,896 B (−19.5%), 0.021–0.022 ms |
+  | Equal render (900 skips), nothing stamped | 353,080 B, 0.181–0.186 ms | 285,824 B, 0.176–0.179 ms |
+  | One text per row changed, nothing stamped | 363,480 B, 0.251–0.256 ms | 296,224 B, 0.251–0.255 ms |
+  | Build, every element stamped in place | 344,152 B, 0.028–0.029 ms | 364,976 B, 0.037–0.040 ms |
+  | Equal render, stamped in place | 353,080 B, 0.187–0.188 ms | 373,904 B, 0.198–0.200 ms |
+  | Build, upstream's copying stamp | 552,280 B, 0.045–0.047 ms | 511,448 B, 0.050–0.054 ms |
+  | Equal render, upstream's copying stamp | 561,208 B, 0.205–0.211 ms | 520,376 B, 0.214–0.220 ms |
+  | Reading 1,101 controls' call sites | 6.2–6.3 µs | 7.0–7.3 µs |
+
+  The bytes were measured again after merging #317, #318, #323 and #324 (main at `0511afa` against the merged branch,
+  one run of three rounds each): 800 B more for the 1,101 elements on both sides, from those merges, and the same
+  67,256 B saved; the element sizes and the sample app's counts above are unchanged. The times are the idle runs'
+  (the machine was shared for the second runs, so their times aren't comparable).
+
+  So an app without stamping allocates 56 B less per element and renders as fast; stamping, on only in Debug with the
+  devtools (#155), now pays for it: a bucket of 80 B per stamped element and about 10 µs more for an equal render of
+  1,101 of them (6%). Reading both buckets once in `ShallowEquals`, instead of each member through the element, was
+  meant to take some of that back; it gave 0.198–0.200 ms against the first version's 0.205–0.206, within what the
+  two runs' noise allows. Two stamped renders' elements never share a bucket, so that comparison always reads the
+  members. And each member an element sets makes a new bucket (`with` on the bucket), so an initializer that sets three
+  of them makes three, where it wrote three fields before (a flyout wrapper's unwrap can set three, one `with` each,
+  on each render of a wrapped element); with 6.2% of elements setting any, left as is.
+- **Tests:** library 2,857 → 2,866 (2,330 → 2,339 before merging #317, #318, #323 and #324; 8 in `ElementExtrasTests`:
+  no bucket when empty, clearing drops it, read-back and copies of all six, record equality, `ShallowEquals` as before
+  with each member that takes part declining a skip alone, and the measurement's in-place stamp; and the measurement,
+  skipped). `CallSiteMeasurements` stamps in place through the bucket's field now, resolved at run time, so the test
+  that calls it fails if the field is renamed.
 
 ## Validation, part 2: the wiring and the controls (issue #320, 2026-12-05)
 
@@ -2106,7 +2165,8 @@ at `UPSTREAM.lock`'s baseline, built and tested on `net10.0`.
 - **The slot itself, stamped or not:** `CallSite` is an inline `SourceLocation?`, and it costs every element 24 B
   (`Slot_and_factories`: two records alike but for the property, 48 B against 24). That is 26,424 B of the 308,952 a
   1,101-element build allocates (8.6%). Upstream moved it into a side bucket for this reason, measuring +0.00 B
-  unstamped. That change is independent of how stamping is done, and it is not needed for #155.
+  unstamped. That change is independent of how stamping is done, and it is not needed for #155. (Done in #160: see
+  "Elements' rarely set members in a side bucket".)
 - **Control to element in Isotope: already there, for every control.** The reconciler records the element on each
   control it mounts (`ReactorState.Element`, refreshed on a skip). It doesn't tag sparsely as upstream does. Every one
   of the 1,101 mounted controls carried its element, so with stamping on all 1,101 carried a call site (1,000 with

@@ -50,9 +50,17 @@ public sealed class CallSiteMeasurements
     // A path as a deterministic build maps it: what a generated interceptor's literal holds.
     private const string File_ = "/_/tests/Isotope.UI.Avalonia.Tests/CallSiteMeasurements.cs";
 
-    // The element's CallSite is init-only: its backing field, for the in-place stamp and the caller-info factories.
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<CallSite>k__BackingField")]
-    private static extern ref SourceLocation? CallSiteField(Element element);
+    // The element's CallSite is init-only, in its bucket of rarely set members (#160): the bucket's field, for the in-place
+    // stamp and the caller-info factories, which write a bucket holding the call site as the init setter does. Resolved
+    // only at run time: ElementExtrasTests calls SetCallSite, so a rename of the field fails a test that isn't skipped.
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_extras")]
+    private static extern ref ElementExtras? ExtrasField(Element element);
+
+    internal static void SetCallSite(Element element, SourceLocation site)
+    {
+        ref var extras = ref ExtrasField(element);
+        extras = (extras ?? ElementExtras.Empty) with { CallSite = site };
+    }
 
     private static readonly Action OnEdit = () => { };
     private static readonly Action<bool> OnChecked = _ => { };
@@ -128,7 +136,7 @@ public sealed class CallSiteMeasurements
     {
         if (!Enabled) return e;
         if (e.CallSite is not null) return e;
-        CallSiteField(e) = new SourceLocation(File_, line, column);
+        SetCallSite(e, new SourceLocation(File_, line, column));
         return e;
     }
 
@@ -166,7 +174,7 @@ public sealed class CallSiteMeasurements
 
     private static T Stamped<T>(T e, string file, int line) where T : Element
     {
-        CallSiteField(e) = new SourceLocation(file, line, 0); // what `new(...) { CallSite = … }` in the factory writes
+        SetCallSite(e, new SourceLocation(file, line, 0)); // what `new(...) { CallSite = … }` in the factory writes
         return e;
     }
 
@@ -205,7 +213,7 @@ public sealed class CallSiteMeasurements
     private static T Frame<T>(T e) where T : Element
     {
         var frame = new StackFrame(2, needFileInfo: true);
-        CallSiteField(e) = new SourceLocation(frame.GetFileName() ?? "", frame.GetFileLineNumber(), frame.GetFileColumnNumber());
+        SetCallSite(e, new SourceLocation(frame.GetFileName() ?? "", frame.GetFileLineNumber(), frame.GetFileColumnNumber()));
         return e;
     }
 
