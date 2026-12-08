@@ -66,6 +66,10 @@ public sealed partial class Reconciler
     /// </summary>
     public UIElement? Reconcile(Element? oldElement, Element newElement, UIElement? existingControl, Action requestRerender)
     {
+        // #320: as upstream's, a frame of the validation render scope around the pass, so what a rule or a form field
+        // changes while it mounts, updates or unmounts is announced once the pass is over, and the root render's claims
+        // are consumed by the controls this pass mounts.
+        using var validationScope = Isotope.UI.Controls.Validation.ValidationRenderScope.BeginReconcile();
         BuildDirtyAncestorPath();
         // A pass that throws tears down what it mounted but never attached (#28).
         var record = BeginRootPass();
@@ -167,8 +171,17 @@ public sealed partial class Reconciler
     /// </summary>
     internal bool ForceFullRenderActive => _resourceRefreshActive;
 
-    /// <summary>Whether a force pass must render through this element: every element, in a resource-refresh pass.</summary>
-    internal bool ForceRenderThroughWrapper(Element el) => _resourceRefreshActive;
+    /// <summary>
+    /// Whether the child diff must take this element to <see cref="UpdateChildTracked"/> rather than skip it as unchanged:
+    /// every element in a resource-refresh pass, and an element that carries a <c>.Validate(...)</c> (#320). An equal
+    /// element still has the claim its render made, which only the update's own skip takes (TrackValidation); left behind,
+    /// the pass would retire it and the field's verdict with it. A flyout wrapper needs no check: it is never equal to
+    /// the last render's unless it is the same instance, which no render judged again. The container-level fast paths
+    /// (a memo grid's unchanged cells, a list's unchanged source) skip only reused elements, whose claims weren't made
+    /// again either.
+    /// </summary>
+    internal bool ForceRenderThroughWrapper(Element el)
+        => _resourceRefreshActive || el.GetAttached<Isotope.UI.Controls.Validation.ValidationAttached>() is not null;
 
     // Depth of subtrees being reconciled under an element whose provided values changed since the last
     // pass (a provider added, removed or re-valued). A removed provider leaves the scope empty, so this is
@@ -467,6 +480,21 @@ public sealed partial class Reconciler
         /// <summary>The transforms of the element's scale, rotation and translation (#235), while it has one.</summary>
         internal VisualChannels? Transforms;
 
+        /// <summary>
+        /// The verdict a <c>.Validate(field, value, …)</c> on this control's element put in a validation context (#320),
+        /// withdrawn when the field moves or the control unmounts.
+        /// </summary>
+        internal ValidationBindings.AttachedBinding? ValidationAttached;
+
+        /// <summary>
+        /// The verdicts of the flyout wrappers' own <c>.Validate(...)</c> calls that the control's element doesn't hold in
+        /// <see cref="ValidationAttached"/>, outermost first (#320).
+        /// </summary>
+        internal ValidationBindings.AttachedBinding?[]? ValidationWrapperAttached;
+
+        /// <summary>The field a form field's editor marks touched when it loses focus (#320).</summary>
+        internal ValidationBindings.TouchBinding? ValidationTouch;
+
         /// <summary>The element's declared opacity transition (#235), merged with the theme's on each attach.</summary>
         internal Avalonia.Animation.DoubleTransition? OpacityTransition;
 
@@ -596,6 +624,7 @@ public sealed partial class Reconciler
                     throw;
                 }
                 GetOrCreateReactorState(control).Element = element;
+                TrackValidation(control, null, element); // #320
             }
             NoteMountCompleted(boundaryRootsStart, control);
             return control;
@@ -645,6 +674,9 @@ public sealed partial class Reconciler
             {
                 DebugElementsSkipped++;
                 SetMountedElement(control, newInner);
+                // #320: an element equal to the last render's still has this render's claim to take, if .Validate ran; a
+                // reused element (a memo's) keeps the verdict its control holds.
+                TrackValidation(control, oldInner, newInner);
                 return null;
             }
             switch (newInner)
@@ -728,6 +760,7 @@ public sealed partial class Reconciler
             ApplyInputEventModifiers(control, newModifiers); // #172
             ApplyLifecycleModifiers(control, oldModifiers, newModifiers, mounting: false); // #157
             GetOrCreateReactorState(control).Element = newInner;
+            TrackValidation(control, oldInner, newInner); // #320
             return null;
         }
         finally
@@ -858,8 +891,13 @@ public sealed partial class Reconciler
         Dictionary<ContextBase, object?>? provided = null;
         Dictionary<string, ThemeRef>? themeBindings = null;
         Isotope.UI.Elements.ResourceOverrides? resourceOverrides = null;
+        List<Isotope.UI.Controls.Validation.ValidationAttached>? validations = null;
         while (IsDecorator(element))
         {
+            // #320: a .Validate(...) on a wrapper is the target control's, as the wrapper's modifiers are: the control takes
+            // the claim of each, outermost first.
+            if (element.GetAttached<Isotope.UI.Controls.Validation.ValidationAttached>() is { } wrapperValidation)
+                (validations ??= []).Add(wrapperValidation);
             // #149, #225: a flyout element wraps its target, which is mounted as itself; the flyout goes on the target's
             // control with the modifiers. Of nested ones, the outermost is the flyout, as upstream's nested flyout
             // decorators share a target and attach the outermost.
@@ -893,6 +931,17 @@ public sealed partial class Reconciler
         }
         if (resourceOverrides is not null)
             element = element with { ResourceOverrides = Isotope.UI.Elements.ResourceOverrides.Merge(resourceOverrides, element.ResourceOverrides) };
+        if (validations is not null)
+        {
+            // The target's own .Validate(...) keeps its slot; with none, the outermost wrapper's takes it. The rest have the
+            // wrapper slots, in order.
+            if (element.GetAttached<Isotope.UI.Controls.Validation.ValidationAttached>() is null)
+            {
+                element = element.SetAttached(validations[0]);
+                validations.RemoveAt(0);
+            }
+            if (validations.Count > 0) element = element.SetAttached(new WrapperValidation([.. validations]));
+        }
         return element;
     }
 
@@ -1262,6 +1311,7 @@ public sealed partial class Reconciler
         // #157: its ref is cleared and its .OnUnmount runs before its component's cleanups and its children, as upstream's.
         ReleaseLifecycleModifiers(control);
         _errorBoundaryNodes.Remove(control);
+        ValidationBindings.Withdraw(control); // #320: a .Validate(...) verdict goes with its control
         if (_componentNodes.Remove(control, out var node))
         {
             if (_unmountCleanupFailures is { } onFailure)

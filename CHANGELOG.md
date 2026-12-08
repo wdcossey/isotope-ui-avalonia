@@ -78,9 +78,10 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
   state, and click, type and press keys.
 - **Packages:** SourceLink and symbol packages. In a Debug build, the devtools can say which file and line created
   each element.
-- **Validation's engine,** Reactor's, not yet run by the reconciler (#319): `ValidationContext`, the rules, the built-in
-  validators, the mask engine and the input formatters, with upstream's 461 tests of them. `FormField`,
-  `ValidationVisualizer` and `ValidationRule` throw when mounted until #320 (see the known issues).
+- **Forms and validation,** Reactor's ([the guide](docs/guide/forms-and-validation.md)): `UseValidationContext()`,
+  `.Validate(...)`, `FormField`, the visualizers (`.ShowErrors()`), `ValidationRule` and the built-in validators. The
+  engine is upstream's, with its 461 tests, the mask engine and the input formatters (#319); the controls are
+  Avalonia's, in Reactor's look from the theme tokens (#320).
 
 The Reactor → Isotope migration analyzer (`Isotope.UI.Migration`) and the MCP server for coding agents
 (`Isotope.UI.Mcp`) are in the repository and build from it, but aren't published with this alpha.

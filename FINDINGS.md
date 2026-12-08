@@ -145,6 +145,55 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Validation, part 2: the wiring and the controls (issue #320, 2026-12-05)
+
+- **Done:** as upstream's reconciler and hosts, a frame of the validation render scope around each component render
+  (`RenderComponent`), each reconcile pass (`Reconcile`) and a host's root render, with the claims of a root render
+  that failed, rendered null or was cut short by the host's disposal withdrawn. A `.Validate(...)` verdict is tied to
+  the control it produced (mount, update, the skip path too, and unmount), also through flyout wrappers (`Unwrap`
+  carries each wrapper's validation attachment to its target, each in a slot of its own). A panel's child that carries
+  one is never skipped by the child diff's per-element skip, which doesn't take the claim; it goes to the update, whose
+  own skip does; the container-level fast paths skip only reused elements, which made no claim. Found by the review of
+  the merge with main (2026-12-06): upstream's child diff skips it, so its pass retires the verdict of a field whose
+  element is equal to the last render's.
+  Differences from upstream, each with a test: an element reused without being rendered again (a memo's) keeps its
+  control's verdict, which upstream's update arm withdraws; an attachment a control held before is judged again when
+  it mounts again without a render (a memo's element moved); and a list row's attachment is judged when its container
+  is realised (the realization frame has a validation frame too), since the render's pass retired its claim before the
+  row existed. A row scrolled out of view has no control, so it holds no verdict (known issues). So `UseValidationContext()` shares its context with the components below,
+  `.Validate(...)` runs while rendering, and a context's `Changed` waits for the end of the render or pass.
+- **The controls** (`Seam/ValidationElements.cs`, our version of upstream's `CompositeLifecycle`): `FormField`'s label,
+  editor and description or error, its editor marked touched when the focus leaves it (`LosingFocus`, not a move between
+  the editor's own parts); the visualizer's four styles; the rule's message, async rules included. Upstream's records
+  have no static constructor of ours, so `Reconciler.TryGetV1Handler` registers their handlers on first use.
+- **Differences from upstream,** in the guide and the migration guide:
+  - the error border is written above the editor's own (`BindingPriority.Animation`, as the focus trap and the control
+    header do) and taken off when the error goes, so the editor's own border comes back. Upstream writes the local value
+    and clears it, which would also wipe a border Isotope's table of sources (#305) wrote once and won't write again.
+    The border so wins over a setter too (what-wins lists it), an exception to the ranking where setters have the last
+    word (#304). **Decided** (the developer, 2026-12-06): kept at `Animation` priority, so the error always shows over a
+    setter's `BorderBrush`; to revisit if it gets in the way. The other way is a border under the editor's own values,
+    which a `BorderBrush` member or modifier then hides;
+  - the visualizer keeps its content's control across renders (upstream's mounts the whole visualizer again on every
+    update, which would take the focus from a text box being typed in);
+  - the `InfoBar` style is a card in the severity's background: Avalonia has no InfoBar;
+  - `.Immediate()` changes nothing: Avalonia's `NumericUpDown` reports each keystroke that parses (measured headless:
+    typing `7` reported 7 with the focus still in the box, with and without `.Immediate()`).
+- **Docs:** `docs/guide/forms-and-validation.md`, its examples tested regions (`ValidationExamples`,
+  `ValidationExampleTests`); what-wins rows for the error border and `.WithErrorStyling(...)`.
+- **Tests:** library 2,814 → 2,857 (`ValidationWiringTests.cs`, which also holds `ValidationHostTests`;
+  `ValidationExampleTests`; and the new page's snippet check). The public API listing is unchanged: everything added is internal.
+- **The review of the merge with main** (2026-12-06, medium) found four bugs, each fixed with a test that fails without
+  the fix: a panel's validated child equal to the last render's lost its verdict (above); nested flyout wrappers kept
+  only the outermost one's `.Validate(...)`; the error brushes were resolved once, often before the field's window
+  showed it, so a dark app got the light brush and a theme change didn't reach them (they are theme tokens now, the
+  error border's bound above the editor's own values); and focus moving into a picker's own drop-down marked the field
+  touched. A row a list realises is judged whether or not a render built it; the docs say so now. A second medium
+  review, of those fixes, found three more, fixed with tests: the parts a form field and a visualizer make bind their
+  tokens as local values (as their brushes were), so an app's text style doesn't restyle an error; the error border's
+  token is applied on each render, so a resource refresh resolves it again; and focus coming back to the editor itself
+  (a combo box closing its drop-down) doesn't mark the field touched.
+
 ## Validation, part 1: the engine vendored (issue #319, 2026-12-05)
 
 - **Decided** (the developer, 2026-12-05, on #315's measurement): bring Reactor's validation over as upstream's model,
@@ -173,7 +222,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `ValidationVisualizer` and `ValidationRule` have no handler, so mounting one throws, and the migration no longer
   reports them (they are Isotope's names now, so the samples' ISOMIG018 count fell). `UseValidationContext()` works
   without the render scope's frames: it doesn't share its context with child components, and `Changed` isn't deferred
-  to after the render. The known issues say so. #320 is the wiring, and #319 is best merged with it.
+  to after the render. #320 does all of that (above).
 - **Waived** (high review): the `using V1 = …` alias left in the three element files, and three usings in `FormField.cs`
   that only the dropped overload used. A file-scoped rule can't drop them: the same lines are in other vendored files,
   which the sync refuses for a rule that doesn't list them. They are harmless.

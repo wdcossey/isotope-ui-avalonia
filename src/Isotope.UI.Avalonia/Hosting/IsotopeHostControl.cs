@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
+using Isotope.UI.Controls.Validation;
 using Isotope.UI.Core;
 
 namespace Isotope.UI.Hosting;
@@ -214,9 +215,20 @@ public sealed partial class IsotopeHostControl : Decorator, IDisposable
         try
         {
             _reconciler.BeginRootRender(ctx, _requestRender);
-            Element? tree = render(ctx);
-            // Disposed by the render (Dispose retired the root): nothing to commit.
-            if (_disposed) return;
+            Element? tree;
+            // #320: as upstream's host, the root render in a frame of the validation render scope with no context above it.
+            using (ValidationRenderScope.Begin(null))
+            {
+                tree = render(ctx);
+                if (tree is not null) tree = ValidationRenderScope.ApplyProvide(tree);
+            }
+            // Disposed by the render (Dispose retired the root): nothing to commit, and nothing takes what the render
+            // validated (#320), so it is withdrawn now.
+            if (_disposed)
+            {
+                ValidationRenderScope.AbandonPendingClaims();
+                return;
+            }
             // As upstream: a root that renders null keeps its content.
             if (tree is not null)
             {
@@ -232,6 +244,11 @@ public sealed partial class IsotopeHostControl : Decorator, IDisposable
                 _currentTree = tree;
                 _currentControl = control;
                 if (!ReferenceEquals(Child, control)) Child = control;
+            }
+            else
+            {
+                // #320: a root that renders null mounts nothing to take what the render validated.
+                ValidationRenderScope.AbandonPendingClaims();
             }
             // As upstream: the root's effects run once its tree is committed.
             phase = RenderErrorSource.Effects;
@@ -261,6 +278,9 @@ public sealed partial class IsotopeHostControl : Decorator, IDisposable
     // Upstream's host-level fallback (RenderErrorDispatch.BuildHostFallback), for one host.
     private void ShowRenderError(Exception ex, RenderErrorSource source)
     {
+        // #320: as upstream's: a pass that failed reaches no control to take what its renders claimed, so it is withdrawn
+        // now rather than at a next render that may never come.
+        ValidationRenderScope.AbandonPendingClaims();
         if (_reconciler.ConsumePropagation(ex))
         {
             // A child component's failure the handler asked to propagate (#28): as for the host's own, nothing is shown,

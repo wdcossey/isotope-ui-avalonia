@@ -129,6 +129,10 @@ The migration rewrites names; these are differences in what an app does, which i
   selectable text block or an inline (and an inline's brushes) where a modifier is set as such. A theme token modifier
   (`.Background(Theme.X)`) still yields to the record's member, as in Reactor.
   [What wins](what-wins.md#brushes-borders-and-themes) lists every case.
+- **Forms** (#320). A form field's error border comes off when the error goes and the editor's own border comes back
+  (Reactor clears both); a visualizer keeps its content's control across renders (Reactor's builds it again); the
+  `InfoBar` visualizer is a card, as Avalonia has no InfoBar; and `.Immediate()` changes nothing, as Avalonia's
+  `NumericUpDown` already reports each keystroke. [Forms and validation](forms-and-validation.md#what-differs-from-reactor).
 
 ## Steps
 

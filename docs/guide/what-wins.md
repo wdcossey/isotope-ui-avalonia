@@ -76,7 +76,8 @@ any source that disables it wins.
 Isotope writes to it: the record's members, its children, its modifiers, flyouts and enabled state. Reactor runs setters
 before the children and modifiers; Isotope differs here ([Migrating from Reactor](migrating-from-reactor.md#behaviour-that-differs-from-reactor)).
 An element that is skipped (equal to the last render's, with the same setter actions, as a memoized one is) runs no
-setters, so the rows below hold for elements that render again.
+setters, so the rows below hold for elements that render again. One exception: a form field's error border wins over a
+setter's border while the error shows (its row below).
 
 | Two things | What wins | Tests |
 |---|---|---|
@@ -131,6 +132,8 @@ the wrapper's modifiers go on the target's control.
 
 | Two things | What wins | Tests |
 |---|---|---|
+| A form field's error border and its editor's own `BorderBrush` and `BorderThickness` (a member, a modifier or a setter) | The error border while the error shows: it is written above the editor's own values, and taken off when the error goes, so the editor's own border comes back. A setter doesn't have the last word here: the error always shows (decided 2026-12-06, to revisit if it gets in the way). Reactor writes it as the editor's local value and clears it, the editor's own with it. ([Forms and validation](forms-and-validation.md)) | `ValidationWiringTests.The_error_border_wins_over_the_editor_s_own_border_which_comes_back_when_the_error_goes` |
+| `.WithErrorStyling(ctx, field)` and the element's own `BorderBrush` | The element's: `WithErrorStyling`'s brush is a theme token (its width is the `BorderThickness` modifier). Use `FormField` for an error border that wins. | `ValidationWiringTests.WithErrorStyling_s_brush_is_a_theme_token_so_the_element_s_own_brush_wins` |
 | `.OnDrop<T>(...)` and `.OnDrop(...)` on one target | `OnDrop<T>` for a drag that carries its type; `OnDrop` for anything else. | `DragDropTests.A_typed_drop_wins_over_a_raw_one_on_the_same_target_and_other_data_reaches_the_raw_one` |
 | A slider's `TickFrequency` and `.StepFrequency(...)` | The ticks. | `CommonMemberTests.A_slider_s_step_is_its_snapping_and_small_change_and_its_own_tick_frequency_wins` |
 | `.Header(...)` and a label the app set with `LabeledBy` | The app's label is kept. | `CommonMemberTests.A_header_keeps_a_label_the_app_gave_and_follows_a_class_that_switches_the_template` |
