@@ -609,7 +609,18 @@ internal static class ValidationBindings
         public IEnumerable<object?>? DataErrorsHeld;
 
         public bool HoldsDataErrors(Control editor)
-            => DataErrors is not null && ReferenceEquals(DataValidationErrors.GetErrors(editor), DataErrorsHeld);
+        {
+            if (DataErrors is null) return false;
+            var holds = DataValidationErrors.GetErrors(editor);
+            if (ReferenceEquals(holds, DataErrorsHeld)) return true;
+            // An error converter set on the editor since stores them again, converted: still the field's if they are the
+            // field's texts through it.
+            if (holds is null) return false;
+            var converter = DataValidationErrors.GetErrorConverter(editor);
+            if (!holds.SequenceEqual(DataErrors.Select(t => converter is null ? t : converter(t)))) return false;
+            DataErrorsHeld = holds;
+            return true;
+        }
 
         public void ClearBorder(Control editor)
         {
@@ -636,8 +647,9 @@ internal static class ValidationBindings
     /// modifier and setter, and taken off when the messages go, so the editor's own border comes back; the brush is the
     /// severity's theme token, so it follows the theme the editor is shown in; only a templated control has a border.
     /// With <see cref="ValidationDisplay.UseDataValidationErrors"/> (#321), the messages' text through Avalonia's
-    /// <see cref="DataValidationErrors"/> instead, and no border: they replace any errors the editor has, are given again
-    /// when their text changes or the editor no longer holds them, and are cleared only while the editor still does.
+    /// <see cref="DataValidationErrors"/> instead, and no border: they replace any errors the editor has on each
+    /// render, are given again when their text changes or the editor no longer holds them, and are cleared only while
+    /// the editor still holds them.
     /// </summary>
     internal static void ApplyEditorErrors(Control native, ValidationContext? valCtx, string? fieldName, ShowWhen showWhen)
     {

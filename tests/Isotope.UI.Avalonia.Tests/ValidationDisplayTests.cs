@@ -205,6 +205,35 @@ public sealed class ValidationDisplayTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void An_error_converter_set_on_the_editor_later_still_lets_the_field_take_its_errors_off()
+    {
+        Action<string>? set = null;
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            var (text, setText) = ctx.UseState("");
+            set = setText;
+            return FormFieldDsl.FormField(TextBox(text, setText).Validate("code", text, Validate.Required("Required")), "Code",
+                showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var editor = host.All<AvTextBox>().Single();
+        // Avalonia stores the errors again, converted, when the converter changes.
+        DataValidationErrors.SetErrorConverter(editor, e => "! " + e);
+        Assert.Equal(["! Required"], ErrorsOf(editor));
+
+        host.RenderUpdate();
+        var held = DataValidationErrors.GetErrors(editor);
+        host.RenderUpdate();
+        Assert.Same(held, DataValidationErrors.GetErrors(editor)); // still the field's: not given again
+
+        set!("A1");
+        host.Flush();
+        Assert.Empty(ErrorsOf(editor));
+    }
+
+    [AvaloniaFact]
     public void Turning_the_setting_off_swaps_the_errors_for_the_border_and_text_and_back()
     {
         var host = new TestHost(() => Component(ctx =>
