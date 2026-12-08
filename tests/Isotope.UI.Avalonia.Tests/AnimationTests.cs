@@ -99,6 +99,12 @@ public sealed class AnimationTests : IDisposable
 
         public static Track Start() => new();
 
+        /// <summary>The time on the watch since the start, in milliseconds.</summary>
+        public double Now => _watch.Elapsed.TotalMilliseconds;
+
+        /// <summary>The time on the watch just before the last <see cref="At"/>'s tick, in milliseconds.</summary>
+        public double LastTick { get; private set; }
+
         /// <summary>
         /// Waits until <paramref name="ms"/> after the start and ticks; returns the progress of a linear
         /// <see cref="D"/>-long transition that this tick's time allows, from the least to the most.
@@ -107,6 +113,7 @@ public sealed class AnimationTests : IDisposable
         {
             while (_watch.Elapsed.TotalMilliseconds < ms) Thread.Sleep(2);
             var before = _watch.Elapsed.TotalMilliseconds;
+            LastTick = before;
             Pump();
             var after = _watch.Elapsed.TotalMilliseconds;
             return (Math.Clamp((before - _firstEnd) / D.TotalMilliseconds, 0, 1), Math.Clamp(after / D.TotalMilliseconds, 0, 1));
@@ -295,20 +302,39 @@ public sealed class AnimationTests : IDisposable
     [AvaloniaFact]
     public void A_retarget_continues_from_the_current_value()
     {
-        var target = 0.0;
-        var host = Show(() => Linear(Box("box").Translation(target, 0), translation: true));
-        var box = Named(host, "box");
+        // A jump back to 0 would move by the whole distance covered so far (about 100 px). Continuing, the box moves at
+        // most as fast as the first transition did (200 px over D) for the time that passed since the read's tick, which
+        // a busy machine stretches (#322): so the bound is that, and never under 20 px, the most a frame or two moves. A
+        // run stalled so long that the bound reaches half the distance can't tell the two apart: it is tried again, and
+        // skipped (not passed) if every try stalls.
+        string? stalled = null;
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            var target = 0.0;
+            var host = Show(() => Linear(Box("box").Translation(target, 0), translation: true));
+            var box = Named(host, "box");
 
-        target = 200;
-        host.Render();
-        Track.Start().At(D.TotalMilliseconds / 2);
-        var before = TranslateOf(box).X;
-        target = 0;
-        host.Render();
-        Pump();
-        var after = TranslateOf(box).X;
-        // A jump back to 0 would move by the whole distance covered so far.
-        Assert.True(Math.Abs(after - before) < 20, $"retarget: {before:F1} before, {after:F1} on the next frame");
+            target = 200;
+            host.Render();
+            var track = Track.Start();
+            track.At(D.TotalMilliseconds / 2);
+            var before = TranslateOf(box).X;
+            target = 0;
+            host.Render();
+            Pump();
+            var after = TranslateOf(box).X;
+            var elapsed = track.Now - track.LastTick;
+            var allowed = Math.Max(20, 200 / D.TotalMilliseconds * elapsed + 5);
+            var what = $"retarget: {before:F1} before, {after:F1} on the next frame, {elapsed:F0} ms later (allowed {allowed:F1})";
+            if (allowed >= Math.Abs(before) / 2)
+            {
+                stalled = what;
+                continue;
+            }
+            Assert.True(Math.Abs(after - before) < allowed, what);
+            return;
+        }
+        Assert.Skip($"stalled on every try, so a jump couldn't be told from a continuation; last {stalled}");
     }
 
     [AvaloniaFact]
