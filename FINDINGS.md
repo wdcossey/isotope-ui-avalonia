@@ -145,6 +145,21 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## A flaky upstream stress test (issue #328, 2026-12-08)
+
+- **What failed:** upstream's `ThreadSafeHookTests.Stress_Rapid_Render_Cycles_With_Background_Writers` ("Counter should
+  have been incremented"), once, on CI's ubuntu library job on net9.0 (#326's run; net10.0 and net11.0 passed in the
+  same job). Each of its three background writers signals that it started before its first write, and the test cancels
+  them right after 200 render cycles, which take well under a millisecond: on a busy runner the counter writer's first
+  `setCount` could come after the cancellation, so the count stayed 0.
+- **Done:** transform rule `test-ThreadSafeHook-stress-first-write` waits up to 5 s before cancelling until `writeCount`
+  is past 1 (the writer increments before each `setCount`, so a second increment means the first `setCount` returned),
+  on the same line, so the file keeps upstream's line numbers; the file moves to tier 2. A run that isn't stalled waits
+  no longer.
+- **Proved by forcing the race** (net9.0): with the counter writer's first write delayed 500 ms, the test fails with the
+  rule's wait taken out (break R1, "Counter should have been incremented") and passes with it in (R2). The class's 19
+  tests pass; `tools/sync --check` passes.
+
 ## Validation, part 3: Avalonia's look through `DataValidationErrors` (issue #321, 2026-12-08)
 
 - **Done:** `ValidationDisplay.UseDataValidationErrors` (Isotope's own, off by default; set once at startup, read on

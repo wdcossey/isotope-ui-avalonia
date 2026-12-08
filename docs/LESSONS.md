@@ -309,6 +309,10 @@ write the code and point the lesson at it. Never name people, other projects or 
 - **A sync can move spike A's error counts**, which the fresh-clone run doesn't check: upstream removing code the spike
   compiles against its stubs drops them. After a sync, run `node spikes/A-engine/run-spike.mjs 3` and `4` and compare
   with `expected-total.txt` and `expected-total-step4.txt`. (#299, 2026-12-04)
+- **A flaky vendored test is fixed by a rule, and the race is forced to prove it.** Read the test for the window it
+  leaves (#328: writers signal "started" before their first write, so the test could cancel them before one wrote),
+  close it with a text rule on the same line (line numbers stay upstream's), and prove it with two breaks: a delay that
+  opens the window makes the test fail with the rule's change taken out, and pass with it in. (#328, 2026-12-08)
 - **Branch names in merge subjects carry usernames.** "Merge pull request #N from org/<user>/…" brought contributors'
   usernames into script output. Strip the source branch when collecting history. (2026-11-23)
 
