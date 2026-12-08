@@ -8,6 +8,7 @@ using Isotope.UI.Core;
 using Xunit;
 using static Isotope.UI.Factories;
 using AvCheckBox = Avalonia.Controls.CheckBox;
+using AvAutoCompleteBox = Avalonia.Controls.AutoCompleteBox;
 using AvComboBox = Avalonia.Controls.ComboBox;
 using AvSlider = Avalonia.Controls.Slider;
 using AvTextBox = Avalonia.Controls.TextBox;
@@ -296,6 +297,58 @@ public sealed class ValidationDisplayTests : IDisposable
         Show(host.Root); // the template is applied, and checked after layout
         Assert.False(panel.Description.IsVisible);
         Assert.True(ShowsInTemplate(editor, "Required"));
+    }
+
+    [AvaloniaFact]
+    public void A_text_box_in_an_expander_s_content_shows_its_own_errors_so_the_expander_s_stay_under_the_field()
+    {
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(Expander("Details", TextBox("more"), isExpanded: true).Validate("details", "", Validate.Required("Required")),
+                "Details", showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var panel = host.All<FormFieldPanel>().Single();
+        Assert.NotEmpty(host.All<AvTextBox>().Single().GetVisualDescendants().OfType<DataValidationErrors>()); // the content's own
+        Assert.Equal("Required", panel.Description.Text);
+        Assert.True(panel.Description.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void An_auto_complete_box_shows_the_errors_through_its_text_box_s_DataValidationErrors()
+    {
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(AutoCompleteBox("").Validate("city", "", Validate.Required("Required")), "City",
+                showWhen: ShowWhen.Always);
+        }));
+        Show(host.Root);
+        host.Flush();
+        var panel = host.All<FormFieldPanel>().Single();
+        Assert.True(ShowsInTemplate(host.All<AvAutoCompleteBox>().Single(), "Required"));
+        Assert.False(panel.Description.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void The_message_leaves_the_field_in_the_layout_pass_that_applies_the_editor_s_template()
+    {
+        var host = new TestHost(() => Component(ctx =>
+        {
+            ctx.UseValidationContext();
+            return FormFieldDsl.FormField(TextBox("").Validate("code", "", Validate.Required("Required")), "Code", showWhen: ShowWhen.Always);
+        }));
+        host.Flush();
+        var panel = host.All<FormFieldPanel>().Single();
+        Assert.True(panel.Description.IsVisible);
+
+        var window = new Window { Width = 600, Height = 400, Content = host.Root };
+        _windows.Add(window);
+        window.Show();
+        window.UpdateLayout(); // no jobs run: the template's own DataValidationErrors is found as it is applied
+        Assert.False(panel.Description.IsVisible);
     }
 
     [AvaloniaFact]

@@ -147,23 +147,36 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 
 ## Validation: the editors that can't show `DataValidationErrors`, and warnings (issue #331, 2026-12-08)
 
-- **Decided** (the developer, 2026-12-08, on the decision hub, both the recommended options): with
+- **Decided** (the developer, 2026-12-08,, both the recommended options): with
   `ValidationDisplay.UseDataValidationErrors`, (1) an editor whose template has no `DataValidationErrors` keeps its
   messages as text under the field, decided by its template, not by a list of types; (2) only Error-severity messages go
   to `DataValidationErrors`, and warnings and info stay as text under the field.
 - **Done:** the field gives the editor only its errors, so a field with only warnings gives none (no `:error`). Its
   description shows the description, or its warnings and info when they show (in Reactor's look, joined with " • " as
   upstream's), when the editor shows the errors; otherwise all its messages, as before. Whether the editor shows them is
-  its template's: false for a control with no template or none applied yet, and checked when the template is applied,
-  after layout (a `Loaded`-priority post, as a nested control's template is applied while it is measured), so a text box
-  mounted before its window shows it has its message under the field until then, and the message moves into the editor
-  once the check finds `DataValidationErrors`. The answer is kept per editor and checked again each time its template is
-  applied; the field is shown again (no render) when it changes, while that editor is still its own. A field stops being
-  told when its editor is replaced or the field unmounts.
-- **Tests:** library 2,876 → 2,880 (`ValidationDisplayTests`: a check box keeps its message under the field and still
+  its template's: a `DataValidationErrors` whose templated parent is the editor, or a part of the editor's template
+  (measured headless on 12.1.6's Fluent theme: the text box, combo box, numeric up-down, date and time pickers, slider
+  and masked text box have one of their own; the auto-complete box's is its text box's, which shows its errors), and not
+  one inside content the editor presents (a text box in an expander shows its own errors). False for a control with no
+  template or none applied yet. It is checked when the template is applied (an own part is there then, so the message
+  leaves the field in that layout pass, with no frame showing it twice) and again after layout, at `Loaded` priority (a
+  part's own template is applied while it is measured: the auto-complete box's moves one frame later). The answer is
+  kept per editor and checked again each time its template is applied; the field is shown again (no render) when it
+  changes, while that editor is still its own, and stops being told when its editor is replaced or it unmounts (only
+  that field: another that has taken the editor since keeps hearing).
+- **Review** (high): the check counted a `DataValidationErrors` anywhere below the editor, so an expander holding a text
+  box hid the message from under the field while the expander showed none (fixed: the template-part rule above, measured
+  first, with tests for the expander and the auto-complete box); the check ran only after layout, so a frame showed the
+  message twice (fixed: checked as the template is applied too, tested with one layout pass and no jobs); a field's
+  cleanup dropped the watch of another field that had taken the editor (fixed); the docs said "only its description"
+  beside the warnings that show there (fixed); FINDINGS named where the developer answered (removed). Waived: a note for
+  apps that wrapped such fields in a visualizer after #321 (not released yet).
+- **Tests:** library 2,876 → 2,883 (`ValidationDisplayTests`: a check box keeps its message under the field and still
   gets the error; a slider with a template of its own keeps it there while the Fluent slider wouldn't; a text box
-  mounted before it's shown has its message under the field, then in its template once shown; only errors go to the
-  editor, a warning beside an error and warnings and info alone staying under the field).
+  mounted before it's shown has its message under the field, then in its template once shown; the message leaves the
+  field in the layout pass that applies the template; a text box in an expander's content leaves the expander's message
+  under the field; an auto-complete box shows it through its text box; only errors go to the editor, a warning beside an
+  error and warnings and info alone staying under the field).
 
 ## A flaky upstream stress test (issue #328, 2026-12-08)
 
@@ -202,7 +215,7 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   text box (Isotope has no factory for it yet) do; check box, toggle switch, radio button, list box and button don't
   (they take the `:error` pseudo-class only), and nor does a panel a component wraps its editor in. The guide sends
   those to a visualizer.
-- **Decided** (the developer, 2026-12-08, on the decision hub) and done in #331 (below): an editor whose template has no
+- **Decided** (the developer, 2026-12-08) and done in #331 (below): an editor whose template has no
   `DataValidationErrors` keeps its messages as text under the field; only Error-severity messages go to
   `DataValidationErrors`, warnings and info stay as text.
 - **Tests:** library 2,866 → 2,876 (10 on top of main's, which #326 had taken to 2,866; `ValidationDisplayTests`: the

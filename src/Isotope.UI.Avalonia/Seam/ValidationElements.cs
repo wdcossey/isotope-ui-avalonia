@@ -188,7 +188,7 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
         {
             var native = ctx.Reconciler.NativeControlOf(editor);
             ValidationBindings.ClearEditorErrors(native);
-            ValidationBindings.UnwatchTemplate(native);
+            ValidationBindings.UnwatchTemplate(native, panel);
             panel.EditorNative = null;
             ctx.Reconciler.UnmountChild(editor);
         }
@@ -221,7 +221,7 @@ internal sealed class FormFieldHandler : IElementHandler<FormFieldElement, FormF
         {
             ValidationBindings.ClearTouch(outgoingNative);
             ValidationBindings.ClearEditorErrors(outgoingNative);
-            ValidationBindings.UnwatchTemplate(outgoingNative);
+            ValidationBindings.UnwatchTemplate(outgoingNative, panel);
             ClearAutomationName(panel, outgoingNative);
         }
         panel.SetEditor(editor);
@@ -751,8 +751,8 @@ internal static class ValidationBindings
 
     // ── Whether an editor's template shows DataValidationErrors (#331) ─
 
-    // Known once the editor's template is applied, and checked again after layout each time it is (a nested control's
-    // template is applied while it is measured); the field to tell when it changes.
+    // Known once the editor's template is applied: checked then (its own part is there) and again after layout (a part's
+    // own template is applied while it is measured), each time it is; the field to tell when it changes.
     private sealed class TemplateWatch
     {
         public bool? Shows;
@@ -774,20 +774,27 @@ internal static class ValidationBindings
             watch = new TemplateWatch();
             s_templateWatches.Add(templated, watch);
             var weak = new WeakReference<TemplatedControl>(templated);
-            templated.TemplateApplied += (_, _) => Dispatcher.UIThread.Post(() =>
+            templated.TemplateApplied += (_, _) =>
             {
-                if (weak.TryGetTarget(out var control)) Recheck(control, watch);
-            }, DispatcherPriority.Loaded);
+                if (weak.TryGetTarget(out var applied)) Recheck(applied, watch);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (weak.TryGetTarget(out var control)) Recheck(control, watch);
+                }, DispatcherPriority.Loaded);
+            };
             if (templated.GetVisualChildren().Any()) watch.Shows = HasDataErrorsPart(templated);
         }
         watch.Field = field;
         return watch.Shows == true;
     }
 
-    /// <summary>Stops telling a field about <paramref name="editor"/>'s template, once it is no longer the field's.</summary>
-    internal static void UnwatchTemplate(Control editor)
+    /// <summary>
+    /// Stops telling <paramref name="field"/> about <paramref name="editor"/>'s template, once it is no longer the field's
+    /// (another field that has taken the editor since keeps hearing).
+    /// </summary>
+    internal static void UnwatchTemplate(Control editor, FormFieldPanel field)
     {
-        if (s_templateWatches.TryGetValue(editor, out var watch)) watch.Field = null;
+        if (s_templateWatches.TryGetValue(editor, out var watch) && ReferenceEquals(watch.Field, field)) watch.Field = null;
     }
 
     private static void Recheck(TemplatedControl editor, TemplateWatch watch)
@@ -798,7 +805,12 @@ internal static class ValidationBindings
         if (watch.Field is { } field && ReferenceEquals(field.EditorNative, editor)) FormFieldHandler.ShowDescription(field);
     }
 
-    private static bool HasDataErrorsPart(TemplatedControl editor) => editor.GetVisualDescendants().OfType<DataValidationErrors>().Any();
+    // A DataValidationErrors of the editor's template, or of a part of it (an auto-complete box's shows its errors through
+    // its text box's); not one inside content the editor presents (a text box in an expander), which shows that
+    // control's errors.
+    private static bool HasDataErrorsPart(TemplatedControl editor) => editor.GetVisualDescendants().OfType<DataValidationErrors>()
+        .Any(d => d.TemplatedParent is StyledElement owner
+            && (ReferenceEquals(owner, editor) || ReferenceEquals(owner.TemplatedParent, editor)));
 
     // ── Touched on blur ──────────────────────────────────────────────
 
