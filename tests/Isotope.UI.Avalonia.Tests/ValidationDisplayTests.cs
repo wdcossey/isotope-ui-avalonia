@@ -219,15 +219,15 @@ public sealed class ValidationDisplayTests : IDisposable
         Show(host.Root);
         host.Flush();
         var editor = host.All<AvTextBox>().Single();
-        // Avalonia stores the errors again, converted, when the converter changes.
+        // Avalonia stores the errors again, converted, when the converter changes: still the field's, so not given again.
         DataValidationErrors.SetErrorConverter(editor, e => "! " + e);
-        Assert.Equal(["! Required"], ErrorsOf(editor));
-
-        host.RenderUpdate();
         var held = DataValidationErrors.GetErrors(editor);
+        Assert.Equal(["! Required"], ErrorsOf(editor));
         host.RenderUpdate();
-        Assert.Same(held, DataValidationErrors.GetErrors(editor)); // still the field's: not given again
+        Assert.Same(held, DataValidationErrors.GetErrors(editor));
 
+        // And taken off by the very next render once they go.
+        DataValidationErrors.SetErrorConverter(editor, e => "? " + e);
         set!("A1");
         host.Flush();
         Assert.Empty(ErrorsOf(editor));
