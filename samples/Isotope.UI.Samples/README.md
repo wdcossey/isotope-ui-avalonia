@@ -201,16 +201,17 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [ ] Click in **Name**, then press Tab without typing → Name's border turns red, 2 px wide, and "Enter your name" shows
   under it in red. Type a letter → both go. In **Email**, type "ada@" and Tab → "That isn't an email address"; finish it
   as "ada@example.com" → the message goes and the description comes back.
-- [ ] **Age** shows 16. Click in it and Tab out → a red border and "You must be 18 or over". Step it up to 18 with its
-  up button → the message and border go.
+- [ ] **Age** shows 16. Click in it and Tab out → a red border and "You must be 18 or over". Click its up button twice,
+  to 18 → the message and border go. Empty the box and Tab out → "Enter your age"; **Start again** → 16 again.
 - [ ] In **Password**, type "short" and Tab → red, "At least 8 characters". Make it "longer12" (8 characters) → a
   warning: the border turns the caution colour (amber) and "12 characters or more is safer" shows under it (in red, as
   Reactor shows any message under a field). Make it 12 characters or more → the warning goes. In **Password again**,
   type something else and Tab → "The passwords differ"; type the same → it goes.
 - [ ] Click **Start again**, then **Sign up** with everything empty → every field shows its message in red (the check
-  box too, with a red border), a "To fix" list above the form names each one, and the line under the buttons reads "Fix
-  the fields marked first". Fill in each field correctly, tick **I accept the terms**, and **Sign up** → "Signed up as
-  …" with the name, and the list empties.
+  box too, with a red border; Password again "Type the password again"), a "To fix" list above the form names each
+  error, and the line under the buttons reads "Fix the fields marked first". Fill in each field correctly, with a
+  password of 8 to 11 characters, tick **I accept the terms**, and **Sign up** → "Signed up as …" with the name, and the
+  list goes: the password's warning stays under its field but isn't listed.
 - [ ] Turn on **Avalonia's look**, click **Start again**, then **Sign up** → each text box shows its message in its own
   theme (a red border and the message under the box, a little larger than before), the number box shows its message
   under it, and no message shows twice. Email's and Password's descriptions stay under them in grey. The Terms check box

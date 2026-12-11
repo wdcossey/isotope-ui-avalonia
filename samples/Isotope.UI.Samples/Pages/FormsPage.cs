@@ -22,12 +22,13 @@ public static class FormsPage
         var form = ctx.UseValidationContext();
         var (name, setName) = ctx.UseState("");
         var (email, setEmail) = ctx.UseState("");
-        var (age, setAge) = ctx.UseState(StartAge);
+        var (age, setAge) = ctx.UseState<double?>(StartAge); // null while the box is empty
         var (password, setPassword) = ctx.UseState("");
         var (again, setAgain) = ctx.UseState("");
         var (terms, setTerms) = ctx.UseState(false);
         var (result, setResult) = ctx.UseState("Not sent yet");
-        // The setting is the app's (read as each field renders); the state re-renders the page when it's switched.
+        // The setting is the app's, read as each field renders (an app sets it at startup; this page switches it to show
+        // both); the state re-renders the page when it's switched here.
         var (avaloniaLook, setAvaloniaLook) = ctx.UseState(ValidationDisplay.UseDataValidationErrors);
 
         void StartAgain()
@@ -48,9 +49,10 @@ public static class FormsPage
             FormFieldDsl.FormField(TextBox(email, setEmail).Validate("email", email,
                     Validate.Required("Enter your email"), Validate.Email("That isn't an email address")),
                 "Email", required: true, description: "We'll send the receipt here"),
-            FormFieldDsl.FormField((NumericUpDown(age, v => { if (!double.IsNaN(v)) setAge(Math.Round(v)); })
+            // An emptied box reports NaN: the age is then missing, not the last number.
+            FormFieldDsl.FormField((NumericUpDown(age ?? double.NaN, v => setAge(double.IsNaN(v) ? null : Math.Round(v)))
                     with { Minimum = 0, Maximum = 130, FormatString = "F0" })
-                    .Validate("age", age, Validate.Range(18, 130, "You must be 18 or over")),
+                    .Validate("age", age, Validate.Required("Enter your age"), Validate.Range(18, 130, "You must be 18 or over")),
                 "Age", required: true),
             FormFieldDsl.FormField(PasswordBox(password, setPassword).Validate("password", password,
                     Validate.MinLength(8, "At least 8 characters")),
@@ -59,7 +61,8 @@ public static class FormsPage
             ValidationRuleDsl.ValidationRule(() => password.Length is < 8 or >= 12, "12 characters or more is safer",
                 "password", Severity.Warning),
             FormFieldDsl.FormField(PasswordBox(again, setAgain), "Password again", required: true, fieldName: "again"),
-            ValidationRuleDsl.ValidationRule(() => again == password, "The passwords differ", "again"),
+            ValidationRuleDsl.ValidationRule(() => again.Length > 0, "Type the password again", "again"),
+            ValidationRuleDsl.ValidationRule(() => again.Length == 0 || again == password, "The passwords differ", "again"),
             FormFieldDsl.FormField(CheckBox(terms, v => setTerms(v), "I accept the terms")
                     .Validate("terms", terms, Validate.MustBeTrue("Accept the terms to sign up")),
                 "Terms"),
@@ -85,9 +88,9 @@ public static class FormsPage
             TextBlock("A field's message shows once you leave it, or once the form is sent.")
                 with { TextWrapping = TextWrapping.Wrap });
 
-        // Once the form is sent, every message is listed above it, each in its severity's brush.
+        // Once the form is sent, every error is listed above it (a warning doesn't need fixing).
         var summary = ValidationVisualizerDsl.ValidationVisualizer(VisualizerStyle.Summary, fields.Width(320),
-            title: "To fix", showWhen: ShowWhen.AfterFirstSubmit);
+            title: "To fix", severityFilter: Severity.Error, showWhen: ShowWhen.AfterFirstSubmit);
 
         return ScrollViewer(
             (FlexRow(summary.HorizontalAlignment(HorizontalAlignment.Left), side.Width(300)) with { ColumnGap = 24 }).Margin(12));

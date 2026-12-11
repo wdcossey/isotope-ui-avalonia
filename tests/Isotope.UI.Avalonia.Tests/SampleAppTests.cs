@@ -672,7 +672,10 @@ public sealed class SampleAppTests : IDisposable
         var page = Page(host, "Forms");
         List<string> Shown() => All<TextBlock>(page).Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToList();
         TextBox Box(int i) => All<TextBox>(page).Where(b => b.TemplatedParent is null).ElementAt(i); // not the number box's own
-        var errors = new[] { "Enter your name", "Enter your email", "You must be 18 or over", "At least 8 characters", "Accept the terms to sign up" };
+        var errors = new[]
+        {
+            "Enter your name", "Enter your email", "You must be 18 or over", "At least 8 characters", "Type the password again", "Accept the terms to sign up",
+        };
 
         // Nothing is touched yet: the descriptions show, no message.
         Assert.Contains("We'll send the receipt here", Shown());
@@ -686,14 +689,19 @@ public sealed class SampleAppTests : IDisposable
             Box(0).Focus();
             Dispatcher.UIThread.RunJobs();
         }
-        Leave(All<TextBox>(All<NumericUpDown>(page).Single()).Single());
+        var age = All<NumericUpDown>(page).Single();
+        Leave(All<TextBox>(age).Single());
         Assert.Contains("You must be 18 or over", Shown());
+        age.Value = null; // emptied: the age is missing, not the last number
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("Enter your age", Shown());
         Type(window, Box(3), "x");
         Leave(Box(3));
         Assert.Contains("The passwords differ", Shown());
         Click(Labelled<Button>(page, "Start again"));
         Assert.DoesNotContain(Shown(), errors.Contains);
         Assert.DoesNotContain("The passwords differ", Shown());
+        Assert.Equal(16m, age.Value);
 
         Click(Labelled<Button>(page, "Sign up"));
         Assert.Contains("Fix the fields marked first", Shown());
@@ -712,6 +720,8 @@ public sealed class SampleAppTests : IDisposable
         Assert.Contains("12 characters or more is safer", Shown());
         Click(Labelled<Button>(page, "Sign up"));
         Assert.Contains("Signed up as Ada", Shown());
+        Assert.Contains("12 characters or more is safer", Shown());
+        Assert.DoesNotContain("To fix", Shown()); // a warning isn't listed
 
         // Avalonia's look: a text box shows its error in its own theme; the check box keeps its message under the field.
         All<ToggleSwitch>(page).Single().IsChecked = true; // a headless click lands on the switch's drag handling

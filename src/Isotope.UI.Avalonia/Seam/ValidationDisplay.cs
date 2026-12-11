@@ -1,8 +1,8 @@
 namespace Isotope.UI.Controls.Validation;
 
 /// <summary>
-/// How a <see cref="FormFieldElement"/> shows its field's messages, for the whole app (#321). Set it once at startup,
-/// before the first render: a field reads it each time it renders.
+/// How a <see cref="FormFieldElement"/> shows its field's messages, for the whole app (#321). Set it at startup, before
+/// the first render: a field reads it each time it renders, so a change later shows on each field's next render.
 /// </summary>
 public static class ValidationDisplay
 {

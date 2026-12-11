@@ -159,6 +159,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   password gave "Choose a password • At least 8 characters", so the page keeps only the length rule), and in Reactor's
   look a warning's border is in the caution brush but its text under the field in the error brush, as upstream's
   `ApplyFormFieldDescription` does; the checklist says so.
+- **Review** (high): the summary listed a password warning after a sign-up went through (fixed: it lists errors only);
+  Password again was required with nothing checking it was filled in (fixed: a rule); an emptied Age box kept the last
+  number, so the form signed up (fixed: the age is then missing, and required); the setting's doc said to set it once at
+  startup while the page switches it (fixed: the doc says a later change shows on each field's next render, as #331's
+  tests show). Each fix is in the test.
 - **Tests:** library 2,885 → 2,886 (`SampleAppTests.Forms_page_…`: no message until a field is left; the number box's
   own text box and the password-again rule show theirs once left; **Sign up** shows every message and the summary; a
   filled form signs up with a password warning showing; in Avalonia's look a text box's error is its
