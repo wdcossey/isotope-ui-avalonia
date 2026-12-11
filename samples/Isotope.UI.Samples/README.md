@@ -20,7 +20,7 @@ real window yet. The Long lists page (#121), the first two window lines, which n
 row, whose ring was drawn again (#98), haven't been run in a real window, nor have the Theme page, the View menu's
 theme items and the Buttons page's **Send** line (#125, #119), nor the Dialogs page (#144), nor the Commands page (#147), nor the Basics page's two Refs lines (#157), nor the ten pages #238 added (Flyouts, Inputs, Focus,
 Pointer, Panels, Animation, Collections, Navigation, Async data and Windows) and the window lines that name them, nor
-the Theme page's three accessibility lines (#231).
+the Theme page's three accessibility lines (#231), nor the Forms page (#333) and the window lines that name it.
 Before a new run, clear the ticks.
 
 ## Checklist
@@ -41,12 +41,12 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 ### The window and its menus
 
 - [ ] The window opens titled "Isotope samples", with a menu bar (Go, View) above a list of the pages on the left, each
-  name on one line and none cut off: Basics, Buttons, Menus, Flyouts, Commands, Dialogs, Inputs, Numbers, Focus,
-  Pointer, Panels, Split view, Rich text, Icons, Theme, Animation, Lists, Long lists, Collections, Navigation, Async
+  name on one line and none cut off: Basics, Buttons, Menus, Flyouts, Commands, Dialogs, Inputs, Numbers, Forms,
+  Focus, Pointer, Panels, Split view, Rich text, Icons, Theme, Animation, Lists, Long lists, Collections, Navigation, Async
   data, Windows, Errors. The list is longer than the window: it scrolls, and its last item, Errors, scrolls fully into
   view above the window's bottom edge (#238).
   Basics is selected, and its page fills the rest of the window; no page is cut off on the right or at the bottom.
-- [ ] Click **Go** with the mouse → its menu drops down, listing the twenty-three pages with a radio mark on Basics.
+- [ ] Click **Go** with the mouse → its menu drops down, listing the twenty-four pages with a radio mark on Basics.
 - [x] Choose **Go > Numbers** → Numbers is selected in the list and its page shows. Click **Buttons** in the list, then
   open **Go** again → the radio mark is on Buttons.
 - [x] Hover over the menu bar with Go open, then over View → the open menu follows the pointer. Esc or a click outside
@@ -191,6 +191,33 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [x] Type 150 and press Enter → the box keeps the text 150 but its value doesn't take it: "Value:" and the slider stay
   where they were (Avalonia's NumericUpDown refuses typed text outside its range unless ClipValueToMinMax is on).
 - [x] Empty the box and press Enter → the box stays empty; "Value:" and the slider keep the last number.
+
+### Forms
+
+- [ ] **Forms** shows Name, Email, Age, Password and Password again (each with a ` *`), Terms with an "I accept the
+  terms" check box, **Sign up** and **Start again**, and "Not sent yet"; on the right, an "Avalonia's look" switch, off.
+  No field shows a message yet: Email shows "We'll send the receipt here" under it and Password "A phrase you'll
+  remember".
+- [ ] Click in **Name**, then press Tab without typing → Name's border turns red, 2 px wide, and "Enter your name" shows
+  under it in red. Type a letter → both go. In **Email**, type "ada@" and Tab → "That isn't an email address"; finish it
+  as "ada@example.com" → the message goes and the description comes back.
+- [ ] **Age** shows 16. Click in it and Tab out → a red border and "You must be 18 or over". Step it up to 18 with its
+  up button → the message and border go.
+- [ ] In **Password**, type "short" and Tab → red, "At least 8 characters". Make it "longer12" (8 characters) → a
+  warning: the border turns the caution colour (amber) and "12 characters or more is safer" shows under it (in red, as
+  Reactor shows any message under a field). Make it 12 characters or more → the warning goes. In **Password again**,
+  type something else and Tab → "The passwords differ"; type the same → it goes.
+- [ ] Click **Start again**, then **Sign up** with everything empty → every field shows its message in red (the check
+  box too, with a red border), a "To fix" list above the form names each one, and the line under the buttons reads "Fix
+  the fields marked first". Fill in each field correctly, tick **I accept the terms**, and **Sign up** → "Signed up as
+  …" with the name, and the list empties.
+- [ ] Turn on **Avalonia's look**, click **Start again**, then **Sign up** → each text box shows its message in its own
+  theme (a red border and the message under the box, a little larger than before), the number box shows its message
+  under it, and no message shows twice. Email's and Password's descriptions stay under them in grey. The Terms check box
+  keeps "Accept the terms to sign up" under the field. A password of 8 to 11 characters shows its warning under the
+  field in the caution colour, not in the box. Turn it off → back to the borders and the messages under the fields.
+- [ ] With messages showing, choose **View > Dark theme** → the borders and messages take the dark theme's colours (a
+  lighter red and amber); **Light theme** → back.
 
 ### Focus
 

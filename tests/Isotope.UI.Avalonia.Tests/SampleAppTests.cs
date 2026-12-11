@@ -40,6 +40,8 @@ public sealed class SampleAppTests : IDisposable
     private readonly DispatcherQueue? _previousDispatcher = IsotopeApp.UIDispatcher;
     // The Theme page's accessibility test registers a fake platform service (#231).
     private readonly IAccessibilityPreferences _previousPreferences = IsotopePlatformServices.AccessibilityPreferences;
+    // The Forms page's switch sets the app's validation look (#333).
+    private readonly bool _dataValidationErrors = Isotope.UI.Controls.Validation.ValidationDisplay.UseDataValidationErrors;
 
     public void Dispose()
     {
@@ -50,6 +52,7 @@ public sealed class SampleAppTests : IDisposable
         IsotopeApp.UIDispatcher = _previousDispatcher;
         Application.Current!.RequestedThemeVariant = _appTheme;
         IsotopePlatformServices.AccessibilityPreferences = _previousPreferences;
+        Isotope.UI.Controls.Validation.ValidationDisplay.UseDataValidationErrors = _dataValidationErrors;
         Dispatcher.UIThread.RunJobs();
     }
 
@@ -660,6 +663,69 @@ public sealed class SampleAppTests : IDisposable
         Assert.Contains("Reset 1 times.", Texts(settings));
         Press(window, PhysicalKey.Escape);
         Assert.Empty(Reconciler.OpenDialogs(window));
+    }
+
+    [AvaloniaFact]
+    public void Forms_page_shows_the_messages_once_sent_signs_up_when_valid_and_switches_to_Avalonia_s_look()
+    {
+        var (host, window) = Open();
+        var page = Page(host, "Forms");
+        List<string> Shown() => All<TextBlock>(page).Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "").ToList();
+        TextBox Box(int i) => All<TextBox>(page).Where(b => b.TemplatedParent is null).ElementAt(i); // not the number box's own
+        var errors = new[] { "Enter your name", "Enter your email", "You must be 18 or over", "At least 8 characters", "Accept the terms to sign up" };
+
+        // Nothing is touched yet: the descriptions show, no message.
+        Assert.Contains("We'll send the receipt here", Shown());
+        Assert.DoesNotContain(Shown(), errors.Contains);
+
+        // A field's message shows once the focus leaves its editor: the number box's own text box, and a field whose
+        // message comes from a rule across fields.
+        void Leave(Control editor)
+        {
+            editor.Focus();
+            Box(0).Focus();
+            Dispatcher.UIThread.RunJobs();
+        }
+        Leave(All<TextBox>(All<NumericUpDown>(page).Single()).Single());
+        Assert.Contains("You must be 18 or over", Shown());
+        Type(window, Box(3), "x");
+        Leave(Box(3));
+        Assert.Contains("The passwords differ", Shown());
+        Click(Labelled<Button>(page, "Start again"));
+        Assert.DoesNotContain(Shown(), errors.Contains);
+        Assert.DoesNotContain("The passwords differ", Shown());
+
+        Click(Labelled<Button>(page, "Sign up"));
+        Assert.Contains("Fix the fields marked first", Shown());
+        Assert.Contains("To fix", Shown()); // the summary, once the form is sent
+        foreach (var error in errors) Assert.Contains(error, Shown());
+        Assert.Equal(Isotope.UI.Controls.Validation.ErrorStyling.ErrorBorderThickness, Box(0).BorderThickness);
+        Save(window, "sample-forms.png");
+
+        // Filled in: a password of 8 to 11 characters is only a warning, and the form goes.
+        Type(window, Box(0), "Ada");
+        Type(window, Box(1), "ada@example.com");
+        All<NumericUpDown>(page).Single().Value = 30;
+        Type(window, Box(2), "longer12");
+        Type(window, Box(3), "longer12");
+        Click(All<CheckBox>(page).Single(c => Equals(c.Content, "I accept the terms")));
+        Assert.Contains("12 characters or more is safer", Shown());
+        Click(Labelled<Button>(page, "Sign up"));
+        Assert.Contains("Signed up as Ada", Shown());
+
+        // Avalonia's look: a text box shows its error in its own theme; the check box keeps its message under the field.
+        All<ToggleSwitch>(page).Single().IsChecked = true; // a headless click lands on the switch's drag handling
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(Isotope.UI.Controls.Validation.ValidationDisplay.UseDataValidationErrors);
+        Click(Labelled<Button>(page, "Start again"));
+        Assert.DoesNotContain(Shown(), errors.Contains);
+        Assert.DoesNotContain("To fix", Shown());
+        Click(Labelled<Button>(page, "Sign up"));
+        Assert.Equal(["Enter your name"], DataValidationErrors.GetErrors(Box(0))!.Select(e => e?.ToString()));
+        Assert.NotEqual(Isotope.UI.Controls.Validation.ErrorStyling.ErrorBorderThickness, Box(0).BorderThickness);
+        var terms = All<CheckBox>(page).Single(c => Equals(c.Content, "I accept the terms"));
+        Assert.Contains(All<TextBlock>((Control)terms.Parent!), t => t.IsEffectivelyVisible && t.Text == "Accept the terms to sign up");
+        Save(window, "sample-forms-avalonia.png");
     }
 
     [AvaloniaFact]

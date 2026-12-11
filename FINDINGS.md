@@ -145,6 +145,26 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## The sample app's Forms page (issue #333, 2026-12-11)
+
+- **Why:** forms and validation (#201: #319, #320, #321, #331) landed after #238 gave the sample app a page per area, so
+  the real-window checklist (#239) had no line for a form field's border and messages, a rule across fields, a
+  visualizer or Avalonia's look. The developer asked for the page before #239's runs (2026-12-11).
+- **Done:** a **Forms** page after Numbers (24 pages): a sign-up form whose editors validate themselves (required,
+  email, a range on a number box, a minimum length, a check box that must be ticked), a warning and a rule across fields
+  on the passwords (`ValidationRule`), a `Summary` visualizer shown once the form is sent, **Sign up**
+  (`MarkAllTouched`, then `IsValid`), **Start again** (`ResetAll`), and a switch for
+  `ValidationDisplay.UseDataValidationErrors`. Seven checklist lines (139 in all, `grep -cE '^- \[( |x)\]'`), and the
+  window lines list it. Measured headless while writing the lines: a field joins all its messages with " • " (an empty
+  password gave "Choose a password • At least 8 characters", so the page keeps only the length rule), and in Reactor's
+  look a warning's border is in the caution brush but its text under the field in the error brush, as upstream's
+  `ApplyFormFieldDescription` does; the checklist says so.
+- **Tests:** library 2,885 → 2,886 (`SampleAppTests.Forms_page_…`: no message until a field is left; the number box's
+  own text box and the password-again rule show theirs once left; **Sign up** shows every message and the summary; a
+  filled form signs up with a password warning showing; in Avalonia's look a text box's error is its
+  `DataValidationErrors`' and the check box's stays under the field). Renders `sample-forms.png` and
+  `sample-forms-avalonia.png`.
+
 ## Validation: the editors that can't show `DataValidationErrors`, and warnings (issue #331, 2026-12-08)
 
 - **Decided** (the developer, 2026-12-08, both of the recommended options): with
