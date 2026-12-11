@@ -211,7 +211,8 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   box too, with a red border; Password again "Type the password again"), a "To fix" list above the form names each
   error, and the line under the buttons reads "Fix the fields marked first". Fill in each field correctly, with a
   password of 8 to 11 characters, tick **I accept the terms**, and **Sign up** → "Signed up as …" with the name, and the
-  list goes: the password's warning stays under its field but isn't listed.
+  list goes: the password's warning stays under its field but isn't listed. Change any field → the line goes back to
+  "Not sent yet".
 - [ ] Turn on **Avalonia's look**, click **Start again**, then **Sign up** → each text box shows its message in its own
   theme (a red border and the message under the box, a little larger than before), the number box shows its message
   under it, and no message shows twice. Email's and Password's descriptions stay under them in grey. The Terms check box

@@ -27,6 +27,12 @@ public static class FormsPage
         var (again, setAgain) = ctx.UseState("");
         var (terms, setTerms) = ctx.UseState(false);
         var (result, setResult) = ctx.UseState("Not sent yet");
+        // An edit after sending makes the result line stale: it goes back to "Not sent yet".
+        Action<T> Edit<T>(Action<T> set) => v =>
+        {
+            set(v);
+            setResult("Not sent yet");
+        };
         // The setting is the app's, read as each field renders (an app sets it at startup; this page switches it to show
         // both); the state re-renders the page when it's switched here.
         var (avaloniaLook, setAvaloniaLook) = ctx.UseState(ValidationDisplay.UseDataValidationErrors);
@@ -44,26 +50,26 @@ public static class FormsPage
         }
 
         var fields = VStack(12,
-            FormFieldDsl.FormField(TextBox(name, setName).Validate("name", name, Validate.Required("Enter your name")),
+            FormFieldDsl.FormField(TextBox(name, Edit(setName)).Validate("name", name, Validate.Required("Enter your name")),
                 "Name", required: true),
-            FormFieldDsl.FormField(TextBox(email, setEmail).Validate("email", email,
+            FormFieldDsl.FormField(TextBox(email, Edit(setEmail)).Validate("email", email,
                     Validate.Required("Enter your email"), Validate.Email("That isn't an email address")),
                 "Email", required: true, description: "We'll send the receipt here"),
-            // An emptied box reports NaN: the age is then missing, not the last number.
-            FormFieldDsl.FormField((NumericUpDown(age ?? double.NaN, v => setAge(double.IsNaN(v) ? null : Math.Round(v)))
+            // An emptied box reports NaN: the age is then missing, not the last number. Halves round as "F0" shows them.
+            FormFieldDsl.FormField((NumericUpDown(age ?? double.NaN, Edit<double>(v => setAge(double.IsNaN(v) ? null : Math.Round(v, MidpointRounding.AwayFromZero))))
                     with { Minimum = 0, Maximum = 130, FormatString = "F0" })
                     .Validate("age", age, Validate.Required("Enter your age"), Validate.Range(18, 130, "You must be 18 or over")),
                 "Age", required: true),
-            FormFieldDsl.FormField(PasswordBox(password, setPassword).Validate("password", password,
+            FormFieldDsl.FormField(PasswordBox(password, Edit(setPassword)).Validate("password", password,
                     Validate.MinLength(8, "At least 8 characters")),
                 "Password", required: true, description: "A phrase you'll remember"),
             // A warning from 8 to 11 characters: it doesn't stop the form, and it shows in the caution brush.
             ValidationRuleDsl.ValidationRule(() => password.Length is < 8 or >= 12, "12 characters or more is safer",
                 "password", Severity.Warning),
-            FormFieldDsl.FormField(PasswordBox(again, setAgain), "Password again", required: true, fieldName: "again"),
+            FormFieldDsl.FormField(PasswordBox(again, Edit(setAgain)), "Password again", required: true, fieldName: "again"),
             ValidationRuleDsl.ValidationRule(() => again.Length > 0, "Type the password again", "again"),
             ValidationRuleDsl.ValidationRule(() => again.Length == 0 || again == password, "The passwords differ", "again"),
-            FormFieldDsl.FormField(CheckBox(terms, v => setTerms(v), "I accept the terms")
+            FormFieldDsl.FormField(CheckBox(terms, Edit<bool>(setTerms), "I accept the terms")
                     .Validate("terms", terms, Validate.MustBeTrue("Accept the terms to sign up")),
                 "Terms"),
             HStack(8,
@@ -83,9 +89,11 @@ public static class FormsPage
             }, content: "Avalonia's look (DataValidationErrors)"),
             TextBlock(avaloniaLook
                 ? "Each text box and the number box shows its error in its own theme. The check box can't, so its message stays under it, and a warning stays under its field."
-                : "A field shows its messages under it, and its editor's border in the highest one's brush: red for an error, the caution colour for a warning.")
+                : "A field shows its messages under it in red, and its editor's border in the highest one's brush: red for an error, the caution colour for a warning.")
                 with { TextWrapping = TextWrapping.Wrap },
             TextBlock("A field's message shows once you leave it, or once the form is sent.")
+                with { TextWrapping = TextWrapping.Wrap },
+            TextBlock("The switch is for the whole app, as an app would set it once at startup: it stays as you leave it.")
                 with { TextWrapping = TextWrapping.Wrap });
 
         // Once the form is sent, every error is listed above it (a warning doesn't need fixing).

@@ -164,6 +164,11 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   number, so the form signed up (fixed: the age is then missing, and required); the setting's doc said to set it once at
   startup while the page switches it (fixed: the doc says a later change shows on each field's next render, as #331's
   tests show). Each fix is in the test.
+- **Review** (medium, all nits, fixed): the switch is app-wide and stays as left (the page says so); the result line
+  stayed "Signed up as …" while the form was edited (an edit puts it back to "Not sent yet"); the age rounded halves to
+  even while the box's `F0` shows them away from zero (it rounds as shown); the test now checks Avalonia's look on the
+  number box, each message shown once, and a warning under its field, not in the box; the side text said a warning's
+  text takes its brush (it says the text is red, the border the severity's).
 - **Tests:** library 2,885 → 2,886 (`SampleAppTests.Forms_page_…`: no message until a field is left; the number box's
   own text box and the password-again rule show theirs once left; **Sign up** shows every message and the summary; a
   filled form signs up with a password warning showing; in Avalonia's look a text box's error is its

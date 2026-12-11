@@ -722,6 +722,8 @@ public sealed class SampleAppTests : IDisposable
         Assert.Contains("Signed up as Ada", Shown());
         Assert.Contains("12 characters or more is safer", Shown());
         Assert.DoesNotContain("To fix", Shown()); // a warning isn't listed
+        Type(window, Box(0), "!");
+        Assert.Contains("Not sent yet", Shown()); // an edit after sending
 
         // Avalonia's look: a text box shows its error in its own theme; the check box keeps its message under the field.
         All<ToggleSwitch>(page).Single().IsChecked = true; // a headless click lands on the switch's drag handling
@@ -733,8 +735,16 @@ public sealed class SampleAppTests : IDisposable
         Click(Labelled<Button>(page, "Sign up"));
         Assert.Equal(["Enter your name"], DataValidationErrors.GetErrors(Box(0))!.Select(e => e?.ToString()));
         Assert.NotEqual(Isotope.UI.Controls.Validation.ErrorStyling.ErrorBorderThickness, Box(0).BorderThickness);
+        Assert.Equal(["You must be 18 or over"], DataValidationErrors.GetErrors(age)!.Select(e => e?.ToString()));
+        // Shown once each: in the box's theme, not under the field as well (the summary lists them with a bullet).
+        Assert.Single(Shown(), t => t == "Enter your name");
+        Assert.Single(Shown(), t => t == "You must be 18 or over");
         var terms = All<CheckBox>(page).Single(c => Equals(c.Content, "I accept the terms"));
         Assert.Contains(All<TextBlock>((Control)terms.Parent!), t => t.IsEffectivelyVisible && t.Text == "Accept the terms to sign up");
+        // A warning stays under its field, not in the box.
+        Type(window, Box(2), "longer12");
+        Assert.Empty(DataValidationErrors.GetErrors(Box(2)) ?? []);
+        Assert.Contains(All<TextBlock>((Control)Box(2).Parent!), t => t.IsEffectivelyVisible && t.Text == "12 characters or more is safer");
         Save(window, "sample-forms-avalonia.png");
     }
 
