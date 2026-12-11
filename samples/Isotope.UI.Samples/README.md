@@ -204,7 +204,7 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
 - [ ] **Age** shows 16. Click in it and Tab out → a red border and "You must be 18 or over". Click its up button twice,
   to 18 → the message and border go. Empty the box and Tab out → "Enter your age"; **Start again** → 16 again.
 - [ ] In **Password**, type "short" and Tab → red, "At least 8 characters". Make it "longer12" (8 characters) → a
-  warning: the border turns the caution colour (amber) and "12 characters or more is safer" shows under it (in red, as
+  warning: the border turns the caution colour (dark amber) and "12 characters or more is safer" shows under it (in red, as
   Reactor shows any message under a field). Make it 12 characters or more → the warning goes. In **Password again**,
   type something else and Tab → "The passwords differ"; type the same → it goes.
 - [ ] Click **Start again**, then **Sign up** with everything empty → every field shows its message in red (the check
@@ -217,7 +217,8 @@ doesn't write. `--clear` unticks every line, as a new run needs; notes from earl
   theme (a red border and the message under the box, a little larger than before), the number box shows its message
   under it, and no message shows twice. Email's and Password's descriptions stay under them in grey. The Terms check box
   keeps "Accept the terms to sign up" under the field. A password of 8 to 11 characters shows its warning under the
-  field in the caution colour, not in the box. Turn it off → back to the borders and the messages under the fields.
+  field in the caution colour (dark amber), not in the box. Turn it off → back to the borders and the messages under the
+  fields.
 - [ ] With messages showing, choose **View > Dark theme** → the borders and messages take the dark theme's colours (a
   lighter red and amber); **Light theme** → back.
 
