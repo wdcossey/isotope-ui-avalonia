@@ -70,6 +70,7 @@ samples", 2026-12-01).
 - #237 docs pass, and the README's status (done: a guide index, an async data page, a heading per area in Writing
   components, the README's status brought up to date)
 - #238 the sample app shows each area (done: ten new pages, 23 in all, each with checklist lines and a headless test)
+- #333 the sample app's Forms page: form fields, validation and Avalonia's look, with checklist lines (before #239)
 - #239 real-window checklist runs on Windows and Linux
 - #240 release config: `-alpha` versions, the three packages, known issues and a CHANGELOG (done: untagged builds
   are `0.1.0-alpha.0.<height>`; the migration analyzer and the MCP tool are still packed and checked in CI)

@@ -47,6 +47,7 @@ public static class SampleApp
         ("Dialogs", DialogsPage.Render),
         ("Inputs", InputsPage.Render),
         ("Numbers", NumbersPage.Render),
+        ("Forms", FormsPage.Render),
         ("Focus", FocusPage.Render),
         ("Pointer", PointerPage.Render),
         ("Panels", PanelsPage.Render),
