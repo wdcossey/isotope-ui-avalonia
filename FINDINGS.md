@@ -174,9 +174,12 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
     wrapper wins. `what-wins.md` didn't say Reactor decides differently; it does now, and the migration guide lists it
     with the other differences. Kept as is, as the reviewed rule (#304–#306); flipping it to Reactor's order means turning
     both merges in `Unwrap` around (between wrappers, and with the target) and is the developer's call.
-- **Tests:** library 2,886 → 2,888 per framework. The first new test fails when an update applies only the target's
-  modifiers (break B1), and when the wrapper's modifiers win over the target's, Reactor's order (break B2): both caught
-  (`tools/breaks`).
+- **Tests:** library 2,886 → 2,888 per framework. Breaks (`tools/breaks`), all caught: an update that applies only
+  the target's modifiers fails both tests (B1); the wrapper's modifiers over the target's, Reactor's order, fails the
+  first (B2); the outer wrapper's over the inner one's fails the nested test (B3); and an update that clears the
+  padding when the wrapper's goes, instead of writing the target's member again, fails the first (B4).
+- **Review:** medium, 5 findings, all nits, all fixed: the target's member and a target padding modifier added to
+  the first test, the nested test added, the `what-wins.md` row limited to modifiers, and two wording fixes here.
 
 ## The sample app's Forms page (issue #333, 2026-12-11)
 
