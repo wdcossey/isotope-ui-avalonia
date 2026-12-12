@@ -171,6 +171,103 @@ public class ChildDiffTests
     }
 
     [AvaloniaFact]
+    public void A_flyout_wrapper_and_its_target_give_on_every_update_what_a_fresh_mount_gives()
+    {
+        // Upstream #1787: Reactor's wrapper and target each apply their own modifiers to the shared control, so an update
+        // that changed only the target's value wrote it over the wrapper's, and dropping the wrapper's value cleared the
+        // property. Isotope merges the two into one set before the update compares them, so each update writes what a
+        // mount of the same render writes: the target's modifier, else the wrapper's, else the target's member.
+        var shown = EveryUpdateMatchesAFreshMount(
+        [
+            new(Width: 100, PaddingMember: 3, WrapperWidth: 50, WrapperPadding: 5, WrapperBackground: Brushes.Blue),
+            new(Width: 200, PaddingMember: 3, WrapperWidth: 50, WrapperPadding: 5, WrapperBackground: Brushes.Blue),
+            // the wrapper drops its width and padding, so the member's padding is back; the target takes a background
+            new(Width: 200, PaddingMember: 3, Background: Brushes.Red, WrapperBackground: Brushes.Blue),
+            // the target drops its width and takes a padding modifier over the wrapper's; the wrapper drops its background
+            new(PaddingMember: 3, Padding: 7, Background: Brushes.Red, WrapperPadding: 5),
+            new(PaddingMember: 3, WrapperWidth: 50, WrapperPadding: 5), // the target's modifiers go: the wrapper's show
+            new(Width: 100, PaddingMember: 3, Padding: 7, Background: Brushes.Red, WrapperWidth: 50, WrapperPadding: 5,
+                WrapperBackground: Brushes.Blue),
+            new(Width: 100, PaddingMember: 3, Padding: 7, Background: Brushes.Red, WrapperWidth: 70, WrapperPadding: 6,
+                WrapperBackground: Brushes.Green), // only the wrapper's values change
+        ]);
+        Assert.Equal((100d, Brushes.Blue, new Thickness(5)), shown[0]);
+        Assert.Equal(200, shown[1].Width);                  // the target's width wins, as at mount
+        Assert.Equal(new Thickness(3), shown[2].Padding);   // the member comes back when the wrapper's modifier goes
+        Assert.Equal(new Thickness(7), shown[3].Padding);   // the target's modifier wins over the wrapper's
+        Assert.Equal((50d, new Thickness(5)), (shown[4].Width, shown[4].Padding)); // the wrapper's, once the target has none
+    }
+
+    [AvaloniaFact]
+    public void Nested_flyout_wrappers_give_on_every_update_what_a_fresh_mount_gives()
+    {
+        // The inner wrapper's modifiers merge over the outer one's, as the target's merge over both.
+        var shown = EveryUpdateMatchesAFreshMount(
+        [
+            new(Nested: true, WrapperWidth: 50, OuterWidth: 70, WrapperPadding: 6, OuterPadding: 4),
+            new(Nested: true, OuterWidth: 70, WrapperPadding: 6, OuterPadding: 4), // the inner wrapper's width goes
+            new(Nested: true, Width: 100, OuterWidth: 70, OuterPadding: 4),        // the target's width; its padding goes
+            new(Nested: true, Width: 100, PaddingMember: 3),                       // the outer wrapper's go too
+            new(Nested: true, WrapperWidth: 50, OuterWidth: 70, WrapperPadding: 6, OuterPadding: 4, PaddingMember: 3),
+        ]);
+        Assert.Equal((50d, new Thickness(6)), (shown[0].Width, shown[0].Padding));
+        Assert.Equal(70, shown[1].Width);
+        Assert.Equal((100d, new Thickness(4)), (shown[2].Width, shown[2].Padding));
+        Assert.Equal(new Thickness(3), shown[3].Padding);
+    }
+
+    private sealed record WrapperLayers(
+        double? Width = null, double? PaddingMember = null, double? Padding = null, IBrush? Background = null,
+        double? WrapperWidth = null, double? WrapperPadding = null, IBrush? WrapperBackground = null,
+        bool Nested = false, double? OuterWidth = null, double? OuterPadding = null);
+
+    /// <summary>
+    /// Renders each state in turn as an update of one host, checks the target's width, background and padding against a
+    /// fresh mount of the same state, and returns what each update showed.
+    /// </summary>
+    private static List<(double Width, IBrush? Background, Thickness Padding)> EveryUpdateMatchesAFreshMount(WrapperLayers[] states)
+    {
+        var state = states[0];
+        var host = new TestHost(() => Render(state));
+        var shown = new List<(double, IBrush?, Thickness)> { Shown(host) };
+        foreach (var next in states.Skip(1))
+        {
+            state = next;
+            host.Render();
+            var fresh = new TestHost(() => Render(next));
+            // Equals, not ==: an unset width is NaN.
+            Assert.True(Shown(fresh).Equals(Shown(host)), $"{next}: updated {Shown(host)}, mounted {Shown(fresh)}");
+            shown.Add(Shown(host));
+        }
+        return shown;
+
+        static Element Render(WrapperLayers s)
+        {
+            var target = s.PaddingMember is { } pm ? Border(TextBlock("t")) with { Padding = new Thickness(pm) } : Border(TextBlock("t"));
+            if (s.Width is { } w) target = target.Width(w);
+            if (s.Padding is { } p) target = target.Padding(p);
+            if (s.Background is { } b) target = target.Background(b);
+            Element wrapper = Flyout(target, TextBlock("menu"));
+            if (s.WrapperWidth is { } ww) wrapper = wrapper.Width(ww);
+            if (s.WrapperPadding is { } wp) wrapper = wrapper.Padding(wp);
+            if (s.WrapperBackground is { } wb) wrapper = wrapper.Background(wb);
+            if (s.Nested)
+            {
+                wrapper = Flyout(wrapper, TextBlock("outer menu"));
+                if (s.OuterWidth is { } ow) wrapper = wrapper.Width(ow);
+                if (s.OuterPadding is { } op) wrapper = wrapper.Padding(op);
+            }
+            return VStack(wrapper);
+        }
+
+        static (double Width, IBrush? Background, Thickness Padding) Shown(TestHost h)
+        {
+            var border = h.All<Border>().Single(b => b.Child is TextBlock { Text: "t" });
+            return (border.Width, border.Background, border.Padding);
+        }
+    }
+
+    [AvaloniaFact]
     public void Nested_flyout_wrappers_merge_every_level_and_provide_their_values()
     {
         var ctx = new Context<string>("default");

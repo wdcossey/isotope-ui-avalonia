@@ -129,6 +129,11 @@ The migration rewrites names; these are differences in what an app does, which i
   selectable text block or an inline (and an inline's brushes) where a modifier is set as such. A theme token modifier
   (`.Background(Theme.X)`) still yields to the record's member, as in Reactor.
   [What wins](what-wins.md#brushes-borders-and-themes) lists every case.
+- **A flyout wrapper's modifier yields to its target's** (#327). In `Flyout(TextBlock(t).Width(100), menu).Width(50)`
+  Reactor shows the wrapper's 50, at mount and, since upstream's #1787, on every update; Isotope merges the wrapper's
+  modifiers under the target's, so it shows 100, and 50 only while the target has no width of its own. Either way an
+  update shows what a mount of the same render shows. Set the value on one of the two.
+  [What wins](what-wins.md#wrappers-flyouts-around-an-element).
 - **Forms** (#320). A form field's error border comes off when the error goes and the editor's own border comes back
   (Reactor clears both); a visualizer keeps its content's control across renders (Reactor's builds it again); the
   `InfoBar` visualizer is a card, as Avalonia has no InfoBar; and `.Immediate()` changes nothing, as Avalonia's

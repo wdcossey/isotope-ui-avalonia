@@ -145,6 +145,42 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
 - Merged: the repo setup, Spike A (plus review fixes), the Spike B and C reports, the .NET 11 SDK pin, and Spike D (plus two review rounds).
 - `upstream/` is still at `28a87225` with a clean status. Its `origin/main` has been fetched to `14172dce`.
 
+## Upstream sync 7020f0c8 → 02d8c28e (issue #327, 2026-12-12)
+
+- **Range:** 9 first-parent commits (2026-12-03 to 2026-12-11), taken to upstream's latest instead of the issue's
+  7d7284f9: the 6 after it are dependency bumps outside the vendored paths. No vendored file changed, was added or was
+  removed (266 vendored files); upstream's 780 Yoga tests pass. Report: `docs/sync/7020f0c8-02d8c28e.md`.
+- **Paths to classify:** upstream added `tests/Reactor.Tests/ModifierLayeringTests.cs` and
+  `tests/Reactor.AppTests.Host/SelfTest/Fixtures/LayeredModifierPrecedenceFixture.cs`. Both test Reactor's per-layer
+  modifier code in its reconciler (tier 3 here), so they stay not imported, under the `tests/**` rule.
+- **Spike A's error counts:** unchanged, 482 at step 3 and 434 at step 4 (`run-spike.mjs`, measured).
+- **Migration baseline, measured again:** unchanged (`measure-samples.mjs --write-baseline`, 36 projects,
+  358 files). Compile errors are 13,697 before the fixes and 2,518 after; 141 of 358 files and 3 of 36 projects build.
+  Only the baseline's upstream commit moved.
+- **Tier 3, read: upstream PR #1787, nothing to port.** In Reactor a flyout decorator or keyed `Memo` puts its own
+  modifiers on the control of the element it wraps, and each layer applies its own bag. The wrapper applies last at
+  mount, so its value showed; but an update that changed only the inner value wrote it over the wrapper's, and
+  dropping the wrapper's value cleared the property. #1787 masks each layer's bags with the fields a layer above
+  declares, so the wrapper wins on every update too, with extra rules for the inline-edge margin families and a
+  Border's background. Isotope has neither half of the problem:
+  - `Reconciler.Unwrap` merges a flyout wrapper's modifiers with its target's into one set before the update compares
+    old and new, so an update writes what a mount of the same render writes. Two new tests check each update against a
+    fresh mount: a wrapper and a target through seven renders (widths, backgrounds and padding modifiers on both, and a
+    padding member on the target that comes back when the wrapper's modifier goes), and two nested wrappers through
+    five.
+  - A `MemoElement` mounts its own `Border`, so it shares no control with what it wraps. Isotope has no inline-edge
+    family yet (`MarginInlineStart` and the like), and no interaction-state brushes on a shared target.
+  - **The winner differs, as before:** Isotope's target wins, key by key (`ChildDiffTests`, since #1), and Reactor's
+    wrapper wins. `what-wins.md` didn't say Reactor decides differently; it does now, and the migration guide lists it
+    with the other differences. Kept as is, as the reviewed rule (#304–#306); flipping it to Reactor's order means turning
+    both merges in `Unwrap` around (between wrappers, and with the target) and is the developer's call.
+- **Tests:** library 2,886 → 2,888 per framework. Breaks (`tools/breaks`), all caught: an update that applies only
+  the target's modifiers fails both tests (B1); the wrapper's modifiers over the target's, Reactor's order, fails the
+  first (B2); the outer wrapper's over the inner one's fails the nested test (B3); and an update that clears the
+  padding when the wrapper's goes, instead of writing the target's member again, fails the first (B4).
+- **Review:** medium, 5 findings, all nits, all fixed: the target's member and a target padding modifier added to
+  the first test, the nested test added, the `what-wins.md` row limited to modifiers, and two wording fixes here.
+
 ## The sample app's Forms page (issue #333, 2026-12-11)
 
 - **Why:** forms and validation (#201: #319, #320, #321, #331) landed after #238 gave the sample app a page per area, so

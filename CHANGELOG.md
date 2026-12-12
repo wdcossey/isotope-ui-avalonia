@@ -49,6 +49,8 @@ with no XAML, bindings or view models. The packages target `net9.0`, `net10.0` a
   Reactor does it for a border's `.Background(brush)` and `.BorderBrush(brush)`. A theme token modifier still yields to
   the member. `Card(...)`'s sizes are now the border's members, so `Card(child) with { BorderThickness = 2 }` keeps
   working, and a card's `.Padding(...)` and `.CornerRadius(...)` now take effect (its members won over them before).
+  A flyout wrapper's modifier yields to its target's of the same name, at mount and on every update, where Reactor's
+  wrapper wins (#327).
 - **Commands:** a command bar and its flyout, Reactor's preset commands (`StandardCommand.Copy`, `Save`…) with the
   platform's shortcuts, and shortcuts scoped to a part of the UI (`CommandHost`).
 - **Animation:** `.Opacity`, `.Scale`, `.Rotation` and `.Translation`, and a transition for each
