@@ -107,7 +107,7 @@ the wrapper's modifiers go on the target's control.
 
 | Two things | What wins | Tests |
 |---|---|---|
-| The wrapper's modifiers, theme tokens, resource overrides or provided values, and the target's | The target's (the inner one), key by key. | `ChildDiffTests.A_flyout_wrapper_merges_its_modifiers_under_its_target_s`, `ThemeTokenTests.Tokens_on_a_flyout_wrapper_reach_its_target_s_control_inner_ones_winning` |
+| The wrapper's modifiers, theme tokens, resource overrides or provided values, and the target's | The target's (the inner one), key by key, at mount and on every update: the wrapper's value shows while the target has none of its own. Reactor's wrapper modifier wins instead (upstream #1787 made its updates match its mounts). | `ChildDiffTests.A_flyout_wrapper_merges_its_modifiers_under_its_target_s`, `ChildDiffTests.A_flyout_wrapper_and_its_target_give_on_every_update_what_a_fresh_mount_gives`, `ThemeTokenTests.Tokens_on_a_flyout_wrapper_reach_its_target_s_control_inner_ones_winning` |
 | The wrapper's modifier and the target's own member of the same name (`Flyout(Border(c) with { Padding = … }, f).Padding(…)`) | The wrapper's modifier, as any modifier wins over a member (#306); a modifier on the target itself would win over it. | `ChildDiffTests.A_flyout_wrapper_s_modifier_wins_over_its_target_s_member_and_yields_to_its_target_s_modifier` |
 | The wrapper's key and the target's | The wrapper's, as Reactor's; with none, the target keeps its own. | `ChildDiffTests.A_wrapper_keeps_its_own_modifiers_and_an_inner_key` |
 | Nested flyout wrappers | The outermost flyout is the one attached; every level's modifiers merge. | `ChildDiffTests.Nested_flyout_wrappers_merge_every_level_and_provide_their_values` |

@@ -171,6 +171,62 @@ public class ChildDiffTests
     }
 
     [AvaloniaFact]
+    public void A_flyout_wrapper_and_its_target_give_on_every_update_what_a_fresh_mount_gives()
+    {
+        // Upstream #1787: Reactor's wrapper and target each apply their own modifiers to the shared control, so an update
+        // that changed only the target's value wrote it over the wrapper's. Isotope merges the two into one set before the
+        // update compares them, so each update writes what a mount of the same render writes: the target's value, then
+        // the wrapper's once the target drops its own.
+        (double? Width, double? WrapperWidth, IBrush? Background, IBrush? WrapperBackground, double? WrapperPadding)[] states =
+        [
+            (100, 50, null, Brushes.Blue, null),
+            (200, 50, null, Brushes.Blue, null),          // only the target's width changes
+            (200, null, Brushes.Red, Brushes.Blue, 4),    // the wrapper drops its width; the target takes a background
+            (null, null, Brushes.Red, null, 4),           // the target drops its width, the wrapper its background
+            (null, 50, null, null, null),                 // the wrapper's width with no target width, and no backgrounds
+            (100, 50, Brushes.Red, Brushes.Blue, 4),
+            (100, 70, Brushes.Red, Brushes.Green, 6),     // only the wrapper's values change
+        ];
+        var state = states[0];
+        var host = new TestHost(() => WrapperAndTarget(state));
+        Assert.Equal((100d, Brushes.Blue, default(Thickness)), Shown(host));
+
+        foreach (var next in states.Skip(1))
+        {
+            state = next;
+            host.Render();
+            var fresh = new TestHost(() => WrapperAndTarget(next));
+            Assert.True(Shown(fresh).Equals(Shown(host)), $"{next}: updated {Shown(host)}, mounted {Shown(fresh)}");
+        }
+
+        state = states[1];
+        host.Render();
+        Assert.Equal(200, Shown(host).Width); // the target's width wins, as at mount
+        state = states[4];
+        host.Render();
+        Assert.Equal(50, Shown(host).Width); // the wrapper's comes in once the target has none
+
+        static Element WrapperAndTarget(
+            (double? Width, double? WrapperWidth, IBrush? Background, IBrush? WrapperBackground, double? WrapperPadding) s)
+        {
+            var target = Border(TextBlock("t"));
+            if (s.Width is { } w) target = target.Width(w);
+            if (s.Background is { } b) target = target.Background(b);
+            var wrapper = Flyout(target, TextBlock("menu"));
+            if (s.WrapperWidth is { } ww) wrapper = wrapper.Width(ww);
+            if (s.WrapperBackground is { } wb) wrapper = wrapper.Background(wb);
+            if (s.WrapperPadding is { } wp) wrapper = wrapper.Padding(wp);
+            return VStack(wrapper);
+        }
+
+        static (double Width, IBrush? Background, Thickness Padding) Shown(TestHost h)
+        {
+            var border = h.All<Border>().Single(b => b.Child is TextBlock { Text: "t" });
+            return (border.Width, border.Background, border.Padding);
+        }
+    }
+
+    [AvaloniaFact]
     public void Nested_flyout_wrappers_merge_every_level_and_provide_their_values()
     {
         var ctx = new Context<string>("default");
