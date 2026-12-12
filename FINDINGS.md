@@ -154,7 +154,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   `tests/Reactor.AppTests.Host/SelfTest/Fixtures/LayeredModifierPrecedenceFixture.cs`. Both test Reactor's per-layer
   modifier code in its reconciler (tier 3 here), so they stay not imported, under the `tests/**` rule.
 - **Spike A's error counts:** unchanged, 482 at step 3 and 434 at step 4 (`run-spike.mjs`, measured).
-- **Migration baseline, measured again:** MIGRATION_RESULT
+- **Migration baseline, measured again:** unchanged (`measure-samples.mjs --write-baseline`, 36 projects,
+  358 files). Compile errors are 13,697 before the fixes and 2,518 after; 141 of 358 files and 3 of 36 projects build.
+  Only the baseline's upstream commit moved.
 - **Tier 3, read: upstream PR #1787, nothing to port.** In Reactor a flyout decorator or keyed `Memo` puts its own
   modifiers on the control of the element it wraps, and each layer applies its own bag. The wrapper applies last at
   mount, so its value showed; but an update that changed only the inner value wrote it over the wrapper's, and
@@ -171,8 +173,9 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
     wrapper wins. `what-wins.md` didn't say Reactor decides differently; it does now, and the migration guide lists it
     with the other differences. Kept as is, as the reviewed rule (#304–#306); flipping it to Reactor's order is one line
     in `Unwrap`'s merge and is the developer's call.
-- **Tests:** library 2,886 → 2,887 per framework. The new test fails when `Unwrap` takes only the target's modifiers
-  on update (BREAKS_RESULT).
+- **Tests:** library 2,886 → 2,887 per framework. The new test fails when an update applies only the target's
+  modifiers (break B1), and when the wrapper's modifiers win over the target's, Reactor's order (break B2): both caught
+  (`tools/breaks`).
 
 ## The sample app's Forms page (issue #333, 2026-12-11)
 
