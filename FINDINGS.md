@@ -164,16 +164,17 @@ A `net10.0` library links upstream files, never copies them. The WinUI-heavy lay
   declares, so the wrapper wins on every update too, with extra rules for the inline-edge margin families and a
   Border's background. Isotope has neither half of the problem:
   - `Reconciler.Unwrap` merges a flyout wrapper's modifiers with its target's into one set before the update compares
-    old and new, so an update writes what a mount of the same render writes. A new test walks a wrapper and a target
-    through seven renders (each one's width, background and padding coming and going) and checks each update against
-    a fresh mount.
+    old and new, so an update writes what a mount of the same render writes. Two new tests check each update against a
+    fresh mount: a wrapper and a target through seven renders (widths, backgrounds and padding modifiers on both, and a
+    padding member on the target that comes back when the wrapper's modifier goes), and two nested wrappers through
+    five.
   - A `MemoElement` mounts its own `Border`, so it shares no control with what it wraps. Isotope has no inline-edge
     family yet (`MarginInlineStart` and the like), and no interaction-state brushes on a shared target.
   - **The winner differs, as before:** Isotope's target wins, key by key (`ChildDiffTests`, since #1), and Reactor's
     wrapper wins. `what-wins.md` didn't say Reactor decides differently; it does now, and the migration guide lists it
-    with the other differences. Kept as is, as the reviewed rule (#304–#306); flipping it to Reactor's order is one line
-    in `Unwrap`'s merge and is the developer's call.
-- **Tests:** library 2,886 → 2,887 per framework. The new test fails when an update applies only the target's
+    with the other differences. Kept as is, as the reviewed rule (#304–#306); flipping it to Reactor's order means turning
+    both merges in `Unwrap` around (between wrappers, and with the target) and is the developer's call.
+- **Tests:** library 2,886 → 2,888 per framework. The first new test fails when an update applies only the target's
   modifiers (break B1), and when the wrapper's modifiers win over the target's, Reactor's order (break B2): both caught
   (`tools/breaks`).
 
