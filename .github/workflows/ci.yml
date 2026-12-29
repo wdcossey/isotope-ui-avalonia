@@ -15,13 +15,16 @@ concurrency:
   # Superseded runs are cancelled on branches, never on main, so every main commit gets a result.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# A push to main runs the matrix jobs on Ubuntu only (#336): main gets a squash merge of a branch that is up to date
+# with it, so its tree is the one the PR's last run already tested on both systems. Branch pushes, and so every PR,
+# run Ubuntu and Windows; a manual run of main runs both too.
 jobs:
   spikes:
     name: spikes (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/main' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }} # GitHub-hosted only (public repo; CLAUDE.md)
     timeout-minutes: 20
     steps:
@@ -95,7 +98,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/main' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }} # GitHub-hosted only (public repo; CLAUDE.md)
     timeout-minutes: 20
     env:
@@ -176,7 +179,7 @@ jobs:
       fail-fast: false
       matrix:
         # Windows matters most here: its checkouts use core.autocrlf=true, which the byte-exact check must survive.
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/main' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }} # GitHub-hosted only (public repo; CLAUDE.md)
     timeout-minutes: 20
     steps:
@@ -236,7 +239,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/main' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
