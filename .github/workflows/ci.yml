@@ -6,18 +6,24 @@ on:
   # adding it now would run every PR commit twice.
   push:
   workflow_dispatch:
+  # Weekly on main, on both systems (#336): a push to main runs Ubuntu only, so this catches what changes under an
+  # unchanged tree (the runner images, the SDK global.json rolls forward to, packages). Mondays 06:17 UTC, an hour after
+  # upstream-sync.
+  schedule:
+    - cron: '17 6 * * 1'
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  # Superseded runs are cancelled on branches, never on main, so every main commit gets a result.
+  # Superseded runs are cancelled on branches. On main a running run is never cancelled, but GitHub keeps one pending
+  # run per group, so of several quick merges the ones in between can go without a result.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-# A push to main runs the matrix jobs on Ubuntu only (#336): main gets a squash merge of a branch that is up to date
-# with it, so its tree is the one the PR's last run already tested on both systems. Branch pushes, and so every PR,
-# run Ubuntu and Windows; a manual run of main runs both too.
+# A push to main runs the matrix jobs on Ubuntu only (#336): the ruleset requires a PR's checks to pass on a branch
+# that is up to date with main, so the squash merge puts on main the tree the PR's last run tested on both systems.
+# Every other run uses both: branch and tag pushes (so every PR), manual runs and the weekly schedule.
 jobs:
   spikes:
     name: spikes (${{ matrix.os }})

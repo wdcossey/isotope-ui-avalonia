@@ -114,8 +114,9 @@ secrets or variables without the developer).
    section is written; a later release starts a new section at the top), and `docs/known-issues.md` follows the open
    issues: drop what was fixed, add what was found.
 3. Check `main` is green on both systems, including the `packages` jobs: a push to `main` runs Ubuntu only (#336), so
-   start a manual run of `ci` on `main` (*Actions → ci → Run workflow*) for Windows too. Then, on the commit to release,
-   run `node tools/packaging/pack.mjs` locally.
+   start a manual run of `ci` on `main` (*Actions → ci → Run workflow*) for Windows too, and check that it finished
+   green on the exact commit you will tag (a merge while it waits can replace it, or move `main` on); run it again if
+   not. Then, on that commit, run `node tools/packaging/pack.mjs` locally.
 4. Tag that commit of `main` and push the tag:
 
    ```sh

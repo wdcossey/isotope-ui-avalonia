@@ -107,8 +107,11 @@ branch and its worktree.
 - **Identity:** a merge made on GitHub takes its author from the developer's GitHub profile (the name falls back to the
   login, and email privacy gives the noreply address). Check the first merge after any profile change.
 - **Up to date:** merge `main` into the branch, re-run the suites, push, wait for CI, then merge.
-- **CI on `main`** (#336): a push to `main` runs the Ubuntu jobs only, since the squash merge of an up-to-date branch
-  is the tree its PR's last run tested on both systems. A manual run (`workflow_dispatch`) of `main` runs both.
+- **CI on `main`** (#336): a push to `main` runs the Ubuntu jobs only. The ruleset's required checks must pass on a
+  branch up to date with `main` (strict), so the squash merge is the tree the PR's last run tested on both systems; if
+  strict is ever turned off, `main` loses that Windows coverage. A manual run (`workflow_dispatch`) and the weekly
+  scheduled run (Mondays) of `main` run both, as do tag pushes. The README's `ci` badge shows `main`'s latest run, so
+  it is often Ubuntu only.
 
 ## 6. Batches
 
