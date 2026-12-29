@@ -80,7 +80,8 @@ and nothing else is ever deleted. The package READMEs' C# blocks are checked by 
 To try the local packages in an app, add the folder as a source:
 `dotnet add package Isotope.UI.Avalonia --version <version> --source bin/packages`.
 
-CI's `packages` job (`.github/workflows/ci.yml`, Ubuntu and Windows) runs the same script on every push.
+CI's `packages` job (`.github/workflows/ci.yml`) runs the same script on every push: on Ubuntu and Windows for a branch,
+and on Ubuntu for a push to `main` (#336).
 
 ## One-time setup (the developer, before the first release)
 
@@ -112,8 +113,10 @@ secrets or variables without the developer).
    section gets what landed since it was written and the date in place of "(not released yet)" (the first alpha's
    section is written; a later release starts a new section at the top), and `docs/known-issues.md` follows the open
    issues: drop what was fixed, add what was found.
-3. Check `main` is green, including the `packages` jobs, and on the commit to release run
-   `node tools/packaging/pack.mjs` locally.
+3. Check `main` is green on both systems, including the `packages` jobs: a push to `main` runs Ubuntu only (#336), so
+   start a manual run of `ci` on `main` (*Actions → ci → Run workflow*) for Windows too, and check that it finished
+   green on the exact commit you will tag (a merge while it waits can replace it, or move `main` on); run it again if
+   not. Then, on that commit, run `node tools/packaging/pack.mjs` locally.
 4. Tag that commit of `main` and push the tag:
 
    ```sh

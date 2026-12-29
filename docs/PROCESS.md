@@ -88,8 +88,12 @@ Never without the developer's go-ahead in the conversation:
    meant to exercise an update renders with `TestHost.RenderUpdate()`, which fails when the root element would be
    skipped as unchanged; make the element under test the root, as a child isn't checked.
 4. **Clean run:** fresh clone of the branch (`git clone -b <branch> <repo root> <temp>`), with
-   `upstream` provided by path (it's ignored, so a clone lacks it): build and full test suite.
-5. Before merging: `git grep -n -I -E '^(<<<<<<<|>>>>>>>)'` prints nothing.
+   `upstream` provided by path (it's ignored, so a clone lacks it): build and full test suite. It clones the local
+   repo, so it needs no push.
+5. **Push once, when the PR opens** (#336): every branch push runs the full CI on both systems, so the reviews' fixes,
+   the breaks and the clean run come first. Push again only for what CI or the merge needs (a CI failure, `main` merged
+   in).
+6. Before merging: `git grep -n -I -E '^(<<<<<<<|>>>>>>>)'` prints nothing.
 
 ## 5. Merging
 
@@ -103,6 +107,11 @@ branch and its worktree.
 - **Identity:** a merge made on GitHub takes its author from the developer's GitHub profile (the name falls back to the
   login, and email privacy gives the noreply address). Check the first merge after any profile change.
 - **Up to date:** merge `main` into the branch, re-run the suites, push, wait for CI, then merge.
+- **CI on `main`** (#336): a push to `main` runs the Ubuntu jobs only. The ruleset's required checks must pass on a
+  branch up to date with `main` (strict), so the squash merge is the tree the PR's last run tested on both systems; if
+  strict is ever turned off, `main` loses that Windows coverage. A manual run (`workflow_dispatch`) and the weekly
+  scheduled run (Mondays) of `main` run both, as do tag pushes. The README's `ci` badge shows `main`'s latest run, so
+  it is often Ubuntu only.
 
 ## 6. Batches
 
